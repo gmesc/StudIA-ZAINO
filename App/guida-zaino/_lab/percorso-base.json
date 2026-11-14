@@ -24,12 +24,12 @@
     "read": "L’ingranaggio della topbar apre le Impostazioni. Le preferenze dell’AI sono facoltative; i file si possono usare subito.",
     "actions": [
       "Apri l’ingranaggio nella topbar.",
-      "Apri Aspetto e scegli Atkinson Hyperlegible, se ti aiuta a leggere.",
+      "L’interfaccia usa il carattere Atkinson Hyperlegible.",
       "Apri Utente e osserva le preferenze del tutor.",
       "Apri Zaino e trova la cartella dati e l’elenco degli zaini.",
       "Chiudi le Impostazioni con la X."
     ],
-    "result": "Sai dove cambiare carattere, preferenze e cartella dei file.",
+    "result": "Sai dove trovare le preferenze del tutor e la cartella dei file.",
     "page": 2
   },
   {

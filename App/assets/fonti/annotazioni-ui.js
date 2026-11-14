@@ -56,7 +56,7 @@
    if(s.tipo==='rettangolo')tendina('Forma','forma',M.FORME.map(f=>[f,nomiForme[f]]),campioneForma,true);
    if(M.haTesto(s))tendina('Dimensione','fontSize',[12,16,18,24,32].map(v=>[v,v+' pt']));
    tendina('Opacità','opacita',[.25,.5,.75,1].map(v=>[v,Math.round(v*100)+'%']));
-   if(M.haTesto(s)){const f=E('small',s.fontUi==='atkinson'?'Atkinson Hyperlegible':'Font dell’interfaccia');f.title='Font scelto in Impostazioni → Aspetto';p.append(f);}
+   if(M.haTesto(s)){const f=E('small',s.fontUi==='atkinson'?'Atkinson Hyperlegible':'Font dell’interfaccia');f.title='Carattere di questa annotazione';p.append(f);}
    if(sel){const azioni=E('div',null,'pdf-segni-bubble-azioni');if(M.haTesto(s))azioni.append(iconButton('Modifica testo','pencil',()=>testo(c,selezionato(c)),'Doppio clic'));azioni.append(iconButton('Elimina segno','trash-2',()=>elimina(c),'Canc'));p.append(azioni);}
    document.body.append(p);p.showPopover();p.onkeydown=e=>{if(e.key==='Escape'&&!c.menu&&!ZainoPalette.aperta()){e.preventDefault();e.stopPropagation();nascondiBubble(c);}};
   }

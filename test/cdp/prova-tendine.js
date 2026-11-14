@@ -84,10 +84,10 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
   await apriStrumento('mappa');
   await pausa(600);
   const mappa = await val(GUSCIO('#mAmbito'));
+  ok('il selettore della mappa sta nella testata', true, await val("!!document.querySelector('.bhead .bdoc #mAmbito')"));
   ok('anche la scelta della mappa è un bottone', true, !!mappa && mappa.avvolta);
-  /* ⚠️ Etichetta FISSA: dice la funzione, non il nome della mappa aperta — che
-     è lungo e tagliato non direbbe niente. Quello vive nel `title`. */
-  ok('e si chiama «Mappe»', 'Mappe', mappa.etichetta);
+  ok('la testata mostra la mappa aperta o invita ad aprirne una',
+    await val("document.querySelector('#mAmbito').selectedOptions[0]?.dataset.etichetta || 'Apri mappa'"), mappa.etichetta);
   ok('mentre il nome della mappa aperta sta nel title', true,
     !!mappa && mappa.titolo.indexOf(mappa.scelta.trim().slice(0, 12)) >= 0);
   console.log('   title: ' + JSON.stringify(mappa.titolo));
@@ -137,14 +137,12 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
                peso:s.fontWeight, maiuscole:s.textTransform, tracking:s.letterSpacing }; }
     return { mappa:leggi('.mtoolbar .mbtn'),
              appunti:leggi('#noteHost .editor-toolbar .notectl .ncbtn'),
-             tmappa:leggi('.mtoolbar .tendina'),
              tappunti:leggi('#noteHost .editor-toolbar .notectl .tendina'),
              seg:leggi('.mtoolbar .mseg'),
              token:getComputedStyle(document.documentElement).getPropertyValue('--tb-h').trim() }; })()`);
   console.log('   token --tb-h: ' + stili.token);
   console.log('   mappa:   ' + JSON.stringify(stili.mappa));
   console.log('   appunti: ' + JSON.stringify(stili.appunti));
-  console.log('   tendina mappa:   ' + JSON.stringify(stili.tmappa));
   console.log('   tendina appunti: ' + JSON.stringify(stili.tappunti));
   console.log('   segmentato:      ' + JSON.stringify(stili.seg));
   ok('stessa altezza', stili.mappa.h, stili.appunti.h);
@@ -159,7 +157,6 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
      fila e deve avere la stessa altezza. Prima `.tendina.piccola` teneva la sua
      misura a mano — `calc(--ctl-h - 16px)`, cioè 24px contro i 30 del token —
      e la riga risultava sfalsata: due misure per una cosa sola. */
-  ok('la tendina della mappa è alta come i suoi bottoni', stili.mappa.h, stili.tmappa.h);
   ok('la tendina degli appunti è alta come i suoi bottoni', stili.appunti.h, stili.tappunti.h);
   ok('e anche il gruppo segmentato', stili.mappa.h, stili.seg.h);
 

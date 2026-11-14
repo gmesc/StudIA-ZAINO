@@ -18,14 +18,14 @@ async function settings(tab){await L.val(`document.getElementById('settingsClose
 (async()=>{
  await L.collega();assert((await L.val('location.href')).startsWith(require('node:url').pathToFileURL(path.join(root,'App')).href));await L.invia('Emulation.setDeviceMetricsOverride',{width:1470,height:1000,deviceScaleFactor:1.5,mobile:false});
  await L.invia('Page.navigate',{url:require('node:url').pathToFileURL(path.join(root,'App/StudIA.html')).href});await L.pausa(2200);await wait('!!window.ZainoPresenta&&!!window.ZainoLim');assert.equal(await L.val('window.vault.path'),v);
- await L.val(`document.documentElement.dataset.theme='chiaro';cambiaZaino('${z}',true);zainiAggiorna();document.getElementById('aspettoFont').value='atkinson';document.getElementById('aspettoFont').dispatchEvent(new Event('change'))`);
+ await L.val(`document.documentElement.dataset.theme='chiaro';cambiaZaino('${z}',true);zainiAggiorna()`);
  await banco();await L.val(`openPdf(${JSON.stringify(meta.pdf)},2,'Miniguida ZAINO',false);notesReload();noteApriAttivo('01 - Inizia qui.md')`);await wait('!!NOTES.mde');
  await L.val(`if(!NOTES.mde.isPreviewActive())NOTES.mde.togglePreview()`);await L.pausa(1500);
  await prova('banco',()=>shot('banco'));
  await prova('fonti',()=>shot('fonti',{sel:'#pdfPane',scala:1}));
  await prova('split',()=>shot('split',{sel:'.blocco[data-blocco="C"] .bhead',scala:2}));
  await prova('sidebar',()=>shot('sidebar',{clip:{x:0,y:40,width:302,height:370},scala:1.5}));
- await prova('impostazioni',async()=>{await settings('aspetto');await shot('impostazioni',{sel:'#settingsModal .media-card',scala:1,margine:0});});
+ await prova('impostazioni',async()=>{await settings('utente');await shot('impostazioni',{sel:'#settingsModal .media-card',scala:1,margine:0});});
  await prova('file',async()=>{await settings('zaino');await shot('file',{sel:'#settingsModal .media-card',scala:1,margine:0});});
  await prova('modelli',async()=>{await L.invia('Emulation.setDeviceMetricsOverride',{width:1470,height:1800,deviceScaleFactor:1.5,mobile:false});await settings('ai');await L.val(`document.querySelector('#settingsModal .set-body').scrollTop=0`);await L.pausa(300);assert(await L.val(`(()=>{const r=document.getElementById('zchatLocalSettings').getBoundingClientRect(),b=document.querySelector('#settingsModal .set-body').getBoundingClientRect();return r.top>=b.top&&r.bottom<=b.bottom&&r.bottom<=innerHeight})()`),'Pannello AI locale interamente visibile');await shot('modelli',{sel:'#zchatLocalSettings',scala:1.5,margine:16});});
  await prova('sicurezza',async()=>{await settings('sicurezza');await L.val(`document.querySelector('#settingsModal .set-body').scrollTop=0`);await shot('sicurezza',{sel:'#settingsModal .media-card',scala:1.5,margine:0});});

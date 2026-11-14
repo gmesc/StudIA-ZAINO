@@ -2,7 +2,7 @@
 
 ## Interfaccia
 
-**Impostazioni → Aspetto → Font** offre ZAINO (predefinito) e Atkinson Hyperlegible. La scelta è immediata, locale e persistente sul computer; **Ripristina carattere** torna al predefinito. I font sono già inclusi nell’app, senza download. Il token dell’interfaccia è distinto da quello dei documenti: APPUNTI, stampa ed export mantengono il carattere del documento, PRESENTA e MAPPE mantengono le proprie scelte.
+L’interfaccia usa Atkinson Hyperlegible, incluso nell’app. Il token dell’interfaccia è distinto da quello dei documenti: APPUNTI, stampa ed export mantengono il carattere del documento, PRESENTA e MAPPE mantengono le proprie scelte.
 
 ## Misure dei comandi
 

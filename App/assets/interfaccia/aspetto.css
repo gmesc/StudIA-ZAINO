@@ -1,4 +1,11 @@
 /* Le superfici di lettura conservano il carattere dei documenti. */
 :root{--font-documento:"Helvetica Neue",Helvetica,Arial}
 :is(#noteHost,.note-host) :is(.editor-preview,.editor-preview-side,.md-prev,.md-testo,.CodeMirror),.st-corpo{--font-text:var(--font-documento);font-family:var(--font-documento),var(--emoji-font),sans-serif}
-#aspettoEsempio{font-size:18px;line-height:1.5;border-block:1px solid var(--line);padding:16px 0;margin:16px 0}
+/* Il velo copre l’intera finestra durante il ripristino del banco. */
+#veloAvvio{position:fixed;inset:0;z-index:9999;background:#fff;isolation:isolate;display:grid;place-items:center;}
+#veloAvvio img{width:clamp(96px,15vmin,144px);height:auto;transform:translateY(-6vh);filter:hue-rotate(22deg) saturate(1.28);}
+#avanzamentoAvvio{appearance:none;position:absolute;inset:auto 0 0;width:100%;height:3px;margin:0;border:0;background:#d1fae5;}
+#avanzamentoAvvio::-webkit-progress-bar{background:#d1fae5;}
+#avanzamentoAvvio::-webkit-progress-value{background:#16a34a;transition:width 180ms ease-out;}
+@media(prefers-reduced-motion:reduce){#avanzamentoAvvio::-webkit-progress-value{transition:none;}}
+@media print{#veloAvvio{display:none;}}

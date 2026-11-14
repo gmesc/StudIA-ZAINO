@@ -12,12 +12,15 @@
   ⚠️ Il testo che vale è quello inglese, nel file LICENSE della cartella del progetto.
   Il sorgente completo sta su https://github.com/gmesc/StudIA-ZAINO
 -->
-<html lang="it" data-theme="chiaro">
+<html lang="it" data-theme="chiaro" data-font-ui="atkinson">
 <head>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; media-src 'self' file: data: blob:; connect-src 'self' file:; worker-src 'self' blob:; frame-src presenta: 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>StudIA - ZAINO</title>
+<title>ZAINO</title>
+<link rel="stylesheet" href="assets/interfaccia/aspetto.css">
+<link rel="stylesheet" href="assets/presentazioni/caratteri.css">
+<link rel="preload" href="assets/1F392.svg" as="image">
 <link rel="stylesheet" href="assets/easymde/easymde.min.css">
 <!-- Lo zaino inizializza il banco durante il parsing: l’editor deve essere già disponibile. -->
 <script src="assets/easymde/easymde.min.js"></script>
@@ -218,7 +221,8 @@
        rifiutata. Prima ognuno se lo scriveva a mano (`#b91c1c` nel wizard,
        `#bd4444` nella chat) e nel tema scuro restava illeggibile. */
     --err:#ef4444; --err-ink:#b91c1c;
-    --font-text:"Helvetica Neue",Helvetica,Arial;
+    --font-text:"Atkinson Hyperlegible",Arial;
+    --font-ui:var(--font-text);
     --emoji-font:'OpenMoji','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji';
     --maxw:68ch; --fs:17px; --lh:1.65; --ls:0em; --ws:0em; --speed:.16s; --topbar-h:56px;
     /* altezza unica di tutti i controlli (riferimento: bottone «Appunti» della topbar) */
@@ -341,7 +345,8 @@
   .brand .oi-lg{ width:calc(var(--tbig-oi) * 1.4); height:calc(var(--tbig-oi) * 1.4); }
   .brand small{ display:block; font-weight:500; color:var(--muted); font-size:10px; letter-spacing:.13em; margin-top:3px; }
   .brand img{ transition:transform var(--speed); }
-  .brand:hover img{ transform:translateY(-2px); }
+  .brand-nome{ flex:none; }
+  button.brand:hover img{ transform:translateY(-2px); }
   .brand:focus-visible{ outline:2px solid var(--focus); outline-offset:3px; }
   /* ⚠️ Il battito si spegne da solo: `data-invito` lo toglie `modoUsato()` al
      primo click, e il fatto resta scritto in `localStorage`. Un logo che pulsa
@@ -3160,13 +3165,17 @@
 <link rel="stylesheet" href="assets/banco/laser.css">
 </head>
 <body>
+<div id="veloAvvio">
+  <img src="assets/1F392.svg" width="144" height="144" alt="">
+  <progress id="avanzamentoAvvio" value="20" max="100" aria-label="Avvio di ZAINO"></progress>
+</div>
 <a class="skip" href="#content">Vai al contenuto</a>
 
 <header class="topbar tbar-lg">
   <div class="brand" id="modoBtn">
-    <img class="oi oi-lg" src="assets/1F392.svg" alt="" aria-hidden="true"><span>STUDIA</span>
+    <img class="oi oi-lg" src="assets/1F392.svg" alt="" aria-hidden="true"><span class="brand-nome">ZAINO</span>
     <span class="zainorow">
-      <button type="button" class="tendina" id="zainoScegli" aria-haspopup="dialog" aria-expanded="false" aria-controls="zainiMenu" title="Scegli o crea uno zaino"><span class="tlab" id="zainoEtichetta">ZAINO</span></button>
+      <button type="button" class="tendina" id="zainoScegli" aria-haspopup="dialog" aria-expanded="false" aria-controls="zainiMenu" title="Scegli o crea uno zaino"><span class="tlab" id="zainoEtichetta">APRI</span></button>
     </span>
     <button type="button" class="tbtn" id="citazioneTorna" hidden></button>
   </div>
@@ -9513,7 +9522,10 @@ function tendinaViva(sel, opt){
        Etichetta VIVA: dice che cosa è scelto, e serve dove la tendina è l'unico
        posto in cui lo si legge — la testata di un blocco del banco. */
     if(o.icona) lab.innerHTML=UiIcone.svg(o.icona);
-    else lab.textContent=o.fissa || t;
+    else {
+      var etichetta=o.fissa || op?.dataset.etichetta || t;
+      if(lab.textContent!==etichetta) lab.textContent=etichetta;
+    }
     /* Il `title` porta comunque il testo intero: l'etichetta o è fissa o è
        tagliata, e su un nome di mappa lungo il taglio cade quasi sempre dove
        serviva leggere. */
@@ -11092,6 +11104,7 @@ var RUOLI_ETICHETTA={ '':'Ufficiali della lezione', integrazione:'Integrazioni',
  * sensata anche prima che ci sia uno stato: si è nei corsi. */
 var MODO={ ora:'zaino', zaino:null, zaini:[] };
 function modoAttivo(){ return 'zaino'; }
+var avvioBanco;
 function zainoAttivo(){ return (typeof MODO!=='undefined' && MODO && MODO.zaino) || null; }
 
 function corsoAttivo(){
@@ -11143,8 +11156,7 @@ function modoAggiorna(){
   root.dataset.modo = zaino ? 'zaino' : 'corso';
   var b=document.getElementById('modoBtn');
   if(b){
-    b.setAttribute('aria-pressed', String(zaino));
-    b.title = 'StudIA - ZAINO';
+    b.title = 'ZAINO';
   }
   /* ⚠️ L'indice dei capitoli è di una LEZIONE: lasciarlo a schermo nello zaino
      vorrebbe dire mostrare la scaletta di un corso mentre si legge altro. Le
@@ -11155,7 +11167,7 @@ function modoAggiorna(){
   try{ ricercaEtichette(); }catch(e){ console.error('lente/etichette:', e); }
   var scelto=(MODO.zaini||[]).find(function(z){ return z.id===MODO.zaino; });
   var etichetta=document.getElementById('zainoEtichetta');
-  if(etichetta) etichetta.textContent='ZAINO' + (scelto ? ' ' + scelto.title : '');
+  if(etichetta) etichetta.textContent=scelto ? scelto.title : 'APRI';
   var btn=document.getElementById('zainoScegli');
   if(btn)btn.title=scelto?'Zaino aperto: '+scelto.title+' · Cambia o crea zaino':'Scegli o crea uno zaino';
   /* La sidebar dello zaino si riempie da sé: chiamarla qui vuol dire che ogni
@@ -11946,7 +11958,8 @@ async function zainoCrea(nome){
   var dove='zaino';
   try{ MODO.zaino=localStorage.getItem('studia.zaino')||null; }catch(e){}
   if(dove==='zaino'){
-    zainiAggiorna().then(function(lista){
+    avvioBanco=zainiAggiorna().then(function(){
+      document.getElementById('avanzamentoAvvio').value=65;
       /* ⚠️ Nessuno zaino NON vuol dire «torna ai corsi». Vale se ce n'erano e
          sono spariti — la modalità salvata è diventata un vicolo cieco — ma al
          PRIMO avvio non c'è niente da nessuna parte, e ricadere sui corsi
@@ -11964,9 +11977,9 @@ async function zainoCrea(nome){
       else { MODO.ora='corso'; try{ localStorage.setItem('studia.modo','corso'); }catch(e){} modoAggiorna(); }
       /* Con la disposizione torna il contenuto: la fonte e il media rimasti
          aperti nel contenitore con cui si riapre — qualunque dei due sia. */
-      apertoRipristina();
+      return apertoRipristina();
     });
-  } else { modoAggiorna(); apertoRipristina(); }
+  } else { modoAggiorna(); avvioBanco=apertoRipristina(); }
 })();
 
 /**
@@ -17097,7 +17110,7 @@ try{
     /* --- 1. schede --- */
     function showTab(name){
       if (name!=='tuning'&&modal.dataset.tuning==='true'&&window.ZainoTuning&&!ZainoTuning.consentiUscita())return;
-      if (!['utente','zaino','aspetto','tuning','ai','sicurezza'].includes(name)) name='utente';
+      if (!['utente','zaino','tuning','ai','sicurezza'].includes(name)) name='utente';
       modal.querySelectorAll('.set-tab').forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.tab===name)); });
       modal.querySelectorAll('.set-pane').forEach(function(p){ p.hidden = (p.dataset.pane!==name); });
       modal.dataset.tuning=String(name==='tuning');if(name==='tuning')window.ZainoTuning?.mostra();
@@ -18453,7 +18466,8 @@ function bancoStrumentiOfferti(){
   return out;
 }
 function bancoSelettoreDocumento(id){
-  var selettori={fonte:'#pdfDoc',fonte2:'#pdf2Doc',appunti:'#noteSelect',appunti2:'#noteSelect2',lim:'.lim-scegli',presenta:'#presentaDocumenti'};
+  if(id==='mappa') tendinaViva($('#mAmbito'), {piccola:true, vuota:'Apri mappa'});
+  var selettori={mappa:'#mAmbito',fonte:'#pdfDoc',fonte2:'#pdf2Doc',appunti:'#noteSelect',appunti2:'#noteSelect2',lim:'.lim-scegli',presenta:'#presentaDocumenti'};
   var nota=noteStati().find(function(s){return s.id===id;});
   var sel=nota?'#noteSelect'+nota.suffisso:window.FontiMultipli?.get(id)?'#'+FontiMultipli.get(id).prefisso+'Doc':selettori[id];
   var el=sel && document.querySelector(sel);
@@ -19528,10 +19542,12 @@ function mappaAmbiti(){
          viene PRIMA del conteggio: un elenco vuoto perché la cartella non si
          legge non è «non hai ancora mappe». */
       aggiungi('', MAPPA.elencoErrore ? '⚠ elenco non leggibile'
-              : (MAPPA.elenco.length ? '— le tue mappe —' : '— nessuna mappa in questo zaino —'));
+              : (MAPPA.elenco.length ? '— le tue mappe —' : '— nessuna mappa in questo zaino —'), true)
+        .dataset.etichetta='Apri mappa';
       MAPPA.elenco.forEach(function(m){
-        var et=(m.titolo||m.file)+(m.errore ? ' ⚠ illeggibile' : ' · '+m.nodi+' nodi');
-        aggiungi(m.file, et, !!m.errore);
+        var titolo=m.titolo||m.file.replace(/\.json$/i,'');
+        var et=titolo+(m.errore ? ' ⚠ illeggibile' : ' · '+m.nodi+' nodi');
+        aggiungi(m.file, et, !!m.errore).dataset.etichetta=titolo;
       });
     }else{
       /* Due scale, non tre. Il corso è la principale — le lezioni ci stanno
@@ -19554,7 +19570,8 @@ function mappaAmbiti(){
   var voluto = mappaMie() ? MAPPA.mia.file : MAPPA.ambito;
   sel.value=voluto;
   if(sel.value!==voluto) sel.selectedIndex=0;
-  sel.title=sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+  titoloDelMenu(sel);
+  sel._tendinaAggiorna?.();
 }
 
 /**
@@ -19810,7 +19827,7 @@ function mappaApriMia(file){
     mappaSegna();          // è questa che stavi guardando: l'app deve ritrovarla domani
     mappaSegnoSporco(); mappaSincronizzaComandi(); mappaAmbiti(); mappaRidisegna();
   }).catch(function(e){
-    console.error('mappe/apri:', e); toast('Mappa non aperta: '+((e&&e.message)||e), false);
+    mappaAmbiti(); console.error('mappe/apri:', e); toast('Mappa non aperta: '+((e&&e.message)||e), false);
   });
 }
 
@@ -20195,9 +20212,6 @@ function mappaLevaEtichetta(k, val){
 function mappaSincronizzaComandi(){
   znavIndicatori();
   mappaCronologiaComandi();
-  /* Le tendine diventano bottoni la prima volta che si passa di qui: la barra
-     della mappa esiste da subito, ma il suo elenco no. */
-  try{ tendinaViva($('#mAmbito'), { piccola:true, fissa:'Mappe' }); }catch(e){}
   /* Metà di questi comandi va e viene: le barrette fra i gruppi si rifanno
      insieme a loro, o restano a separare il nulla. */
   setTimeout(function(){ try{ barreSeparatori(); }catch(e){} }, 0);
@@ -22436,9 +22450,7 @@ window.addEventListener('keydown', function(e){
      invece di stargli accanto. -->
 <section id="mappaView" aria-label="Editor delle mappe">
   <div class="tbar mtoolbar" role="toolbar" aria-label="Comandi della mappa">
-    <!-- Un bottone che apre il suo menu, non una tendina di sistema: sotto resta
-         il `<select>` vero (vedi `tendinaViva`), sopra c'è il nome di quello che
-         si sta guardando. -->
+    <!-- Il banco porta il selettore delle mappe nella testata dello split. -->
     <select id="mAmbito" aria-label="Apri mappa"></select>
     <button class="mbtn acc" id="mNuova" type="button" hidden title="Nuova mappa vuota" aria-label="Nuova mappa">&#43;</button>
     <!-- il cestino sta accanto alla tendina, cioè accanto alla cosa che
@@ -22859,7 +22871,6 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
       <button class="set-tab" role="tab" data-tab="utente" aria-selected="true">Utente</button>
       <button class="set-tab" role="tab" data-tab="corsi" aria-selected="false">Corsi</button>
       <button class="set-tab" role="tab" data-tab="zaino" aria-selected="false">Zaino</button>
-      <button class="set-tab" role="tab" data-tab="aspetto" aria-selected="false">Aspetto</button>
       <button class="set-tab" role="tab" data-tab="tuning" aria-selected="false">TUNING</button>
       <button class="set-tab" role="tab" data-tab="ai" aria-selected="false">AI</button>
       <button class="set-tab" role="tab" data-tab="sicurezza" aria-selected="false">Sicurezza</button>
@@ -22867,13 +22878,6 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
     <div class="set-body tbar-ctl">
 
       <section class="set-pane" data-pane="tuning" id="tuningPane" hidden></section>
-      <section class="set-pane" data-pane="aspetto" hidden>
-        <div class="set-sec-h">Carattere dell’interfaccia</div>
-        <div class="setgrid"><label for="aspettoFont">Font<select id="aspettoFont"><option value="zaino">ZAINO · predefinito</option><option value="atkinson">Atkinson Hyperlegible</option></select></label></div>
-        <p class="set-note">La scelta si salva automaticamente su questo computer. I font dei documenti si scelgono nei rispettivi editor.</p>
-        <p id="aspettoEsempio">Leggere, scrivere, collegare le idee. Aa Bb · 0123456789</p>
-        <div class="tbar"><button class="tbtn" id="aspettoRipristina" type="button">Ripristina carattere</button></div>
-      </section>
       <!-- ============ UTENTE ============ -->
       <section class="set-pane" data-pane="utente">
         <div class="set-sec-h">Come imparo</div>
@@ -23248,7 +23252,6 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/lim/ui.js"></script>
 <script src="assets/lim/banco.js"></script>
 <link rel="stylesheet" href="assets/presentazioni/vendor/katex/dist/katex.min.css">
-<link rel="stylesheet" href="assets/presentazioni/caratteri.css">
 <link rel="stylesheet" href="assets/presentazioni/editor.css">
 <script src="assets/presentazioni/testo.js"></script><script src="assets/presentazioni/vendor/anime.js"></script><script src="assets/presentazioni/animazioni.js"></script><script src="assets/squig/tratti.js"></script><script src="assets/drawably/tratti.js"></script>
 <script src="assets/presentazioni/vettori.js"></script><script src="assets/interfaccia/sfondi.js"></script>
@@ -23285,7 +23288,15 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/mappa/video-ui.js"></script>
 <link rel="stylesheet" href="assets/mappa/aspetto.css">
 <link rel="stylesheet" href="assets/interfaccia/tendine.css">
-<link rel="stylesheet" href="assets/interfaccia/aspetto.css">
-<script src="assets/interfaccia/aspetto.js"></script>
+<script>
+window.addEventListener('load', async function(){
+  await Promise.allSettled([avvioBanco, document.fonts.load('700 14px "Atkinson Hyperlegible"')]);
+  var velo=document.getElementById('veloAvvio');
+  document.getElementById('avanzamentoAvvio').value=100;
+  window.dispatchEvent(new Event('resize'));
+  // Mostra il completamento per un fotogramma e lascia il banco interattivo.
+  requestAnimationFrame(function(){ requestAnimationFrame(function(){ velo.remove(); }); });
+}, {once:true});
+</script>
 </body>
 </html>

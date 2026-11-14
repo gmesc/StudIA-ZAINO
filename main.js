@@ -29,6 +29,7 @@ const os = require('os');
 const { pathToFileURL } = require('url');
 
 require('./lib/presentazioni-vista').registra(require('electron').protocol);
+// Electron usa il nome interno per ritrovare le chiavi già cifrate nel portachiavi.
 app.setName('StudIA - ZAINO');
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'studia-zaino'));
 
@@ -183,7 +184,7 @@ ipcMain.handle('costs:log', (e, entry) => {
 let win;
 function createWindow() {
   win = new BrowserWindow({
-    width: 1320, height: 880, title: 'StudIA - ZAINO', backgroundColor: '#fbfbfa',
+    width: 1320, height: 880, title: 'ZAINO', backgroundColor: '#ffffff',
     // backgroundThrottling: una finestra in secondo piano si vede clampare tutti i
     // timer a un secondo. Chi ascolta un capitolo intanto fa altro, e la lettura
     // andrebbe a scatti: fra un paragrafo e l'altro si aprirebbe un secondo di vuoto.

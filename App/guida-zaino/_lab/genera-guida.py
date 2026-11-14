@@ -54,8 +54,8 @@ basicpage('iniziare','Apri lo zaino esempio','banco','Lo zaino “Intro a ZAINO�
 ['Scarica lo zaino esempio dalla guida.','Estrai lo ZIP in una cartella del computer.','Apri Impostazioni, poi Zaino e leggi il percorso della cartella dati.','Chiudi ZAINO prima di copiare i file.','Apri la cartella dati e crea la sottocartella Zaini, se manca.','Copia solo la cartella intro-a-zaino dentro Zaini.','Riapri ZAINO e scegli “Intro a ZAINO” nel menu accanto al nome dell’app.','Apri l’appunto “01 - Inizia qui”.'],
 'Vedi gli appunti del percorso e la miniguida PDF nelle Fonti.',1)
 basicpage('impostazioni','Impostazioni: scegli come lavorare','impostazioni','L’ingranaggio della topbar apre le Impostazioni. Le preferenze dell’AI sono facoltative; i file si possono usare subito.',
-['Apri l’ingranaggio nella topbar.','Apri Aspetto e scegli Atkinson Hyperlegible, se ti aiuta a leggere.','Apri Utente e osserva le preferenze del tutor.','Apri Zaino e trova la cartella dati e l’elenco degli zaini.','Chiudi le Impostazioni con la X.'],
-'Sai dove cambiare carattere, preferenze e cartella dei file.',2)
+['Apri l’ingranaggio nella topbar.','L’interfaccia usa il carattere Atkinson Hyperlegible.','Apri Utente e osserva le preferenze del tutor.','Apri Zaino e trova la cartella dati e l’elenco degli zaini.','Chiudi le Impostazioni con la X.'],
+'Sai dove trovare le preferenze del tutor e la cartella dei file.',2)
 basicpage('ocr','OCR: rendi selezionabile una scansione','ocr','Un PDF scansionato contiene fotografie delle pagine. L’OCR riconosce le parole e aggiunge un testo selezionabile e ricercabile.',
 ['Apri nelle Fonti un PDF scansionato o fotografato.','Prova a selezionare una frase: se manca il testo, usa l’OCR.','Nella barra premi “Riconosci il testo di questo documento fotografato”.','Attendi il riconoscimento e controlla le parole lette.','Per fermarti usa “Ferma il riconoscimento del testo”.','Riprova la selezione e cerca una parola con SEARCH.'],
 'Puoi selezionare e cercare le parole che prima erano soltanto in una fotografia.',3)

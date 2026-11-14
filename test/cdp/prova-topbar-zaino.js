@@ -11,18 +11,22 @@ async function scegli(val){await c.val('closePops()');await c.clicca('#zainoSceg
  const zainiPrima=new Set(require('../../lib/zaini').elenco(vault).map(z=>z.id));
  try{
  await c.partiPulito();await c.val(`cambiaZaino('biologia',true)`);await wait(`zainoAttivo()==='biologia'`);
- assert.equal(await c.val(`document.getElementById('zainoEtichetta').textContent`),'ZAINO Biologia');
+ assert.equal(await c.val(`document.getElementById('zainoEtichetta').textContent`),'Biologia');
  assert.equal(await c.val(`document.getElementById('zainoScegli').closest('.brand')!==null`),true);
+ assert.equal(await c.val('document.title'),'ZAINO');
+ assert.equal(await c.val("document.querySelector('.brand-nome').textContent"),'ZAINO');
+ assert.equal(await c.val("document.querySelector('.brand-nome').closest('button')"),null);
+ await c.clicca('.brand-nome');assert.equal(await c.val("!!document.querySelector('#zainiMenu[open]')"),false);
  await c.clicca('#zainoScegli');await wait(`!!document.getElementById('zainiCrea')`);await c.val('closePops()');
  assert.equal(await c.val(`!!document.getElementById('zainoNuovo') || !!document.getElementById('fsPlus') || !!document.getElementById('fsMinus')`),false);
  await scegli('storia');await wait(`zainoAttivo()==='storia'`);
- assert.equal(await c.val(`document.getElementById('zainoEtichetta').textContent`),'ZAINO Storia');
+ assert.equal(await c.val(`document.getElementById('zainoEtichetta').textContent`),'Storia');
  await scegli('__nuovo__');
  assert.equal(await c.val(`document.getElementById('zainoPop').hasAttribute('open')`),true);
  assert.equal(await c.val(`zainoAttivo()`),'storia');
  await c.val(`document.getElementById('zainoNome').value='Geografia & società';`);await c.clicca('#zainoCrea');
- await wait(`document.getElementById('zainoEtichetta').textContent==='ZAINO Geografia & società'`);
- await c.val('location.reload()');await c.pausa(800);await c.collega();await wait(`!!document.getElementById('chatBtn') && document.getElementById('zainoEtichetta').textContent==='ZAINO Geografia & società'`);
+ await wait(`document.getElementById('zainoEtichetta').textContent==='Geografia & società'`);
+ await c.val('location.reload()');await c.pausa(800);await c.collega();await wait(`!!document.getElementById('chatBtn') && document.getElementById('zainoEtichetta').textContent==='Geografia & società'`);
  // Una sola icona visibile, che indica l'azione successiva.
  for(const tema of ['chiaro','scuro']){
   await c.val(`document.documentElement.dataset.theme=${JSON.stringify(tema)}`);
@@ -42,7 +46,7 @@ async function scegli(val){await c.val('closePops()');await c.clicca('#zainoSceg
  const cartella=path.join(vault,'Zaini'),salvati=path.join(vault,'Zaini-salvati');
  fs.renameSync(cartella,salvati);
  try{
-  await c.val('MODO.zaino=null;zainiAggiorna();');await wait(`document.getElementById('zainoEtichetta').textContent==='ZAINO'`);
+  await c.val('MODO.zaino=null;zainiAggiorna();');await wait(`document.getElementById('zainoEtichetta').textContent==='APRI'`);
   assert.equal(await c.val(`document.getElementById('zainoScegli').disabled`),false);
   await scegli('__nuovo__');assert.equal(await c.val(`document.getElementById('zainoPop').hasAttribute('open')`),true);
  }finally{fs.rmSync(cartella,{recursive:true,force:true});fs.renameSync(salvati,cartella);}

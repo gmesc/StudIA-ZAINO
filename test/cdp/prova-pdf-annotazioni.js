@@ -86,7 +86,6 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Delete',code:'Delete',windowsVirtualKeyCode:46});await salvato(4);
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'z',code:'KeyZ',modifiers:4,windowsVirtualKeyCode:90});await salvato(5);
   assert.equal((await doc()).segni.at(-1).testo,'È una nota sul PDF modificata');
-  await c.val(`document.querySelector('#aspettoFont').value='atkinson';document.querySelector('#aspettoFont').dispatchEvent(new Event('change',{bubbles:true}))`);
   await c.val(`document.fonts.ready`);await c.val(`document.querySelector(${q(layer)}).focus()`);await tasto('n','KeyN');
   assert.equal(await c.val(`document.querySelector('#pdfPane [data-tool=postit]').getAttribute('aria-pressed')`),'true','N seleziona Post-it');
   await traccia(layer,[.35,.18],[.35,.18]);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
@@ -94,7 +93,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await tasto('p','KeyP');assert.equal(await c.val(`document.querySelector('#pdfPane [data-tool=postit]').getAttribute('aria-pressed')`),'true','le lettere nel testo non cambiano strumento');
   await c.val(`document.querySelector('.pdf-postit-editor textarea').value=${q('Ricorda la fotosintesi.\nLuce, acqua e anidride carbonica.')}`);await tasto('Enter','Enter',4);await salvato(6);
   assert.equal((await doc()).segni.at(-1).fontUi,'atkinson');assert.equal((await doc()).segni.at(-1).tipo,'postit');
-  assert(await c.val(`getComputedStyle(Array.from(document.querySelectorAll(${q(layer+' [data-segno] text')})).at(-1)).fontFamily.includes('Atkinson Hyperlegible')`),'il post-it usa il font scelto anche a schermo');
+  assert(await c.val(`getComputedStyle(Array.from(document.querySelectorAll(${q(layer+' [data-segno] text')})).at(-1)).fontFamily.includes('Atkinson Hyperlegible')`),'il post-it usa il font dell’interfaccia anche a schermo');
   const postitShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-pdf-postit.png',Buffer.from(postitShot.result.data,'base64'));
   // Export tramite il dialogo nativo della fixture, non una scrittura arbitraria del renderer.
   const out=path.join(path.dirname(prima.vault),'annotato.pdf'),profilo=path.join(path.dirname(prima.vault),'dati');fs.writeFileSync(path.join(profilo,'dialogo-salvataggio.json'),JSON.stringify({canceled:false,filePath:out}));
@@ -120,6 +119,6 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   assert.equal((await doc()).segni[0].bidirezionale,true);assert((await doc()).segni[0].curva);assert.equal((await doc()).segni[1].forma,'triangolo');
   assert.deepEqual(await c.val(`JSON.parse(localStorage.getItem('zaino.pdfsegni.colori'))`),['#0d9488','#22c55e','#eab308','#f97316']);
   console.log('✓ segni PDF: icone, curve, due punte, Maiusc e cinque forme, colori recenti, post-it Atkinson, scorciatoie, due viste, export e riapertura');
- }finally{await c.val(`closePdf();fonte2Chiudi();document.querySelector('#aspettoFont').value=${q(prima.memoria['zaino.aspetto.font']||'zaino')};document.querySelector('#aspettoFont').dispatchEvent(new Event('change',{bubbles:true}));localStorage.clear();Object.entries(${q(prima.memoria)}).forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato=${q(prima.banco)};bancoDisegna()`);fs.rmSync(path.join(prima.vault,'Zaini/biologia/APPUNTI/_annotazioni-pdf'),{recursive:true,force:true});if(!fs.readFileSync(file).equals(originale))fs.writeFileSync(file,originale);}
+ }finally{await c.val(`closePdf();fonte2Chiudi();localStorage.clear();Object.entries(${q(prima.memoria)}).forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato=${q(prima.banco)};bancoDisegna()`);fs.rmSync(path.join(prima.vault,'Zaini/biologia/APPUNTI/_annotazioni-pdf'),{recursive:true,force:true});if(!fs.readFileSync(file).equals(originale))fs.writeFileSync(file,originale);}
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
