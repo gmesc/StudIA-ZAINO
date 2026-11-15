@@ -16,6 +16,7 @@ import { Editor, Node, Mark, Extension, mergeAttributes } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Mathematics } from '@tiptap/extension-mathematics';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { undoDepth, redoDepth } from '@tiptap/pm/history';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import Codec from './codec-prototipo.js';
@@ -23,6 +24,7 @@ import Rimandi from '../../../App/assets/rimandi/sintassi.js';
 import Figure from '../../../App/assets/appunti/figure.js';
 import Tabelle from '../../../App/assets/appunti/tabelle.js';
 import Misura from '../../../App/assets/lettura/misura.js';
+import Modello from '../../../App/assets/presentazioni/modello.js';
 import Icone from '../../../App/assets/interfaccia/icone.js';
 import Oracolo from '../../../test/parita/token.js';
 import c01 from '../../../test/fixtures/appunti-parita/01-callout-elenchi.md';
@@ -33,7 +35,7 @@ import c05 from '../../../test/fixtures/appunti-parita/05-rimandi.md';
 import c06 from '../../../test/fixtures/appunti-parita/06-album-figure.md';
 import c07 from '../../../test/fixtures/appunti-parita/07-tabelle-formule-codice.md';
 
-const dip = { leggiRimando: Rimandi.leggi, leggiFigura: Figure.leggi, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi };
+const dip = { leggiRimando: Rimandi.leggi, leggiFigura: Figure.leggi, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi, scriviTabella: Tabelle.scrivi };
 const $ = (s, r = document) => r.querySelector(s);
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const icona = (n, t) => Icone.svg(n, t);
@@ -122,7 +124,7 @@ const ICONA_RIMANDO = { pdf: 'file-text', 'pdf-zaino': 'file-text', video: 'vide
 /* ---------------------------------------------------------------------------
    Lo schema ZAINO dentro Tiptap
    --------------------------------------------------------------------------- */
-const BLOCCHI = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'bulletList', 'orderedList', 'taskList', 'horizontalRule', 'zainoCallout', 'zainoFigura', 'zainoTabella', 'zainoOpaco', 'blockMath'];
+const BLOCCHI = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'bulletList', 'orderedList', 'taskList', 'horizontalRule', 'zainoCallout', 'zainoFigura', 'table', 'zainoOpaco', 'blockMath'];
 /* Gli attributi di servizio del codec. ⚠️ `keepOnSplit:false`: un paragrafo spezzato
    con Invio NON eredita l'identità del sorgente, o il codec scriverebbe due volte
    lo stesso blocco originale. */
@@ -250,18 +252,166 @@ const Figura = atomo('zainoFigura', {
     d.append(img, cap, barra);
   },
 });
-const Tabella = atomo('zainoTabella', {
-  dom: () => { const d = E('div', 'ztab'); d.contentEditable = 'false'; return d; },
-  aggiorna(d, n) {
-    d.replaceChildren();
-    try {
-      const righe = n.attrs.sorgente.split('\n'), t = Tabelle.leggi(righe, 0);
-      const w = E('div'); w.innerHTML = Tabelle.html(t.tabella); d.append(w);
-      d.append(E('div', 'zatomo-nota', (righe[0].startsWith('```') ? 'Tabella ZAINO' : 'Tabella Markdown') + ' · doppio clic per modificarla'));
-    } catch (e) { d.append(E('pre', 'zopaco', n.attrs.sorgente), E('div', 'zatomo-nota errore', 'Tabella non leggibile: ' + e.message)); }
+/* ---------------------------------------------------------------------------
+   Le TABELLE: celle scrivibili nel testo, come in un word processor
+   ---------------------------------------------------------------------------
+   Il nodo è quello di Tiptap (prosemirror-tables); ZAINO aggiunge il formato di
+   provenienza (a barre o zaino-tabella), lo stile di tutta la tabella e gli
+   allineamenti delle colonne. ⚠️ Una cella contiene UN paragrafo: è ciò che il
+   formato di oggi sa salvare (testo in linea, con gli a capo). Invio in una cella
+   va a capo dentro la cella invece di spezzarla. */
+const MAX_RIGHE = 50, MAX_COLONNE = 20;
+function vestitoTabella(st = {}) {
+  const v = { '--t-col': st.color, '--t-bg': st.background, '--t-hbg': st.headerBackground, '--t-hcol': st.headerColor, '--t-bordo': st.borderColor,
+    '--t-spessore': st.borderWidth != null ? st.borderWidth + 'px' : null, '--t-tratto': st.borderStyle, 'font-family': st.font, 'font-size': st.size ? st.size + 'px' : null,
+    'font-weight': st.weight || (st.bold ? 700 : null), 'font-style': st.italic ? 'italic' : null, 'text-decoration': st.underline ? 'underline' : null, 'text-align': st.align, 'line-height': st.lineHeight };
+  return { style: Object.entries(v).filter(([, x]) => x != null && x !== '').map(([k, x]) => k + ':' + x).join(';'), 'data-bordi': st.borderMode || 'rows' };
+}
+const TabellaZaino = Table.extend({
+  addAttributes() {
+    return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: a => vestitoTabella(a.stile) }, allineamenti: { default: null, renderHTML: () => ({}) } };
   },
-  modifica: (n, imposta) => sorgente('Tabella (Markdown o JSON zaino-tabella)', n.attrs.sorgente, s => { Tabelle.leggi(s.split('\n'), 0); imposta({ sorgente: s }); }),
+}).configure({ resizable: false, HTMLAttributes: { class: 'ztabella' } });
+const Cella = TableCell.extend({ content: 'paragraph' });
+const Testata = TableHeader.extend({ content: 'paragraph' });
+const InvioInCella = Extension.create({
+  name: 'zainoInvioInCella', priority: 1000,
+  addKeyboardShortcuts() {
+    return {
+      Enter: ({ editor }) => editor.isActive('table') && editor.commands.setHardBreak(),
+      // Tab sull'ultima cella aggiunge una riga: non oltre il limite del formato.
+      Tab: ({ editor }) => { const t = tabellaQui(editor); if (t && t.node.childCount >= MAX_RIGHE && ultimaCella(editor)) { avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.'); return true; } return false; },
+    };
+  },
 });
+function tabellaQui(editor) {
+  const $f = editor.state.selection.$from;
+  for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'table') return { node: $f.node(d), pos: $f.before(d) };
+  return null;
+}
+function ultimaCella(editor) {
+  const $f = editor.state.selection.$from;
+  for (let d = $f.depth; d > 0; d--) if (/^table(Cell|Header)$/.test($f.node(d).type.name)) {
+    const riga = $f.node(d - 1), tab = $f.node(d - 2);
+    return $f.index(d - 1) === riga.childCount - 1 && $f.index(d - 2) === tab.childCount - 1;
+  }
+  return false;
+}
+function conIntestazione(t) { return t.node.firstChild && Array.from({ length: t.node.firstChild.childCount }, (_, i) => t.node.firstChild.child(i)).every(c => c.type.name === 'tableHeader'); }
+function contenutoDi(nodo) { return nodo.textContent.trim().length > 0; }
+
+/* Le azioni sulla tabella: le stesse dalla barra sopra la tabella e dal clic destro
+   (invariante 6: il gesto, il menu e la scorciatoia chiamano la stessa funzione). */
+const AZIONI_TABELLA = {
+  rigaSopra: { breve: 'Riga sopra', lunga: 'Inserisci una riga sopra', icona: 'arrow-up', fa: (s, t) => t.node.childCount >= MAX_RIGHE ? avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.') : s.editor.chain().focus().addRowBefore().run() },
+  rigaSotto: { breve: 'Riga sotto', lunga: 'Inserisci una riga sotto', icona: 'arrow-down', fa: (s, t) => t.node.childCount >= MAX_RIGHE ? avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.') : s.editor.chain().focus().addRowAfter().run() },
+  colonnaSinistra: { breve: 'Colonna a sinistra', lunga: 'Inserisci una colonna a sinistra', icona: 'chevron-left', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : s.editor.chain().focus().addColumnBefore().run() },
+  colonnaDestra: { breve: 'Colonna a destra', lunga: 'Inserisci una colonna a destra', icona: 'chevron-right', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : s.editor.chain().focus().addColumnAfter().run() },
+  togliRiga: { breve: 'Togli riga', lunga: 'Elimina questa riga', icona: 'minus', fa: s => {
+    const $f = s.editor.state.selection.$from; let riga = null; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'tableRow') riga = $f.node(d);
+    if (riga && contenutoDi(riga) && !confirm('La riga contiene del testo. Eliminarla?')) return;
+    s.editor.chain().focus().deleteRow().run();
+  } },
+  togliColonna: { breve: 'Togli colonna', lunga: 'Elimina questa colonna', icona: 'minus', fa: (s, t) => {
+    const $f = s.editor.state.selection.$from; let c = -1; for (let d = $f.depth; d > 0; d--) if (/^table(Cell|Header)$/.test($f.node(d).type.name)) c = $f.index(d - 1);
+    let piena = false; t.node.forEach(r => { if (r.childCount > c && contenutoDi(r.child(c))) piena = true; });
+    if (piena && !confirm('La colonna contiene del testo. Eliminarla?')) return;
+    s.editor.chain().focus().deleteColumn().run();
+  } },
+  intestazione: { breve: 'Intestazione', lunga: 'Prima riga come intestazione (sì / no)', icona: 'heading', fa: s => s.editor.chain().focus().toggleHeaderRow().run(), attivo: t => conIntestazione(t) },
+  stile: { breve: 'Stile', lunga: 'Stile della tabella…', icona: 'palette', fa: (s, t, ancora) => menuStili(s, ancora) },
+  elimina: { breve: 'Elimina tabella', lunga: 'Elimina la tabella', icona: 'trash-2', fa: (s, t) => { if (contenutoDi(t.node) && !confirm('Eliminare tutta la tabella?')) return; s.editor.chain().focus().deleteTable().run(); } },
+};
+/* Gli stili sono i TRE temi di PRESENTA, applicati con la funzione dell'app
+   (AppuntiTabelle.daTema): chi comincia sceglie un aspetto, non sette colori. */
+function menuStili(s, ancora) {
+  const t = tabellaQui(s.editor); if (!t) return;
+  const applica = stile => { s.editor.view.dispatch(s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile })); s.editor.commands.focus();
+    if (t.node.attrs.formato === 'gfm' && Object.keys(stile).length) avviso('Con uno stile la tabella si salverà come tabella ZAINO: il Markdown a barre non sa dirlo.'); };
+  const voci = Object.values(Modello.STILI).map(tema => [tema.nome, () => applica(Tabelle.daTema({ version: 1, rows: [['']], header: true, style: {} }, tema, Modello.CARATTERI[tema.font].css, Modello.contrasto(tema.accento)).style)]);
+  voci.push(['Senza stile', () => applica({})]);
+  menuVoci(ancora, voci);
+}
+function barraTabella(s) {
+  let b = $('.zbarra-tab');
+  const ed = s.editor, t = ed.isFocused && s.banco && s.banco.vista === 'scrittura' ? tabellaQui(ed) : null;
+  if (!t) { b?.remove(); return; }
+  const dom = ed.view.nodeDOM(t.pos), tab = dom && (dom.matches?.('table') ? dom : dom.querySelector?.('table'));
+  if (!tab) { b?.remove(); return; }
+  if (!b) { b = E('div', 'zbarra-tab'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Comandi della tabella'); document.body.append(b); }
+  b.replaceChildren();
+  const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'stile', 'elimina']];
+  gruppi.forEach((g, i) => {
+    if (i) b.append(E('i', 'tbsep'));
+    g.forEach(k => {
+      const a = AZIONI_TABELLA[k], x = E('button', 'tbtn tbtn-testo'); x.type = 'button';
+      x.innerHTML = icona(a.icona) + '<span>' + a.breve + '</span>'; x.title = a.lunga; x.setAttribute('aria-label', a.lunga);
+      if (a.attivo) x.setAttribute('aria-pressed', String(a.attivo(t)));
+      x.onmousedown = e => e.preventDefault(); x.onclick = () => a.fa(s, tabellaQui(ed) || t, x);
+      b.append(x);
+    });
+  });
+  // La barra resta dentro il SUO banco: sconfinare in quello accanto vorrebbe dire coprirne il testo.
+  const r = tab.getBoundingClientRect(), banco = s.banco.superficie.getBoundingClientRect();
+  b.style.maxWidth = Math.max(220, banco.width - 12) + 'px';
+  b.style.left = Math.max(banco.left + 6, Math.min(r.left, banco.right - b.offsetWidth - 6)) + 'px';
+  // Sopra la tabella se c'è posto, altrimenti sotto: mai sopra le sue celle.
+  const sopra = r.top - b.offsetHeight - 6;
+  b.style.top = (sopra >= banco.top + 2 ? sopra : Math.min(r.bottom + 6, innerHeight - b.offsetHeight - 6)) + 'px';
+}
+function menuCella(s, view, ev) {
+  if (!ev.target.closest?.('td,th')) return false;
+  ev.preventDefault();
+  const p = view.posAtCoords({ left: ev.clientX, top: ev.clientY });
+  if (p) s.editor.chain().focus().setTextSelection(p.pos).run();
+  const t = tabellaQui(s.editor); if (!t) return true;
+  const voce = k => [AZIONI_TABELLA[k].lunga, () => AZIONI_TABELLA[k].fa(s, tabellaQui(s.editor) || t, { getBoundingClientRect: () => ({ left: ev.clientX, bottom: ev.clientY }) })];
+  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'togliRiga', 'togliColonna', 'intestazione', 'stile', 'elimina'].map(voce));
+  return true;
+}
+/* La griglia per inserire: si sceglie la misura passando sui quadretti, come in Word. */
+function griglia(ancora, s) {
+  if (!s) return;
+  if (s.editor.isActive('table')) return avviso('Sei già dentro una tabella: per allargarla usa la barra sopra di lei.');
+  chiudiMenu();
+  const m = E('div', 'zmenu zgriglia'), testa = E('div', 'zmenu-testa', 'Scegli righe × colonne'), q = E('div', 'zgriglia-q'), N = 8;
+  m.append(testa, q);
+  const illumina = (R, C) => { q.querySelectorAll('button').forEach(b => b.classList.toggle('acceso', +b.dataset.r <= R && +b.dataset.c <= C)); testa.textContent = R + ' righe × ' + C + ' colonne · la prima è l’intestazione'; };
+  for (let r = 1; r <= N; r++) for (let c = 1; c <= N; c++) {
+    const b = E('button'); b.type = 'button'; b.dataset.r = r; b.dataset.c = c; b.setAttribute('aria-label', r + ' righe per ' + c + ' colonne');
+    b.onmouseenter = b.onfocus = () => illumina(r, c);
+    b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { chiudiMenu(); s.editor.chain().focus().insertTable({ rows: r, cols: c, withHeaderRow: true }).run(); avviso('Tabella ' + r + ' × ' + c + ': scrivi nelle celle, Tab passa alla cella dopo e sull’ultima aggiunge una riga.'); };
+    q.append(b);
+  }
+  apriMenu(m, ancora);
+  illumina(3, 3); q.querySelector('[data-r="3"][data-c="3"]').focus();
+}
+/* Incolla da Excel, Numbers, Google Fogli o Word: diventa subito una tabella vera.
+   Si legge la tabella HTML se c'è, altrimenti il testo separato da tabulazioni.
+   Le celle unite si aprono in celle vuote: il formato di oggi non le sa dire. */
+function incollaTabella(s, view, ev) {
+  if (s.editor.isActive('table')) return false;
+  const html = ev.clipboardData?.getData('text/html') || '', testo = ev.clipboardData?.getData('text/plain') || '';
+  let righe = null;
+  if (/<table[\s>]/i.test(html)) {
+    const t = new DOMParser().parseFromString(html, 'text/html').querySelector('table');
+    t.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    righe = [...t.rows].map(r => [...r.cells].flatMap(c => [c.textContent.replace(/[ \t\r]+/g, ' ').replace(/ *\n */g, '\n').trim(), ...Array(Math.max(0, (c.colSpan || 1) - 1)).fill('')]));
+  } else if (/\t/.test(testo) && /\n/.test(testo.trim())) {
+    righe = testo.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(r => r.split('\t').map(c => c.trim()));
+  }
+  if (!righe || !righe.length) return false;
+  const colonne = Math.max(...righe.map(r => r.length));
+  if (righe.length > MAX_RIGHE || colonne > MAX_COLONNE) { avviso('Troppo grande per una tabella ZAINO (fino a ' + MAX_RIGHE + ' righe e ' + MAX_COLONNE + ' colonne): incollata come testo.'); return false; }
+  const sc = view.state.schema;
+  const par = c => sc.nodes.paragraph.create(null, c ? c.split('\n').flatMap((x, i) => [...(i ? [sc.nodes.hardBreak.create({ forma: '' })] : []), ...(x ? [sc.text(x)] : [])]) : null);
+  const tab = sc.nodes.table.create({ formato: 'zaino', stile: {} }, righe.map((r, i) => sc.nodes.tableRow.create(null,
+    Array.from({ length: colonne }, (_, j) => (i ? sc.nodes.tableCell : sc.nodes.tableHeader).create(null, par(r[j] || ''))))));
+  view.dispatch(view.state.tr.replaceSelectionWith(tab).scrollIntoView());
+  avviso('Incollata come tabella: ' + righe.length + ' righe × ' + colonne + ' colonne. La prima riga è l’intestazione: si toglie dalla barra della tabella.');
+  return true;
+}
 const Opaco = atomo('zainoOpaco', {
   dom: () => { const d = E('div', 'zopaco-blocco'); d.contentEditable = 'false'; return d; },
   aggiorna(d, n) { d.replaceChildren(E('div', 'zatomo-nota', 'Sintassi che ZAINO non disegna: conservata così com’è · doppio clic per modificarla'), E('pre', 'zopaco', n.attrs.sorgente)); },
@@ -283,7 +433,8 @@ function estensioni() {
     StarterKit.configure({ link: false, underline: false, trailingNode: false, codeBlock: {}, dropcursor: { color: '#0f766e', width: 2 } }),
     TaskList, TaskItem.configure({ nested: true }),
     Mathematics.configure({ inlineOptions: { onClick: (node, pos) => formula(node, pos, false) }, blockOptions: { onClick: (node, pos) => formula(node, pos, true) }, katexOptions: { throwOnError: false } }),
-    Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, Figura, Tabella, Opaco,
+    TabellaZaino, TableRow, Testata, Cella, InvioInCella,
+    Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, Figura, Opaco,
   ];
 }
 function formula(node, pos, blocco) {
@@ -315,10 +466,12 @@ function sessioneDi(id) {
       attributes: { class: 'zdoc', spellcheck: 'true', lang: 'it' },
       handleClick(view, pos, ev) { return clicRimando(view, pos, ev); },
       handleDrop(view, ev) { return rilascio(s, view, ev); },
+      handlePaste(view, ev) { return incollaTabella(s, view, ev); },
+      handleDOMEvents: { contextmenu: (view, ev) => menuCella(s, view, ev) },
     },
-    onTransaction: () => programmaStato(s), onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); },
+    onTransaction: () => { programmaStato(s); barraTabella(s); }, onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); barraTabella(s); },
     onFocus: () => { if (s.banco) attiva(s.banco); },
-    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); }, 120),
+    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu')) $('.zbarra-tab')?.remove(); }, 150),
   });
   /* ⚠️ Anche il paragrafo che Tiptap aggiunge in coda dopo un atomo (TrailingNode) entra
      nella cronologia: si ricrea lo stato con gli stessi plugin, così un appunto appena
@@ -355,7 +508,6 @@ function sposta(da, a) {
    Barra degli strumenti, menu ¶, riquadri, rimandi
    --------------------------------------------------------------------------- */
 const oggi = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
-const TABELLA_NUOVA = '```zaino-tabella\n' + JSON.stringify({ version: 1, rows: [['Concetto', 'Spiegazione'], ['', '']], header: true, style: {} }) + '\n```';
 const COMANDI = {
   annulla: { icona: 'undo-2', titolo: 'Annulla (⌘Z)', fa: c => c.undo(), spento: s => !undoDepth(s.editor.state) },
   ripeti: { icona: 'redo-2', titolo: 'Ripeti (⌘⇧Z)', fa: c => c.redo(), spento: s => !redoDepth(s.editor.state) },
@@ -368,7 +520,6 @@ const COMANDI = {
   compiti: { icona: 'list-todo', titolo: 'Elenco di cose da fare', fa: c => c.toggleTaskList(), attivo: e => e.isActive('taskList') },
   citazione: { icona: 'quote', titolo: 'Citazione', fa: c => c.toggleBlockquote(), attivo: e => e.isActive('blockquote') },
   data: { icona: 'calendar-days', titolo: 'Data odierna (o scrivi /data)', fa: c => c.insertContent(oggi()) },
-  tabella: { icona: 'columns-2', titolo: 'Tabella', fa: c => c.insertContent({ type: 'zainoTabella', attrs: { sorgente: TABELLA_NUOVA } }) },
   formula: { testo: '∑', titolo: 'Formula', fa: c => c.insertContent({ type: 'inlineMath', attrs: { latex: 'x^2' } }) },
 };
 function riquadro(tipo) {
@@ -406,7 +557,10 @@ function costruisciBarra(banco) {
   call.onclick = () => menu(call, TIPI.map(([k, l, em]) => [em + ' ' + l, riquadro(k)]), banco);
   const rim = bottone('rimando', { icona: 'link', titolo: 'Rimando a una fonte o a un sito', fa: () => {} });
   rim.onclick = () => chiediRimando(banco.sessione);
-  bottone('data', COMANDI.data); bottone('tabella', COMANDI.tabella); bottone('formula', COMANDI.formula);
+  bottone('data', COMANDI.data);
+  const tab = bottone('tabella', { icona: 'columns-2', titolo: 'Tabella: scegli righe e colonne', fa: () => {} });
+  tab.onclick = () => { if (banco.vista !== 'scrittura') vista(banco, 'scrittura'); griglia(tab, banco.sessione); };
+  bottone('formula', COMANDI.formula);
   b.append(E('span', 'tbspazio'));
   const viste = E('span', 'viste');
   [['scrittura', 'notebook-pen', 'Scrittura'], ['a4', 'file-text', 'Impaginazione A4'], ['markdown', 'code', 'Markdown (vista avanzata)']].forEach(([v, ic, t]) => {
@@ -426,28 +580,37 @@ function aggiornaBarra(s) {
   banco.barra.querySelector('[data-cmd="stile"]').title = 'Stile del paragrafo: ' + (h ? (h === 1 ? 'Titolo' : 'Sottotitolo ' + (h - 1)) : 'Testo');
 }
 
-/* Un menu a tendina sotto un bottone; la selezione del documento resta dov'era. */
-function menu(ancora, voci, banco) {
-  chiudiMenu();
-  const m = E('div', 'zmenu'); m.setAttribute('role', 'menu');
-  voci.forEach(([etichetta, fa, cls]) => {
-    const v = E('button', 'zmenu-voce ' + (cls || ''), etichetta); v.type = 'button'; v.setAttribute('role', 'menuitem');
-    v.onmousedown = e => e.preventDefault();
-    v.onclick = () => { chiudiMenu(); const s = banco.sessione; if (s) fa(s.editor.chain().focus()).run(); };
-    m.append(v);
-  });
+/* Un menu a tendina sotto un bottone (o in un punto); la selezione del documento resta dov'era. */
+function apriMenu(m, ancora) {
+  m.setAttribute('role', 'menu');
   document.body.append(m);
-  const r = ancora.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = r.bottom + 4 + 'px';
-  m.querySelector('button')?.focus();
+  const r = ancora.getBoundingClientRect ? ancora.getBoundingClientRect() : ancora;
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = Math.min(r.bottom + 4, innerHeight - m.offsetHeight - 8) + 'px';
   m.addEventListener('keydown', e => {
     const vs = [...m.querySelectorAll('button')], i = vs.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown') { e.preventDefault(); vs[(i + 1) % vs.length].focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); vs[(i - 1 + vs.length) % vs.length].focus(); }
-    if (e.key === 'Escape') { chiudiMenu(); banco.sessione?.editor.commands.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); vs[(i + 1) % vs.length].focus(); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); vs[(i - 1 + vs.length) % vs.length].focus(); }
+    if (e.key === 'Escape') { chiudiMenu(); bancoAttivo().sessione?.editor.commands.focus(); }
   });
   setTimeout(() => document.addEventListener('mousedown', fuori), 0);
   function fuori(e) { if (!m.contains(e.target)) chiudiMenu(); }
   m._via = () => document.removeEventListener('mousedown', fuori);
+}
+function menuVoci(ancora, voci) {
+  chiudiMenu();
+  const m = E('div', 'zmenu');
+  voci.forEach(([etichetta, fa, cls]) => {
+    const v = E('button', 'zmenu-voce ' + (cls || ''), etichetta); v.type = 'button'; v.setAttribute('role', 'menuitem');
+    v.onmousedown = e => e.preventDefault();
+    v.onclick = () => { chiudiMenu(); fa(); };
+    m.append(v);
+  });
+  apriMenu(m, ancora);
+  m.querySelector('button')?.focus();
+}
+function menu(ancora, voci, banco) {
+  menuVoci(ancora, voci.map(([l, fa, cls]) => [l, () => { const s = banco.sessione; if (s) fa(s.editor.chain().focus()).run(); }, cls]));
 }
 function chiudiMenu() { document.querySelectorAll('.zmenu').forEach(m => { m._via?.(); m.remove(); }); }
 
@@ -494,7 +657,7 @@ const RAPIDI = [
   ['elenco', 'Elenco puntato', c => c.toggleBulletList()], ['numerato', 'Elenco numerato', c => c.toggleOrderedList()],
   ['compiti', 'Cose da fare', c => c.toggleTaskList()], ['citazione', 'Citazione', c => c.toggleBlockquote()],
   ...TIPI.map(([k, l, em]) => [k, em + ' Riquadro ' + l, riquadro(k)]),
-  ['tabella', 'Tabella', c => c.insertContent({ type: 'zainoTabella', attrs: { sorgente: TABELLA_NUOVA } })],
+  ['tabella', 'Tabella', 'griglia'],
   ['formula', 'Formula', c => c.insertContent({ type: 'inlineMath', attrs: { latex: 'x^2' } })],
 ];
 let rapido = null;
@@ -518,6 +681,11 @@ function esegui(i) {
   const r = rapido; if (!r) return;
   const v = r.voci[i], s = r.s, a = s.editor.state.selection.from;
   chiudiRapido();
+  if (v[2] === 'griglia') {
+    s.editor.chain().focus().deleteRange({ from: r.da, to: a }).run();
+    const c = s.editor.view.coordsAtPos(s.editor.state.selection.from);
+    return griglia({ left: c.left, bottom: c.bottom }, s);
+  }
   v[2](s.editor.chain().focus().deleteRange({ from: r.da, to: a })).run();
 }
 function chiudiRapido() { if (rapido) { rapido.el.remove(); rapido = null; } }
@@ -536,7 +704,8 @@ window.addEventListener('keydown', ev => {
 
 function bolla(s) {
   const { state, view } = s.editor, sel = state.selection;
-  if (sel.empty || !s.editor.isFocused || sel.node) return chiudiBolla();
+  // Dentro una tabella comanda la sua barra: due menu sovrapposti confonderebbero.
+  if (sel.empty || !s.editor.isFocused || sel.node || s.editor.isActive('table')) return chiudiBolla();
   let b = $('.zbolla');
   if (!b) {
     b = E('div', 'zbolla'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Menu della selezione');
@@ -650,7 +819,8 @@ function a4(banco) {
 function markdown(banco) {
   const s = banco.sessione, box = banco.md; box.replaceChildren();
   if (!s) return;
-  const u = Codec.scrivi(s.editor.getJSON(), s.stato, dip);
+  let u;
+  try { u = Codec.scrivi(s.editor.getJSON(), s.stato, dip); } catch (e) { box.append(E('p', 'md-barra', '⚠ Questo documento non si saprebbe scrivere: ' + e.message)); return; }
   const t = E('textarea', 'md-testo'); t.value = u.testo; t.spellcheck = false; t.setAttribute('aria-label', 'Markdown dell’appunto');
   const barra = E('div', 'md-barra');
   const applica = E('button', 'tbtn acc', 'Applica al documento'); applica.type = 'button';
@@ -672,7 +842,14 @@ function programmaStato(s) {
 }
 function statoSessione(s) {
   const banco = s.banco; if (!banco) return;
-  const u = Codec.scrivi(s.editor.getJSON(), s.stato, dip), md = u.testo;
+  let u;
+  try { u = Codec.scrivi(s.editor.getJSON(), s.stato, dip); }
+  catch (e) {
+    // Un documento che non si saprebbe scrivere NON si salva: lo si dice (§8.6 del piano).
+    banco.stato.replaceChildren(E('span', 'pezzo attenzione', '⚠ Non si salverebbe: ' + e.message), E('span', 'pezzo destra', '↶ ' + undoDepth(s.editor.state)));
+    return;
+  }
+  const md = u.testo;
   // Righe aggiunte e tolte, contate come insiemi con molteplicità: un inserimento in
   // cima non deve far sembrare «cambiate» tutte le righe che scivolano sotto.
   const conta = t => t.split('\n').reduce((m, r) => m.set(r, (m.get(r) || 0) + 1), new Map());
@@ -681,7 +858,7 @@ function statoSessione(s) {
   for (const [r, n] of a0) tolte += Math.max(0, n - (a1.get(r) || 0));
   for (const [r, n] of a1) aggiunte += Math.max(0, n - (a0.get(r) || 0));
   const cambiate = Math.max(tolte, aggiunte);
-  const tok = t => Oracolo.estrai(t, { leggiRimando: Rimandi.leggi }).filter(x => /^(rimando|evidenza|callout$|figura|album|wikilink|zaino-tabella)/.test(x.tipo)).length;
+  const tok = t => Oracolo.estrai(t, { leggiRimando: Rimandi.leggi }).filter(x => /^(rimando|evidenza|callout$|figura|album|wikilink)/.test(x.tipo)).length;
   const st = banco.stato;
   st.replaceChildren();
   const pezzo = (t, cls) => st.append(E('span', 'pezzo ' + (cls || ''), t));
@@ -693,6 +870,7 @@ function statoSessione(s) {
     const a = tok(s.originale), b = tok(md);
     pezzo('riferimenti ZAINO: ' + a + ' → ' + b, b < a ? 'attenzione' : '');
   }
+  for (const av of u.avvisi || []) pezzo('⚠ ' + av, 'attenzione');
   pezzo('↶ ' + undoDepth(s.editor.state), 'destra');
   if (banco.vista === 'markdown' && document.activeElement?.tagName !== 'TEXTAREA') markdown(banco);
 }
@@ -738,6 +916,13 @@ stileEvidenze();
 montaBanco(1, $('#banco1'), 'biologia');
 montaBanco(2, $('#banco2'), 'c05');
 attiva(banchi[0]);
-window.addEventListener('scroll', chiudiBolla, true);
+window.addEventListener('scroll', () => { chiudiBolla(); const s = bancoAttivo().sessione; if (s) barraTabella(s); }, true);
+window.addEventListener('resize', () => { const s = bancoAttivo().sessione; if (s) barraTabella(s); });
+/* Un esempio da incollare, come lo lascia un foglio di calcolo negli appunti di sistema. */
+document.getElementById('copiaEsempio')?.addEventListener('click', async () => {
+  const tsv = 'Organulo\tFunzione\tDove si trova\nMitocondrio\tProduce ATP\tCellule animali e vegetali\nCloroplasto\tFotosintesi\tCellule vegetali\nRibosoma\tSintesi delle proteine\tTutte le cellule\n';
+  try { await navigator.clipboard.writeText(tsv); avviso('Tabella d’esempio copiata: metti il cursore su una riga vuota e incolla (⌘V).'); }
+  catch (e) { avviso('Il browser non ha concesso gli appunti: copia una tabella da Numbers, Excel o Google Fogli.'); }
+});
 // Accesso per le prove automatiche del laboratorio: nessuna API verso un vault.
 window.LaboratorioZaino = { sessioni, banchi, apri, sposta, vista, Codec, dip };

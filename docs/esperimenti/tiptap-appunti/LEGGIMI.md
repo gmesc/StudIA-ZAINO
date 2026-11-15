@@ -40,6 +40,14 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
 - **Comandi rapidi `/`**, menu della selezione (Parola chiave, Appunta nell'altro banco, Rimando,
   colori), **trascinamento** delle parole chiave nel punto del rilascio, **⌘+clic** che dice che
   cosa aprirebbe un rimando (il clic semplice mette il cursore).
+- **Tabelle senza codice** (aggiunte il 16 novembre): si scrive nelle celle dentro il testo; Tab va
+  alla cella dopo e sull'ultima aggiunge una riga, Invio va a capo dentro la cella; una barra
+  sopra la tabella (sotto, se sopra non c'è posto) e il clic destro su una cella offrono righe,
+  colonne, intestazione, **Stile** (i tre temi di PRESENTA applicati con `AppuntiTabelle.daTema`) ed
+  elimina. Una tabella nuova si sceglie su una griglia di quadretti (bottone o `/tabella`); una
+  tabella **incollata** da Numbers, Excel, Google Fogli o Word diventa subito una tabella vera (le
+  celle unite si aprono in celle vuote). Il file resta nel formato di oggi: a barre se lo era e
+  può restarlo, altrimenti `zaino-tabella`; limiti 50 righe × 20 colonne.
 - **Spostamento fra banchi** che conserva l'annulla (decisione dell'utente del 15 novembre).
 - **La barra di stato** dice che cosa cambierebbe nel file: «invariato, identico byte per byte»
   finché non si tocca niente; poi blocchi riscritti/intatti, righe cambiate, riferimenti ZAINO.
@@ -64,3 +72,7 @@ Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
 - Il serializer del prototipo rifà identico anche **tutto** il corpus (scritto coi compositori di
   ZAINO): i segmenti conservati servono per le forme scritte a mano (`_corsivo_`, `__forte__`,
   `* voce`, `snake_case`), che altrimenti tornerebbero normalizzate.
+- **Una tabella a barre con le colonne allineate** (`:---:`) che deve diventare `zaino-tabella` (per
+  una cella su due righe o uno stile) **perde l'allineamento per colonna**: il formato ZAINO ne ha
+  uno solo per tutta la tabella. Il codec lo dichiara nella barra di stato invece di tacerlo; se lo
+  si vuole conservare serve un campo nuovo nel formato (decisione, non correzione).

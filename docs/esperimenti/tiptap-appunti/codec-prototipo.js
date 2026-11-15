@@ -24,6 +24,7 @@
      leggiFigura(righe, i)   → AppuntiFigure.leggi
      scriviFigura(v)         → AppuntiFigure.scrivi
      leggiTabella(righe, i)  → AppuntiTabelle.leggi
+     scriviTabella(t)        → AppuntiTabelle.scrivi
    ============================================================================ */
 'use strict';
 
@@ -214,6 +215,42 @@ function elenco(righe, dip) {
   return livello(0, voci.length);
 }
 
+/* Una tabella diventa un nodo vero, con le celle scrivibili. Il testo di ogni cella
+   è Markdown in linea (è il formato di oggi), quindi passa dallo stesso lettore dei
+   paragrafi; un a capo dentro una cella è un hardBreak. Una tabella che
+   AppuntiTabelle non sa leggere NON si inventa: resta un blocco conservato. */
+function tabella(tipo, pezzo, dip) {
+  let t;
+  try { t = dip.leggiTabella(pezzo, 0); } catch (e) { return null; }
+  if (!t) return null;
+  const tab = t.tabella, gfm = tipo === 'tabellaGfm';
+  const cella = (testo, testa) => ({ type: testa ? 'tableHeader' : 'tableCell', content: [{ type: 'paragraph', content: righeInline(String(testo).split('\n'), dip) }] });
+  return {
+    type: 'table',
+    attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null },
+    content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map(c => cella(c, tab.header && i === 0)) })),
+  };
+}
+function scriviTabella(n, ctx) {
+  const righe = (n.content || []).map(r => (r.content || []).map(c => {
+    const p = (c.content || [])[0];
+    // In una cella l'a capo è solo «\n»: le sue forme (due spazi, barra) non hanno senso lì.
+    return scriviInline((p && p.content || []).map(x => x.type === 'hardBreak' ? { ...x, attrs: { forma: '' } } : x));
+  }));
+  const intestazione = !!(n.content && n.content[0] && (n.content[0].content || []).every(c => c.type === 'tableHeader'));
+  const a = n.attrs || {}, stile = a.stile || {};
+  /* Resta Markdown a barre solo se lo era, se non ha stile e se ogni cella sta su una riga:
+     altrimenti diventa zaino-tabella, che sa dirlo. */
+  if (a.formato === 'gfm' && !Object.keys(stile).length && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
+    const riga = r => '| ' + r.map(c => c.replace(/\|/g, '\\|')).join(' | ') + ' |';
+    const sep = a.allineamenti && a.allineamenti.split('|').filter(x => x.trim()).length === righe[0].length ? a.allineamenti : '| ' + righe[0].map(() => '---').join(' | ') + ' |';
+    return [riga(righe[0]), sep, ...righe.slice(1).map(riga)].join('\n');
+  }
+  // ⚠️ Ciò che sparisce si dice: la zaino-tabella ha un allineamento per tutta la tabella, non per colonna.
+  if (a.formato === 'gfm' && /:/.test(a.allineamenti || '')) ctx.avvisi.push('Una tabella a barre è diventata tabella ZAINO: l’allineamento delle singole colonne non si conserva.');
+  return ctx.dip.scriviTabella({ version: 1, rows: righe, header: intestazione, style: stile });
+}
+
 function nodo(b, righe, dip, figliDi) {
   const pezzo = righe.slice(b.da, b.a + 1), src = pezzo.join('\n');
   switch (b.tipo) {
@@ -234,7 +271,7 @@ function nodo(b, righe, dip, figliDi) {
       return { type: 'codeBlock', attrs: { language: rec[3].trim() || null, recinto: rec[2] }, content: corpo ? [{ type: 'text', text: corpo }] : undefined };
     }
     case 'formula': return { type: 'blockMath', attrs: { latex: pezzo.slice(1, -1).join('\n') } };
-    case 'zainoTabella': case 'tabellaGfm': return { type: 'zainoTabella', attrs: { sorgente: src } };
+    case 'zainoTabella': case 'tabellaGfm': return tabella(b.tipo, pezzo, dip) || { type: 'zainoOpaco', attrs: { sorgente: src } };
     case 'figura': {
       const v = figura(righe, b.da, dip);
       return { type: 'zainoFigura', attrs: { src: v.src, didascalia: v.caption, percento: v.percento || 0, stile: v.style, commento: v.fine > v.da, alt: /^!\[((?:[^\]]|\\\])*)\]/.exec(pezzo[0])[1] } };
@@ -354,6 +391,7 @@ function scriviBlocco(n, ctx) {
       return f + (n.attrs && n.attrs.language || '') + '\n' + (n.content || []).map(t => t.text).join('') + '\n' + f;
     }
     case 'blockMath': return '$$\n' + n.attrs.latex + '\n$$';
+    case 'table': return scriviTabella(n, ctx);
     case 'zainoTabella': case 'zainoOpaco': return n.attrs.sorgente;
     case 'zainoFigura': {
       const a = n.attrs;
@@ -384,10 +422,10 @@ function scriviFigli(figli, ctx) {
 
 /**
  * Dal documento al corpo dell'appunto.
- * @returns {{testo:string, intatti:number, riscritti:number}}
+ * @returns {{testo:string, intatti:number, riscritti:number, avvisi:string[]}}
  */
 function scrivi(doc, stato, dip = {}) {
-  const ctx = { originali: stato.originali, visti: new Set(), dip, intatti: 0, riscritti: 0 };
+  const ctx = { originali: stato.originali, visti: new Set(), dip, intatti: 0, riscritti: 0, avvisi: [] };
   /* ⚠️ Un paragrafo vuoto e senza identità in fondo lo aggiunge l'EDITOR (TrailingNode di
      Tiptap, per poter scrivere dopo un riquadro o una figura): non l'ha scritto
      l'utente, e salvarlo cambierebbe un file solo perché è stato aperto. */
@@ -395,7 +433,7 @@ function scrivi(doc, stato, dip = {}) {
   const ultimo = figli[figli.length - 1];
   if (figli.length > 1 && ultimo.type === 'paragraph' && !(ultimo.content || []).length && !(ultimo.attrs && ultimo.attrs.sid)) figli = figli.slice(0, -1);
   const testo = scriviFigli(figli, ctx) + (stato.coda || '');
-  return { testo, intatti: ctx.intatti, riscritti: ctx.riscritti };
+  return { testo, intatti: ctx.intatti, riscritti: ctx.riscritti, avvisi: ctx.avvisi };
 }
 
 module.exports = { leggi, scrivi, blocchi, inline, firma };

@@ -21,7 +21,7 @@ const F = require(path.join(radice, 'App/assets/appunti/figure.js'));
 const T = require(path.join(radice, 'App/assets/appunti/tabelle.js'));
 const A = require(path.join(radice, 'lib/appunti.js'));
 const O = require(path.join(radice, 'test/parita/token.js'));
-const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, scriviFigura: F.scrivi, leggiTabella: T.leggi };
+const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, scriviFigura: F.scrivi, leggiTabella: T.leggi, scriviTabella: T.scrivi };
 
 const DIR = path.join(radice, 'test/fixtures/appunti-parita');
 let ok = 0, ko = 0;
@@ -75,6 +75,31 @@ console.log('  · campioni che cambierebbero anche riscrivendo tutto: ' + (diver
   check('modifica mirata: un blocco riscritto, gli altri intatti', u.riscritti === 1 && u.intatti === doc.content.length - 1, u.riscritti + ' riscritti');
   check('modifica mirata: cambia una riga sola', cambiate === 1 && prima.length === dopo.length, cambiate + ' righe cambiate');
   check('modifica mirata: il rimando del paragrafo toccato resta intero', dopo[0].includes('[Dispensa, p. 7](pdf:03#p=7)') && dopo[0].includes('Dispensa di biologia:'), dopo[0]);
+}
+
+// Una cella cambiata: si riscrive solo la tabella, nel suo formato, e AppuntiTabelle la rilegge.
+{
+  const md = corpi.find(([f]) => f === '07-tabelle-formule-codice.md')[1];
+  const st = C.leggi(md, dip), doc = JSON.parse(JSON.stringify(st.doc));
+  const [gfm, zaino] = doc.content.filter(n => n.type === 'table');
+  check('le due tabelle del corpus sono nodi modificabili', !!gfm && !!zaino && gfm.attrs.formato === 'gfm' && zaino.attrs.formato === 'zaino');
+  gfm.content[1].content[1].content[0].content = [{ type: 'text', text: 'Energia' }];
+  zaino.content[2].content[0].content[0].content = [{ type: 'text', text: 'Ciclo di Krebs' }, { type: 'hardBreak', attrs: { forma: '' } }, { type: 'text', text: 'in due righe' }];
+  const u = C.scrivi(doc, st, dip), righe = u.testo.split('\n');
+  check('celle cambiate: riscritte le due tabelle e nient\'altro', u.riscritti === 2, u.riscritti + ' riscritti');
+  check('cella della tabella a barre: resta a barre, allineamenti compresi', u.testo.includes('| Mitocondrio | Energia | con \\| barra |') && u.testo.includes('| :--- | :---: | ---: |'));
+  const iz = righe.indexOf('```zaino-tabella'), letta = T.leggi(righe, iz);
+  check('tabella a barre con le colonne allineate diventata ZAINO: la perdita si dice', u.avvisi.length === 0);
+  check('cella con a capo: la zaino-tabella la conserva e AppuntiTabelle la rilegge', letta.tabella.rows[2][0] === 'Ciclo di Krebs\nin due righe' && letta.tabella.style.headerBackground === '#2a7d6f');
+}
+
+{
+  const md = corpi.find(([f]) => f === '07-tabelle-formule-codice.md')[1];
+  const st = C.leggi(md, dip), doc = JSON.parse(JSON.stringify(st.doc));
+  const gfm = doc.content.find(n => n.type === 'table');
+  gfm.content[1].content[1].content[0].content = [{ type: 'text', text: 'ATP' }, { type: 'hardBreak', attrs: { forma: '' } }, { type: 'text', text: 'ed energia' }];
+  const u = C.scrivi(doc, st, dip);
+  check('tabella a barre con una cella su due righe: diventa ZAINO e lo DICE (allineamenti persi)', u.testo.startsWith('```zaino-tabella') && u.avvisi.length === 1, JSON.stringify(u.avvisi));
 }
 
 // Una figura spostata dietro al testo: si riscrive col commento, mai senza.
