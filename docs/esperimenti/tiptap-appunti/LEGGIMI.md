@@ -48,6 +48,12 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
   tabella **incollata** da Numbers, Excel, Google Fogli o Word diventa subito una tabella vera (le
   celle unite si aprono in celle vuote). Il file resta nel formato di oggi: a barre se lo era e
   può restarlo, altrimenti `zaino-tabella`; limiti 50 righe × 20 colonne.
+- **Spostare righe e colonne**: maniglie verdi a sinistra delle righe e sopra le colonne della
+  tabella in cui si scrive; trascinandole compare una linea arancione d'arrivo, Esc annulla. Da
+  tastiera, col cursore nella tabella, ⌥⇧↑/↓ spostano la riga e ⌥⇧←/→ la colonna; il clic destro
+  offre «Sposta la riga su/giù» e «Sposta la colonna a sinistra/destra». Ogni spostamento è un
+  passo di annulla. L'intestazione è la prima riga (così la scrive il formato): portare in cima
+  un'altra riga ne fa l'intestazione, e un avviso lo dice.
 - **Spostamento fra banchi** che conserva l'annulla (decisione dell'utente del 15 novembre).
 - **La barra di stato** dice che cosa cambierebbe nel file: «invariato, identico byte per byte»
   finché non si tocca niente; poi blocchi riscritti/intatti, righe cambiate, riferimenti ZAINO.
@@ -76,3 +82,9 @@ Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
   una cella su due righe o uno stile) **perde l'allineamento per colonna**: il formato ZAINO ne ha
   uno solo per tutta la tabella. Il codec lo dichiara nella barra di stato invece di tacerlo; se lo
   si vuole conservare serve un campo nuovo nel formato (decisione, non correzione).
+- **La cronologia di ProseMirror unisce le modifiche ravvicinate**: tre spostamenti di fila si
+  annullavano con un ⌘Z solo. Ogni gesto che deve essere un passo suo chiude il gruppo
+  (`closeHistory`) prima di applicarsi.
+- **Un comando che sta fuori dal testo non deve prendere il fuoco**: una maniglia selezionata
+  toglieva il fuoco all'editor, e barra e maniglie sparivano. Le maniglie non sono focalizzabili;
+  la tastiera passa da scorciatoie dentro la tabella.

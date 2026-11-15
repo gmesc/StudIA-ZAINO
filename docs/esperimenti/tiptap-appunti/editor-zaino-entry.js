@@ -17,7 +17,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Mathematics } from '@tiptap/extension-mathematics';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
-import { undoDepth, redoDepth } from '@tiptap/pm/history';
+import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
 import Codec from './codec-prototipo.js';
 import Rimandi from '../../../App/assets/rimandi/sintassi.js';
@@ -281,6 +281,13 @@ const InvioInCella = Extension.create({
       Enter: ({ editor }) => editor.isActive('table') && editor.commands.setHardBreak(),
       // Tab sull'ultima cella aggiunge una riga: non oltre il limite del formato.
       Tab: ({ editor }) => { const t = tabellaQui(editor); if (t && t.node.childCount >= MAX_RIGHE && ultimaCella(editor)) { avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.'); return true; } return false; },
+      /* Spostare righe e colonne da tastiera, col cursore nella tabella: il cursore resta nel
+         testo e segue la riga. Le maniglie non bastano da sole: da una cella Tab cambia cella,
+         e a una maniglia non ci si arriva. */
+      'Alt-Shift-ArrowUp': ({ editor }) => muoviDaTastiera(editor, 'riga', -1),
+      'Alt-Shift-ArrowDown': ({ editor }) => muoviDaTastiera(editor, 'riga', 1),
+      'Alt-Shift-ArrowLeft': ({ editor }) => muoviDaTastiera(editor, 'colonna', -1),
+      'Alt-Shift-ArrowRight': ({ editor }) => muoviDaTastiera(editor, 'colonna', 1),
     };
   },
 });
@@ -320,8 +327,126 @@ const AZIONI_TABELLA = {
   } },
   intestazione: { breve: 'Intestazione', lunga: 'Prima riga come intestazione (sì / no)', icona: 'heading', fa: s => s.editor.chain().focus().toggleHeaderRow().run(), attivo: t => conIntestazione(t) },
   stile: { breve: 'Stile', lunga: 'Stile della tabella…', icona: 'palette', fa: (s, t, ancora) => menuStili(s, ancora) },
+  rigaSu: { breve: 'Riga su', lunga: 'Sposta la riga su', icona: 'arrow-up', fa: (s, t) => spostaQui(s, 'riga', -1) },
+  rigaGiu: { breve: 'Riga giù', lunga: 'Sposta la riga giù', icona: 'arrow-down', fa: (s, t) => spostaQui(s, 'riga', 1) },
+  colonnaPrima: { breve: 'Colonna a sinistra', lunga: 'Sposta la colonna a sinistra', icona: 'chevron-left', fa: (s, t) => spostaQui(s, 'colonna', -1) },
+  colonnaDopo: { breve: 'Colonna a destra', lunga: 'Sposta la colonna a destra', icona: 'chevron-right', fa: (s, t) => spostaQui(s, 'colonna', 1) },
   elimina: { breve: 'Elimina tabella', lunga: 'Elimina la tabella', icona: 'trash-2', fa: (s, t) => { if (contenutoDi(t.node) && !confirm('Eliminare tutta la tabella?')) return; s.editor.chain().focus().deleteTable().run(); } },
 };
+/* ---------------------------------------------------------------------------
+   Spostare righe e colonne: maniglie, tastiera e menu chiamano la stessa funzione
+   --------------------------------------------------------------------------- */
+/** Dove sta il cursore dentro la tabella: indice di riga e di colonna. */
+function cellaQui(editor) {
+  const $f = editor.state.selection.$from;
+  for (let d = $f.depth; d > 0; d--) if (/^table(Cell|Header)$/.test($f.node(d).type.name)) return { riga: $f.index(d - 2), colonna: $f.index(d - 1) };
+  return null;
+}
+/**
+ * Riordina UNA riga o UNA colonna della tabella che comincia a `pos`, in una sola
+ * transazione: è un passo solo di annulla. `verso` è la posizione d'arrivo fra le
+ * righe (0…n), come la linea che si vede trascinando.
+ * ⚠️ L'intestazione è la PRIMA riga, non una riga speciale: è così che la scrive il
+ * formato di oggi (`header: true`). Chi porta in cima un'altra riga ne fa
+ * l'intestazione, e lo si dice.
+ */
+function riordina(s, pos, asse, da, verso) {
+  const { state } = s.editor, nodo = state.doc.nodeAt(pos);
+  if (!nodo || nodo.type.name !== 'table') return false;
+  const a = verso > da ? verso - 1 : verso;
+  if (a === da || a < 0) return false;
+  const sc = state.schema, righe = [];
+  nodo.forEach(r => { const celle = []; r.forEach(c => celle.push(c)); righe.push({ attrs: r.attrs, celle }); });
+  if (a >= (asse === 'riga' ? righe.length : righe[0].celle.length)) return false;
+  const intest = righe[0].celle.every(c => c.type.name === 'tableHeader');
+  if (asse === 'riga') righe.splice(a, 0, righe.splice(da, 1)[0]);
+  else righe.forEach(r => r.celle.splice(a, 0, r.celle.splice(da, 1)[0]));
+  const tab = nodo.type.create(nodo.attrs, righe.map((r, i) => sc.nodes.tableRow.create(r.attrs,
+    r.celle.map(c => (intest && i === 0 ? sc.nodes.tableHeader : sc.nodes.tableCell).create(c.attrs, c.content)))));
+  const tr = state.tr.replaceWith(pos, pos + nodo.nodeSize, tab);
+  // Il cursore segue ciò che si è spostato: nella prima cella della riga, o nella colonna in cima.
+  const [ri, ci] = asse === 'riga' ? [a, 0] : [0, a];
+  let p = pos + 1; for (let i = 0; i < ri; i++) p += tab.child(i).nodeSize;
+  p += 1; for (let j = 0; j < ci; j++) p += tab.child(ri).child(j).nodeSize;
+  tr.setSelection(TextSelection.near(tr.doc.resolve(p + 2)));
+  /* ⚠️ Ogni spostamento è un passo suo di annulla: la cronologia di ProseMirror unisce le
+     modifiche ravvicinate nel tempo, e tre ⌥⇧↓ di fila si annullavano con un ⌘Z solo. */
+  closeHistory(tr);
+  s.editor.view.dispatch(tr.scrollIntoView());
+  if (intest && asse === 'riga' && (da === 0 || a === 0)) avviso('L’intestazione è la prima riga: ora lo è «' + tab.child(0).child(0).textContent + '».');
+  return true;
+}
+function muoviDaTastiera(editor, asse, passo) {
+  if (!editor.isActive('table')) return false;
+  const s = [...sessioni.values()].find(x => x.editor === editor); if (!s) return false;
+  spostaQui(s, asse, passo); return true;
+}
+function spostaQui(s, asse, passo) {
+  const t = tabellaQui(s.editor), c = cellaQui(s.editor); if (!t || !c) return;
+  const da = asse === 'riga' ? c.riga : c.colonna;
+  if (!riordina(s, t.pos, asse, da, passo > 0 ? da + 2 : da - 1)) avviso(asse === 'riga' ? 'La riga è già ' + (passo > 0 ? 'in fondo.' : 'in cima.') : 'La colonna è già ' + (passo > 0 ? 'l’ultima.' : 'la prima.'));
+}
+/* Le maniglie: ⋮⋮ a sinistra di ogni riga e sopra ogni colonna della tabella in cui
+   si sta scrivendo. Trascinandole compare la linea d'arrivo; da tastiera, con la
+   maniglia selezionata, le frecce spostano. */
+let maniglieFuoco = null;
+function maniglie(s, t, tab) {
+  let m = $('.zmaniglie');
+  if (!m) { m = E('div', 'zmaniglie'); document.body.append(m); }
+  m.replaceChildren();
+  const righe = [...tab.rows], prime = righe[0] ? [...righe[0].cells] : [];
+  const banco = s.banco.superficie.getBoundingClientRect(), rt = tab.getBoundingClientRect();
+  const visibile = r => r.bottom > banco.top && r.top < banco.bottom;
+  const crea = (asse, i, x, y, w, h) => {
+    const g = E('button', 'zmaniglia zmaniglia-' + asse); g.type = 'button'; g.tabIndex = -1; g.textContent = asse === 'riga' ? '⋮⋮' : '⋯';
+    const nome = asse === 'riga' ? 'riga ' + (i + 1) : 'colonna ' + (i + 1);
+    g.title = 'Trascina per spostare la ' + nome + ' · da tastiera, col cursore nella tabella: ⌥⇧' + (asse === 'riga' ? '↑ ↓' : '← →'); g.setAttribute('aria-label', 'Sposta la ' + nome);
+    Object.assign(g.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+    g.dataset.asse = asse; g.dataset.i = i;
+    g.addEventListener('pointerdown', e => trascina(e, s, t.pos, tab, asse, i));
+    g.addEventListener('keydown', e => {
+      const k = { riga: { ArrowUp: -1, ArrowDown: 1 }, colonna: { ArrowLeft: -1, ArrowRight: 1 } }[asse][e.key];
+      if (k == null) return;
+      e.preventDefault();
+      const n = asse === 'riga' ? righe.length : prime.length, dest = i + k;
+      if (dest < 0 || dest >= n) return avviso('Non si può andare oltre.');
+      maniglieFuoco = { asse, i: dest };
+      riordina(s, t.pos, asse, i, k > 0 ? i + 2 : i - 1);
+    });
+    m.append(g);
+  };
+  // Pastiglie piccole e centrate: si vedono, ma non coprono il testo delle celle.
+  righe.forEach((r, i) => { const q = r.getBoundingClientRect(); if (visibile(q)) crea('riga', i, rt.left - 17, q.top + q.height / 2 - 12, 14, 24); });
+  if (rt.top > banco.top + 4) prime.forEach((c, i) => { const q = c.getBoundingClientRect(); crea('colonna', i, q.left + q.width / 2 - 16, rt.top - 8, 32, 14); });
+  if (maniglieFuoco) { m.querySelector('[data-asse="' + maniglieFuoco.asse + '"][data-i="' + maniglieFuoco.i + '"]')?.focus(); maniglieFuoco = null; }
+}
+function trascina(e, s, pos, tab, asse, da) {
+  e.preventDefault();   // il fuoco resta nel testo: la tabella resta «quella attiva»
+  const righe = [...tab.rows], celle = [...righe[0].cells];
+  const rect = asse === 'riga' ? righe.map(r => r.getBoundingClientRect()) : celle.map(c => c.getBoundingClientRect());
+  const confini = rect.map(r => asse === 'riga' ? r.top : r.left).concat(asse === 'riga' ? rect[rect.length - 1].bottom : rect[rect.length - 1].right);
+  const rt = tab.getBoundingClientRect(), linea = E('div', 'zindicatore'); document.body.append(linea);
+  const g = e.currentTarget; g.classList.add('presa');
+  try { g.setPointerCapture(e.pointerId); } catch (x) {}
+  let verso = da;
+  const muovi = ev => {
+    const p = asse === 'riga' ? ev.clientY : ev.clientX;
+    verso = confini.reduce((best, c, k) => Math.abs(c - p) < Math.abs(confini[best] - p) ? k : best, 0);
+    const inutile = verso === da || verso === da + 1;
+    linea.hidden = inutile;
+    if (asse === 'riga') Object.assign(linea.style, { left: rt.left + 'px', width: rt.width + 'px', top: confini[verso] - 1.5 + 'px', height: '3px' });
+    else Object.assign(linea.style, { top: rt.top + 'px', height: rt.height + 'px', left: confini[verso] - 1.5 + 'px', width: '3px' });
+  };
+  const fine = ev => {
+    removeEventListener('pointermove', muovi); removeEventListener('pointerup', fine); removeEventListener('keydown', esc, true);
+    linea.remove(); g.classList.remove('presa');
+    if (ev && ev.type === 'pointerup' && verso !== da && verso !== da + 1) riordina(s, pos, asse, da, verso);
+  };
+  const esc = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fine(null); } };
+  addEventListener('pointermove', muovi); addEventListener('pointerup', fine); addEventListener('keydown', esc, true);
+  muovi(e);
+}
+
 /* Gli stili sono i TRE temi di PRESENTA, applicati con la funzione dell'app
    (AppuntiTabelle.daTema): chi comincia sceglie un aspetto, non sette colori. */
 function menuStili(s, ancora) {
@@ -335,9 +460,10 @@ function menuStili(s, ancora) {
 function barraTabella(s) {
   let b = $('.zbarra-tab');
   const ed = s.editor, t = ed.isFocused && s.banco && s.banco.vista === 'scrittura' ? tabellaQui(ed) : null;
-  if (!t) { b?.remove(); return; }
+  const via = () => { b?.remove(); $('.zmaniglie')?.remove(); };
+  if (!t) return via();
   const dom = ed.view.nodeDOM(t.pos), tab = dom && (dom.matches?.('table') ? dom : dom.querySelector?.('table'));
-  if (!tab) { b?.remove(); return; }
+  if (!tab) return via();
   if (!b) { b = E('div', 'zbarra-tab'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Comandi della tabella'); document.body.append(b); }
   b.replaceChildren();
   const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'stile', 'elimina']];
@@ -356,8 +482,9 @@ function barraTabella(s) {
   b.style.maxWidth = Math.max(220, banco.width - 12) + 'px';
   b.style.left = Math.max(banco.left + 6, Math.min(r.left, banco.right - b.offsetWidth - 6)) + 'px';
   // Sopra la tabella se c'è posto, altrimenti sotto: mai sopra le sue celle.
-  const sopra = r.top - b.offsetHeight - 6;
+  const sopra = r.top - b.offsetHeight - 14;   // 14: lo spazio delle maniglie di colonna
   b.style.top = (sopra >= banco.top + 2 ? sopra : Math.min(r.bottom + 6, innerHeight - b.offsetHeight - 6)) + 'px';
+  maniglie(s, t, tab);
 }
 function menuCella(s, view, ev) {
   if (!ev.target.closest?.('td,th')) return false;
@@ -366,7 +493,7 @@ function menuCella(s, view, ev) {
   if (p) s.editor.chain().focus().setTextSelection(p.pos).run();
   const t = tabellaQui(s.editor); if (!t) return true;
   const voce = k => [AZIONI_TABELLA[k].lunga, () => AZIONI_TABELLA[k].fa(s, tabellaQui(s.editor) || t, { getBoundingClientRect: () => ({ left: ev.clientX, bottom: ev.clientY }) })];
-  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'togliRiga', 'togliColonna', 'intestazione', 'stile', 'elimina'].map(voce));
+  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'rigaSu', 'rigaGiu', 'colonnaPrima', 'colonnaDopo', 'togliRiga', 'togliColonna', 'intestazione', 'stile', 'elimina'].map(voce));
   return true;
 }
 /* La griglia per inserire: si sceglie la misura passando sui quadretti, come in Word. */
@@ -471,7 +598,7 @@ function sessioneDi(id) {
     },
     onTransaction: () => { programmaStato(s); barraTabella(s); }, onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); barraTabella(s); },
     onFocus: () => { if (s.banco) attiva(s.banco); },
-    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu')) $('.zbarra-tab')?.remove(); }, 150),
+    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu') && !document.activeElement?.closest?.('.zmaniglie,.zbarra-tab')) { $('.zbarra-tab')?.remove(); $('.zmaniglie')?.remove(); } }, 150),
   });
   /* ⚠️ Anche il paragrafo che Tiptap aggiunge in coda dopo un atomo (TrailingNode) entra
      nella cronologia: si ricrea lo stato con gli stessi plugin, così un appunto appena

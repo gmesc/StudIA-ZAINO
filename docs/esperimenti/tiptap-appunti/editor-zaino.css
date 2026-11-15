@@ -128,6 +128,12 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 .zdoc table.ztabella .selectedCell::after { content: ''; position: absolute; inset: 0; background: rgba(45, 212, 191, .22); pointer-events: none; }
 .zdoc .tableWrapper { overflow-x: auto; }
 .zbarra-tab { position: fixed; z-index: 25; display: flex; align-items: center; flex-wrap: wrap; gap: 2px; padding: 3px 4px; max-width: min(760px, calc(100vw - 16px)); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+.zmaniglie { position: fixed; inset: 0; pointer-events: none; z-index: 24; }
+.zmaniglia { position: fixed; pointer-events: auto; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid color-mix(in srgb, var(--teal-strong) 45%, var(--panel)); border-radius: 7px; background: color-mix(in srgb, var(--teal) 16%, var(--panel)); color: var(--teal-strong); font: 700 12px/1 var(--font-text); letter-spacing: -2px; cursor: grab; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.zmaniglia:hover, .zmaniglia:focus-visible, .zmaniglia.presa { opacity: 1; background: color-mix(in srgb, var(--teal) 30%, var(--panel)); color: var(--teal-strong); border-color: var(--teal-strong); outline: none; }
+.zmaniglia.presa { cursor: grabbing; }
+.zmaniglia-riga { writing-mode: vertical-lr; }
+.zindicatore { position: fixed; z-index: 26; background: var(--orange, #f97316); border-radius: 2px; pointer-events: none; box-shadow: 0 0 0 1px #fff; }
 .tbtn-testo { font-weight: 600; font-size: 12px; padding: 0 .45rem; }
 .tbtn-testo .ui-icon { width: 15px; height: 15px; }
 .zgriglia-q { display: grid; grid-template-columns: repeat(8, 20px); gap: 3px; padding: 4px 8px 8px; }
