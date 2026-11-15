@@ -2402,7 +2402,8 @@
   #mediaModal[hidden]{ display:none!important; }
 
   /* ---- Impostazioni: chiavi API + Dashboard costi ---- */
-  #settingsModal, #costsModal{ position:fixed; inset:0; z-index:160; display:none; align-items:center; justify-content:center; padding:2rem; background:rgba(15,17,21,.55); }
+  :root{ --velo-modale:rgba(15,17,21,.55); }
+  #settingsModal, #costsModal{ position:fixed; inset:0; z-index:160; display:none; align-items:center; justify-content:center; padding:2rem; background:var(--velo-modale); }
   html[data-settings="1"] #settingsModal{ display:flex; }
   html[data-costs="1"] #costsModal{ display:flex; }
   #settingsModal[hidden], #costsModal[hidden]{ display:none!important; }
@@ -10306,7 +10307,8 @@ function apriGuida(){
      la prima trova la seconda scorrendo. */
   document.getElementById('guidaBody').innerHTML =
     '<table class="guida"><thead><tr><th>Funzione</th><th>Come si scrive</th><th>Come viene</th></tr></thead><tbody>'+guidaRighe()+'</tbody></table>'+
-    '<table class="guida tasti"><thead><tr><th>Comando</th><th>Tasti</th></tr></thead><tbody>'+tastiRighe()+'</tbody></table>';
+    '<table class="guida tasti"><thead><tr><th>Comando</th><th>Tasti</th></tr></thead><tbody>'+tastiRighe()+'</tbody></table>'+
+    '<p>Scrivi <code>/data</code> e premi Invio per inserire la data odierna (GG.MM.AAAA). Scrivi <code>/memo</code> e premi Invio per aprire il menu dei promemoria.</p>';
   m.hidden=false;
   document.documentElement.dataset.guida='1';
 }
@@ -12380,6 +12382,31 @@ function closeEditor(s){
   var apri=noteHost(s)?.querySelector('.tendina');if(apri)apri.focus();
   return true;
 }
+function noteDataOdierna(){
+  var oggi=new Date();
+  var giorno=String(oggi.getDate()).padStart(2,'0');
+  var mese=String(oggi.getMonth()+1).padStart(2,'0');
+  return giorno+'.'+mese+'.'+String(oggi.getFullYear()).padStart(4,'0');
+}
+function noteComandoRapido(cm,s){
+  if(!s.cur || cm.getOption('readOnly') || cm.somethingSelected() || cm.listSelections().length!==1)
+    return false;
+  var cur=cm.getCursor(), riga=cm.getLine(cur.line);
+  var comando=/(?:^|\s)\/(data|memo)$/.exec(riga.slice(0,cur.ch));
+  if(!comando || /\S/.test(riga.charAt(cur.ch))) return false;
+  var tipo=cm.getTokenTypeAt(cur)||'';
+  if(/\b(?:comment|formatting-code|url|link)\b/.test(tipo)) return false;
+  var menu=document.getElementById('noteMemoDialog');
+  if(comando[1]==='memo' && (!menu || document.getElementById('promemoriaBtn').hidden)) return false;
+  var da={line:cur.line,ch:cur.ch-comando[1].length-1};
+  if(comando[1]==='data'){
+    cm.replaceRange(noteDataOdierna(),da,cur,'comando-appunti');
+    return true;
+  }
+  cm.replaceRange('',da,cur,'comando-appunti');
+  menu.showModal();
+  return true;
+}
 function ensureMde(s){
   s=s||noteStatoAttivo();
   if(s.mde) return s.mde;
@@ -12406,9 +12433,9 @@ function ensureMde(s){
       '|',
       {name:'cita',title:'Cita il punto che stai guardando (⌘⇧C)',className:'ncb-cita',action:function(){ citaCorrente(s); }},
       {name:'materiali',title:'Cita un materiale, anche da un altro zaino',className:'ncb-mat',action:function(){ apriMateriali(host.querySelector('.ncb-mat'),s); }},
-      {name:'data',title:'Inserisci data odierna',className:'ncb-data',action:function(ed){
+      {name:'data',title:'Inserisci data odierna (/data + Invio)',className:'ncb-data',action:function(ed){
         if(!s.cur) return;
-        ed.codemirror.replaceSelection(new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date()));
+        ed.codemirror.replaceSelection(noteDataOdierna());
         ed.codemirror.focus();
       }},
       '|','link','code','|',
@@ -12444,6 +12471,10 @@ function ensureMde(s){
   altri.onclick=function(){altriStato(tb.classList.toggle('strumenti-aperti'));};
   tb.appendChild(altri);tb.addEventListener('keydown',function(e){if(e.key==='Escape'&&tb.classList.contains('strumenti-aperti')){e.stopPropagation();tb.classList.remove('strumenti-aperti');altriStato(false);altri.focus();}});
   noteCollegaCallout(cm);
+  cm.on('keydown',function(editor,e){
+    if(e.key==='Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing &&
+       noteComandoRapido(editor,s)) e.preventDefault();
+  });
   cm.on('changes',function(){ noteCronologiaComandi(s); });
   cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{}, {
     'Cmd-Shift-C':function(){ citaCorrente(s); },'Ctrl-Shift-C':function(){ citaCorrente(s); },
@@ -23239,7 +23270,15 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/sicurezza/impostazioni.js"></script>
 <div id="zainiMenu" class="popmenu" role="dialog" aria-label="Scegli uno zaino"></div>
 <link rel="stylesheet" href="assets/interfaccia/promemoria.css">
-<dialog id="promemoriaDialog" aria-labelledby="promemoriaTitolo">
+<dialog id="noteMemoDialog" class="menu-centrato" aria-labelledby="noteMemoTitolo">
+  <header class="tbar"><strong id="noteMemoTitolo">Comandi degli appunti</strong><span class="tbspazio"></span>
+    <form method="dialog"><button class="tbtn" data-ui-icona="x" aria-label="Chiudi comandi" type="submit"></button></form>
+  </header>
+  <div class="promemoria-corpo">
+    <button class="tbtn acc" type="button" id="noteMemoApri" autofocus>Apri promemoria</button>
+  </div>
+</dialog>
+<dialog id="promemoriaDialog" class="menu-centrato" aria-labelledby="promemoriaTitolo">
   <header class="tbar"><strong id="promemoriaTitolo">Promemoria</strong><span class="tbspazio"></span>
     <button class="tbtn" type="button" id="promemoriaChiudi" data-ui-icona="x" aria-label="Chiudi promemoria"></button>
   </header>

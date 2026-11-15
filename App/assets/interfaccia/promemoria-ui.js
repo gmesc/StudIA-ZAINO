@@ -88,10 +88,15 @@
   }
 
   apri.hidden = false;
-  apri.onclick = () => {
+  function apriPromemoria() {
     impostaForm();
     dialogo.showModal();
     aggiorna().catch(errore);
+  }
+  apri.onclick = apriPromemoria;
+  document.getElementById('noteMemoApri').onclick = () => {
+    document.getElementById('noteMemoDialog').close();
+    apriPromemoria();
   };
   document.getElementById('promemoriaChiudi').onclick = () => dialogo.close();
   annulla.onclick = () => { impostaForm(); titolo.focus(); };
