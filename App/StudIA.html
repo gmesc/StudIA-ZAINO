@@ -3217,6 +3217,7 @@
             aria-label="Carte da ripassare"><span class="ripn">0</span> <span class="riplab"></span></button>
     <button class="iconbtn" id="videoBtn" type="button" hidden>Video</button>
     <button class="iconbtn" id="ingestBtn" type="button" hidden>Elabora sorgenti</button>
+    <button class="iconbtn" id="promemoriaBtn" type="button" hidden title="Promemoria" aria-label="Promemoria" aria-haspopup="dialog" aria-controls="promemoriaDialog"></button>
     <button class="iconbtn" id="settingsBtn" type="button" hidden aria-label="Impostazioni e chiavi API" title="Impostazioni · chiavi API e costi"><svg class="topbar-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m9 3-.6 3-2.5 1.4L3 6.5 1.5 9l2.2 2v2l-2.2 2L3 17.5l2.9-.9L8.4 18l.6 3h3l.6-3 2.5-1.4 2.9.9 1.5-2.5-2.2-2v-2l2.2-2L18 6.5l-2.9.9L12.6 6 12 3z" transform="translate(1.5 0)"/><circle cx="12" cy="12" r="3"/></svg></button>
     <i class="tbsep" aria-hidden="true"></i>
     <button class="chiptoggle" id="themeToggle" aria-label="Cambia tema chiaro o scuro"><span class="i-sun"><img class="oi" src="data:image/svg+xml;base64,PHN2ZyBpZD0iZW1vamkiIHZpZXdCb3g9IjAgMCA3MiA3MiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBpZD0iY29sb3IiPjxwb2x5Z29uIGZpbGw9IiNGQ0VBMkIiIHN0cm9rZT0ibm9uZSIgcG9pbnRzPSI2NiwzNiA1NS4zMjM1LDQxLjE4MTYgNjEuOTgxOSw1MS4wMDYzIDUwLjE0MTgsNTAuMTQyNCA1MS4wMDU2LDYxLjk4MjMgNDEuMTgxMyw1NS4zMjM2IDM2LDY2IDMwLjgxODQsNTUuMzIzNSAyMC45OTM3LDYxLjk4MTkgMjEuODU3Niw1MC4xNDE4IDEwLjAxNzcsNTEuMDA1NiAxNi42NzY0LDQxLjE4MTMgNiwzNiAxNi42NzY1LDMwLjgxODQgMTAuMDE4MSwyMC45OTM3IDIxLjg1ODIsMjEuODU3NiAyMC45OTQ0LDEwLjAxNzcgMzAuODE4NywxNi42NzY0IDM2LDYgNDEuMTgxNiwxNi42NzY1IDUxLjAwNjMsMTAuMDE4MSA1MC4xNDI0LDIxLjg1ODIgNjEuOTgyMywyMC45OTQ0IDU1LjMyMzYsMzAuODE4NyIvPjwvZz48ZyBpZD0iaGFpciIvPjxnIGlkPSJza2luIi8+PGcgaWQ9InNraW4tc2hhZG93Ii8+PGcgaWQ9ImxpbmUiPjxjaXJjbGUgY3g9IjM2IiBjeT0iMzUuOTUiIHI9IjE5LjgyNzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iMiIvPjxwb2x5Z29uIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iMiIgcG9pbnRzPSI2NiwzNiA1NS4zMjM1LDQxLjE4MTYgNjEuOTgxOSw1MS4wMDYzIDUwLjE0MTgsNTAuMTQyNCA1MS4wMDU2LDYxLjk4MjMgNDEuMTgxMyw1NS4zMjM2IDM2LDY2IDMwLjgxODQsNTUuMzIzNSAyMC45OTM3LDYxLjk4MTkgMjEuODU3Niw1MC4xNDE4IDEwLjAxNzcsNTEuMDA1NiAxNi42NzY0LDQxLjE4MTMgNiwzNiAxNi42NzY1LDMwLjgxODQgMTAuMDE4MSwyMC45OTM3IDIxLjg1ODIsMjEuODU3NiAyMC45OTQ0LDEwLjAxNzcgMzAuODE4NywxNi42NzY0IDM2LDYgNDEuMTgxNiwxNi42NzY1IDUxLjAwNjMsMTAuMDE4MSA1MC4xNDI0LDIxLjg1ODIgNjEuOTgyMywyMC45OTQ0IDU1LjMyMzYsMzAuODE4NyIvPjwvZz48L3N2Zz4=" alt="" aria-hidden="true"></span><span class="i-moon"><img class="oi" src="data:image/svg+xml;base64,PHN2ZyBpZD0iZW1vamkiIHZpZXdCb3g9IjAgMCA3MiA3MiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBpZD0iY29sb3IiPjxwYXRoIGZpbGw9IiNGQ0VBMkIiIHN0cm9rZT0ibm9uZSIgZD0iTTcuMzYzNCw0Mi40MDk1YzQuNTUyNSw2LjE3MDMsMTEuODc0LDEwLjE3MjYsMjAuMTMwMywxMC4xNzI2YzEzLjgwNzEsMCwyNS0xMS4xOTI5LDI1LTI1IGMwLTguNTIyNi00LjI2NDYtMTYuMDQ5Mi0xMC43NzYzLTIwLjU2MjFjMTMuMDM4MywyLjgzODUsMjIuNzgxMiwxNC40NDI2LDIyLjc4MTIsMjguMzMxN2MwLDE2LjAxNjMtMTIuOTgzNywyOS0yOSwyOSBDMjEuOTEwOSw2NC4zNTE3LDEwLjUwOTcsNTUuMDIyOSw3LjM2MzQsNDIuNDA5NXoiLz48cGF0aCBmaWxsPSIjRjFCMzFDIiBzdHJva2U9Im5vbmUiIGQ9Ik00NS44MzczLDkuMjEwOGM4LjI1LDQuMjUsMTYuMTk0NiwxMS44NzI0LDE2LjE5NDYsMjQuNjc0MmMwLDE1LjQ0OTQtMTIuNTI0MiwyNy45NzM1LTI3Ljk3MzUsMjcuOTczNSBjLTkuMjQzMSwwLTE5Ljc1MjQtNC44MzUzLTI0LjI5NC0xNS41NDM2YzAsMCw0LjM4MDUsMTguNjU2OCwyNS43MTg5LDE4LjY2NWMxOS4zMjcsMC4wMDc0LDI4LjA0MTktMjAuNjIxOCwyOC4wNDE5LTIwLjYyMTggQzcwLjAzMywxMi4zODE1LDQ1LjgzNzMsOS4yMTA4LDQ1LjgzNzMsOS4yMTA4eiIvPjwvZz48ZyBpZD0iaGFpciIvPjxnIGlkPSJza2luIi8+PGcgaWQ9InNraW4tc2hhZG93Ii8+PGcgaWQ9ImxpbmUiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMDAwMCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTcuMzYzNCw0Mi40MDk1YzQuNTUyNSw2LjE3MDMsMTEuODc0LDEwLjE3MjYsMjAuMTMwMywxMC4xNzI2YzEzLjgwNzEsMCwyNS0xMS4xOTI5LDI1LTI1IGMwLTguNTIyNi00LjI2NDYtMTYuMDQ5Mi0xMC43NzYzLTIwLjU2MjFjMTMuMDM4MywyLjgzODUsMjIuNzgxMiwxNC40NDI2LDIyLjc4MTIsMjguMzMxN2MwLDE2LjAxNjMtMTIuOTgzNywyOS0yOSwyOSBDMjEuOTEwOSw2NC4zNTE3LDEwLjUwOTcsNTUuMDIyOSw3LjM2MzQsNDIuNDA5NXoiLz48L2c+PC9zdmc+" alt="" aria-hidden="true"></span></button>
@@ -12405,6 +12406,11 @@ function ensureMde(s){
       '|',
       {name:'cita',title:'Cita il punto che stai guardando (⌘⇧C)',className:'ncb-cita',action:function(){ citaCorrente(s); }},
       {name:'materiali',title:'Cita un materiale, anche da un altro zaino',className:'ncb-mat',action:function(){ apriMateriali(host.querySelector('.ncb-mat'),s); }},
+      {name:'data',title:'Inserisci data odierna',className:'ncb-data',action:function(ed){
+        if(!s.cur) return;
+        ed.codemirror.replaceSelection(new Intl.DateTimeFormat('it-IT',{dateStyle:'long'}).format(new Date()));
+        ed.codemirror.focus();
+      }},
       '|','link','code','|',
       {name:'preview',title:'Impaginazione A4 · Anteprima (⌘J)',className:'preview no-disable',action:function(){ AppuntiA4.scegli(s,'a4'); }},
       {name:'guida',title:'Come si scrive in StudIA',className:'ncb-guida',action:function(){ apriGuida(); }}],
@@ -12416,7 +12422,7 @@ function ensureMde(s){
   // L'azione di EasyMDE può ricreare l'anteprima: raccogliere prima il blocco in scrittura.
   host.addEventListener('click',function(e){
     if(e.target.closest && e.target.closest('.editor-toolbar')) mdbChiudi(true,s);
-    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat)'))AppuntiA4.scegli(s,'scrittura');
+    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat,.ncb-data)'))AppuntiA4.scegli(s,'scrittura');
   },true);
   var tb=host.querySelector('.editor-toolbar');
   ['noteCtlTpl','noteCtlFineTpl'].forEach(function(id,i){
@@ -13806,6 +13812,7 @@ function refreshNoteUI(s){
   // dove sta l'appunto aperto, quando non è di quello che stai leggendo
   var d=noteEl('noteDirty',s); if(d) d.hidden=!s.dirty;
   ['noteSave','noteRen','noteDel','noteStampa','notePdf','noteClose'].forEach(function(id){ var b=noteEl(id,s); if(b) b.disabled=!s.cur; });
+  var data=noteHost(s)?.querySelector('.ncb-data'); if(data) data.disabled=!s.cur;
   var w=noteEl('noteWhere',s);
   if(w){
     /* ⚠️ Nello ZAINO non esistono capitoli: il chip restava acceso a dire
@@ -23231,6 +23238,26 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/chat/ui.js"></script>
 <script src="assets/sicurezza/impostazioni.js"></script>
 <div id="zainiMenu" class="popmenu" role="dialog" aria-label="Scegli uno zaino"></div>
+<link rel="stylesheet" href="assets/interfaccia/promemoria.css">
+<dialog id="promemoriaDialog" aria-labelledby="promemoriaTitolo">
+  <header class="tbar"><strong id="promemoriaTitolo">Promemoria</strong><span class="tbspazio"></span>
+    <button class="tbtn" type="button" id="promemoriaChiudi" data-ui-icona="x" aria-label="Chiudi promemoria"></button>
+  </header>
+  <div class="promemoria-corpo">
+    <form id="promemoriaForm">
+      <label>Titolo <input name="titolo" type="text" maxlength="160" required autocomplete="off" autofocus></label>
+      <label>Data e ora <input name="quando" type="datetime-local" required></label>
+      <div class="tbar">
+        <button class="tbtn acc" type="submit">Aggiungi promemoria</button>
+        <button class="tbtn" id="promemoriaAnnulla" type="button" hidden>Annulla modifica</button>
+      </div>
+    </form>
+    <p>Gli avvisi arrivano mentre ZAINO è in esecuzione. Se è chiuso, li ricevi alla riapertura.</p>
+    <p id="promemoriaStato" role="status"></p>
+    <ul id="promemoriaElenco" aria-label="Promemoria salvati"></ul>
+  </div>
+</dialog>
+<script src="assets/interfaccia/promemoria-ui.js"></script>
 <dialog id="citazioneDialog" aria-labelledby="citazioneTitolo">
   <div class="tbar"><strong id="citazioneTitolo">Citazione PDF</strong><button type="button" id="citazioneChiudi" class="tbtn" title="Chiudi la fonte" aria-label="Chiudi la fonte"></button></div>
   <div class="tbar"><span class="pdfpag" id="citazionePag"><button type="button" id="citazionePrima" class="tbtn" title="Pagina precedente" aria-label="Pagina precedente"></button><button type="button" class="tbtn" id="citazioneConto" aria-expanded="false" aria-controls="citazionePaginaIn" title="Vai a una pagina: premi e scrivi il numero">− DI −</button><input id="citazionePaginaIn" type="text" inputmode="numeric" autocomplete="off" aria-label="Vai a una pagina" hidden><button type="button" id="citazioneDopo" class="tbtn" title="Pagina successiva" aria-label="Pagina successiva"></button></span><span class="tbsep"></span><span class="pdfzoom" id="citazioneZoom" role="group" aria-label="Zoom del PDF"><button type="button" class="tbtn" id="citazioneZoomOut" title="Riduci" aria-label="Riduci" disabled></button><button type="button" class="tbtn" id="citazioneZoomLvl" title="Adattata alla larghezza — segue il riquadro; clicca per adattare alla pagina intera" disabled></button><button type="button" class="tbtn" id="citazioneZoomIn" title="Ingrandisci" aria-label="Ingrandisci" disabled></button></span><span class="tbsep"></span><button type="button" class="tbtn" id="citazioneCitaPdf" title="Inserisci nell’appunto il riferimento all’intero PDF">Cita PDF</button><span class="tbsep"></span><button type="button" class="tbtn" id="citazioneCitaPagina" title="Inserisci nell’appunto il riferimento alla pagina corrente">Cita la pagina</button><span class="tbsep"></span><button type="button" id="citazioneVai" class="tbtn">Apri zaino di origine</button></div>

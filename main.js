@@ -18,7 +18,7 @@
  * riceve una copia — anche modificata — deve poter avere il codice sorgente con la
  * stessa libertà. Il sorgente sta su https://github.com/gmesc/StudIA-ZAINO
  */
-const { app, BrowserWindow, shell, ipcMain, dialog, safeStorage } = require('electron');
+const { app, BrowserWindow, shell, ipcMain, dialog, safeStorage, Notification, powerMonitor } = require('electron');
 const path = require('path');
 const fsNativo = require('node:fs');
 const disco = require('./lib/permessi-disco');
@@ -182,6 +182,50 @@ ipcMain.handle('costs:log', (e, entry) => {
 });
 
 let win;
+const promemoria = require('./lib/promemoria').archivio(app.getPath('userData'));
+let timerPromemoria;
+let notificaPromemoria;
+function programmaPromemoria() {
+  clearTimeout(timerPromemoria);
+  let ritardo;
+  try {
+    const {scaduti, prossima} = promemoria.aggiornaScadenze();
+    if (prossima != null) ritardo = Math.min(60000, Math.max(0, prossima - Date.now()));
+    if (scaduti.length) {
+      if (win && !win.isDestroyed()) win.webContents.send('promemoria:scaduti', scaduti);
+      if (Notification.isSupported()) {
+        const body = scaduti.length === 1 ? scaduti[0].titolo : `${scaduti.length} promemoria scaduti`;
+        notificaPromemoria = new Notification({title:'Promemoria di ZAINO', body});
+        notificaPromemoria.on('click', () => {
+          if (!win || win.isDestroyed()) createWindow();
+          win.show();
+          win.focus();
+        });
+        notificaPromemoria.show();
+      }
+    }
+  } catch (e) {
+    console.error('Promemoria:', e.message);
+    ritardo ??= 60000;
+  }
+  if (ritardo != null) timerPromemoria = setTimeout(programmaPromemoria, ritardo).unref();
+}
+ipcMain.handle('promemoria:elenco', () => ({ok:true, elenco:promemoria.elenco()}));
+ipcMain.handle('promemoria:salva', (_e, dati) => {
+  promemoria.salva(dati);
+  programmaPromemoria();
+  return {ok:true};
+});
+ipcMain.handle('promemoria:elimina', (_e, {id}) => {
+  promemoria.elimina(id);
+  programmaPromemoria();
+  return {ok:true};
+});
+app.whenReady().then(() => {
+  programmaPromemoria();
+  powerMonitor.on('resume', programmaPromemoria);
+});
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 880, title: 'ZAINO', backgroundColor: '#ffffff',

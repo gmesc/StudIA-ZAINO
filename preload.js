@@ -57,6 +57,12 @@ const vaultApi = {
     onChiusa:fn=>{const h=(_e,d)=>fn(d);ipcRenderer.on('proiezione:chiusa',h);return ()=>ipcRenderer.removeListener('proiezione:chiusa',h);},
     onUscita:fn=>{const h=()=>fn();ipcRenderer.on('presentazione:uscita',h);return ()=>ipcRenderer.removeListener('presentazione:uscita',h);}
   },
+  promemoria: {
+    elenco: () => ipcRenderer.invoke('promemoria:elenco'),
+    salva: dati => ipcRenderer.invoke('promemoria:salva', dati),
+    elimina: id => ipcRenderer.invoke('promemoria:elimina', {id}),
+    onScaduti: fn => { ipcRenderer.on('promemoria:scaduti', (_e, voci) => fn(voci)); }
+  },
   sicurezza: {
     stato:()=>ipcRenderer.invoke('sicurezza:stato'),
     installa:id=>ipcRenderer.invoke('sicurezza:installa',{id}),
