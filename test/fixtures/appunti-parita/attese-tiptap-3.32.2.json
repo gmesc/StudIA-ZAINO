@@ -1,0 +1,80 @@
+{
+  "motore": "@tiptap/core 3.32.2",
+  "configurazione": "verifica.cjs crea(true): StarterKit+protocolli ZAINO, Markdown gfm+breaks, TableKit, Image, Highlight multicolor, TextStyleKit, Mathematics",
+  "nota": "Perdite DICHIARATE: la sonda è verde solo se quelle osservate coincidono con queste. Si riscrive solo con --aggiorna-attese, dopo averle lette.",
+  "file": {
+    "01-callout-elenchi.md": {
+      "identico": false,
+      "stabile": false,
+      "perdite": [
+        "callout · > [!nota] Da ricordare",
+        "callout · > [!attenzione] Errore frequente",
+        "callout-contigui · > Seconda riga del corpo.\n> [!attenzione] Errore frequente",
+        "callout · > [!domanda]",
+        "compito · - [ ] Compito da fare",
+        "compito · - [x] Compito fatto"
+      ]
+    },
+    "02-bianchi-sintassi.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": [
+        "vuote · a di questo.\n\n\n\n\n\nCinque righe",
+        "nbsp · \n \n",
+        "a-capo-semplice · Sopra c’è una riga con lo spazio insecabile (⌥+Spazio).\nRiga con a capo semplice",
+        "a-capo-semplice · Riga con a capo semplice\nsubito sotto, senza spazi.",
+        "a-capo-forzato · Riga con barra inversa\\\ne a capo forzato.",
+        "commento-html · <!-- commento in linea -->",
+        "commento-html · <!-- commento su riga intera -->",
+        "ignota-nota · [^1]",
+        "ignota-nota · [^1]:",
+        "a-capo-semplice · :::avviso\nBlocco con sintassi non riconosciuta."
+      ]
+    },
+    "03-frontmatter.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": []
+    },
+    "04-evidenze.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": [
+        "callout · > [!nota] Evidenza nel riquadro"
+      ]
+    },
+    "05-rimandi.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": [
+        "wikilink · [[02-comorbidita]]",
+        "wikilink · [[02-comorbidita|Comorbidità]]",
+        "link-automatico · <https://example.org>"
+      ]
+    },
+    "06-album-figure.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": [
+        "figura-zaino · ![Disegno|60%](_disegni/1f2e3d4c-5b6a-4789-8abc-def012345678.svg)\n<!-- zaino-figura {\"align\":\"left\",\"layer\":\"front\",\"x\":20,\"y\":3,\"a4\":{\"pagina\":2,\"x\":34,\"y\":12.7,\"larghezza\":102}} -->",
+        "figura-zaino · ![Schema](_disegni/2a3b4c5d-6e7f-4a8b-9c0d-1e2f3a4b5c6d.svg)\n<!-- zaino-figura {\"align\":\"center\",\"layer\":\"back\",\"x\":10,\"y\":-2} -->"
+      ]
+    },
+    "07-tabelle-formule-codice.md": {
+      "identico": false,
+      "stabile": true,
+      "perdite": [
+        "tabella-gfm · | Organulo | Funzione | Nota |\n| :--- | :---: | ---: |\n| Mitocondrio | ATP | con \\| barra |\n| Cloroplasto | **Fotosintesi** | — |",
+        "codice-blocco · ~~~\nrecinto con tilde\n~~~"
+      ]
+    },
+    "(file intero) 03-frontmatter.md": {
+      "identico": false,
+      "stabile": false,
+      "perdite": [
+        "frontmatter · ---\ntitle: \"Appunto con frontmatter\"\nmateriale: \"07 Biologia cellulare.pdf\"\npagina: \"7\"\ncreato: \"2026-11-15T10:00:00.000Z\"\n---",
+        "linea · \n---\n"
+      ]
+    }
+  }
+}
