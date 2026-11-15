@@ -173,7 +173,8 @@ uno **stato nuovo** dell'editor, non riempire quello vecchio.
 (`App/StudIA.html:12954`) copia `getHistory()`/`setHistory()` e `listSelections()` da un editor
 all'altro; `prova-spostamento-split.js` lo verifica. ProseMirror non ha una cronologia
 serializzabile a parte: si trasferisce lo **stato intero** (documento + plugin di storia +
-selezione) da una vista all'altra, o si dichiara che lo spostamento azzera l'annulla.
+selezione) da una vista all'altra. **Deciso dall'utente il 15 novembre: lo spostamento fra
+banchi conserva SEMPRE l'annulla**; azzerarlo non è un'opzione.
 
 **R11 — Numeri di riga Markdown persistiti.** Il segno di lettura `APPUNTI/_riga.json` (nel
 vault) e la memoria `studia.banco.c.<zaino>.<banco>` (cursore `{line,ch}` e scroll) salvano
@@ -226,7 +227,7 @@ l'interfaccia di destinazione. «Prova esistente» = prove che oggi lo tengono f
 | C5 | Risposte tardive di un'altra revisione rifiutate | `AppuntiSalvataggio.attuale`, `s.versione` | — | invariato | u `appunti-asincroni.js` | nessuna: il modulo non cambia |
 | C6 | Cambio file, svuotamento, eliminazione, rinomina | `noteOpen` 12977 (11), `noteSvuota` 12347, `noteDelete` 13650, `noteRename` 13724 | `value()`, `setOption('readOnly')`, `inert` | `NoteSession.apri/chiudi/elimina`; `EditorAdapter.setReadOnly` | u `appunti-rinomina.js`; Z `prova-appunti-multipli.js` | u: cambio file con annulla vuoto; sola lettura durante l'eliminazione |
 | C7 | Testo senza nome → invito al battesimo dopo 5 parole | `noteInvito` 12920 | `value()` | `NoteSession` | V `prova-callout-bolla.js` | nessuna nuova di logica |
-| C8 | Una sola sessione modificabile per file: spostamento fra banchi | `noteTrasferisci` 12954, `noteOccupato` | `getHistory/setHistory`, `listSelections/setSelections`, `getScrollInfo/scrollTo` | `NoteSession.trasferisci` (stato intero) | Z `prova-spostamento-split.js` | u + Z: trasferimento con annulla e selezione conservati, oppure azzerati **dichiarando** (R10) |
+| C8 | Una sola sessione modificabile per file: spostamento fra banchi | `noteTrasferisci` 12954, `noteOccupato` | `getHistory/setHistory`, `listSelections/setSelections`, `getScrollInfo/scrollTo` | `NoteSession.trasferisci` (stato intero) | Z `prova-spostamento-split.js` | u + Z: trasferimento con annulla e selezione conservati, sempre (R10, deciso) |
 
 ### 4.2 Inserimenti, comandi e provenienza
 
@@ -344,8 +345,8 @@ confronto prima di scegliere, è il primo passo da autorizzare (§6, punto 3).
 4. **La sintassi che ZAINO non disegna:** righe-compito `- [ ]`, `%%…%%`, `:::`, ancore `^id`.
    Raccomandato: **segmenti opachi conservati**, modificabili solo in sorgente, finché non c'è
    una ragione per disegnarli.
-5. **Il trasferimento fra banchi:** conservare l'annulla (stato intero dell'editor che passa da
-   una vista all'altra) o azzerarlo dichiarandolo (R10). Oggi si conserva.
+5. ~~Il trasferimento fra banchi~~ — **deciso il 15 novembre: conserva sempre l'annulla** (stato
+   intero dell'editor che passa da una vista all'altra, R10).
 6. **Una modifica minima al monolite nel Ticket 1:** `renderNoteMd` deve leggere i segmenti dal
    modulo del codec invece di calcolarli da sé, o le due segmentazioni divergeranno. È una
    funzione sola, ma il §8.1 del piano dice «niente refactoring di `App/StudIA.html`» per la
