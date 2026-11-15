@@ -1,0 +1,386 @@
+# APPUNTI visuale e A4 editabile — audit di parità (Ticket 0A)
+
+15 novembre 2026 · baseline `main` a `b69c5e1` (versione 1.5.0, comprende `v1.5.0-r2` = `f66a4b6`
+più `558fd64`, `d5cab11`, `b69c5e1`) · ramo `claude/appunti-visuale-a4-194673`.
+
+Questo documento chiude il **Ticket 0A** del piano «APPUNTI visuale e Anteprima A4 modificabile»
+(§9): matrice dei contratti di APPUNTI, esempi riproducibili dei rischi di serializzazione,
+raccomandazione sul motore, ordine dei primi file del Ticket 1. **Nessun codice dell'app è
+cambiato**: si aggiungono un programma d'inventario, un corpus di fixture, un oracolo puro e una
+sonda.
+
+## 0. Esito in breve
+
+- **I contatti con il motore sono 548 occorrenze in 116 funzioni di 15 file** (più 89 regole CSS
+  del monolite che vestono `.CodeMirror`, `.editor-preview`, `.editor-toolbar`, `.mdb`). Il
+  monolite ne ha 274 in 56 funzioni; il resto sta in dodici moduli, il più esposto è `a4.js`
+  (46). Il conto è di `node bin/inventario-editor-appunti.js`, non stimato; l'elenco completo è
+  in [`appunti-visuale/inventario-editor.md`](appunti-visuale/inventario-editor.md).
+- **Tiptap 3.32.2, nella migliore configurazione dell'esperimento, non conserva byte per byte
+  nessuno dei sette campioni del corpus** e ne perde il contenuto ZAINO in cinque: callout
+  (4 su 4), figure con coordinate A4 (2 su 2), wikilink (2 su 2), commenti HTML, note a piè di
+  pagina, righe-compito, la riga insecabile; ne tiene invece intatti tutti i rimandi `pdf:`,
+  `video:`, `cap:`, `fig:`, `zaino-pdf:` (anche con selezione `q`/`o`), le cinque evidenze `ev:`,
+  l'immagine `album:` con la percentuale, la `zaino-tabella`, formule e codice.
+- **Raccomandazione:** Tiptap core come motore dell'editor (ProseMirror), **ma il Markdown del
+  vault lo legge e lo scrive un codec ZAINO a segmenti**, non il serializer generico di
+  `@tiptap/markdown`. Le perdite misurate non sono configurazioni mancanti: sono il modo di
+  lavorare di un serializer che riscrive tutto il documento (tabelle reimpaginate, recinti `~~~`
+  diventati `` ``` ``, a capo semplici riscritti come forzati). Lo stesso vale per qualunque
+  serializer generico, Milkdown compreso — che **non è stato misurato** (sotto, §4.3).
+- **Il gate del §9 è soddisfatto** per le sue tre condizioni; restano da decidere all'utente le
+  scelte del §6 prima di cominciare il codec.
+
+## 1. Che cosa si è fatto e come rifarlo
+
+| file | che cos'è |
+| --- | --- |
+| `bin/inventario-editor-appunti.js` | conta le primitive EasyMDE/CodeMirror, la funzione che le contiene (dichiarazioni a colonna zero, sentinelle di sezione), i chiamanti delle funzioni-ponte e le prove che le nominano. Esclude e dichiara i nomi omonimi della mappa concettuale (`data-da` degli archi) e dei gesti PDF |
+| `docs/appunti-visuale/inventario-editor.md` | l'uscita del programma: si rigenera, non si ritocca |
+| `test/fixtures/appunti-parita/` | sette corpi sintetici (§2), `indice.json` coi sei gruppi del §7.1 del piano, `attese-tiptap-3.32.2.json` con le perdite dichiarate |
+| `test/parita/token.js` | l'oracolo puro: token del dialetto, byte-identità, prima differenza, token persi, verdetto contro le attese. La grammatica dei rimandi gli arriva come dipendenza (`RimandiSintassi.leggi`, invariante 7) |
+| `test/appunti-parita.js` | la sonda, registrata in `npm test` |
+
+```bash
+node bin/inventario-editor-appunti.js                     # la matrice contata
+node test/appunti-parita.js                               # corpus + oracolo (sempre)
+STUDIA_TIPTAP_DIR=<cartella dell'esperimento con node_modules> \
+  node test/appunti-parita.js --rapporto                  # + il motore, token per token
+```
+
+La cartella dell'esperimento si prepara come dice [`VERIFICA-TIPTAP-APPUNTI.md`](VERIFICA-TIPTAP-APPUNTI.md)
+(`npm ci --ignore-scripts` su una copia di `docs/esperimenti/tiptap-appunti/`). Per questo audit è
+stata usata una copia **già installata** il 12 novembre da un'altra lavorazione, verificata
+identica al lock versionato (`package-lock.json` uguale byte per byte, `@tiptap/core` 3.32.2,
+`marked` 17.0.6, `jsdom` 26.1.0): **nessun pacchetto scaricato**.
+
+### 1.1 Le prove sono state viste rosse
+
+- Oracolo sabotato (`conservato` sempre vero): 9 controlli rossi su 63, gli otto «rossi apposta»
+  e il verdetto.
+- Attese del motore manomesse: tolta una perdita dichiarata → `NON DICHIARATA` sulla figura
+  `zaino-figura`; aggiunta una perdita che non avviene → `SCADUTA` sul rimando `pdf:03#p=7`.
+  Rimesse a posto: verde.
+- Senza attese il motore dà 8 rossi su 8 campioni. Le attese sono state scritte con
+  `--aggiorna-attese` **dopo** aver letto le perdite una per una (§3).
+
+Senza Tiptap installato la sonda lo dice e verifica solo corpus e oracolo (63 controlli): è
+verde per costruzione, e lo è anche perché le perdite del motore stanno in un file che la sonda
+confronta nei due versi, non in un elenco di eccezioni ignorate.
+
+## 2. Il corpus
+
+Corpi come li riceve l'editor (`lib/appunti.parse(raw).body`, cioè ciò che `noteOpen` passa a
+`noteCaricaCorpo`), salvo `03-frontmatter.md` che è un file intero. Tutto sintetico: UUID, id
+di evidenza e impronte inventati ma validi per la grammatica. Le citazioni fra zaini sono
+composte con `RimandiSintassi.citazionePdfZaino` e `AppuntiCitazione.componi`, cioè con i
+compositori veri; la sonda verifica che grammatica, `AppuntiTabelle.leggi` e
+`AppuntiFigure.leggi` riconoscano ogni rimando, tabella e figura del corpus.
+
+| gruppo §7.1 | file | token presenti |
+| --- | --- | --- |
+| 1 · callout contigui, elenchi annidati | `01-callout-elenchi.md`, `04-evidenze.md` | 4 callout (due attaccati, uno senza titolo, uno con un'evidenza dentro), elenchi a tre livelli puntati e misti, righe-compito |
+| 2 · bianco, NBSP, a capo, commenti, frontmatter, sintassi ignota | `02-bianchi-sintassi.md`, `03-frontmatter.md` | corse di 3 e 5 righe vuote, riga di solo U+00A0, a capo semplice, a capo con due spazi e con barra inversa, commento in linea e su riga intera, nota `[^1]`, `%%…%%`, `:::`, ancora `^id`, escape `\*` `\[`, spazi multipli, frontmatter, `---` come linea |
+| 3 · evidenze `ev:` | `04-evidenze.md` | cinque `[==…==](ev:id)`: semplice, nata in un altro appunto, accanto a un grassetto, dentro un callout, in una voce d'elenco |
+| 4 · rimandi | `05-rimandi.md` | `pdf:03#p=7`, `pdf:03`, `pdf:…&s=&r=&q=&o=`, `video:01#t=160`, `cap:`, `fig:03#p=7&i=2`, `zaino-pdf:` intero e con selezione, blocco di citazione fra zaini (a capo forzati ed escape), citazione breve e intera, wikilink semplice e con etichetta, link esterno e automatico |
+| 5 · album e figure | `06-album-figure.md` | `![Sole e Luna\|93%](album:…)`, due `_disegni/*.svg` con `<!-- zaino-figura … -->` (davanti con `a4`, dietro al testo), `![…](fig:…)` |
+| 6 · tabelle, formule, codice | `07-tabelle-formule-codice.md` | tabella GFM con allineamenti e `\|`, `zaino-tabella` con stile, `$…$`, `$$…$$`, codice in linea, recinto con linguaggio e con tilde |
+
+**Limite dichiarato del gruppo 3:** «colore e postilla dinamici» e «evidenza originata in un
+altro APPUNTI» non stanno nel Markdown — stanno in `APPUNTI/_evidenze.json` (campo `appunto`).
+Nel corpo l'evidenza di un altro appunto è sintatticamente identica alle altre: la sonda ne
+prova la conservazione, non la risoluzione, che è del Ticket 3.
+
+## 3. Rischi di serializzazione, riproducibili
+
+Tutti dalla sonda (`--rapporto`), Tiptap 3.32.2, configurazione `crea(true)` di `verifica.cjs`
+(StarterKit coi protocolli ZAINO, Markdown `gfm`+`breaks`, TableKit, Image, Highlight
+multicolore, TextStyleKit, Mathematics). Zero modifiche: solo `setContent` → `getMarkdown`.
+
+| campione | corpo identico | file su disco identico | stabile al 2° giro | token | persi |
+| --- | :---: | :---: | :---: | ---: | ---: |
+| `01-callout-elenchi.md` | no | no | **no** | 21 | 6 |
+| `02-bianchi-sintassi.md` | no | no | sì | 18 | 10 |
+| `03-frontmatter.md` (corpo) | no | sì | sì | 2 | 0 |
+| `04-evidenze.md` | no | no | sì | 8 | 1 |
+| `05-rimandi.md` | no | no | sì | 18 | 3 |
+| `06-album-figure.md` | no | no | sì | 6 | 2 |
+| `07-tabelle-formule-codice.md` | no | no | sì | 7 | 2 |
+| `03-frontmatter.md` (file intero, controllo negativo) | no | no | **no** | 3 | 2 |
+
+«File su disco identico» confronta `lib/appunti.serialize(meta, uscita)` con il file
+riserializzato com'era: è ciò che finirebbe nel vault al primo autosalvataggio.
+
+**R1 — I callout diventano citazioni, e restano tali.** `> [!nota] Da ricordare` esce
+`> \[!nota\] Da ricordare  ` (escape del marcatore, due spazi di a capo forzato a ogni riga).
+`renderNoteMd` non riconosce più il riquadro: alla riapertura è una citazione grigia. I due
+callout attaccati finiscono in **un solo** blockquote (nel JSON del documento il secondo
+marcatore è testo dopo un `hardBreak`). È la perdita più grave per frequenza d'uso.
+
+**R2 — Le figure perdono posizione, livello e pagina A4.** Il commento
+`<!-- zaino-figura {"align":"left","layer":"front","x":20,"y":3,"a4":{"pagina":2,…}} -->` sparisce
+e lascia tre righe vuote: il disegno torna in linea, davanti, alla prima pagina in cui cade. Il
+file SVG resta, ma il lavoro di impaginazione dell'utente no. Le due figure del corpus lo
+perdono tutte e due.
+
+**R3 — Bianco e insecabile si scambiano di posto.** Cinque righe vuote diventano tre righe vuote,
+un paragrafo `&nbsp;` e una vuota; la riga fatta del solo U+00A0 (il «bianco visibile» scritto
+con ⌥+Spazio, che `renderNoteMd` tratta apposta) diventa una riga vuota. Il file passa a
+contenere un'entità HTML che l'utente non ha scritto. Le tre righe vuote restano tre.
+
+**R4 — I wikilink si spengono.** `[[02-comorbidita|Comorbidità]]` esce
+`\[\[02-comorbidita|Comorbidità\]\]`: alla riapertura è testo, non un rimando.
+
+**R5 — Le righe-compito perdono il testo dalla loro riga.** `- [ ] Compito da fare` esce
+`- ` + a capo + `  Compito da fare`: la casella sparisce e il secondo giro cambia ancora il
+testo (il campione non è stabile). ZAINO non disegna le caselle, ma chi scrive in Obsidian sì.
+
+**R6 — Note a piè di pagina e commenti.** `[^1]` diventa `\[^1\]` (e il renderer dei capitoli
+ZAINO le note le sa disegnare, `lettura/capitolo.js`); i commenti HTML spariscono (in linea
+lasciano un doppio spazio, su riga intera una corsa di righe vuote).
+
+**R7 — Riscritture senza perdita di significato, ma con perdita della forma.** La tabella GFM
+viene reimpaginata con colonne allineate (contenuto e `\|` conservati); il recinto `~~~` diventa
+`` ``` ``; ogni a capo semplice diventa forzato a due spazi, e quello con barra inversa pure;
+`<https://example.org>` diventa `[https://example.org](https://example.org)`; `07` esce con una
+riga vuota in testa; in coda `04`, `06` e `07` finiscono con due a capo e gli altri con nessuno,
+dove l'originale ne ha uno. Il disco ne assorbe una parte
+(`lib/appunti.parse` toglie le righe vuote in testa, `serialize` gli spazi in coda), il resto no:
+**un appunto aperto e chiuso dopo una virgola cambierebbe dieci righe**, e il diff in Obsidian o
+in `APPUNTI/_versioni/` non direbbe più che cosa ha scritto l'utente.
+
+**R8 — Il frontmatter passato al parser diventa un titolo.** `---\ntitle: "…"` esce `---` +
+`## title: "…"` con gli a capo forzati, e non è stabile. Conferma che il frontmatter deve restare
+fuori dal corpo, come già fa `noteMeta`/`lib/appunti`.
+
+**Che cosa si conserva, verificato:** tutti i 9 rimandi a fonte (`pdf:` con e senza pagina, con
+snapshot `s`/`r`/`q`/`o`; `video:`; `cap:`; `fig:`; `zaino-pdf:` intero e con selezione), le 5
+evidenze `ev:` (la resa a highlight dentro un link si serializza indietro identica), l'immagine
+`album:` con `|93%`, la figura `fig:` come immagine, le immagini `_disegni/` (senza il commento),
+la `zaino-tabella`, la formula in linea e in blocco, il codice in linea e il recinto con
+linguaggio, i titoli, gli elenchi annidati (anche misti numeri/punti), gli escape `\*` e `\[` del
+blocco di citazione, gli spazi multipli, il `---` come linea nel corpo.
+
+### 3.1 Rischi che non sono di serializzazione, trovati nell'audit
+
+**R9 — `setContent` non azzera la cronologia.** Confermato oggi sulla stessa installazione
+(`can().undo()` vero dopo un caricamento con `emitUpdate:false`). `noteCaricaCorpo` oggi chiama
+`clearHistory()` subito dopo `value()`: è la difesa nata dall'appunto trovato vuoto il 26 agosto
+(⌘Z su una cronologia azzerata, guida dell'architetto §8). Con Tiptap il caricamento deve creare
+uno **stato nuovo** dell'editor, non riempire quello vecchio.
+
+**R10 — La cronologia viaggia fra banchi come oggetto CodeMirror.** `noteTrasferisci`
+(`App/StudIA.html:12954`) copia `getHistory()`/`setHistory()` e `listSelections()` da un editor
+all'altro; `prova-spostamento-split.js` lo verifica. ProseMirror non ha una cronologia
+serializzabile a parte: si trasferisce lo **stato intero** (documento + plugin di storia +
+selezione) da una vista all'altra, o si dichiara che lo spostamento azzera l'annulla.
+
+**R11 — Numeri di riga Markdown persistiti.** Il segno di lettura `APPUNTI/_riga.json` (nel
+vault) e la memoria `studia.banco.c.<zaino>.<banco>` (cursore `{line,ch}` e scroll) salvano
+**coordinate di CodeMirror**. Lo stesso fanno, in memoria, le citazioni che aspettano la chiusura
+del PDF (`b.punto` in `rimandi/citazioni-ui.js`), la ricerca (`posFromIndex`), il doppio clic A4
+(`indexFromPos` + `mdbPuntoCliccato`). Il codec deve quindi mantenere una **mappa fra posizioni
+del documento e righe del sorgente**, non solo tradurre: senza, il segno di lettura si rompe in
+silenzio.
+
+**R12 — I token di CodeMirror sono usati come grammatica.** `noteComandoRapido` (`/data`,
+`/memo`, arrivato con `b69c5e1`) e il correttore ortografico (`strumenti-ui.js`: `paragrafo`,
+`controlla`) chiedono `getTokenTypeAt` per sapere se il cursore è dentro codice, link o commento.
+Nel nuovo motore la risposta la dà il tipo del nodo/mark: va riscritta, non tradotta.
+
+**R13 — Gli inserimenti «da fuori» scrivono in coda, o dove il motore lascia cadere.**
+`noteInserisci` scrive sempre **in fondo** (keyword, citazioni, «Appunta», ALBUM via
+`noteAppend`); il trascinamento di una keyword in un altro appunto è il `drop` nativo di
+CodeMirror, che inserisce il testo `[==…==](ev:id)` così com'è; il ritaglio dell'album intercetta
+il `drop` in cattura e usa `coordsChar`. Con Tiptap un `drop` di testo semplice resterebbe
+**testo letterale** (il Markdown non si interpreta): serve `MaterialDropAdapter` dal primo giorno,
+e il piano chiede anche di cambiare il contratto (inserire nel punto, non in coda).
+
+**R14 — Già oggi il frontmatter perde le chiavi sconosciute.** Non è una perdita del nuovo
+motore ma della baseline, e il codec la erediterebbe: `lib/appunti.serialize` scrive solo le
+`CHIAVI` (`node -e "const a=require('./lib/appunti');const p=a.parse('---\nfoo: \"x\"\n---\n\nC\n');console.log(a.serialize(p.meta,p.body))"`
+non contiene più `foo`). Va saputo prima di promettere la «byte-identità del file».
+
+**R15 — Sostituzioni del documento intero.** `fotoSostituisciInserimento`
+(`App/StudIA.html:7555`) scrive con `setValue` l'intero testo per sostituire un'immagine col suo
+ritaglio. In Tiptap un `setContent` del genere azzera selezione, mappa dei segmenti e, per R9, non
+la cronologia: deve diventare una transazione sul solo nodo.
+
+## 4. Matrice dei contratti di APPUNTI
+
+Righe e conteggi alla baseline `b69c5e1`, ricavati dall'inventario; i dettagli per funzione
+(tutte le 116) stanno in [`appunti-visuale/inventario-editor.md`](appunti-visuale/inventario-editor.md).
+Qui i contratti sono **raggruppati per ciò che promettono**, perché è a quel livello che si sceglie
+l'interfaccia di destinazione. «Prova esistente» = prove che oggi lo tengono fermo (`u` = Node in
+`npm test`; `Z` = UI nel registro sintetico `bin/prova-zaino.sh`; `V` = UI su copia del vault,
+`test/cdp/con-vault-di-prova.sh`). Destinazioni dal §4.1 del piano.
+
+### 4.1 Ciclo di vita e salvataggio
+
+| # | contratto | dove (riga) | primitive e dipendenze | destinazione | prova esistente | prova nuova necessaria |
+| --- | --- | --- | --- | --- | --- | --- |
+| C1 | Creazione pigra dell'editor per banco, fino a nove | `ensureMde` 12410; `banco/materiali.js` (chiamante) | `new EasyMDE`, toolbar EasyMDE + `noteCtlTpl`, `UiToolbar.appunti`, `cm.on('change'/'changes'/'cursorActivity'/'keydown')`, `extraKeys` ⌘S ⌘⇧C, installa A4 e Strumenti | `EditorAdapter.crea` + `NoteSession` | u `split-materiali.js`; Z `prova-appunti-multipli.js`, `prova-editor-pari.js` | u: la fabbrica non crea istanze in anticipo e consegna un adattatore con l'interfaccia completa (contratto, senza DOM) |
+| C2 | Caricamento silenzioso: non sporca, non autosalva, azzera la cronologia | `noteCaricaCorpo` 12937 (3 chiamanti), sentinella `s.caricando` | `mde.value(testo)`, `clearHistory()` | `NoteSession.apri` + `EditorAdapter.carica` | V `prova-callout-bolla.js`; Z `prova-spostamento-split.js` | u: dopo `carica` niente `dirty`, niente annulla, nessun salvataggio (R9) |
+| C3 | Sporco → autosalvataggio a 1,8 s, ⌘S, flush prima di uscire | `ensureMde` (`on('change')`), `noteSave` 13614 (9 chiamanti), `noteFlushStato` 12325 (9) | `mde.value()`, `AppuntiSalvataggio.inizia/attuale/completa`, `api.saveAsync/flush`, `opt.svuota` | `NoteSession.salva/flush` sopra `AppuntiSalvataggio` (invariato) | u `appunti-autosalvataggio.js`; Z `prova-appunti-asincroni.js`, `prova-appunti-reattivi.js`; V `prova-appunti-barra.js` | u: `getMarkdown` del codec è quello che arriva a `inizia`; un documento con token non serializzabili **rifiuta** il salvataggio (§8.6 del piano) |
+| C4 | Bozza in caso di errore disco, recupero alla riapertura | `noteRicorda` 12313 (5), `noteOpen` 12977 | `getCursor`, `getScrollInfo`, `localStorage studia.banco.c.*` | `NoteSession.bozza` | u `appunti-autosalvataggio.js` | u: la bozza è Markdown del codec, non JSON del motore |
+| C5 | Risposte tardive di un'altra revisione rifiutate | `AppuntiSalvataggio.attuale`, `s.versione` | — | invariato | u `appunti-asincroni.js` | nessuna: il modulo non cambia |
+| C6 | Cambio file, svuotamento, eliminazione, rinomina | `noteOpen` 12977 (11), `noteSvuota` 12347, `noteDelete` 13650, `noteRename` 13724 | `value()`, `setOption('readOnly')`, `inert` | `NoteSession.apri/chiudi/elimina`; `EditorAdapter.setReadOnly` | u `appunti-rinomina.js`; Z `prova-appunti-multipli.js` | u: cambio file con annulla vuoto; sola lettura durante l'eliminazione |
+| C7 | Testo senza nome → invito al battesimo dopo 5 parole | `noteInvito` 12920 | `value()` | `NoteSession` | V `prova-callout-bolla.js` | nessuna nuova di logica |
+| C8 | Una sola sessione modificabile per file: spostamento fra banchi | `noteTrasferisci` 12954, `noteOccupato` | `getHistory/setHistory`, `listSelections/setSelections`, `getScrollInfo/scrollTo` | `NoteSession.trasferisci` (stato intero) | Z `prova-spostamento-split.js` | u + Z: trasferimento con annulla e selezione conservati, oppure azzerati **dichiarando** (R10) |
+
+### 4.2 Inserimenti, comandi e provenienza
+
+| # | contratto | dove (riga) | primitive e dipendenze | destinazione | prova esistente | prova nuova necessaria |
+| --- | --- | --- | --- | --- | --- | --- |
+| C9 | Inserire al cursore (Cita, emoji, data, link, callout) | `noteScriviAlCursore` 7509 (2), `insertEmoji` 9441, `inserisciLink` 10341, `insertCallout` 9159, `calloutInserisci` 9271, toolbar `data` | `replaceSelection`, `getSelection`, `getCursor/setCursor`, `focus` | `EditorAdapter.replaceSelection(md)` via codec | u `appunti-destinazione.js`; V `prova-callout-bolla.js` | u: il Markdown inserito passa dal codec (un `[x](pdf:…)` diventa nodo, non testo) |
+| C10 | Inserire in coda con salvataggio immediato (keyword, «Appunta», citazioni della chat) | `noteInserisci` 13579 (2), `noteAppend` 13424, `kwNegliAppunti` 15379 | `lastLine`, `getLine`, `replaceRange`, `scrollIntoView`, `noteSave(true)` | `NoteSession.inserisci` → **al punto** con `MaterialDropAdapter` (piano §3.1) | u `split-materiali.js`; Z `prova-chat-zaino.js`, `prova-appunti-annotazioni.js` | u: un inserimento = una transazione annullabile; destinazione catturata all'avvio del gesto |
+| C11 | Destinazione catturata all'apertura di un menu/dialogo | `noteBersaglio`/`noteBersaglioValido` 7501–7508; `citazioni-ui.js` `b.punto` | `getCursor('to')`, `setCursor(b.punto)` | `NoteSession.ancora()` (posizione logica, non `{line,ch}`) | Z/V `prova-citazioni-zaini.js` | u: un'ancora sopravvive a modifiche fatte altrove nel documento |
+| C12 | Risposta AI accodata con controllo del disco | `noteSalvaRispostaAI` 13555 (chiamato da `chat/ui.js`) | `replaceRange` in coda, `getCursor/setCursor`, `getScrollInfo/scrollTo` | `NoteSession.accoda` | Z `prova-chat-zaino.js` (indiretta) | u: accodare non sposta il cursore né la vista |
+| C13 | Trascinamenti: ritaglio ALBUM nel punto di rilascio, keyword verso un altro appunto | `albumTrascinato` 7997 (drop in cattura), drop nativo di CodeMirror | `coordsChar`, `setCursor`; drop nativo | `MaterialDropAdapter` | Z `prova-appunti-keyword.js`; V `prova-album-trascina.js` | u: payload → transazione unica; Z: un drop = un passo di annulla (R13) |
+| C14 | Sostituzione dell'immagine col ritaglio | `fotoSostituisciInserimento` 7555 | `getValue`, `setValue` del documento intero | transazione sul nodo `zainoAlbumImage` | u `appunti-destinazione.js` | u: la sostituzione non tocca il resto del documento (R15) |
+| C15 | Comandi rapidi `/data` e `/memo` (da `b69c5e1`) | `noteComandoRapido` 12391, `noteDataOdierna` 12385 | `getTokenTypeAt`, `getLine`, `replaceRange(…, 'comando-appunti')`, `somethingSelected`, `listSelections` | input rule / comando dell'editor | **nessuna Node**; Z `prova-promemoria.js` | u: `/data` dentro codice o link non scatta (R12) |
+| C16 | Undo/Redo con stato dei bottoni | `noteCronologia` 12511, `noteCronologiaComandi` 12501 | `historySize`, `cm[az]()`, `changeGeneration` (figure, A4) | `EditorAdapter.undo/redo/puoi` | V `prova-citazioni-zaini.js`; Z `prova-appunti-a4.js` | u: un gesto composto (disegno, tabella) = un passo |
+| C17 | Stile del paragrafo ¶, sommario, incolla HTML→Markdown | `strumenti-ui.js` `paragrafo` 43, `applica` 69, `apriStili` 76, incolla 156 | `getLine`, `getTokenTypeAt`, `replaceRange`, `setSelections`, `on('paste')`; `turndown` | comandi Tiptap + codec per l'incolla | Z `prova-appunti-strumenti.js`, `prova-appunti-stili-callout.js` | u: l'incolla produce nodi del codec, non Markdown da riparsare |
+| C18 | Ortografia locale con bolla dei suggerimenti | `strumenti-ui.js` `controlla` 112, `programma` 124, `invalidato` 141 | `on('viewportChange'/'contextmenu')`, `coordsChar`, `getRange`, `getTokenTypeAt` | decorazioni ProseMirror | u `appunti-ortografia.js`; Z `prova-appunti-ortografia-ui.js` | Z: sottolineature e correzione annullabile sul nuovo motore |
+| C19 | Menu della selezione (Appunta, Keyword, Postilla, colori) e ritorno alla parola | `evidenze/appunti-ui.js` `menu` 10, `disegnaStato` 34, `vai` 60 | `listSelections`, `indexFromPos`, `posFromIndex`, `setSelection`, `EvidenzeAncoraggio.risolvi(getValue())` | `SourceReferenceBridge` + offset nel Markdown dal codec | u `evidenze-origine-appunti.js`; Z `prova-appunti-keyword.js`, `prova-appunti-revisione.js` | u: offset Markdown ↔ posizione del documento in tutti e due i versi |
+| C20 | Tabelle `zaino-tabella` | `tabelle-ui.js` `apri` 6, `mostra` 33, `incolla` 47 | `getCursor`, `getValue`, `replaceRange`, `replaceSelection` | nodo `zainoTable` atomico + dialogo esistente | Z `prova-appunti-tabelle.js` | u: JSON della tabella identico dopo apri/chiudi senza modifiche |
+
+### 4.3 Viste, anteprima e A4
+
+| # | contratto | dove (riga) | primitive e dipendenze | destinazione | prova esistente | prova nuova necessaria |
+| --- | --- | --- | --- | --- | --- | --- |
+| C21 | Mappa dei blocchi `.mdb[data-da][data-a]` = righe del sorgente | `renderNoteMd` 9306 (9 chiamanti), `AppuntiScrivibile.marcaVoci` | `RimandiSintassi.normalizzaCitazioni`, `AppuntiFigure/Tabelle.leggi`, `mdToHtml` | **segmentazione del codec** (`ZainoMarkdownCodec`) condivisa col renderer | u `scrivibile.js`, `appunti-md.js`; V `prova-appunti-md.js` | u: i segmenti del codec coincidono con i `data-da/data-a` del renderer sul corpus |
+| C22 | Scrivere un blocco dell'anteprima in un campo Markdown | `mdbApri` 12611, `mdbChiudi` 12540 (**30 chiamanti**), `mdbVicino` 12655, `mdbPuntoCliccato` 12584 | `getRange`, `replaceRange` sulle righe del blocco, `caretRangeFromPoint`, `AppuntiScrivibile.posSorgente` | sparisce in Scrittura visuale; resta come «editing sorgente mirato» dei segmenti opachi | u `scrivibile.js`; V `prova-appunti-cursore.js` | u: `mdbChiudi` diventa no-op sicuro quando non c'è un campo aperto (30 chiamanti lo invocano «per sicurezza») |
+| C23 | Ridisegno dell'anteprima e A4 a ogni modifica | `noteAnteprimaRidisegna` 12563 (17 chiamanti), `a4.js installa` (`on('changes')`) | `value()`, `.editor-preview-active(-side)` | `LegacyRendererAdapter.aggiorna(markdown)` | Z `prova-appunti-a4.js`; V `prova-evidenza-appunto.js` | u: un evento di modifica del motore produce un solo ridisegno |
+| C24 | Scrittura ⇄ A4 (⌘J, toolbar), anteprima EasyMDE e F9 affiancata | `noteAlternaAnteprima` 12869, `noteAlternaVista` 12877, `AppuntiA4.scegli` | `isPreviewActive`, `togglePreview`, `toggleSideBySide`, `refresh`, `focus` | `EditorAdapter.vista()`; la preview EasyMDE scompare | Z `prova-appunti-a4.js`, `prova-appunti-cursore.js` | Z: ⌘J dopo il cambio di motore, focus nel testo al rientro |
+| C25 | Dal foglio A4 alla Scrittura nel punto cliccato | `a4.js` `installa` 14 (clic e doppio clic) | `setCursor(data-da)`, `posFromIndex(indexFromPos)`, `mdbPuntoCliccato` | `A4EditingBridge.vaiA(segmento, offset)` | Z `prova-appunti-a4.js`, `prova-appunti-a4-gesti.js` | u: segmento + offset → posizione del documento |
+| C26 | Figure: misura, sposta, livello, A4, Annota | `figure-ui.js` (9 funzioni), `a4.js annota` 149, `annotazioni-ui.js apri` 22, `figRidimensiona` 12804 | `getValue`, `replaceRange` sul blocco figura, `changeGeneration`, `setOption('readOnly')` | `ZainoNodeViews.zainoFigure` + `A4EditingBridge` | u `appunti-figure.js`, `figure.js`, `appunti-annotazioni.js`; Z `prova-figure-movimento.js`, `prova-appunti-disegni.js`, `prova-appunti-figure-dimensioni.js` | u: il commento `zaino-figura` sopravvive al giro del codec (oggi R2) |
+| C27 | Stampa, PDF e DOCX dal Markdown corrente | `foglioAppunto` 9787, `a4.js documento/stampa`, `AppuntiExportDOM.leggi` | `value()`, `renderNoteMd` | `LegacyRendererAdapter` (invariato) | u `appunti-docx.js`, `stampa-foglio.js`; Z `prova-appunti-docx.js`, `prova-appunti-a4.js` | nessuna nuova finché legge Markdown |
+| C28 | Proiezione, tutto banco, zoom 75 %, presentazione | `banco/presentazione.js` (10 funzioni), `proiezione-contenuti.js` | `isPreviewActive`, `togglePreview`, `toggleSideBySide`, `lineAtHeight`, `getScrollInfo`, `.CodeMirror-scroll`, `.mdb` | `EditorAdapter.vista()/scroll()`; ancore `.mdb` dal renderer | Z `prova-presentazione.js`, `prova-proiezione-laser.js` | Z: ritorno dal tutto banco con la stessa riga in vista |
+| C29 | Segno di lettura e ricerca nel testo | `rigaSegna` 13073, `rigaVaiAlSegno` 13057, `noteVaiAlPunto` 13119, `AppuntiSegno.dove` | `getCursor().line`, `setCursor`, `posFromIndex`, `setSelection`, `scrollIntoView`; `_riga.json` | mappa posizione ↔ riga del codec (R11) | u `riga.js`; V `prova-appunto-riga.js`, `prova-lente-punto.js` | u: riga Markdown ↔ posizione, anche dopo modifiche sopra |
+| C30 | Ridisegni di layout del banco | `bancoDopoLayout` 18639, `applyH` 8831, `banco/materiali.js layout` | `codemirror.refresh()` | `EditorAdapter.adatta()` (probabilmente vuoto) | Z `prova-banco-riduzione.js` (indiretta) | nessuna |
+| C31 | Superfici di lettura per evidenze e menu | `selMenuApri` 14268, `evidenzeStile` 14862, `evidenze/appunti-ui.js superficie(i)` | `.editor-preview`, `.editor-preview-side`, `.note-a4` | `LegacyRendererAdapter.superfici()` | Z `prova-appunti-keyword.js`; V `prova-evidenza-appunto.js` | Z: le evidenze si colorano nella superficie editabile (Custom Highlight o decorazioni) |
+| C32 | Esclusione dei campi dalle scorciatoie globali | `scriveraDaTastiera` 8585, `fonti/annotazioni-ui.js` 228, `mappaPuntoGrafo` 21714 | `closest('.CodeMirror')` | selettore della superficie Tiptap (`.ProseMirror`) | nessuna che la nomini | u: la lista dei selettori «è un campo di testo» include il nuovo editor |
+| C33 | Vestito: 89 regole CSS del monolite | `<style>` di `App/StudIA.html` (EasyMDE, `.CodeMirror`, `.mdb`), `easymde.min.css` | — | CSS della superficie nuova coi token `.tbar`/`.tbtn` (invariante 8) | V `prova-tbar.js`; Z `prova-toolbar-essenziali.js` | Z: stessa altezza di barra e corpo tipografico |
+
+**Il conto della matrice:** 33 contratti; 30 funzioni-ponte del monolite contate nell'inventario,
+di cui **12 senza nessuna prova che le nomini**: `noteScriviAlCursore`, `noteTrasferisci`,
+`noteCronologiaComandi`, `noteAlternaVista`, `mdbApri`, `mdbVicino`, `mdbPuntoCliccato`,
+`noteComandoRapido`, `noteDataOdierna`, `rigaVaiAlSegno`, `rigaSegna`, `noteSalvaRispostaAI`.
+«Nessuna prova che la nomini» non vuol dire scoperta — `noteTrasferisci`, per esempio, la esercita
+`prova-spostamento-split.js` passando dal menu, e la verifica leggendo `getHistory()` — ma vuol
+dire che nessuna prova si accorgerebbe se cambiasse firma.
+
+### 4.4 Prova UI già rossa sulla baseline
+
+`test/cdp/prova-toolbar-essenziali.js:35` (registro `bin/prova-zaino.sh`) chiede
+`document.querySelector('#noteHost .note-stile-testo').options.length===8`: è la vecchia
+**tendina** degli stili. Dal 12 novembre (`c55ff33`, menu ¶) `.note-stile-testo` è un
+`<button>` che apre un popover (`strumenti-ui.js:63`), quindi `.options` non esiste e il
+controllo fallisce. **Dedotto dal codice, non eseguito** (questo incarico non lancia le suite UI).
+Non toccata: non è un regresso di questo ramo.
+
+## 5. Tiptap o Milkdown
+
+### 5.1 Che cosa dice la misura
+
+Le perdite di §3 hanno due origini diverse, e conviene separarle:
+
+1. **Sintassi ZAINO non conosciuta** (callout, wikilink, `zaino-figura`, compiti, note): si
+   risolve con estensioni (tokenizer + nodo + serializer). Tiptap lo permette; anche Milkdown
+   (plugin remark/micromark). Nessuno dei due la conosce già.
+2. **Normalizzazione del serializer** (tabelle reimpaginate, recinti, a capo, autolink, bianco,
+   righe in testa e in coda): è il comportamento di un serializer che ricostruisce il Markdown
+   dall'albero. `remark-stringify`, che Milkdown usa, fa la stessa cosa con regole sue (stile
+   delle liste, recinti, escape). **La byte-identità a zero modifiche non la dà nessun motore**:
+   la dà solo un codec che conserva il sorgente dei blocchi non toccati (§4.3 del piano).
+
+Il secondo punto decide la questione più del primo: il lavoro difficile è il codec a segmenti, e
+quello sta fuori dal motore in tutti e due i casi.
+
+### 5.2 Raccomandazione
+
+**Tiptap core** (3.32.2, versioni bloccate) come motore della Scrittura visuale, con un **codec
+ZAINO a segmenti** come unico ponte col vault:
+
+- il codec divide il corpo in segmenti con le **stesse regole di `renderNoteMd`** (callout che
+  finisce dove ne comincia un altro, figura + commento, `zaino-tabella`, corse di righe vuote
+  contate, voci d'elenco di `AppuntiScrivibile`), e per ogni segmento tiene il **sorgente
+  originale**;
+- un segmento non modificato si riscrive **identico**; un segmento modificato si riserializza
+  con le regole ZAINO; un segmento non capito (`%%…%%`, `:::`, compiti, note se non le si
+  implementa) diventa un nodo **opaco** che si modifica solo in sorgente;
+- l'oracolo di questo ticket (`test/parita/token.js`) diventa il controllo che **blocca il
+  salvataggio** di un documento che perderebbe un token (§8.6 del piano);
+- `@tiptap/markdown` resta, al più, un aiuto per il contenuto **in linea** dentro un segmento
+  (enfasi, link) — mai il percorso che scrive il file.
+
+Perché Tiptap e non Milkdown, a parità di codec: (a) esiste già un esperimento con lock,
+prototipo Electron (`demo-prova.cjs`, 11 novembre) e questa sonda; (b) il nodo atomico che
+conserva il sorgente (`zainoConservato` del prototipo) è già la forma del segmento opaco; (c)
+API JavaScript senza framework, headless, MIT; (d) il ponte Markdown è sostituibile per intero
+(si costruisce il JSON del documento dal codec), quindi la Beta di `@tiptap/markdown` non entra
+nel percorso critico. Il vantaggio vero di Milkdown — l'AST remark porta le **posizioni** di
+ogni nodo nel sorgente — qui conta meno, perché la segmentazione per righe ZAINO esiste già nel
+renderer e va comunque condivisa con lui (invariante 5).
+
+### 5.3 Limite dichiarato
+
+**Milkdown non è stato misurato.** Non c'è una copia installata sulla macchina (né in
+`node_modules`, né nella cache di npm) e scaricarla era fuori dal perimetro di questo incarico. Il
+confronto sullo stesso corpus costa poco quando lo si autorizza: la sonda accetta un secondo
+motore con la stessa forma (`giro(md) → md`) e un suo file di attese. Se l'utente vuole il
+confronto prima di scegliere, è il primo passo da autorizzare (§6, punto 3).
+
+## 6. Che cosa deve decidere l'utente prima del codec
+
+1. **Il motore:** Tiptap core (raccomandato) o attendere il confronto con Milkdown.
+2. **La forma del codec:** codec ZAINO a segmenti col sorgente conservato (raccomandato), oppure
+   estensioni dentro `@tiptap/markdown`. La seconda strada costa meno all'inizio e non dà la
+   byte-identità (R7).
+3. **Il confronto con Milkdown:** autorizzare o no lo scarico di `@milkdown/core` e
+   `@milkdown/transformer` in una cartella d'esperimento separata (mai in `node_modules`
+   dell'app), per misurarlo sullo stesso corpus.
+4. **La sintassi che ZAINO non disegna:** righe-compito `- [ ]`, `%%…%%`, `:::`, ancore `^id`.
+   Raccomandato: **segmenti opachi conservati**, modificabili solo in sorgente, finché non c'è
+   una ragione per disegnarli.
+5. **Il trasferimento fra banchi:** conservare l'annulla (stato intero dell'editor che passa da
+   una vista all'altra) o azzerarlo dichiarandolo (R10). Oggi si conserva.
+6. **Una modifica minima al monolite nel Ticket 1:** `renderNoteMd` deve leggere i segmenti dal
+   modulo del codec invece di calcolarli da sé, o le due segmentazioni divergeranno. È una
+   funzione sola, ma il §8.1 del piano dice «niente refactoring di `App/StudIA.html`» per la
+   prima iterazione: serve un sì esplicito.
+
+## 7. Ordine dei primi file per il Ticket 1
+
+1. `App/assets/appunti/parita.js` (nuovo, UMD) — l'oracolo di `test/parita/token.js` promosso a
+   modulo dell'app, perché il codec lo userà per rifiutare un salvataggio con perdite.
+   `test/appunti-parita.js` passa a richiamarlo da lì; il file in `test/parita/` sparisce.
+2. `App/assets/appunti/segmenti.js` (nuovo, UMD) + `test/appunti-segmenti.js` — la segmentazione
+   oggi dentro `renderNoteMd` (callout, figure, tabelle, corse di righe vuote, voci d'elenco
+   via `AppuntiScrivibile.marcaVoci`), con le righe `da`/`a` e il sorgente di ogni segmento.
+   Prova: sul corpus, i segmenti coincidono coi `data-da`/`data-a` che il renderer emette.
+3. `App/StudIA.html`, **solo** `renderNoteMd` (9306): legge i segmenti dal modulo (se il punto 6
+   del §6 è approvato). Regressione: `prova-appunti-md.js`, `scrivibile.js`, `appunti-md.js`.
+4. `App/assets/appunti/codec.js` (nuovo, UMD, `ZainoMarkdownCodec`) + `test/appunti-codec.js` —
+   `leggi(corpo) → { documento, segmenti }` nello schema dei nodi del §4.2 del piano (JSON
+   compatibile con Tiptap, senza dipendere da Tiptap), `scrivi(documento, segmenti) → corpo`,
+   mappa posizione ↔ riga (R11). Criteri: sul corpus byte-identità a zero modifiche e **nessuna
+   attesa dichiarata**; dopo una modifica mirata, i segmenti non toccati identici.
+5. `test/appunti-parita.js` — un secondo «motore», il codec, con attese vuote; e, se Tiptap c'è,
+   un terzo giro codec → Tiptap → codec che verifica che lo schema prodotto il motore lo accetti
+   senza perdere attributi.
+
+Fuori dal Ticket 1: `ensureMde`, la toolbar, il bundle del motore (esiste già la catena esbuild di
+`npm run appunti:build` per `strumenti-entry.js`, che servirà al Ticket 2), ogni modifica alle
+viste.
+
+## 8. Verifiche eseguite
+
+- `npm test`: **113 programmi, exit 0** (112 alla partenza, verdi; +1 `test/appunti-parita.js`).
+- `node test/appunti-parita.js`: 63 controlli verdi senza motore; con Tiptap 3.32.2 79 verdi.
+- Rossi visti: §1.1.
+- Suite UI: non lanciate (non richieste per questo incarico, nessun codice dell'app cambiato).
+  Nessuna istanza di Electron aperta, nessuna porta di debug usata.
+- Inventario rigenerato su `b69c5e1`: 548 occorrenze JS + 89 CSS, 116 funzioni, 15 file; 6 righe
+  di commento e 8 occorrenze omonime (mappa, gesti PDF) escluse e dichiarate.
