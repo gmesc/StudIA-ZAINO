@@ -167,7 +167,10 @@ blocco di citazione, gli spazi multipli, il `---` come linea nel corpo.
 (`can().undo()` vero dopo un caricamento con `emitUpdate:false`). `noteCaricaCorpo` oggi chiama
 `clearHistory()` subito dopo `value()`: è la difesa nata dall'appunto trovato vuoto il 26 agosto
 (⌘Z su una cronologia azzerata, guida dell'architetto §8). Con Tiptap il caricamento deve creare
-uno **stato nuovo** dell'editor, non riempire quello vecchio.
+uno **stato nuovo** dell'editor, non riempire quello vecchio. Il laboratorio del 16 novembre
+(`docs/esperimenti/tiptap-appunti/LEGGIMI.md`) ha trovato una seconda porta: l'estensione
+TrailingNode aggiunge un paragrafo in coda dopo un atomo alla prima transazione, e anche quello
+finisce nella cronologia.
 
 **R10 — La cronologia viaggia fra banchi come oggetto CodeMirror.** `noteTrasferisci`
 (`App/StudIA.html:12954`) copia `getHistory()`/`setHistory()` e `listSelections()` da un editor

@@ -1,0 +1,66 @@
+# Laboratorio Tiptap per APPUNTI
+
+Due esperimenti separati dall'app, con dipendenze proprie (`package.json` e lock di questa cartella,
+mai in `node_modules` di ZAINO):
+
+| file | che cos'è |
+| --- | --- |
+| `verifica.cjs` | la verifica del 4 novembre: che cosa perde il Markdown standard di Tiptap ([VERIFICA-TIPTAP-APPUNTI.md](../../VERIFICA-TIPTAP-APPUNTI.md)) |
+| `demo.html` + `demo-entry.js` | il primo prototipo dell'11 novembre: due appunti, contenuti ZAINO come riquadri grigi |
+| **`editor-zaino.html`** + `editor-zaino-entry.js` + `editor-zaino.css` | **il laboratorio del 16 novembre**: come sarebbe APPUNTI con Tiptap integrato (sotto) |
+| `codec-prototipo.js` + `verifica-codec.cjs` | il codec ZAINO a segmenti usato dal laboratorio, provato sul corpus di parità senza DOM |
+
+## Aprire il laboratorio
+
+```bash
+cd docs/esperimenti/tiptap-appunti
+npm ci --ignore-scripts --offline      # dalla cache di npm; senza --offline scarica i 90 pacchetti del lock
+node editor-zaino-build.cjs            # → editor-zaino-bundle.js (ignorato da git)
+cd ../../.. && python3 -m http.server 8742 --bind 127.0.0.1
+```
+
+Poi `http://localhost:8742/docs/esperimenti/tiptap-appunti/editor-zaino.html`. Il server serve
+perché la pagina usa font, KaTeX e moduli di `App/assets/` con percorsi relativi.
+
+```bash
+node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza browser
+```
+
+## Che cosa mostra
+
+- **Due banchi APPUNTI** con la barra di ZAINO (annulla/ripeti, ¶ e sei livelli, enfasi, elenchi,
+  cose da fare, citazione, i sette riquadri, rimando, data, tabella, formula) e le tre viste:
+  Scrittura, Impaginazione A4, Markdown.
+- **Il dialetto ZAINO disegnato**: riquadri col titolo e il tipo modificabili nella testata,
+  evidenze `ev:` colorate dal registro (ricolorare cambia tutti e due i banchi senza toccare il
+  Markdown), rimandi `pdf:`/`video:`/`cap:`/`zaino-pdf:` con icona, wikilink, immagini `album:`,
+  figure con badge A4 e livello, `zaino-tabella` resa con `AppuntiTabelle`, formule KaTeX, codice;
+  la sintassi che ZAINO non disegna (`%%…%%`, `:::`, commenti, note) resta **conservata** e si
+  modifica solo in sorgente.
+- **Comandi rapidi `/`**, menu della selezione (Parola chiave, Appunta nell'altro banco, Rimando,
+  colori), **trascinamento** delle parole chiave nel punto del rilascio, **⌘+clic** che dice che
+  cosa aprirebbe un rimando (il clic semplice mette il cursore).
+- **Spostamento fra banchi** che conserva l'annulla (decisione dell'utente del 15 novembre).
+- **La barra di stato** dice che cosa cambierebbe nel file: «invariato, identico byte per byte»
+  finché non si tocca niente; poi blocchi riscritti/intatti, righe cambiate, riferimenti ZAINO.
+
+## Che cosa NON è
+
+Non legge né scrive il vault, non ha autosalvataggio, ortografia, nove banchi, Annota, PDF/DOCX
+né la mappa riga ↔ posizione (R11 del rapporto). L'A4 è un'anteprima a colonne in sola lettura
+con il ritorno alla Scrittura col doppio clic: è la direzione dell'A4-MVP, non l'A4 editabile.
+Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
+
+## Che cosa ha insegnato costruirlo (16 novembre)
+
+- **Il caricamento entra nella cronologia** in due modi, non uno: `setContent` (R9 del rapporto) e
+  il paragrafo che l'estensione TrailingNode aggiunge in coda dopo un atomo, alla prima
+  transazione. Rimedio: documento passato all'editor quando nasce, stato ricreato dopo il
+  montaggio, TrailingNode spento (il gap cursor basta per scrivere dopo un riquadro finale).
+- **La «forma intatta» di un blocco va presa dall'editor**, non dal codec: Tiptap aggiunge i suoi
+  attributi di serie, e confrontare col JSON del codec direbbe «toccato» a ogni blocco.
+- **Un paragrafo spezzato con Invio non deve ereditare l'identità del sorgente**
+  (`keepOnSplit:false`), o il codec scriverebbe due volte lo stesso blocco originale.
+- Il serializer del prototipo rifà identico anche **tutto** il corpus (scritto coi compositori di
+  ZAINO): i segmenti conservati servono per le forme scritte a mano (`_corsivo_`, `__forte__`,
+  `* voce`, `snake_case`), che altrimenti tornerebbero normalizzate.

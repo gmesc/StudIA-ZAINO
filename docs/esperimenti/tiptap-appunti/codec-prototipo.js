@@ -388,7 +388,13 @@ function scriviFigli(figli, ctx) {
  */
 function scrivi(doc, stato, dip = {}) {
   const ctx = { originali: stato.originali, visti: new Set(), dip, intatti: 0, riscritti: 0 };
-  const testo = scriviFigli(doc.content, ctx) + (stato.coda || '');
+  /* ⚠️ Un paragrafo vuoto e senza identità in fondo lo aggiunge l'EDITOR (TrailingNode di
+     Tiptap, per poter scrivere dopo un riquadro o una figura): non l'ha scritto
+     l'utente, e salvarlo cambierebbe un file solo perché è stato aperto. */
+  let figli = doc.content || [];
+  const ultimo = figli[figli.length - 1];
+  if (figli.length > 1 && ultimo.type === 'paragraph' && !(ultimo.content || []).length && !(ultimo.attrs && ultimo.attrs.sid)) figli = figli.slice(0, -1);
+  const testo = scriviFigli(figli, ctx) + (stato.coda || '');
   return { testo, intatti: ctx.intatti, riscritti: ctx.riscritti };
 }
 

@@ -1,0 +1,743 @@
+/* ============================================================================
+   Laboratorio «APPUNTI con Tiptap» — come sarebbe l'editor integrato
+   ============================================================================
+   Una pagina sola, staccata dall'app: due banchi, la barra degli strumenti di
+   APPUNTI, il dialetto ZAINO disegnato com'è (riquadri, evidenze, rimandi,
+   figure, tabelle, formule), il codec a segmenti che riscrive identico ciò che
+   non si tocca, la vista Markdown e un'Anteprima A4 a colonne.
+
+   ⚠️ È un PROTOTIPO per guardare, non il codice dell'app: nessun vault, nessun
+   salvataggio, dati sintetici. Ciò che deciderebbe davvero (grammatica dei
+   rimandi, figure, tabelle) è preso dai moduli VERI di `App/assets/`, non
+   ricopiato: così il laboratorio non può raccontare un dialetto diverso da
+   quello che l'app scrive.
+   ============================================================================ */
+import { Editor, Node, Mark, Extension, mergeAttributes } from '@tiptap/core';
+import { StarterKit } from '@tiptap/starter-kit';
+import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { Mathematics } from '@tiptap/extension-mathematics';
+import { undoDepth, redoDepth } from '@tiptap/pm/history';
+import { EditorState, TextSelection } from '@tiptap/pm/state';
+import Codec from './codec-prototipo.js';
+import Rimandi from '../../../App/assets/rimandi/sintassi.js';
+import Figure from '../../../App/assets/appunti/figure.js';
+import Tabelle from '../../../App/assets/appunti/tabelle.js';
+import Misura from '../../../App/assets/lettura/misura.js';
+import Icone from '../../../App/assets/interfaccia/icone.js';
+import Oracolo from '../../../test/parita/token.js';
+import c01 from '../../../test/fixtures/appunti-parita/01-callout-elenchi.md';
+import c02 from '../../../test/fixtures/appunti-parita/02-bianchi-sintassi.md';
+import c03 from '../../../test/fixtures/appunti-parita/03-frontmatter.md';
+import c04 from '../../../test/fixtures/appunti-parita/04-evidenze.md';
+import c05 from '../../../test/fixtures/appunti-parita/05-rimandi.md';
+import c06 from '../../../test/fixtures/appunti-parita/06-album-figure.md';
+import c07 from '../../../test/fixtures/appunti-parita/07-tabelle-formule-codice.md';
+
+const dip = { leggiRimando: Rimandi.leggi, leggiFigura: Figure.leggi, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi };
+const $ = (s, r = document) => r.querySelector(s);
+const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const icona = (n, t) => Icone.svg(n, t);
+// Come `lib/appunti.parse`: il frontmatter non entra mai nel corpo dell'editor.
+const corpo = raw => String(raw).replace(/^---\n[\s\S]*?\n---\n?/, '').replace(/^\n+/, '');
+
+/* ---------------------------------------------------------------------------
+   I dati sintetici: un appunto «bello» e i sette campioni del corpus di parità
+   --------------------------------------------------------------------------- */
+const Z = '0a1b2c3d-1111-4222-8333-944455566677', FON = '5e6f7a8b-aaaa-4bbb-8ccc-ddddeeeeffff', REV = 'ab'.repeat(32);
+const biologia = [
+  '# La cellula eucariote', '',
+  'La [==membrana plasmatica==](ev:a1b2c3d4e5f6) separa la cellula dall’ambiente: lo spiega la [dispensa a p. 7](pdf:03#p=7) e il [video al minuto 2:40](video:01#t=160).', '',
+  '> [!nota] Da ricordare',
+  '> Il [==mitocondrio==](ev:0c4d2e9a71b3) produce **ATP** con la respirazione cellulare.',
+  '> [!attenzione] Errore frequente',
+  '> Non confondere *mitocondrio* e *cloroplasto*: solo il secondo fa la fotosintesi.', '',
+  '## Gli organuli', '',
+  '- Nucleo',
+  '  - contiene il DNA',
+  '  - è circondato dalla membrana nucleare',
+  '- Ribosomi',
+  '- Apparato di Golgi', '',
+  '![Schema della cellula|70%](album:abcdef123456)', '',
+  '```zaino-tabella',
+  JSON.stringify({ version: 1, rows: [['Organulo', 'Funzione'], ['Mitocondrio', 'Energia (ATP)'], ['Cloroplasto', 'Fotosintesi'], ['Ribosoma', 'Sintesi proteica']], header: true, style: { headerBackground: '#2a7d6f', headerColor: '#ffffff', borderMode: 'rows', borderWidth: 1 } }),
+  '```', '',
+  'L’energia libera segue $\\Delta G = \\Delta H - T\\Delta S$.', '',
+  '![Disegno del mitocondrio|50%](_disegni/1f2e3d4c-5b6a-4789-8abc-def012345678.svg)',
+  '<!-- zaino-figura {"align":"right","layer":"front","x":45,"y":0,"a4":{"pagina":1,"x":76.5,"y":120,"larghezza":85}} -->', '',
+  '> *La cellula produce ATP nei mitocondri.*  ',
+  '> Biologia cellulare.pdf; p. 7  ',
+  `> [Biologia › Biologia cellulare.pdf · p. 7](zaino-pdf:${Z}/${FON}#p=7&r=${REV})`, '',
+  'Collegato: [[02-respirazione|Respirazione cellulare]] · [Capitolo](cap:01-fondamenti-c03).', '',
+  '- [ ] Ripassare il ciclo di Krebs',
+  '- [x] Disegnare il mitocondrio', '',
+  '%%nota privata: chiedere al docente della membrana nucleare%%', ''].join('\n');
+
+const APPUNTI = [
+  ['biologia', 'Biologia — La cellula', biologia],
+  ['c01', 'Campione 01 · callout ed elenchi', c01], ['c02', 'Campione 02 · bianco e sintassi', c02],
+  ['c03', 'Campione 03 · frontmatter', corpo(c03)], ['c04', 'Campione 04 · evidenze', c04],
+  ['c05', 'Campione 05 · rimandi', c05], ['c06', 'Campione 06 · album e figure', c06],
+  ['c07', 'Campione 07 · tabelle, formule, codice', c07],
+].map(([id, titolo, md]) => ({ id, titolo, md }));
+
+/* Il registro delle evidenze: l'aspetto vive QUI, e il testo lo cita per id (`ev:`).
+   Ricolorare una parola chiave ricolora ogni appunto che la cita senza toccarne il Markdown. */
+const COLORI = ['#fde047', '#86efac', '#93c5fd', '#f9a8d4', '#fdba74'];
+const EVIDENZE = new Map([
+  ['a1b2c3d4e5f6', { testo: 'membrana plasmatica', colore: 0 }], ['0c4d2e9a71b3', { testo: 'mitocondrio', colore: 1, appunto: 'altro appunto' }],
+  ['9f2c1a4b7e01', { testo: 'fotosintesi clorofilliana', colore: 2 }], ['5a5a5a5a5a5a', { testo: 'una frase evidenziata più lunga di tre parole', colore: 3 }],
+  ['77aa88bb99cc', { testo: 'ciclo di Krebs', colore: 4 }], ['1234abcd5678', { testo: 'ATP', colore: 0 }],
+]);
+function stileEvidenze() {
+  let css = '';
+  for (const [id, e] of EVIDENZE) css += 'mark.zev[data-ev="' + id + '"]{--ev:' + COLORI[e.colore] + '}\n';
+  $('#stileEvidenze').textContent = css;
+  disegnaParole();
+}
+
+/* Immagini sintetiche: ALBUM e disegni di Annota sono file del vault, qui non c'è un vault. */
+const svgUri = s => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220">' + s + '</svg>');
+function immagine(src) {
+  if (/^album:/.test(src)) return svgUri('<rect width="400" height="220" fill="#ecfeff"/><ellipse cx="200" cy="110" rx="170" ry="90" fill="#ccfbf1" stroke="#0f766e" stroke-width="4"/><circle cx="185" cy="105" r="34" fill="#a78bfa" stroke="#5b21b6" stroke-width="3"/><ellipse cx="290" cy="80" rx="34" ry="16" fill="#fdba74" stroke="#c2410c" stroke-width="3"/><ellipse cx="110" cy="140" rx="28" ry="13" fill="#86efac" stroke="#15803d" stroke-width="3"/><text x="200" y="210" font-family="Arial" font-size="14" text-anchor="middle" fill="#0f766e">immagine ALBUM (sintetica)</text>');
+  if (/^_disegni\//.test(src)) return svgUri('<ellipse cx="200" cy="110" rx="160" ry="70" fill="none" stroke="#c2410c" stroke-width="5"/><path d="M60 110 C110 40 150 180 200 110 S290 40 340 110" fill="none" stroke="#c2410c" stroke-width="4"/><text x="200" y="210" font-family="Arial" font-size="14" text-anchor="middle" fill="#c2410c">disegno di Annota (sintetico)</text>');
+  return svgUri('<rect width="400" height="220" fill="#f1f5f9"/><polyline points="30,190 110,120 190,150 270,60 370,90" fill="none" stroke="#1d4ed8" stroke-width="5"/><text x="200" y="210" font-family="Arial" font-size="14" text-anchor="middle" fill="#1d4ed8">figura di un capitolo (sintetica)</text>');
+}
+
+/* Che cosa aprirebbe un rimando: lo dice la grammatica unica, non una regex nuova. */
+function descriviRimando(href) {
+  const r = Rimandi.leggi(href);
+  if (!r) return 'Rimando non riconosciuto: ' + href;
+  switch (r.tipo) {
+    case 'pdf': return 'Aprirebbe il PDF n. ' + r.numero + (/#p=/.test(href) ? ', pagina ' + r.pagina : '') + (r.selezione ? ', con il passaggio «' + r.selezione.testo + '» selezionato' : '') + ' in FONTI';
+    case 'video': return 'Aprirebbe il video n. ' + r.numero + ' al minuto ' + Math.floor(r.t / 60) + ':' + String(r.t % 60).padStart(2, '0');
+    case 'cap': return 'Aprirebbe il capitolo «' + r.capitoloId + '»';
+    case 'fig': return 'Aprirebbe la figura del PDF n. ' + r.numero + ' a pagina ' + r.pagina;
+    case 'pdf-zaino': return 'Aprirebbe in anteprima il PDF di un altro zaino' + (r.intero ? '' : ', pagina ' + r.pagina) + ' (identità e revisione verificate)';
+    case 'esterno': return 'Aprirebbe il sito ' + r.url + ' nel browser';
+    default: return 'Rimando ' + r.tipo;
+  }
+}
+const ICONA_RIMANDO = { pdf: 'file-text', 'pdf-zaino': 'file-text', video: 'video', cap: 'book-open', fig: 'image', esterno: 'external-link', altro: 'link' };
+
+/* ---------------------------------------------------------------------------
+   Lo schema ZAINO dentro Tiptap
+   --------------------------------------------------------------------------- */
+const BLOCCHI = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'bulletList', 'orderedList', 'taskList', 'horizontalRule', 'zainoCallout', 'zainoFigura', 'zainoTabella', 'zainoOpaco', 'blockMath'];
+/* Gli attributi di servizio del codec. ⚠️ `keepOnSplit:false`: un paragrafo spezzato
+   con Invio NON eredita l'identità del sorgente, o il codec scriverebbe due volte
+   lo stesso blocco originale. */
+const Servizio = Extension.create({
+  name: 'zainoServizio',
+  addGlobalAttributes() {
+    return [
+      { types: BLOCCHI, attributes: {
+        sid: { default: null, keepOnSplit: false, renderHTML: () => ({}) },
+        sep: { default: null, keepOnSplit: false, renderHTML: a => { const n = (String(a.sep || '').match(/\n/g) || []).length - 2; return n > 0 ? { 'data-vuote': n, style: '--vuote:' + n } : {}; } },
+      } },
+      { types: ['bulletList', 'orderedList', 'taskList'], attributes: { segno: { default: null, renderHTML: () => ({}) } } },
+      { types: ['codeBlock'], attributes: { recinto: { default: null, renderHTML: () => ({}) } } },
+      { types: ['hardBreak'], attributes: { forma: { default: null, renderHTML: () => ({}) } } },
+    ];
+  },
+});
+
+const TIPI = [['nota', 'Nota', '📝'], ['importante', 'Importante', '⭐'], ['definizione', 'Definizione', '📖'], ['esempio', 'Esempio', '🧩'], ['dubbio', 'Dubbio', '❓'], ['attenzione', 'Attenzione', '⚠️'], ['dafare', 'Da fare', '✅']];
+const tipoDi = k => TIPI.find(t => t[0] === String(k).toLowerCase().replace(/[^a-z]/g, '')) || TIPI[0];
+
+const Callout = Node.create({
+  name: 'zainoCallout', group: 'block', content: 'block+', defining: true,
+  addAttributes() { return { tipo: { default: 'nota' }, titolo: { default: '' } }; },
+  parseHTML() { return [{ tag: 'div[data-zaino-callout]', getAttrs: el => ({ tipo: el.dataset.tipo, titolo: el.dataset.titolo || '' }), contentElement: '.uc-body' }]; },
+  renderHTML({ node }) { return ['div', { 'data-zaino-callout': '', 'data-tipo': node.attrs.tipo, 'data-titolo': node.attrs.titolo, class: 'ucallout uc-' + tipoDi(node.attrs.tipo)[0] }, ['div', { class: 'uc-body' }, 0]]; },
+  addNodeView() {
+    return ({ node, getPos, editor }) => {
+      const dom = E('div', 'ucallout'), testa = E('div', 'uc-head'), emoji = E('span', 'uc-emoji'), titolo = E('input', 'uc-titolo'), tipo = E('select', 'uc-tipo'), body = E('div', 'uc-body');
+      TIPI.forEach(([k, l]) => { const o = E('option', null, l); o.value = k; tipo.append(o); });
+      titolo.setAttribute('aria-label', 'Titolo del riquadro'); tipo.setAttribute('aria-label', 'Tipo del riquadro');
+      testa.contentEditable = 'false'; testa.append(emoji, titolo, tipo); dom.append(testa, body);
+      const imposta = attrs => editor.view.dispatch(editor.view.state.tr.setNodeMarkup(getPos(), undefined, { ...cur.attrs, ...attrs }));
+      let cur = node;
+      function aggiorna(n) {
+        cur = n; const t = tipoDi(n.attrs.tipo);
+        dom.className = 'ucallout uc-' + t[0]; emoji.textContent = t[2];
+        if (document.activeElement !== titolo) titolo.value = n.attrs.titolo; titolo.placeholder = t[1];
+        tipo.value = t[0]; dom.dataset.vuote = n.attrs.sep ? Math.max(0, (n.attrs.sep.match(/\n/g) || []).length - 2) : 0;
+        dom.style.setProperty('--vuote', dom.dataset.vuote);
+      }
+      titolo.addEventListener('change', () => imposta({ titolo: titolo.value.trim() }));
+      titolo.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); titolo.blur(); editor.commands.focus(); } });
+      tipo.addEventListener('change', () => imposta({ tipo: tipo.value }));
+      aggiorna(node);
+      return {
+        dom, contentDOM: body,
+        update(n) { if (n.type.name !== 'zainoCallout') return false; aggiorna(n); return true; },
+        stopEvent: e => testa.contains(e.target),
+        ignoreMutation: m => testa.contains(m.target),
+      };
+    };
+  },
+});
+
+const Evidenza = Mark.create({
+  name: 'zainoEvidenza', inclusive: false, excludes: 'zainoLink',
+  addAttributes() { return { id: { default: null } }; },
+  parseHTML() { return [{ tag: 'mark[data-ev]', getAttrs: el => ({ id: el.dataset.ev }) }]; },
+  renderHTML({ mark }) {
+    const e = EVIDENZE.get(mark.attrs.id);
+    return ['mark', { class: 'zev' + (e ? '' : ' zev-persa'), 'data-ev': mark.attrs.id, title: e ? 'Parola chiave' + (e.appunto ? ' nata in un ' + e.appunto : '') + ' · colore dal registro delle evidenze' : 'Evidenza non risolvibile: l’originale non esiste più' }, 0];
+  },
+});
+const Rimando = Mark.create({
+  name: 'zainoLink', inclusive: false,
+  addAttributes() { return { href: { default: null }, tipo: { default: 'altro' } }; },
+  parseHTML() { return [{ tag: 'a[data-zref]', getAttrs: el => ({ href: el.getAttribute('data-zref'), tipo: el.dataset.tipo }) }]; },
+  renderHTML({ mark }) { return ['a', { class: 'zref', 'data-zref': mark.attrs.href, 'data-tipo': mark.attrs.tipo, title: descriviRimando(mark.attrs.href) + ' · ⌘+clic per aprire' }, 0]; },
+});
+const Wiki = Node.create({
+  name: 'zainoWiki', group: 'inline', inline: true, atom: true,
+  addAttributes() { return { destinazione: { default: '' }, etichetta: { default: null } }; },
+  parseHTML() { return [{ tag: 'span[data-wiki]', getAttrs: el => ({ destinazione: el.dataset.wiki, etichetta: el.dataset.etichetta || null }) }]; },
+  renderHTML({ node }) { return ['span', { class: 'zwiki', 'data-wiki': node.attrs.destinazione, 'data-etichetta': node.attrs.etichetta || '', title: 'Collegamento a «' + node.attrs.destinazione + '» · ⌘+clic per aprire' }, node.attrs.etichetta || node.attrs.destinazione]; },
+});
+const OpacoInline = Node.create({
+  name: 'zainoOpacoInline', group: 'inline', inline: true, atom: true,
+  addAttributes() { return { sorgente: { default: '' } }; },
+  parseHTML() { return [{ tag: 'code[data-opaco]', getAttrs: el => ({ sorgente: el.dataset.opaco }) }]; },
+  renderHTML({ node }) { return ['code', { class: 'zopaco-in', 'data-opaco': node.attrs.sorgente, title: 'Sintassi conservata così com’è' }, node.attrs.sorgente]; },
+});
+
+/* I nodi atomici: si vedono resi, si modificano con un dialogo — mai riscritti dal motore. */
+function atomo(nome, { dom, aggiorna, modifica }) {
+  return Node.create({
+    name: nome, group: 'block', atom: true, draggable: true, selectable: true,
+    addAttributes() { return nome === 'zainoFigura'
+      ? { src: { default: '' }, didascalia: { default: '' }, percento: { default: 0 }, stile: { default: {} }, commento: { default: false }, alt: { default: '' } }
+      : { sorgente: { default: '' } }; },
+    parseHTML() { return [{ tag: 'div[data-' + nome + ']', getAttrs: el => JSON.parse(el.getAttribute('data-' + nome) || '{}') }]; },
+    renderHTML({ node }) { const { sid, sep, ...a } = node.attrs; return ['div', { ['data-' + nome]: JSON.stringify(a) }]; },
+    addNodeView() {
+      return ({ node, getPos, editor }) => {
+        const d = dom(); let cur = node;
+        const imposta = attrs => editor.view.dispatch(editor.view.state.tr.setNodeMarkup(getPos(), undefined, { ...cur.attrs, ...attrs }));
+        const v = n => { cur = n; d.dataset.vuote = Math.max(0, (String(n.attrs.sep || '').match(/\n/g) || []).length - 2); d.style.setProperty('--vuote', d.dataset.vuote); aggiorna(d, n, imposta); };
+        v(node);
+        if (modifica) d.addEventListener('dblclick', e => { e.preventDefault(); modifica(cur, imposta); });
+        return { dom: d, update(n) { if (n.type.name !== nome) return false; v(n); return true; }, stopEvent: e => !!e.target.closest?.('button,input,select'), ignoreMutation: () => true };
+      };
+    },
+  });
+}
+const Figura = atomo('zainoFigura', {
+  dom: () => { const f = E('figure', 'zfig'); f.contentEditable = 'false'; return f; },
+  aggiorna(d, n, imposta) {
+    const a = n.attrs, st = a.stile || {}, p = a.percento || (a.commento ? 60 : 100);
+    d.replaceChildren();
+    const img = E('img'); img.src = immagine(a.src); img.alt = a.didascalia || ''; img.style.width = p + '%';
+    d.dataset.align = st.align || 'center';
+    const cap = E('figcaption', null, a.didascalia || '');
+    const barra = E('div', 'zfig-barra');
+    const badge = (t, cls) => barra.append(E('span', 'zbadge ' + (cls || ''), t));
+    badge(/^album:/.test(a.src) ? 'ALBUM' : /^fig:/.test(a.src) ? 'Figura del capitolo' : 'Disegno di Annota');
+    badge(p + '%');
+    if (a.commento) badge(st.layer === 'back' ? 'dietro al testo' : st.layer === 'front' ? 'davanti al testo' : 'nel testo');
+    if (st.a4) badge('A4 · pagina ' + st.a4.pagina + ' · ' + Math.round(st.a4.x) + '×' + Math.round(st.a4.y) + ' mm', 'zbadge-a4');
+    const btn = (ic, t, fn) => { const b = E('button', 'tbtn'); b.type = 'button'; b.innerHTML = icona(ic); b.title = t; b.setAttribute('aria-label', t); b.onclick = e => { e.preventDefault(); fn(); }; barra.append(b); };
+    // La misura la decide AppuntiFigure.dimensiona, come nell'app: aggiorna anche la larghezza A4 in mm.
+    const percento = q => { const v = Figure.dimensiona({ percento: p, style: st }, Math.max(10, Math.min(100, p + q))); imposta({ percento: v.percento, stile: v.style, alt: Misura.scrivi(a.didascalia, v.percento) }); };
+    btn('minus', 'Più piccola', () => percento(-10));
+    btn('plus', 'Più grande', () => percento(10));
+    if (a.commento) btn('layers', 'Davanti o dietro al testo', () => imposta({ stile: { ...st, layer: st.layer === 'back' ? 'front' : 'back' } }));
+    d.append(img, cap, barra);
+  },
+});
+const Tabella = atomo('zainoTabella', {
+  dom: () => { const d = E('div', 'ztab'); d.contentEditable = 'false'; return d; },
+  aggiorna(d, n) {
+    d.replaceChildren();
+    try {
+      const righe = n.attrs.sorgente.split('\n'), t = Tabelle.leggi(righe, 0);
+      const w = E('div'); w.innerHTML = Tabelle.html(t.tabella); d.append(w);
+      d.append(E('div', 'zatomo-nota', (righe[0].startsWith('```') ? 'Tabella ZAINO' : 'Tabella Markdown') + ' · doppio clic per modificarla'));
+    } catch (e) { d.append(E('pre', 'zopaco', n.attrs.sorgente), E('div', 'zatomo-nota errore', 'Tabella non leggibile: ' + e.message)); }
+  },
+  modifica: (n, imposta) => sorgente('Tabella (Markdown o JSON zaino-tabella)', n.attrs.sorgente, s => { Tabelle.leggi(s.split('\n'), 0); imposta({ sorgente: s }); }),
+});
+const Opaco = atomo('zainoOpaco', {
+  dom: () => { const d = E('div', 'zopaco-blocco'); d.contentEditable = 'false'; return d; },
+  aggiorna(d, n) { d.replaceChildren(E('div', 'zatomo-nota', 'Sintassi che ZAINO non disegna: conservata così com’è · doppio clic per modificarla'), E('pre', 'zopaco', n.attrs.sorgente)); },
+  modifica: (n, imposta) => sorgente('Sorgente conservato', n.attrs.sorgente, s => imposta({ sorgente: s })),
+});
+
+/* ---------------------------------------------------------------------------
+   Sessioni e banchi
+   --------------------------------------------------------------------------- */
+const sessioni = new Map();
+const banchi = [];
+
+function estensioni() {
+  return [
+    /* ⚠️ trailingNode spento: il paragrafo che aggiunge in coda dopo un atomo arriva alla
+       prima transazione e finisce nella cronologia — il primo ⌘Z dopo l'apertura
+       annullerebbe una cosa che l'utente non ha fatto. Dopo un riquadro o una figura
+       in fondo il cursore lo dà il gap cursor. */
+    StarterKit.configure({ link: false, underline: false, trailingNode: false, codeBlock: {}, dropcursor: { color: '#0f766e', width: 2 } }),
+    TaskList, TaskItem.configure({ nested: true }),
+    Mathematics.configure({ inlineOptions: { onClick: (node, pos) => formula(node, pos, false) }, blockOptions: { onClick: (node, pos) => formula(node, pos, true) }, katexOptions: { throwOnError: false } }),
+    Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, Figura, Tabella, Opaco,
+  ];
+}
+function formula(node, pos, blocco) {
+  const s = bancoAttivo()?.sessione; if (!s) return;
+  sorgente('Formula LaTeX' + (blocco ? ' (blocco)' : ' (in linea)'), node.attrs.latex, latex => {
+    s.editor.chain().setNodeSelection(pos).command(({ tr }) => { tr.setNodeMarkup(pos, undefined, { ...node.attrs, latex }); return true; }).run();
+  });
+}
+
+/* Dopo il caricamento la «forma intatta» di ogni blocco si rilegge dall'editor:
+   Tiptap aggiunge i suoi attributi di serie, e confrontare con la forma del
+   codec direbbe «toccato» a ogni blocco. */
+function rifirma(sessione) {
+  const visita = n => { const sid = n.attrs?.sid, o = sid && sessione.stato.originali.get(sid); if (o) o.forma = Codec.firma(n); (n.content || []).forEach(visita); };
+  visita(sessione.editor.getJSON());
+}
+
+function sessioneDi(id) {
+  if (sessioni.has(id)) return sessioni.get(id);
+  const a = APPUNTI.find(x => x.id === id);
+  const wrapper = E('div', 'superficie');
+  const s = { id, titolo: a.titolo, originale: a.md, wrapper, banco: null, stato: Codec.leggi(a.md, dip) };
+  /* ⚠️ Il documento si passa all'editor quando NASCE, non con setContent dopo: setContent
+     è una modifica come le altre e finirebbe nella cronologia, e il primo ⌘Z
+     svuoterebbe l'appunto appena aperto (è il rischio R9 del rapporto, visto qui). */
+  s.editor = new Editor({
+    element: wrapper, extensions: estensioni(), content: s.stato.doc,
+    editorProps: {
+      attributes: { class: 'zdoc', spellcheck: 'true', lang: 'it' },
+      handleClick(view, pos, ev) { return clicRimando(view, pos, ev); },
+      handleDrop(view, ev) { return rilascio(s, view, ev); },
+    },
+    onTransaction: () => programmaStato(s), onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); },
+    onFocus: () => { if (s.banco) attiva(s.banco); },
+    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); }, 120),
+  });
+  /* ⚠️ Anche il paragrafo che Tiptap aggiunge in coda dopo un atomo (TrailingNode) entra
+     nella cronologia: si ricrea lo stato con gli stessi plugin, così un appunto appena
+     aperto non ha niente da annullare. */
+  const st = s.editor.state;
+  s.editor.view.updateState(EditorState.create({ doc: st.doc, plugins: st.plugins, selection: st.selection }));
+  rifirma(s);
+  sessioni.set(id, s);
+  return s;
+}
+
+/** Apre un appunto in un banco. Se è già aperto nell'altro, lo SPOSTA: la sessione è una sola. */
+function apri(banco, id) {
+  const s = sessioneDi(id), altro = banchi.find(b => b !== banco && b.sessione === s);
+  if (altro) return sposta(altro, banco);
+  if (banco.sessione) banco.sessione.banco = null;
+  banco.sessione = s; s.banco = banco;
+  banco.superficie.replaceChildren(s.wrapper);
+  aggiornaBanco(banco);
+}
+/** ⚠️ Decisione dell'utente (15 novembre): lo spostamento fra banchi conserva SEMPRE l'annulla.
+    Qui si sposta la sessione intera — documento, cronologia, selezione — non una sua copia. */
+function sposta(da, a) {
+  const s = da.sessione; if (!s) return;
+  if (a.sessione && a.sessione !== s) a.sessione.banco = null;
+  da.sessione = null; a.sessione = s; s.banco = a;
+  a.superficie.replaceChildren(s.wrapper);
+  aggiornaBanco(da); aggiornaBanco(a);
+  s.editor.commands.focus();
+  avviso('Appunto spostato nel banco ' + a.n + '. L’annulla viaggia con lui: ' + undoDepth(s.editor.state) + ' passi disponibili.');
+}
+
+/* ---------------------------------------------------------------------------
+   Barra degli strumenti, menu ¶, riquadri, rimandi
+   --------------------------------------------------------------------------- */
+const oggi = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + d.getFullYear(); };
+const TABELLA_NUOVA = '```zaino-tabella\n' + JSON.stringify({ version: 1, rows: [['Concetto', 'Spiegazione'], ['', '']], header: true, style: {} }) + '\n```';
+const COMANDI = {
+  annulla: { icona: 'undo-2', titolo: 'Annulla (⌘Z)', fa: c => c.undo(), spento: s => !undoDepth(s.editor.state) },
+  ripeti: { icona: 'redo-2', titolo: 'Ripeti (⌘⇧Z)', fa: c => c.redo(), spento: s => !redoDepth(s.editor.state) },
+  grassetto: { icona: 'bold', titolo: 'Grassetto (⌘B)', fa: c => c.toggleBold(), attivo: e => e.isActive('bold') },
+  corsivo: { icona: 'italic', titolo: 'Corsivo (⌘I)', fa: c => c.toggleItalic(), attivo: e => e.isActive('italic') },
+  barrato: { testo: 'S', titolo: 'Barrato', fa: c => c.toggleStrike(), attivo: e => e.isActive('strike'), cls: 'barrato' },
+  codice: { icona: 'code', titolo: 'Codice in linea', fa: c => c.toggleCode(), attivo: e => e.isActive('code') },
+  elenco: { icona: 'list', titolo: 'Elenco puntato', fa: c => c.toggleBulletList(), attivo: e => e.isActive('bulletList') },
+  numerato: { icona: 'list-ordered', titolo: 'Elenco numerato', fa: c => c.toggleOrderedList(), attivo: e => e.isActive('orderedList') },
+  compiti: { icona: 'list-todo', titolo: 'Elenco di cose da fare', fa: c => c.toggleTaskList(), attivo: e => e.isActive('taskList') },
+  citazione: { icona: 'quote', titolo: 'Citazione', fa: c => c.toggleBlockquote(), attivo: e => e.isActive('blockquote') },
+  data: { icona: 'calendar-days', titolo: 'Data odierna (o scrivi /data)', fa: c => c.insertContent(oggi()) },
+  tabella: { icona: 'columns-2', titolo: 'Tabella', fa: c => c.insertContent({ type: 'zainoTabella', attrs: { sorgente: TABELLA_NUOVA } }) },
+  formula: { testo: '∑', titolo: 'Formula', fa: c => c.insertContent({ type: 'inlineMath', attrs: { latex: 'x^2' } }) },
+};
+function riquadro(tipo) {
+  return c => c.command(({ tr, state, dispatch }) => {
+    const { $from } = state.selection, testo = $from.parent.textContent;
+    const p = state.schema.nodes.paragraph.create(null, testo ? state.schema.text(testo) : null);
+    const nodo = state.schema.nodes.zainoCallout.create({ tipo, titolo: '' }, p);
+    if (dispatch) {
+      const da = $from.before($from.depth), a = $from.after($from.depth);
+      tr.replaceWith(da, a, nodo);
+      // Il cursore va DENTRO il riquadro, in fondo al testo: si continua a scrivere lì.
+      tr.setSelection(TextSelection.create(tr.doc, da + 2 + testo.length));
+    }
+    return true;
+  });
+}
+
+function costruisciBarra(banco) {
+  const b = banco.barra; b.replaceChildren();
+  const bottone = (k, def) => {
+    const x = E('button', 'tbtn ' + (def.cls || '')); x.type = 'button'; x.dataset.cmd = k;
+    if (def.icona) x.innerHTML = icona(def.icona); else x.textContent = def.testo;
+    x.title = def.titolo; x.setAttribute('aria-label', def.titolo);
+    x.onmousedown = e => e.preventDefault();
+    x.onclick = () => { const s = banco.sessione; if (!s || banco.vista !== 'scrittura') return vista(banco, 'scrittura'); def.fa(s.editor.chain().focus()).run(); };
+    b.append(x); return x;
+  };
+  const sep = () => b.append(E('i', 'tbsep'));
+  bottone('annulla', COMANDI.annulla); bottone('ripeti', COMANDI.ripeti); sep();
+  const stile = bottone('stile', { icona: 'pilcrow', titolo: 'Stile del paragrafo', fa: () => {} });
+  stile.onclick = () => menu(stile, [['Testo', c => c.setParagraph()], ...[1, 2, 3, 4, 5, 6].map(n => ['#'.repeat(n) + ' ' + (n === 1 ? 'Titolo' : 'Sottotitolo ' + (n - 1)), c => c.setHeading({ level: n }), 'h' + n])], banco);
+  ['grassetto', 'corsivo', 'barrato', 'codice'].forEach(k => bottone(k, COMANDI[k])); sep();
+  ['elenco', 'numerato', 'compiti', 'citazione'].forEach(k => bottone(k, COMANDI[k])); sep();
+  const call = bottone('riquadro', { icona: 'notebook-text', titolo: 'Inserisci un riquadro', fa: () => {} });
+  call.onclick = () => menu(call, TIPI.map(([k, l, em]) => [em + ' ' + l, riquadro(k)]), banco);
+  const rim = bottone('rimando', { icona: 'link', titolo: 'Rimando a una fonte o a un sito', fa: () => {} });
+  rim.onclick = () => chiediRimando(banco.sessione);
+  bottone('data', COMANDI.data); bottone('tabella', COMANDI.tabella); bottone('formula', COMANDI.formula);
+  b.append(E('span', 'tbspazio'));
+  const viste = E('span', 'viste');
+  [['scrittura', 'notebook-pen', 'Scrittura'], ['a4', 'file-text', 'Impaginazione A4'], ['markdown', 'code', 'Markdown (vista avanzata)']].forEach(([v, ic, t]) => {
+    const x = E('button', 'tbtn'); x.type = 'button'; x.dataset.vista = v; x.innerHTML = icona(ic); x.title = t; x.setAttribute('aria-label', t);
+    x.onclick = () => vista(banco, v); viste.append(x);
+  });
+  b.append(viste);
+}
+function aggiornaBarra(s) {
+  const banco = s.banco; if (!banco) return;
+  banco.barra.querySelectorAll('[data-cmd]').forEach(x => {
+    const def = COMANDI[x.dataset.cmd]; if (!def) return;
+    x.setAttribute('aria-pressed', String(!!(def.attivo && def.attivo(s.editor))));
+    x.setAttribute('aria-disabled', String(!!(def.spento && def.spento(s))));
+  });
+  const h = s.editor.getAttributes('heading').level;
+  banco.barra.querySelector('[data-cmd="stile"]').title = 'Stile del paragrafo: ' + (h ? (h === 1 ? 'Titolo' : 'Sottotitolo ' + (h - 1)) : 'Testo');
+}
+
+/* Un menu a tendina sotto un bottone; la selezione del documento resta dov'era. */
+function menu(ancora, voci, banco) {
+  chiudiMenu();
+  const m = E('div', 'zmenu'); m.setAttribute('role', 'menu');
+  voci.forEach(([etichetta, fa, cls]) => {
+    const v = E('button', 'zmenu-voce ' + (cls || ''), etichetta); v.type = 'button'; v.setAttribute('role', 'menuitem');
+    v.onmousedown = e => e.preventDefault();
+    v.onclick = () => { chiudiMenu(); const s = banco.sessione; if (s) fa(s.editor.chain().focus()).run(); };
+    m.append(v);
+  });
+  document.body.append(m);
+  const r = ancora.getBoundingClientRect(); m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = r.bottom + 4 + 'px';
+  m.querySelector('button')?.focus();
+  m.addEventListener('keydown', e => {
+    const vs = [...m.querySelectorAll('button')], i = vs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); vs[(i + 1) % vs.length].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); vs[(i - 1 + vs.length) % vs.length].focus(); }
+    if (e.key === 'Escape') { chiudiMenu(); banco.sessione?.editor.commands.focus(); }
+  });
+  setTimeout(() => document.addEventListener('mousedown', fuori), 0);
+  function fuori(e) { if (!m.contains(e.target)) chiudiMenu(); }
+  m._via = () => document.removeEventListener('mousedown', fuori);
+}
+function chiudiMenu() { document.querySelectorAll('.zmenu').forEach(m => { m._via?.(); m.remove(); }); }
+
+/* Un piccolo dialogo per il sorgente: tabelle, sintassi conservata, formule, rimandi. */
+function sorgente(titolo, valore, applica, opt = {}) {
+  const d = $('#dialogo'); $('#dialogoTitolo').textContent = titolo;
+  const t = $('#dialogoTesto'); t.value = valore; t.rows = opt.righe || Math.min(14, Math.max(3, valore.split('\n').length + 1));
+  $('#dialogoErrore').textContent = ''; $('#dialogoAiuto').textContent = opt.aiuto || '';
+  $('#dialogoApplica').onclick = () => { try { applica(t.value); d.close(); } catch (e) { $('#dialogoErrore').textContent = e.message; } };
+  d.showModal(); t.focus(); t.select();
+}
+function chiediRimando(s) {
+  if (!s) return;
+  const { from, to, empty } = s.editor.state.selection;
+  sorgente('Rimando: pdf:NN#p=7 · video:NN#t=160 · cap:… · https://…', 'pdf:03#p=7', href => {
+    href = href.trim();
+    const r = Rimandi.leggi(href);
+    if (!r || r.tipo === 'ev' || r.tipo === 'album') throw Error('Non è un rimando che ZAINO sa aprire: la grammatica è una sola (RimandiSintassi).');
+    const mark = { type: 'zainoLink', attrs: { href, tipo: r.tipo } };
+    if (empty) s.editor.chain().focus().insertContent({ type: 'text', text: descriviRimando(href).replace(/^Aprirebbe /, ''), marks: [mark] }).run();
+    else s.editor.chain().focus().setTextSelection({ from, to }).setMark('zainoLink', mark.attrs).run();
+  }, { righe: 2, aiuto: 'Il testo resta quello che hai scritto; la destinazione si controlla con la grammatica unica dei rimandi.' });
+}
+
+/* ⌘+clic apre la fonte; il clic semplice mette il cursore, come chiede il piano (§3.1). */
+function clicRimando(view, pos, ev) {
+  if (!(ev.metaKey || ev.ctrlKey)) return false;
+  const w = ev.target.closest?.('.zwiki');
+  if (w) { avviso('Aprirebbe «' + w.dataset.wiki + '» (appunto o lezione) in un altro banco.'); return true; }
+  const a = ev.target.closest?.('a.zref');
+  if (a) { avviso(descriviRimando(a.dataset.zref) + '.'); return true; }
+  const m = ev.target.closest?.('mark.zev');
+  if (m) { const e = EVIDENZE.get(m.dataset.ev); avviso(e ? 'Tornerebbe a «' + e.testo + '» nel documento dove è stata segnata.' : 'Evidenza non risolvibile: l’originale non c’è più. ZAINO lo dice invece di inventare un’origine.'); return true; }
+  return false;
+}
+
+/* ---------------------------------------------------------------------------
+   Comandi rapidi «/» e menu della selezione
+   --------------------------------------------------------------------------- */
+const RAPIDI = [
+  ['data', 'Data odierna', c => c.insertContent(oggi())],
+  ['memo', 'Promemoria', c => { avviso('Aprirebbe il menu dei promemoria (come /memo nell’app).'); return c; }],
+  ['titolo', 'Titolo', c => c.setHeading({ level: 1 })], ['sottotitolo', 'Sottotitolo', c => c.setHeading({ level: 2 })],
+  ['elenco', 'Elenco puntato', c => c.toggleBulletList()], ['numerato', 'Elenco numerato', c => c.toggleOrderedList()],
+  ['compiti', 'Cose da fare', c => c.toggleTaskList()], ['citazione', 'Citazione', c => c.toggleBlockquote()],
+  ...TIPI.map(([k, l, em]) => [k, em + ' Riquadro ' + l, riquadro(k)]),
+  ['tabella', 'Tabella', c => c.insertContent({ type: 'zainoTabella', attrs: { sorgente: TABELLA_NUOVA } })],
+  ['formula', 'Formula', c => c.insertContent({ type: 'inlineMath', attrs: { latex: 'x^2' } })],
+];
+let rapido = null;
+function comandoRapido(s) {
+  const { state } = s.editor, { $from, empty } = state.selection;
+  if (!empty || !$from.parent.isTextblock) return chiudiRapido();
+  const prima = $from.parent.textBetween(0, $from.parentOffset, '\0', '\0');
+  const m = /(?:^|\s)\/([a-zà]*)$/.exec(prima);
+  if (!m) return chiudiRapido();
+  const voci = RAPIDI.filter(v => (v[0] + ' ' + v[1].toLowerCase()).includes(m[1]));
+  if (!voci.length) return chiudiRapido();
+  const da = $from.pos - m[1].length - 1;
+  rapido = rapido || { el: E('div', 'zmenu zrapido'), i: 0 };
+  rapido.s = s; rapido.voci = voci; rapido.da = da; rapido.i = Math.min(rapido.i, voci.length - 1);
+  const el = rapido.el; el.replaceChildren(E('div', 'zmenu-testa', 'Comandi · ↑↓ e Invio'));
+  voci.forEach((v, i) => { const b = E('button', 'zmenu-voce' + (i === rapido.i ? ' scelto' : ''), v[1]); b.type = 'button'; b.onmousedown = e => { e.preventDefault(); esegui(i); }; el.append(b); });
+  if (!el.isConnected) document.body.append(el);
+  const c = s.editor.view.coordsAtPos($from.pos); el.style.left = Math.min(c.left, innerWidth - 240) + 'px'; el.style.top = c.bottom + 6 + 'px';
+}
+function esegui(i) {
+  const r = rapido; if (!r) return;
+  const v = r.voci[i], s = r.s, a = s.editor.state.selection.from;
+  chiudiRapido();
+  v[2](s.editor.chain().focus().deleteRange({ from: r.da, to: a })).run();
+}
+function chiudiRapido() { if (rapido) { rapido.el.remove(); rapido = null; } }
+/* ⚠️ I tasti del menu «/» si prendono sulla FINESTRA, in cattura: lasciati all'editor,
+   una freccia ogni tanto arrivava prima ai suoi comandi e spostava il cursore nel
+   paragrafo sotto, e Invio scriveva lì invece di scegliere. */
+window.addEventListener('keydown', ev => {
+  if (!rapido || !['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(ev.key)) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const s = rapido.s;
+  if (ev.key === 'ArrowDown') { rapido.i = (rapido.i + 1) % rapido.voci.length; comandoRapido(s); }
+  else if (ev.key === 'ArrowUp') { rapido.i = (rapido.i - 1 + rapido.voci.length) % rapido.voci.length; comandoRapido(s); }
+  else if (ev.key === 'Escape') chiudiRapido();
+  else esegui(rapido.i);
+}, true);
+
+function bolla(s) {
+  const { state, view } = s.editor, sel = state.selection;
+  if (sel.empty || !s.editor.isFocused || sel.node) return chiudiBolla();
+  let b = $('.zbolla');
+  if (!b) {
+    b = E('div', 'zbolla'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Menu della selezione');
+    document.body.append(b);
+  }
+  b.replaceChildren();
+  const voce = (html, t, fa, cls) => { const x = E('button', 'tbtn ' + (cls || '')); x.type = 'button'; x.innerHTML = html; x.title = t; x.setAttribute('aria-label', t); x.onmousedown = e => e.preventDefault(); x.onclick = fa; b.append(x); };
+  voce(icona('highlighter'), 'Parola chiave: evidenzia e aggiungi alle PAROLE CHIAVE', () => nuovaEvidenza(s));
+  voce(icona('bookmark'), 'Appunta nell’altro banco, nel punto del cursore', () => appunta(s));
+  voce(icona('link'), 'Rimando a una fonte', () => chiediRimando(s));
+  b.append(E('i', 'tbsep'));
+  voce(icona('bold'), 'Grassetto', () => s.editor.chain().focus().toggleBold().run());
+  voce(icona('italic'), 'Corsivo', () => s.editor.chain().focus().toggleItalic().run());
+  const ev = s.editor.getAttributes('zainoEvidenza').id;
+  if (ev && EVIDENZE.has(ev)) {
+    b.append(E('i', 'tbsep'));
+    COLORI.forEach((c, i) => voce('<span class="pallino" style="background:' + c + '"></span>', 'Colore della parola chiave (cambia ovunque è citata)', () => { EVIDENZE.get(ev).colore = i; stileEvidenze(); }));
+  }
+  const a = view.coordsAtPos(sel.from), z = view.coordsAtPos(sel.to);
+  b.style.left = Math.max(8, Math.min((a.left + z.left) / 2 - b.offsetWidth / 2, innerWidth - b.offsetWidth - 8)) + 'px';
+  b.style.top = Math.max(8, a.top - b.offsetHeight - 8) + 'px';
+}
+function chiudiBolla() { $('.zbolla')?.remove(); }
+function nuovaEvidenza(s) {
+  const { from, to } = s.editor.state.selection, testo = s.editor.state.doc.textBetween(from, to, ' ').trim();
+  if (!testo) return;
+  // Segnare due volte le stesse parole non fa due parole chiave: si dice, e si lascia com'è.
+  const gia = s.editor.getAttributes('zainoEvidenza').id;
+  if (gia && EVIDENZE.has(gia)) return avviso('«' + EVIDENZE.get(gia).testo + '» è già una parola chiave: per cambiarle colore usa i pallini.');
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(6)), x => x.toString(16).padStart(2, '0')).join('');
+  EVIDENZE.set(id, { testo, colore: EVIDENZE.size % COLORI.length, appunto: s.titolo }); stileEvidenze();
+  s.editor.chain().focus().unsetMark('zainoLink').setMark('zainoEvidenza', { id }).run();
+  avviso('«' + testo + '» è una parola chiave: id ' + id + '. Nel Markdown entra come [==…==](ev:' + id + '), il colore resta nel registro.');
+}
+function appunta(s) {
+  const altro = banchi.find(b => b !== s.banco && b.sessione);
+  if (!altro) return avviso('Apri un appunto nell’altro banco: «Appunta» scrive lì, nel punto del cursore.');
+  const { from, to } = s.editor.state.selection, testo = s.editor.state.doc.textBetween(from, to, ' ').trim();
+  altro.sessione.editor.chain().focus().insertContent([{ type: 'text', text: '«' }, { type: 'text', text: testo, marks: [{ type: 'italic' }] }, { type: 'text', text: '» ' }]).run();
+  avviso('Appuntato nel banco ' + altro.n + ' in un solo passo di annulla.');
+}
+
+/* ---------------------------------------------------------------------------
+   PAROLE CHIAVE: si trascinano nel punto esatto del rilascio
+   --------------------------------------------------------------------------- */
+function disegnaParole() {
+  const box = $('#parole'); if (!box) return;
+  box.replaceChildren();
+  for (const [id, e] of EVIDENZE) {
+    if (e.testo.split(/\s+/).length > 3) continue;
+    const c = E('span', 'chip'); c.draggable = true; c.title = 'Trascina nel testo: entra dove lo lasci · clic sul pallino per cambiare colore';
+    const p = E('button', 'pallino'); p.type = 'button'; p.style.background = COLORI[e.colore]; p.setAttribute('aria-label', 'Cambia colore di ' + e.testo);
+    p.onclick = () => { e.colore = (e.colore + 1) % COLORI.length; stileEvidenze(); };
+    c.append(p, E('span', null, e.testo));
+    c.addEventListener('dragstart', ev => { ev.dataTransfer.setData('application/x-zaino-ev', id); ev.dataTransfer.setData('text/plain', e.testo); ev.dataTransfer.effectAllowed = 'copy'; });
+    box.append(c);
+  }
+}
+/** Un rilascio = una transazione = un passo di annulla, nel punto indicato. */
+function rilascio(s, view, ev) {
+  const id = ev.dataTransfer?.getData('application/x-zaino-ev');
+  if (!id || !EVIDENZE.has(id)) return false;
+  ev.preventDefault();
+  const p = view.posAtCoords({ left: ev.clientX, top: ev.clientY }); if (!p) return true;
+  const e = EVIDENZE.get(id), mark = view.state.schema.marks.zainoEvidenza.create({ id });
+  view.dispatch(view.state.tr.insert(p.pos, view.state.schema.text(e.testo, [mark])));
+  s.editor.commands.focus();
+  return true;
+}
+
+/* ---------------------------------------------------------------------------
+   Viste: Scrittura · Impaginazione A4 · Markdown
+   --------------------------------------------------------------------------- */
+const MM = 96 / 25.4, PASSO = 210 * MM;
+function vista(banco, v) {
+  banco.vista = v;
+  banco.el.dataset.vista = v;
+  banco.barra.querySelectorAll('[data-vista]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.vista === v)));
+  if (v === 'a4') a4(banco);
+  if (v === 'markdown') markdown(banco);
+  if (v === 'scrittura') banco.sessione?.editor.commands.focus();
+}
+function a4(banco) {
+  const s = banco.sessione, box = banco.a4; box.replaceChildren();
+  if (!s) return;
+  const nav = E('div', 'a4-nav'), stage = E('div', 'a4-stage'), foglio = E('div', 'a4-foglio'), area = E('div', 'a4-area'), flusso = E('div', 'a4-flusso zdoc');
+  flusso.append(...[...s.editor.view.dom.children].map(n => n.cloneNode(true)));
+  flusso.querySelectorAll('[contenteditable],input,select,button,.zfig-barra,.zatomo-nota').forEach(n => { if (n.matches('input')) n.replaceWith(E('span', 'uc-titolo', n.value || n.placeholder)); else if (n.matches('select,button,.zfig-barra,.zatomo-nota')) n.remove(); else n.removeAttribute('contenteditable'); });
+  area.append(flusso); foglio.append(area, E('div', 'a4-piede', s.titolo)); stage.append(foglio);
+  box.append(nav, stage);
+  let pagina = 0;
+  const totale = () => Math.max(1, Math.round((flusso.scrollWidth + 40 * MM) / PASSO));
+  const prima = E('button', 'tbtn'), dopo = E('button', 'tbtn'), conto = E('span', 'a4-conto');
+  prima.innerHTML = icona('chevron-left'); dopo.innerHTML = icona('chevron-right'); prima.title = 'Pagina precedente'; dopo.title = 'Pagina successiva';
+  const mostra = () => { pagina = Math.max(0, Math.min(totale() - 1, pagina)); flusso.style.transform = 'translateX(' + (-pagina * PASSO) + 'px)'; conto.textContent = (pagina + 1) + ' / ' + totale(); foglio.querySelector('.a4-piede').textContent = s.titolo + ' · ' + (pagina + 1) + '/' + totale(); };
+  prima.onclick = () => { pagina--; mostra(); }; dopo.onclick = () => { pagina++; mostra(); };
+  nav.append(prima, conto, dopo, E('span', 'a4-aiuto', '210 × 297 mm · area 170 × 252 mm · doppio clic su un paragrafo per scriverci'));
+  const scala = () => { const k = Math.min(1, (box.clientWidth - 24) / PASSO); stage.style.width = PASSO * k + 'px'; stage.style.height = 297 * MM * k + 'px'; foglio.style.transform = 'scale(' + k + ')'; };
+  new ResizeObserver(scala).observe(box); scala();
+  requestAnimationFrame(mostra);
+  /* Dal foglio alla Scrittura nel blocco cliccato: l'ancora è il blocco (indice) e
+     non la geometria, che cambia a ogni ripaginazione (A4EditingBridge, §4.1). */
+  flusso.addEventListener('dblclick', e => {
+    let n = e.target; while (n && n.parentElement !== flusso) n = n.parentElement;
+    const i = [...flusso.children].indexOf(n); if (i < 0) return;
+    let pos = 0; s.editor.state.doc.forEach((nodo, offset, idx) => { if (idx === i) pos = offset; });
+    vista(banco, 'scrittura');
+    s.editor.chain().focus().setTextSelection(pos + 1).scrollIntoView().run();
+  });
+}
+function markdown(banco) {
+  const s = banco.sessione, box = banco.md; box.replaceChildren();
+  if (!s) return;
+  const u = Codec.scrivi(s.editor.getJSON(), s.stato, dip);
+  const t = E('textarea', 'md-testo'); t.value = u.testo; t.spellcheck = false; t.setAttribute('aria-label', 'Markdown dell’appunto');
+  const barra = E('div', 'md-barra');
+  const applica = E('button', 'tbtn acc', 'Applica al documento'); applica.type = 'button';
+  applica.onclick = () => {
+    const st = Codec.leggi(t.value, dip);
+    s.stato = st; s.editor.commands.setContent(st.doc); rifirma(s);
+    vista(banco, 'scrittura'); avviso('Markdown applicato: è un passo di annulla come gli altri.');
+  };
+  barra.append(E('span', null, 'Vista avanzata: il testo che finirebbe nel file .md. Si può correggere qui e applicare.'), applica);
+  box.append(barra, t);
+}
+
+/* ---------------------------------------------------------------------------
+   La barra di stato: che cosa finirebbe sul disco
+   --------------------------------------------------------------------------- */
+function programmaStato(s) {
+  clearTimeout(s.timer); s.timer = setTimeout(() => statoSessione(s), 120);
+  aggiornaBarra(s);
+}
+function statoSessione(s) {
+  const banco = s.banco; if (!banco) return;
+  const u = Codec.scrivi(s.editor.getJSON(), s.stato, dip), md = u.testo;
+  // Righe aggiunte e tolte, contate come insiemi con molteplicità: un inserimento in
+  // cima non deve far sembrare «cambiate» tutte le righe che scivolano sotto.
+  const conta = t => t.split('\n').reduce((m, r) => m.set(r, (m.get(r) || 0) + 1), new Map());
+  const a0 = conta(s.originale), a1 = conta(md);
+  let tolte = 0, aggiunte = 0;
+  for (const [r, n] of a0) tolte += Math.max(0, n - (a1.get(r) || 0));
+  for (const [r, n] of a1) aggiunte += Math.max(0, n - (a0.get(r) || 0));
+  const cambiate = Math.max(tolte, aggiunte);
+  const tok = t => Oracolo.estrai(t, { leggiRimando: Rimandi.leggi }).filter(x => /^(rimando|evidenza|callout$|figura|album|wikilink|zaino-tabella)/.test(x.tipo)).length;
+  const st = banco.stato;
+  st.replaceChildren();
+  const pezzo = (t, cls) => st.append(E('span', 'pezzo ' + (cls || ''), t));
+  if (md === s.originale) pezzo('✓ Invariato: il file resterebbe identico, byte per byte', 'ok');
+  else {
+    pezzo('● Modificato', 'mod');
+    pezzo(u.riscritti + (u.riscritti === 1 ? ' blocco riscritto' : ' blocchi riscritti') + ', ' + u.intatti + ' intatti');
+    pezzo(cambiate + (cambiate === 1 ? ' riga cambiata' : ' righe cambiate') + ' nel file');
+    const a = tok(s.originale), b = tok(md);
+    pezzo('riferimenti ZAINO: ' + a + ' → ' + b, b < a ? 'attenzione' : '');
+  }
+  pezzo('↶ ' + undoDepth(s.editor.state), 'destra');
+  if (banco.vista === 'markdown' && document.activeElement?.tagName !== 'TEXTAREA') markdown(banco);
+}
+
+/* ---------------------------------------------------------------------------
+   Montaggio
+   --------------------------------------------------------------------------- */
+let attivo = null;
+function attiva(banco) { attivo = banco; banchi.forEach(b => b.el.classList.toggle('attivo', b === banco)); }
+function bancoAttivo() { return attivo || banchi[0]; }
+function aggiornaBanco(banco) {
+  banco.select.value = banco.sessione ? banco.sessione.id : '';
+  banco.el.classList.toggle('vuoto', !banco.sessione);
+  if (!banco.sessione) banco.superficie.replaceChildren(E('div', 'vuoto-msg', 'Nessun appunto in questo banco: scegline uno dalla tendina.'));
+  if (banco.sessione) statoSessione(banco.sessione); else banco.stato.replaceChildren();
+  vista(banco, banco.sessione ? banco.vista : 'scrittura');
+}
+function avviso(t) {
+  const a = $('#avviso'); a.textContent = t; a.hidden = false;
+  clearTimeout(avviso.t); avviso.t = setTimeout(() => { a.hidden = true; }, 5200);
+}
+
+function montaBanco(n, el, id) {
+  const banco = { n, el, vista: 'scrittura', sessione: null };
+  const testa = E('header', 'btesta'), sel = E('select', 'tendina'), sposta2 = E('button', 'tbtn');
+  sel.setAttribute('aria-label', 'Appunto nel banco ' + n);
+  sel.append(new Option('— nessun appunto —', ''));
+  APPUNTI.forEach(a => sel.append(new Option(a.titolo, a.id)));
+  sel.onchange = () => { if (sel.value) apri(banco, sel.value); };
+  sposta2.type = 'button'; sposta2.innerHTML = icona(n === 1 ? 'chevron-right' : 'chevron-left'); sposta2.title = 'Sposta l’appunto nell’altro banco (l’annulla viaggia con lui)'; sposta2.setAttribute('aria-label', sposta2.title);
+  sposta2.onclick = () => { const altro = banchi.find(b => b !== banco); if (banco.sessione) sposta(banco, altro); };
+  testa.append(E('strong', 'bnome', 'APPUNTI · banco ' + n), sel, E('span', 'tbspazio'), sposta2);
+  banco.select = sel; banco.barra = E('div', 'tbar'); banco.superficie = E('div', 'bcorpo'); banco.a4 = E('div', 'a4'); banco.md = E('div', 'md'); banco.stato = E('footer', 'bstato');
+  el.append(testa, banco.barra, banco.superficie, banco.a4, banco.md, banco.stato);
+  el.addEventListener('mousedown', () => attiva(banco));
+  costruisciBarra(banco);
+  banchi.push(banco);
+  if (id) apri(banco, id); else aggiornaBanco(banco);
+  return banco;
+}
+
+stileEvidenze();
+montaBanco(1, $('#banco1'), 'biologia');
+montaBanco(2, $('#banco2'), 'c05');
+attiva(banchi[0]);
+window.addEventListener('scroll', chiudiBolla, true);
+// Accesso per le prove automatiche del laboratorio: nessuna API verso un vault.
+window.LaboratorioZaino = { sessioni, banchi, apri, sposta, vista, Codec, dip };
