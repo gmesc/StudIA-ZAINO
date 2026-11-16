@@ -34,7 +34,7 @@
   .stili-community :is(select,input),.tuning-mappa select,#tuningPane :is(input,select),.tuning-identita input,.tuning-sfondo :is(input,select),
   .squig-dialog :is(input,select,textarea)),
 :root :is(.presenta-carattere,.presenta-allineamento,.presenta-campo-breve)>button.tbtn:not(:hover),
-:root button:is(.zaino-colore.tbtn,.note-lingua):not(:hover) { background-color:var(--campo-fondo); }
+:root button.zaino-colore.tbtn:not(:hover) { background-color:var(--campo-fondo); }
 :root :is(.tbtn,.mbtn,.ncbtn,.iconbtn,.paneltoggle,.chiptoggle,.tendina,.mseg button,.srcchip,.vidchip,.ttsbtn,.ratebtn,.zs-collapse):hover:not(:disabled):not([aria-disabled="true"]):not(.zchat-citation):not(.zstudio-card-open),
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn):hover:not(:disabled):not([aria-disabled="true"]) {
  background:var(--comando-hover); color:var(--comando-ink); box-shadow:none;

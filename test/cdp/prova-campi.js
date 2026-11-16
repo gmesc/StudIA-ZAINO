@@ -22,7 +22,7 @@ const ESAME=scena=>`(()=>{
  if(rifSel!==campo)err.push(${q(scena)}+': il <select> delle Impostazioni ha '+rifSel+', non --campo-fondo '+campo);
  if(rifIn!==campo)err.push(${q(scena)}+': il campo di testo delle Impostazioni ha '+rifIn+', non --campo-fondo '+campo);
  const fuori='.tendina > select,.note-tabella-celle textarea,.EasyMDEContainer textarea,.CodeMirror textarea';
- const campi=[...document.querySelectorAll('select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),textarea,.presenta-carattere>.tbtn,.presenta-allineamento>.tbtn,.presenta-campo-breve>.tbtn,.zaino-colore,.note-lingua')]
+ const campi=[...document.querySelectorAll('select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),textarea,.presenta-carattere>.tbtn,.presenta-allineamento>.tbtn,.presenta-campo-breve>.tbtn,.zaino-colore')]
   .filter(e=>!e.matches(fuori)&&e.getClientRects().length&&e.getBoundingClientRect().width>8&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&getComputedStyle(e).borderTopStyle!=='none');
  for(const e of campi){const rif=e.tagName==='SELECT'?rifSel:e.matches('input,textarea')?rifIn:campo,f=fondo(e);if(f!==rif)err.push(${q(scena)}+': '+(e.getAttribute('aria-label')||e.id||e.tagName)+' '+f+' invece di '+rif);}
  return {err,n:campi.length};})()`;
