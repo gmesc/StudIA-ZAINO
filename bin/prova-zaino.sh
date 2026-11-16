@@ -4,6 +4,13 @@ cd "$(dirname "$0")/.."
 LAVORO=$(mktemp -d /tmp/studia-zaino-prova-XXXXXX)
 PORTA=${STUDIA_PORTA:-8999}
 PID_APP=''
+# ⚠️ L'app di prova non deve credersi NASCOSTA quando un'altra finestra la copre. Chromium
+# segna «hidden» una finestra coperta per intero; il motore delle animazioni di PRESENTA
+# (anime.js, pauseOnDocumentHidden) allora si mette in pausa, e una prova che aspetta la fine
+# di un'animazione scade — a corse alterne, secondo che cosa c'è davanti sullo schermo di chi
+# sta lavorando. Misurato il 16 novembre 2026 in prova-pretext.js: «visibilita: hidden,
+# motore.pausa: true». Queste opzioni valgono solo per l'esemplare di prova.
+VISIBILE='--disable-features=CalculateNativeWinOcclusion,MacWebContentsOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding'
 # La cartella resta disponibile finché l’istanza che l’ha aperta non è uscita.
 trap 'if [ -n "$PID_APP" ]; then kill "$PID_APP" 2>/dev/null || true; wait "$PID_APP" 2>/dev/null || true; fi; rm -rf "$LAVORO"' EXIT
 if lsof -nP -iTCP:"$PORTA" -sTCP:LISTEN >/dev/null 2>&1; then echo 'Porta di prova occupata'; exit 1; fi
@@ -31,7 +38,7 @@ fs.mkdirSync(path.join(v,'Corsi','corso-nascosto'),{recursive:true});
 fs.writeFileSync(path.join(dir,'dati','config.json'),JSON.stringify({vaultPath:v,onboardingFatto:true}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 JS
-./node_modules/.bin/electron test/electron-chat-app.js --user-data-dir="$LAVORO/dati" --remote-debugging-port="$PORTA" > "$LAVORO/app.log" 2>&1 &
+./node_modules/.bin/electron test/electron-chat-app.js --user-data-dir="$LAVORO/dati" --remote-debugging-port="$PORTA" $VISIBILE > "$LAVORO/app.log" 2>&1 &
 PID_APP=$!
 for _ in $(seq 1 40); do if curl -sf "http://127.0.0.1:$PORTA/json/version" >/dev/null; then break; fi; sleep 0.25; done
 # ⚠️ IL REGISTRO delle prove sullo zaino sintetico (chat, fonti e appunti). Una prova nuova va
