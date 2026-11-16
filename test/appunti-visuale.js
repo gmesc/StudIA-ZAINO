@@ -78,5 +78,21 @@ for (const [f, md] of corpi) {
     i < 0 ? a.length + ' contro ' + b.length + ' blocchi' : 'blocco ' + (i + 1) + ': ' + JSON.stringify(a[i]).slice(0, 160) + ' → ' + JSON.stringify(b[i]).slice(0, 160));
 }
 
+/* 4. Invio in una cella va a capo DENTRO la cella (un hardBreak): l'a capo deve arrivare nel
+   file come a capo della cella, e tornare uguale rileggendo. */
+{
+  const T2 = require('../App/assets/appunti/tabelle.js');
+  const md = 'Prima.\n\n' + T2.scrivi({ version: 1, header: true, style: {}, rows: [['A', 'B'], ['uno', 'due']] }) + '\n';
+  const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc);
+  Sp.rifirma(s, doc);
+  const cella = doc.content[1].content[1].content[1].content[0];
+  cella.content = [{ type: 'text', text: 'due' }, { type: 'hardBreak' }, { type: 'text', text: 'righe' }];
+  const u = Sp.verifica(s, V.normalizza(doc), { normalizza: V.normalizza });
+  const t = T2.leggi(u.testo.split('\n'), 2);
+  check('Invio in una cella: l’a capo arriva nel file come a capo della cella', u.ok && t && t.tabella.rows[1][1] === 'due\nrighe', u.testo.slice(0, 200));
+  const riletto = V.normalizza(C.leggi(u.testo, dip).doc).content[1].content[1].content[1].content[0].content.map(x => x.type);
+  check('Invio in una cella: riletto, è di nuovo un a capo nella cella', JSON.stringify(riletto) === '["text","hardBreak","text"]', JSON.stringify(riletto));
+}
+
 console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
 if (ko) process.exitCode = 1;

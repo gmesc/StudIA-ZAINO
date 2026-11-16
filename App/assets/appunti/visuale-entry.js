@@ -21,7 +21,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
-import { undoDepth, redoDepth } from '@tiptap/pm/history';
+import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection, Plugin } from '@tiptap/pm/state';
 
 const VERSIONE = '3.32.2';
@@ -179,6 +179,32 @@ function estensioni(op) {
   const Cella = TableCell.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
   const Testata = TableHeader.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
 
+  /* Nelle celle (come nel laboratorio): Invio va a capo DENTRO la cella — una cella contiene un
+     paragrafo solo, e senza questo Invio non faceva niente e il testo si attaccava. Tab
+     sull'ultima cella aggiunge una riga, ma non oltre il limite del formato (50 righe): oltre, la
+     tabella non si potrebbe più scrivere nel file. */
+  const MAX_RIGHE = 50;
+  const InvioInCella = Extension.create({
+    name: 'zainoInvioInCella', priority: 1000,
+    addKeyboardShortcuts() {
+      return {
+        Enter: ({ editor }) => editor.isActive('table') && editor.commands.setHardBreak(),
+        Tab: ({ editor }) => {
+          const { $from } = editor.state.selection;
+          for (let d = $from.depth; d > 0; d--) {
+            if ($from.node(d).type.name !== 'table') continue;
+            const t = $from.node(d), riga = $from.index(d), cella = $from.index(d + 1);
+            if (t.childCount >= MAX_RIGHE && riga === t.childCount - 1 && cella === t.child(riga).childCount - 1) {
+              if (op.avviso) op.avviso('Una tabella degli appunti arriva a ' + MAX_RIGHE + ' righe.');
+              return true;
+            }
+            return false;
+          }
+          return false;
+        },
+      };
+    },
+  });
   // Le scorciatoie dell'app che valgono anche qui (⌘S, ⌘⇧C): le passa chi crea l'editor.
   const Tasti = Extension.create({
     name: 'zainoTasti',
@@ -196,7 +222,7 @@ function estensioni(op) {
        una scrittura nel dialetto ZAINO: spenti, o si perderebbero salvando. */
     StarterKit.configure({ link: false, underline: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
     TaskList, TaskItem.configure({ nested: true }),
-    TabellaZaino, TableRow, Testata, Cella,
+    TabellaZaino, TableRow, Testata, Cella, InvioInCella,
     Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
     Placeholder.configure({ placeholder: op.segnaposto || '' }),
     Tasti,
@@ -251,9 +277,13 @@ function crea(el, op) {
      */
     sostituisci(doc, pos) {
       const st = editor.state, d = st.schema.nodeFromJSON(doc);
-      const tr = st.tr.replaceWith(0, st.doc.content.size, d.content).setMeta('zaino-esterno', true);
+      /* ⚠️ La cronologia di ProseMirror unisce le modifiche vicine nel tempo (mezzo secondo): una
+         tabella applicata subito dopo una parola battuta finiva nello STESSO passo, e un ⌘Z toglieva
+         tutte e due. Si chiude la cronologia prima e dopo: la modifica da fuori è un passo a sé. */
+      const tr = closeHistory(st.tr.replaceWith(0, st.doc.content.size, d.content)).setMeta('zaino-esterno', true);
       if (pos != null) tr.setSelection(TextSelection.near(tr.doc.resolve(Math.max(0, Math.min(pos, tr.doc.content.size)))));
       editor.view.dispatch(tr);
+      editor.view.dispatch(closeHistory(editor.state.tr).setMeta('zaino-esterno', true));
       return editor.getJSON();
     },
     /** Lo stato intero (documento, selezione, cronologia), per lo spostamento fra banchi. */
@@ -280,6 +310,12 @@ function crea(el, op) {
     },
     sa: nome => nome === 'heading' || !!COMANDI[nome],
     selezione: () => editor.state.selection.from,
+    /** La tabella (il suo elemento a schermo) dove sta il cursore, o null. */
+    tabella() {
+      if (!editor.isActive('table')) return null;
+      const { node } = editor.view.domAtPos(editor.state.selection.from);
+      return (node.nodeType === 1 ? node : node.parentElement)?.closest('table') || null;
+    },
     vaiA(pos) {
       const d = editor.state.doc, p = Math.max(0, Math.min(pos, d.content.size));
       editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(d.resolve(p))).scrollIntoView());

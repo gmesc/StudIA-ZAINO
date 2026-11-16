@@ -25,7 +25,7 @@
 (function () {
   'use strict';
   const CHIAVE = 'studia.appunti.visuale';
-  const stati = new WeakMap();
+  const stati = new WeakMap(), aperti = new Set();
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   // I bottoni di EasyMDE che il motore sa fare da sé: la classe del bottone è il nome del comando.
   const FORMATI = ['bold', 'italic', 'heading', 'quote', 'unordered-list', 'ordered-list', 'code'];
@@ -154,7 +154,8 @@
     c.ad = ZainoVisuale.crea(el, {
       doc: c.sp.stato.doc, segnaposto: 'Scrivi qui il tuo appunto…',
       alCambio: () => specchia(c),
-      alSelezione: () => { if (!c.applicando && mostrata(c)) cursoreAlTesto(c); },
+      alSelezione: () => { if (!c.applicando && mostrata(c)) cursoreAlTesto(c); bottoneTabella(c); },
+      avviso: m => toast(m, false),
       alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
       tasti: { 'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); } },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
@@ -164,7 +165,15 @@
     });
     AppuntiSpecchio.rifirma(c.sp, c.ad.json());
     c.fragili = c.sp.stato.fragili.length;
-    stati.set(s, c);
+    stati.set(s, c); aperti.add(c);
+    /* «Modifica tabella»: un clic in una cella mette il cursore, perché nelle celle si scrive;
+       il dialogo delle tabelle (lo stesso dell'anteprima) lo apre questo bottone, che compare
+       sull'angolo della tabella dove sta il cursore. */
+    c.tabella = E('button', 'tbtn no-disable note-visuale-tabella', 'Modifica tabella');
+    c.tabella.type = 'button'; c.tabella.hidden = true; c.tabella.title = 'Righe, colonne, colori, allineamenti e larghezze';
+    c.tabella.addEventListener('mousedown', e => e.preventDefault());
+    c.tabella.onclick = () => { cursoreAlTesto(c); AppuntiTabelleUI.apri(s); };
+    el.append(c.tabella);
 
     c.ascolta = {
       changes: (_, cambi) => dalTesto(c, cambi),
@@ -217,6 +226,7 @@
     c.host.removeEventListener('pointerdown', c.giu, true);
     c.host.querySelector('.note-viste [data-note-vista="scrittura"]')?.removeEventListener('click', c.scrittura, true);
     c.osserva.disconnect();
+    aperti.delete(c);
     c.ad.distruggi(); c.el.remove(); c.avviso.remove(); c.markdown.remove();
     delete c.host.dataset.noteMotore;
     stati.delete(s);
@@ -264,6 +274,27 @@
     noteStati().forEach(s => { if (!s.mde) return; if (on) installa(s); else disinstalla(s); });
   }
   function attiva(s) { const c = stati.get(s); return !!c && mostrata(c); }
+
+  /* Il bottone «Modifica tabella», posato sull'angolo in alto a destra della tabella del cursore.
+     Le coordinate sono quelle del contenuto della superficie, che scorre: il bottone scorre con lei. */
+  function bottoneTabella(c) {
+    const t = mostrata(c) && !c.cm.getOption('readOnly') ? c.ad.tabella() : null;
+    c.tabella.hidden = !t; if (!t) return;
+    const a = t.getBoundingClientRect(), b = c.el.getBoundingClientRect();
+    c.tabella.style.top = (a.top - b.top + c.el.scrollTop) + 'px';
+    c.tabella.style.right = Math.max(0, b.right - a.right - c.el.scrollLeft) + 'px';
+  }
+  /* ⚠️ Chiuso un dialogo (tabelle, link, riquadri…), il browser rimette il fuoco su ciò che
+     l'aveva aperto: un bottone della barra. Con la superficie in vista si torna a scrivere, non
+     a premere bottoni: il fuoco va nel testo, dove il dialogo ha lasciato il cursore. 'close' non
+     sale, si ascolta in cattura. */
+  document.addEventListener('close', e => {
+    if (!(e.target instanceof HTMLDialogElement)) return;
+    setTimeout(() => {
+      const a = document.activeElement;
+      for (const c of aperti) if (mostrata(c) && a && c.host.contains(a) && a.closest('.editor-toolbar,.note-visuale-tabella')) { c.ad.focus(); bottoneTabella(c); }
+    }, 0);
+  }, true);
 
   // La preferenza: Impostazioni › Zaino › Appunti.
   document.addEventListener('DOMContentLoaded', () => {

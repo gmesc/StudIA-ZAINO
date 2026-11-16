@@ -118,6 +118,32 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(await c.val('noteStati()[1].mde.value()'), 'Il secondo appunto. Solo qui.\n');
     A.equal(disco(file[0]), salvato(primaSposta.testo), 'l’appunto lasciato è salvato com’era');
 
+    // 11b. Le tabelle: si scrive nelle celle (Invio va a capo nella cella), e il dialogo di sempre lo apre «Modifica tabella».
+    const tf=await c.val(`(()=>{const r=notesApi().save('biologia',null,{title:'Visuale tabella'},'Prima.\\n\\n'+AppuntiTabelle.scrivi({version:1,header:true,style:{},rows:[['Organulo','Funzione'],['Ribosoma','Proteine']]})+'\\n\\nDopo.\\n');notesReload();noteOpen(r.file,NOTES);AppuntiA4.scegli(NOTES,'scrittura');return r.file;})()`);
+    file.push(tf);await wait('!!document.querySelector("#noteHost .zv-doc table")');await c.pausa(150);
+    A.equal(await c.val('document.querySelector("#noteHost .note-visuale-tabella").hidden'),true,'fuori dalla tabella il bottone non c’è');
+    await clic(await punto('#noteHost', 'Proteine'));await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'e enzimi'});await c.pausa(150);
+    const cella=await c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.indexOf('\\x60\\x60\\x60zaino-tabella');return AppuntiTabelle.leggi(r,i).tabella;})()`);
+    A.equal(cella.rows[1][1],'Proteine\ne enzimi','Invio in una cella va a capo nella cella');A.equal(cella.version,1,'e la tabella resta versione 1');
+    A.equal(await c.val('document.querySelector("#noteHost .note-visuale-tabella").hidden'),false,'col cursore nella tabella compare «Modifica tabella»');
+    await clic(await bottone('#noteHost .note-visuale-tabella'));await wait("!!document.querySelector('.note-tabella-dialog[open]')");
+    A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea')].map(x=>x.value)`),['Organulo','Funzione','Ribosoma','Proteine\ne enzimi'],'si apre la tabella del cursore');
+    const passiTab=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
+    await c.val(`(()=>{const b=t=>[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===t);document.querySelectorAll('.note-tabella-celle textarea')[2].focus();b('+ Riga sotto').click();b('Applica').click();})()`);
+    await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(150);
+    A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc table tr").length'),3,'Applica arriva nella superficie');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo si torna a scrivere nel testo, non sul bottone');
+    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),passiTab+1,'Applica è un passo d’annulla');
+    await tasto('z','KeyZ',90,4);A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc table tr").length'),2,'⌘Z toglie la riga');
+    A(await c.val('NOTES.mde.value().includes("Proteine\\\\ne enzimi")'),'e lascia la cella scritta prima');
+    /* ⚠️ La strada che sbagliava: il bottone Tabella della BARRA prende il fuoco al clic, e chiuso il
+       dialogo il browser lo rimetteva lì. Si deve tornare a scrivere nel testo. */
+    await clic(await punto('#noteHost', 'Ribosoma'));await clic(await bottone('#noteHost .editor-toolbar .ncb-tabella'));await wait("!!document.querySelector('.note-tabella-dialog[open]')");
+    A.equal(await c.val('document.activeElement.closest(".note-tabella-dialog")!==null'),true,'il dialogo ha il fuoco');
+    await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Annulla').click()`);await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(100);
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo aperto dalla barra, il fuoco torna nel testo: '+await c.val('document.activeElement.className'));
+    await wait('!NOTES.dirty');
+
     // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
     await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',dettaglio:'rimando di prova perso'}]};}`);
     try {

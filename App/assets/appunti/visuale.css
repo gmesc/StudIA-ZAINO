@@ -50,3 +50,7 @@
   border-top:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--panel)); }
 .note-visuale-avviso.rifiuto{ color:var(--err-ink); background:color-mix(in srgb, var(--err) 12%, var(--panel)); }
 .note-visuale-avviso[hidden]{ display:none; }
+/* «Modifica tabella» sull'angolo della tabella del cursore: la superficie è il suo riferimento. */
+.note-visuale{position:relative}
+.note-visuale .note-visuale-tabella{position:absolute;z-index:2;transform:translateY(-100%);background:var(--panel);border:1px solid var(--line)}
+.note-visuale .note-visuale-tabella[hidden]{display:none}

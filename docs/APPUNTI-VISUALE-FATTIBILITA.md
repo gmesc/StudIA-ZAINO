@@ -542,13 +542,18 @@ riapertura, il doppio clic sul foglio A4).
   sbagliato; verificato con gesti veri):
   - il testo delle celle si scrive direttamente nella superficie (il nodo è quello di Tiptap,
     non un atomo); la tabella si riscrive nel file, e resta versione 1 se lo era;
-  - forma, colori, allineamenti e larghezze passano dallo stesso dialogo di prima, aperto col
-    bottone **Tabella** della barra con il cursore in una cella. Applica torna nella
-    superficie come un passo d'annulla;
-  - ⚠️ **Invio in una cella non fa niente**: il laboratorio ha `InvioInCella` (a capo dentro la
-    cella), l'app no. Difetto aperto;
-  - dopo Applica il fuoco resta sul bottone della barra, non torna nel testo;
-  - un clic sulla tabella non apre il dialogo (nell'anteprima sì);
+  - forma, colori, allineamenti e larghezze passano dallo stesso dialogo di prima. Lo apre il
+    bottone **Modifica tabella**, che compare sull'angolo della tabella dove sta il cursore, o il
+    bottone **Tabella** della barra. Un clic in una cella mette il cursore, non apre il dialogo:
+    nelle celle si scrive. Applica torna nella superficie come un passo d'annulla;
+  - **Invio in una cella** va a capo dentro la cella, come nel laboratorio; Tab sull'ultima cella
+    aggiunge una riga, fino al limite di 50;
+  - chiuso un dialogo aperto dalla barra (tabelle, link, riquadri…), il fuoco torna nel testo
+    invece di restare sul bottone;
+  - ⚠️ una modifica arrivata da fuori (una tabella applicata, una citazione) subito dopo una
+    parola battuta finiva nello STESSO passo d'annulla: la cronologia di ProseMirror unisce le
+    modifiche a meno di mezzo secondo. Ora la cronologia si chiude prima e dopo, e il passo è a sé.
+    Trovato dalla prova CDP;
   - del laboratorio mancano: la barra della tabella sopra la cella, le maniglie per trascinare
     righe e colonne, il menu del tasto destro, «Trasforma in tabella», l'incolla che fa una
     tabella, la griglia per sceglierne la misura.
