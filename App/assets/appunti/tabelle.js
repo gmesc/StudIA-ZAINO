@@ -14,6 +14,10 @@
  * automatica. ⚠️ È un'altezza MINIMA: un testo più lungo allarga la riga, non si taglia mai (in Word
  * è «almeno»). Tutte automatiche vuol dire nessun campo: la tabella resta com'era, byte per byte.
  *
+ * Celle unite (versione 2, 17 novembre): `merge` è un elenco di rettangoli [riga, colonna, righe,
+ * colonne], l'ancora in alto a sinistra. Le celle coperte restano nelle righe, vuote: il loro testo,
+ * fondendo, va nell'ancora. Senza unioni il campo non c'è.
+ *
  * Allineamenti (versione 2): `aligns` uno per colonna (left/center/right o null = come la
  * tabella); nelle celle anche `align` e `verticalAlign`. Precedenza: cella, poi colonna, poi
  * tabella. È anche il posto dove finisce l'allineamento di una tabella a barre (`:---:`), che
@@ -24,7 +28,7 @@
  const COLORE=/^#[\da-f]{6}$/i;
  function valida(t){
   if(!t||![1,2].includes(t.version)||!Array.isArray(t.rows)||!t.rows.length||t.rows.length>50)throw Error('Tabella non valida (massimo 50 righe).');
-  if(t.version===1&&(t.widths!=null||t.cells!=null||t.aligns!=null||t.heights!=null))throw Error('Larghezze, altezze, allineamenti per colonna e colori per cella richiedono la versione 2 della tabella.');
+  if(t.version===1&&(t.widths!=null||t.cells!=null||t.aligns!=null||t.heights!=null||t.merge!=null))throw Error('Larghezze, altezze, allineamenti per colonna e colori per cella richiedono la versione 2 della tabella.');
   const cols=t.rows[0].length;
   if(!cols||cols>20||!t.rows.every(r=>Array.isArray(r)&&r.length===cols&&r.every(c=>typeof c==='string'&&c.length<=10000)))throw Error('Tabella non valida (massimo 20 colonne).');
   const stile={};
@@ -43,8 +47,8 @@
    else throw Error('Stile della tabella non supportato: '+k);
   }
   const out={version:1,rows:t.rows.map(r=>r.slice()),header:t.header!==false,style:stile};
-  const widths=larghezze(t.widths,cols),heights=altezze(t.heights,t.rows.length),aligns=allineamenti(t.aligns,cols),cells=celleColorate(t.cells,t.rows);
-  if(widths||heights||aligns||cells){out.version=2;if(widths)out.widths=widths;if(heights)out.heights=heights;if(aligns)out.aligns=aligns;if(cells)out.cells=cells;}
+  const widths=larghezze(t.widths,cols),heights=altezze(t.heights,t.rows.length),aligns=allineamenti(t.aligns,cols),cells=celleColorate(t.cells,t.rows),merge=unioni(t.merge,t.rows.length,cols);
+  if(widths||heights||aligns||cells||merge){out.version=2;if(widths)out.widths=widths;if(heights)out.heights=heights;if(aligns)out.aligns=aligns;if(cells)out.cells=cells;if(merge)out.merge=merge;}
   return out;
  }
  /* Larghezze in percentuale: una per colonna, fra 5 e 95, che sommano 100 (con lo scarto
@@ -67,6 +71,20 @@
   const out=h.map(x=>x==null?null:altezza(x));
   return out.some(x=>x!=null)?out:null;
  }
+ /* Le unioni: rettangoli dentro la tabella, più grandi di una cella, che non si sovrappongono.
+    Si tengono in ordine (riga, poi colonna): il file non cambia ordine a ogni salvataggio. */
+ function unioni(m,righe,cols){
+  if(m==null)return null;
+  if(!Array.isArray(m)||!m.every(x=>Array.isArray(x)&&x.length===4&&x.every(Number.isInteger)))throw Error('Celle unite non valide: [riga, colonna, righe, colonne].');
+  const out=m.filter(([,,rs,cs])=>rs*cs>1).map(x=>x.slice()).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  for(const [r,c,rs,cs] of out)if(r<0||c<0||rs<1||cs<1||r+rs>righe||c+cs>cols)throw Error('Celle unite fuori dalla tabella.');
+  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++)if(tocca(out[i],out[j]))throw Error('Celle unite che si sovrappongono.');
+  return out.length?out:null;
+ }
+ const tocca=(a,b)=>a[0]<b[0]+b[2]&&b[0]<a[0]+a[2]&&a[1]<b[1]+b[3]&&b[1]<a[1]+a[3];
+ const contiene=(a,b)=>b[0]>=a[0]&&b[1]>=a[1]&&b[0]+b[2]<=a[0]+a[2]&&b[1]+b[3]<=a[1]+a[3];
+ /** L'unione che copre la cella (i,j), o null. */
+ function unioneDi(t,i,j){return (t.merge||[]).find(([r,c,rs,cs])=>i>=r&&i<r+rs&&j>=c&&j<c+cs)||null;}
  const ORIZZ=['left','center','right'],VERT=['top','middle','bottom'];
  function allineamenti(a,cols){
   if(a==null)return null;
@@ -94,15 +112,18 @@
     prende la larghezza media e le altre si stringono in proporzione. */
  function forma(t,fn){
   const v=valida(t),c=v.cells?v.cells.map(r=>r.slice()):null,w=v.widths?v.widths.slice():null,h=v.heights?v.heights.slice():null,al=v.aligns?v.aligns.slice():null;
-  const n={...v,version:2,rows:v.rows.map(r=>r.slice()),cells:c,widths:w,heights:h,aligns:al};
-  fn(n);if(!n.cells)delete n.cells;if(!n.widths)delete n.widths;if(!n.heights)delete n.heights;if(!n.aligns)delete n.aligns;
+  const n={...v,version:2,rows:v.rows.map(r=>r.slice()),cells:c,widths:w,heights:h,aligns:al,merge:v.merge?v.merge.map(x=>x.slice()):null};
+  fn(n);if(!n.cells)delete n.cells;if(!n.widths)delete n.widths;if(!n.heights)delete n.heights;if(!n.aligns)delete n.aligns;if(n.merge)n.merge=n.merge.filter(([,,rs,cs])=>rs*cs>1);if(!n.merge||!n.merge.length)delete n.merge;
   return valida(n);
  }
  function scala(w){const s=w.reduce((a,x)=>a+x,0);return w.map(x=>x*100/s);}
- function inserisciRiga(t,i){return forma(t,n=>{if(n.rows.length>=50)throw Error('Massimo 50 righe.');n.rows.splice(i,0,n.rows[0].map(()=>''));n.cells?.splice(i,0,n.rows[0].map(()=>null));n.heights?.splice(i,0,null);});}
- function eliminaRiga(t,i){return forma(t,n=>{if(n.rows.length<=1)throw Error('Una tabella ha almeno una riga.');n.rows.splice(i,1);n.cells?.splice(i,1);n.heights?.splice(i,1);});}
- function inserisciColonna(t,j){return forma(t,n=>{if(n.rows[0].length>=20)throw Error('Massimo 20 colonne.');n.rows.forEach(r=>r.splice(j,0,''));n.cells?.forEach(r=>r.splice(j,0,null));n.aligns?.splice(j,0,null);if(n.widths){const m=100/(n.widths.length+1);n.widths=scala(n.widths).map(x=>x*(100-m)/100);n.widths.splice(j,0,m);if(n.widths.some(x=>x<5))n.widths=null;}});}
- function eliminaColonna(t,j){return forma(t,n=>{if(n.rows[0].length<=1)throw Error('Una tabella ha almeno una colonna.');n.rows.forEach(r=>r.splice(j,1));n.cells?.forEach(r=>r.splice(j,1));n.aligns?.splice(j,1);if(n.aligns&&!n.aligns.length)n.aligns=null;if(n.widths){n.widths.splice(j,1);n.widths=n.widths.length?scala(n.widths):null;if(n.widths?.some(x=>x>95))n.widths=null;}});}
+ function inserisciRiga(t,i){return forma(t,n=>{if(n.rows.length>=50)throw Error('Massimo 50 righe.');n.rows.splice(i,0,n.rows[0].map(()=>''));n.cells?.splice(i,0,n.rows[0].map(()=>null));n.heights?.splice(i,0,null);n.merge?.forEach(m=>{if(i<=m[0])m[0]++;else if(i<m[0]+m[2])m[2]++;});});}
+ function eliminaRiga(t,i){return forma(t,n=>{if(n.rows.length<=1)throw Error('Una tabella ha almeno una riga.');// Tolta la riga dell'ancora di un'unione più alta, il testo passa alla cella sotto, che diventa l'ancora.
+  n.merge?.forEach(m=>{if(i===m[0]&&m[2]>1)n.rows[i+1][m[1]]=n.rows[i][m[1]];});
+  n.rows.splice(i,1);n.cells?.splice(i,1);n.heights?.splice(i,1);n.merge?.forEach(m=>{if(i<m[0])m[0]--;else if(i<m[0]+m[2])m[2]--;});n.merge=n.merge?.filter(m=>m[2]>0)||null;});}
+ function inserisciColonna(t,j){return forma(t,n=>{if(n.rows[0].length>=20)throw Error('Massimo 20 colonne.');n.rows.forEach(r=>r.splice(j,0,''));n.cells?.forEach(r=>r.splice(j,0,null));n.aligns?.splice(j,0,null);n.merge?.forEach(m=>{if(j<=m[1])m[1]++;else if(j<m[1]+m[3])m[3]++;});if(n.widths){const m=100/(n.widths.length+1);n.widths=scala(n.widths).map(x=>x*(100-m)/100);n.widths.splice(j,0,m);if(n.widths.some(x=>x<5))n.widths=null;}});}
+ function eliminaColonna(t,j){return forma(t,n=>{if(n.rows[0].length<=1)throw Error('Una tabella ha almeno una colonna.');n.merge?.forEach(m=>{if(j===m[1]&&m[3]>1)n.rows[m[0]][j+1]=n.rows[m[0]][j];});
+  n.rows.forEach(r=>r.splice(j,1));n.cells?.forEach(r=>r.splice(j,1));n.aligns?.splice(j,1);n.merge?.forEach(m=>{if(j<m[1])m[1]--;else if(j<m[1]+m[3])m[3]--;});n.merge=n.merge?.filter(m=>m[3]>0)||null;if(n.aligns&&!n.aligns.length)n.aligns=null;if(n.widths){n.widths.splice(j,1);n.widths=n.widths.length?scala(n.widths):null;if(n.widths?.some(x=>x>95))n.widths=null;}});}
  function scrivi(t){return '```zaino-tabella\n'+JSON.stringify(valida(t))+'\n```';}
  function leggi(lines,i=0){
   if(lines[i]==='```zaino-tabella'){
@@ -125,7 +146,9 @@
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
   const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':''):'';};
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
-  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+' style="'+bordi(s)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
+  // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
+  const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
+  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+' style="'+bordi(s)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
   // Le larghezze diventano un colgroup in percentuale: valgono nel banco stretto e sul foglio A4.
   const col=t.widths?'<colgroup>'+t.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table class="note-tabella" style="border-collapse:collapse;width:100%;'+(t.widths?'table-layout:fixed;':'')+esc(css(s))+'">'+col+(t.header?'<thead>'+righe.shift()+'</thead>':'')+'<tbody>'+righe.join('')+'</tbody></table>';
@@ -212,10 +235,25 @@
     ⚠️ L'intestazione è una POSIZIONE, non una riga: chi porta una riga in cima ne fa l'intestazione,
     come in Word. */
  function sposta(lista,da,a){if(!lista)return lista;const x=lista.splice(da,1)[0];lista.splice(a,0,x);return lista;}
+ const UNITE='Separa le celle unite prima di spostare righe o colonne che le attraversano.';
  function spostaRiga(t,da,a){const v=valida(t);if(!v.rows[da]||!v.rows[a])throw Error('Riga fuori dalla tabella.');if(da===a)return v;
+  const lo=Math.min(da,a),hi=Math.max(da,a);if((v.merge||[]).some(([r,,rs])=>r+rs-1>=lo&&r<=hi))throw Error(UNITE);
   return forma(v,n=>{sposta(n.rows,da,a);sposta(n.cells,da,a);sposta(n.heights,da,a);});}
  function spostaColonna(t,da,a){const v=valida(t),cols=v.rows[0].length;if(da<0||da>=cols||a<0||a>=cols)throw Error('Colonna fuori dalla tabella.');if(da===a)return v;
+  const lo=Math.min(da,a),hi=Math.max(da,a);if((v.merge||[]).some(([,c,,cs])=>c+cs-1>=lo&&c<=hi))throw Error(UNITE);
   return forma(v,n=>{n.rows.forEach(r=>sposta(r,da,a));n.cells?.forEach(r=>sposta(r,da,a));sposta(n.widths,da,a);sposta(n.aligns,da,a);});}
+ /* «Fondi»: il rettangolo dalla cella (r1,c1) alla (r2,c2) diventa una cella sola. Il testo delle
+    celle coperte, se c'è, va nell'ancora una riga per cella; le unioni tutte dentro si inglobano,
+    una che resterebbe tagliata a metà si rifiuta. */
+ function unisci(t,r1,c1,r2,c2){return forma(t,n=>{
+  const r=Math.min(r1,r2),c=Math.min(c1,c2),q=[r,c,Math.abs(r2-r1)+1,Math.abs(c2-c1)+1];
+  if(!n.rows[r+q[2]-1]||c+q[3]>n.rows[0].length||r<0||c<0)throw Error('Celle fuori dalla tabella.');
+  const prima=n.merge||[];if(prima.some(m=>tocca(m,q)&&!contiene(q,m)))throw Error('Le celle da fondere tagliano a metà celle già unite: separale prima.');
+  const testi=[];for(let i=r;i<r+q[2];i++)for(let j=c;j<c+q[3];j++){if(n.rows[i][j])testi.push(n.rows[i][j]);if(i!==r||j!==c)n.rows[i][j]='';}
+  n.rows[r][c]=testi.join('\n');n.merge=prima.filter(m=>!contiene(q,m)).concat([q]);
+ });}
+ /** «Separa»: l'unione che copre la cella (i,j) torna celle singole (il testo resta nell'ancora). */
+ function separa(t,i,j){return forma(t,n=>{const m=unioneDi(n,i,j);if(!m)throw Error('Questa cella non è unita ad altre.');n.merge=n.merge.filter(x=>x!==m);});}
  /* Dove si posa un trascinamento: le fasce [inizio, fine] delle righe (o colonne) a schermo e la
     coordinata del puntatore; prima della prima fascia è la prima, dopo l'ultima è l'ultima. */
  function posa(fasce,x){let k=0;for(let i=0;i<fasce.length;i++)if(x>=fasce[i][0])k=i;return k;}
@@ -251,5 +289,5 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa};
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
 }));

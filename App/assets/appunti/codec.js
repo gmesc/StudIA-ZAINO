@@ -267,7 +267,14 @@
     return {
       type: 'table',
       attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null, larghezze: tab.widths || null, altezze: tab.heights || null, aligns: tab.aligns || null },
-      content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map((c, j) => cella(c, tab.header && i === 0, tab.cells && tab.cells[i][j])) })),
+      content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map((c, j) => {
+        // Le celle unite (versione 2): la coperta non è una cella dell'editor, l'ancora sì, larga e alta quanto l'unione.
+        const m = (tab.merge || []).find(([rr, cc, rs, cs]) => i >= rr && i < rr + rs && j >= cc && j < cc + cs);
+        if (m && (m[0] !== i || m[1] !== j)) return null;
+        const x = cella(c, tab.header && i === 0, tab.cells && tab.cells[i][j]);
+        if (m) x.attrs = { ...(x.attrs || {}), ...(m[3] > 1 ? { colspan: m[3] } : {}), ...(m[2] > 1 ? { rowspan: m[2] } : {}) };
+        return x;
+      }).filter(Boolean) })),
     };
   }
 
@@ -418,16 +425,35 @@
       return s;
     }).join('\n');
   }
+  /* Le celle dell'editor al loro posto nella griglia: una cella larga o alta (colspan, rowspan)
+     copre le posizioni accanto e sotto, che nel file restano celle vuote, e diventa un'unione. */
+  function griglia(n) {
+    const pos = [], merge = [];
+    (n.content || []).forEach((r, i) => {
+      let j = 0;
+      (r.content || []).forEach(c => {
+        while (pos.some(p => p.i === i && p.j === j)) j++;
+        const a = c.attrs || {}, cs = a.colspan || 1, rs = a.rowspan || 1;
+        for (let di = 0; di < rs; di++) for (let dj = 0; dj < cs; dj++) pos.push({ i: i + di, j: j + dj, c: di || dj ? null : c });
+        if (cs > 1 || rs > 1) merge.push([i, j, rs, cs]);
+        j += cs;
+      });
+    });
+    const righe = (n.content || []).length, cols = Math.max(0, ...pos.map(p => p.j + 1));
+    const celle = Array.from({ length: righe }, (_, i) => Array.from({ length: cols }, (_, j) => (pos.find(p => p.i === i && p.j === j) || {}).c || null));
+    return { celle, merge };
+  }
   function scriviTabella(n, ctx) {
-    const righe = (n.content || []).map(r => (r.content || []).map(c => {
-      const p = (c.content || [])[0];
+    const g = griglia(n);
+    const righe = g.celle.map(r => r.map(c => {
+      const p = c && (c.content || [])[0];
       // In una cella l'a capo è solo «\n»: le sue forme (due spazi, barra) non hanno senso lì.
-      return scriviInline((p && p.content || []).map(x => x.type === 'hardBreak' ? { ...x, attrs: { forma: '' } } : x));
+      return c ? scriviInline((p && p.content || []).map(x => x.type === 'hardBreak' ? { ...x, attrs: { forma: '' } } : x)) : '';
     }));
     const intestazione = !!(n.content && n.content[0] && (n.content[0].content || []).every(c => c.type === 'tableHeader'));
     const a = n.attrs || {}, stile = a.stile || {};
-    const celle = (n.content || []).map(r => (r.content || []).map(c => {
-      const x = c.attrs || {}, y = {};
+    const celle = g.celle.map(r => r.map(c => {
+      const x = (c && c.attrs) || {}, y = {};
       if (x.fondo) y.background = x.fondo;
       if (x.colore) y.color = x.colore;
       if (x.allinea) y.align = x.allinea;
@@ -438,9 +464,10 @@
     const allineate = Array.isArray(a.aligns) && a.aligns.some(Boolean) ? a.aligns : null;
     // Le altezze delle righe (versione 2): una tabella toccata le riscrive, non le perde.
     const alte = Array.isArray(a.altezze) && a.altezze.some(x => x != null) ? a.altezze : null;
+    const unite = g.merge.length ? g.merge : null;
     /* Resta Markdown a barre solo se lo era, se non ha stile, colori, larghezze e se ogni
        cella sta su una riga: altrimenti diventa zaino-tabella, che sa dirlo. */
-    if (a.formato === 'gfm' && !Object.keys(stile).length && !colorate && !larghe && !alte && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
+    if (a.formato === 'gfm' && !Object.keys(stile).length && !colorate && !larghe && !alte && !unite && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
       const riga = r => '| ' + r.map(c => c.replace(/\|/g, '\\|')).join(' | ') + ' |';
       // La riga di separazione dice gli allineamenti: si riusa com'era se dice ancora gli stessi.
       const segno = x => (x === 'center' ? ':---:' : x === 'right' ? '---:' : x === 'left' ? ':---' : '---');
@@ -450,7 +477,7 @@
       return [riga(righe[0]), sep, ...righe.slice(1).map(riga)].join('\n');
     }
     // La versione 2 solo se servono colori, larghezze, altezze o allineamenti: lo decide (e lo controlla) AppuntiTabelle.
-    return ctx.dip.scriviTabella({ version: colorate || larghe || allineate || alte ? 2 : 1, rows: righe, header: intestazione, style: stile, ...(larghe ? { widths: larghe } : {}), ...(alte ? { heights: alte } : {}), ...(allineate ? { aligns: allineate } : {}), ...(colorate ? { cells: celle } : {}) });
+    return ctx.dip.scriviTabella({ version: colorate || larghe || allineate || alte || unite ? 2 : 1, rows: righe, header: intestazione, style: stile, ...(larghe ? { widths: larghe } : {}), ...(alte ? { heights: alte } : {}), ...(unite ? { merge: unite } : {}), ...(allineate ? { aligns: allineate } : {}), ...(colorate ? { cells: celle } : {}) });
   }
   /* `percorso` e `riga` servono alla mappa: dove finisce il blocco nel testo scritto. */
   function scriviBlocco(n, ctx, percorso, riga) {
