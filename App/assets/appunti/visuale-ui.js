@@ -26,7 +26,7 @@
   'use strict';
   const CHIAVE = 'studia.appunti.visuale';
   const stati = new WeakMap(), aperti = new Set();
-  let stiliDi = null;
+  let stiliDi = null, riquadroDi = null;
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   // I bottoni di EasyMDE che il motore sa fare da sé: la classe del bottone è il nome del comando.
   const FORMATI = ['bold', 'italic', 'heading', 'quote', 'unordered-list', 'ordered-list', 'code'];
@@ -58,6 +58,10 @@
 
   /* ---- Dalla superficie al testo ------------------------------------------ */
   function specchia(c) {
+    /* ⚠️ Qualunque testo entri mentre la bolla dei riquadri è aperta la manda via: incollare, dettare
+       e i metodi di inserimento delle lingue non emettono un tasto per carattere (è la trappola che la
+       bolla della vista Markdown ha già pagato). */
+    if (riquadroDi && riquadroDi.bolla && riquadroDi.c === c) chiudiBolla();
     let u;
     try { u = AppuntiSpecchio.scrivi(c.sp, c.ad.json()); }
     catch (e) { c.rifiuto = 'Questa modifica non si salva: il documento non si saprebbe scrivere.'; c.dettaglio = e.message; avvisa(c); return; }
@@ -161,6 +165,7 @@
       alCambio: () => specchia(c),
       alSelezione: () => { if (!c.applicando && mostrata(c)) cursoreAlTesto(c); bottoneTabella(c); },
       avviso: m => toast(m, false),
+      bolla: rect => bolla(c, rect),
       alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
       tasti: { 'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); } },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
@@ -207,7 +212,11 @@
     c.giu = e => { if (mostrata(c) && e.target.closest && e.target.closest('.editor-toolbar,.note-strumenti')) cursoreAlTesto(c); };
     /* Il menu ¶ apre le sue voci fuori dal banco: si ricorda chi l'ha aperto, e le sue voci le fa
        il motore sulla selezione (non CodeMirror alla fine del blocco: in un elenco era l'ultima voce). */
-    c.stili = e => { if (e.target.closest && e.target.closest('.note-stile-testo')) stiliDi = c; };
+    c.stili = e => {
+      if (e.target.closest && e.target.closest('.note-stile-testo')) stiliDi = c;
+      // Il 📜 della barra apre il menu dei riquadri: con la superficie in vista il riquadro lo fa il motore.
+      if (e.target.closest && e.target.closest('.ncb-callout') && mostrata(c)) riquadroDi = { c, bolla: false };
+    };
     host.addEventListener('pointerdown', c.stili, true);
     // Un clic nello spazio sotto l'ultimo blocco: lì si deve poter scrivere, anche dopo un riquadro.
     c.sotto = e => {
@@ -216,6 +225,8 @@
       e.preventDefault(); c.ad.coda();
     };
     c.el.addEventListener('mousedown', c.sotto);
+    // Chi sposta il cursore col mouse ha smesso di scegliere un riquadro.
+    c.el.addEventListener('mousedown', () => { if (riquadroDi && riquadroDi.bolla && riquadroDi.c === c) chiudiBolla(); });
     host.addEventListener('click', c.clic, true);
     host.addEventListener('pointerdown', c.giu, true);
     // La vista: Scrittura (superficie) · Markdown (CodeMirror) · A4. Il foglio la sceglie in `data-note-vista`.
@@ -312,6 +323,44 @@
       const a = document.activeElement;
       for (const c of aperti) if (mostrata(c) && a && c.host.contains(a) && a.closest('.editor-toolbar,.note-visuale-tabella')) { c.ad.focus(); bottoneTabella(c); }
     }, 0);
+  }, true);
+
+  /* ---- I riquadri nella superficie --------------------------------------------
+     ⚠️ Il menu dei riquadri scriveva in CodeMirror al cursore, cioè in fondo alla riga del blocco:
+     «> [!nota] Nota» finiva attaccato al blocco di prima, rileggendo era testo, e il codec lo
+     salvava protetto («\> \[!nota\]»). Con la superficie in vista il riquadro lo crea il motore. */
+  function chiudiBolla() {
+    const m = document.getElementById('calloutMenu');
+    if (m) m.removeAttribute('open');
+    if (riquadroDi && riquadroDi.tasti) riquadroDi.c.el.removeEventListener('keydown', riquadroDi.tasti, true);
+    riquadroDi = null;
+  }
+  function scegliRiquadro(k) {
+    const c = riquadroDi && riquadroDi.c; chiudiBolla();
+    if (c && stati.has(c.s)) c.ad.riquadro(k, calloutDef(k).label);
+  }
+  /* La bolla di «> »: lo stesso menu e gli stessi tasti della vista Markdown (frecce, Invio, Esc);
+     qualunque altro tasto la manda via e lascia la citazione. */
+  function bolla(c, rect) {
+    const m = document.getElementById('calloutMenu'); if (!m) return;
+    m.innerHTML = calloutMenuHTML(); popAt(m, rect);
+    const voci = () => [...m.querySelectorAll('button[data-cal]')];
+    const segna = i => voci().forEach((v, k) => { v.classList.toggle('scelto', k === i); v.setAttribute('aria-selected', String(k === i)); });
+    riquadroDi = { c, bolla: true, i: 0 }; segna(0);
+    riquadroDi.tasti = e => {
+      const b = riquadroDi; if (!b || !m.hasAttribute('open')) { chiudiBolla(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); const n = voci().length; b.i = (b.i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; segna(b.i); return; }
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); scegliRiquadro(voci()[b.i].dataset.cal); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudiBolla(); return; }
+      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') chiudiBolla();
+    };
+    c.el.addEventListener('keydown', riquadroDi.tasti, true);
+  }
+  document.addEventListener('click', e => {
+    const voce = e.target.closest && e.target.closest('#calloutMenu button[data-cal]');
+    if (!voce || !riquadroDi || !stati.has(riquadroDi.c.s) || !mostrata(riquadroDi.c)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); closePops();
+    scegliRiquadro(voce.dataset.cal);
   }, true);
 
   // Le voci del menu ¶ (anche da tastiera: il menu le «clicca»): con la superficie in vista le fa il motore.

@@ -25,13 +25,23 @@
 .note-visuale .zv-doc pre code{ background:none; padding:0; font-size:inherit; }
 /* Nel motore ogni voce d'elenco contiene un paragrafo: senza questo, lo stacco dei
    paragrafi apriva un'aria fra una voce e l'altra che l'anteprima non ha. */
-.note-visuale .zv-doc li > p{ margin:0; }
+/* ⚠️ Con la stessa forza della regola condivisa dei paragrafi, che porta un #noteHost nel suo :is():
+   senza, lo stacco dei paragrafi vinceva e voci e celle restavano larghe (visto dall'utente). */
+:is(#noteHost,.note-host) .note-visuale .zv-doc li > p{ margin:0; }
 .note-visuale .zv-doc ul[data-type="taskList"]{ list-style:none; padding-inline-start:.4em; }
 .note-visuale .zv-doc ul[data-type="taskList"] li{ display:flex; gap:.45em; align-items:baseline; }
 .note-visuale .zv-doc hr{ border:0; border-top:1px solid var(--line); margin:1rem 0; }
-.note-visuale .zv-doc table{ border-collapse:collapse; margin:.7rem 0; width:100%; }
-.note-visuale .zv-doc :is(td,th){ border:1px solid var(--line); padding:.25rem .45rem; vertical-align:top; }
-.note-visuale .zv-doc :is(td,th) p{ margin:0; }
+/* Le tabelle come le disegna l'anteprima (AppuntiTabelle.html): lo stile della tabella arriva
+   come variabili sulla <table> (il «vestito» del motore). Bordi a righe di serie, a griglia o
+   nessuno; l'intestazione col suo fondo e il suo colore, allineata come il resto (non centrata). */
+.note-visuale .zv-doc table.zv-tabella{ border-collapse:collapse; margin:.8em 0; width:100%; table-layout:fixed;
+  color:var(--t-col,inherit); background:var(--t-bg,transparent); }
+.note-visuale .zv-doc table.zv-tabella :is(td,th){ border:0; border-bottom:var(--t-spessore,1px) var(--t-tratto,solid) var(--t-bordo,#999999);
+  padding:8px; vertical-align:var(--t-valign,top); text-align:inherit; font-weight:inherit; }
+.note-visuale .zv-doc table.zv-tabella[data-bordi="grid"] :is(td,th){ border:var(--t-spessore,1px) var(--t-tratto,solid) var(--t-bordo,#999999); }
+.note-visuale .zv-doc table.zv-tabella[data-bordi="none"] :is(td,th){ border:0; }
+.note-visuale .zv-doc table.zv-tabella th{ background:var(--t-hbg,transparent); color:var(--t-hcol,inherit); font-weight:700; }
+:is(#noteHost,.note-host) .note-visuale .zv-doc :is(td,th) p{ margin:0; }
 /* Rimandi e wikilink: si vedono come link, ma in Scrittura un clic mette il cursore. */
 .note-visuale .zv-doc .zv-rimando, .note-visuale .zv-doc .zv-wiki{ color:var(--blue-strong); text-decoration:underline;
   text-decoration-color:color-mix(in srgb, var(--blue-strong) 40%, transparent); }

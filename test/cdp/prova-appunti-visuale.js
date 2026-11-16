@@ -165,11 +165,37 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.match(await c.val('NOTES.mde.value()'),/> ddfdf\n\ngiu\n$/,'un clic sotto l’ultimo blocco scrive sotto');
     // Il menu ¶ su una voce d'elenco: la voce selezionata diventa titolo (esce dall'elenco), non l'ultima.
     await apri('Visuale elenco','- uno\n- inviare via piattaforma\n- tre\n- quattro\n');
+    A.equal(await c.val('getComputedStyle(document.querySelector("#noteHost .zv-doc li p")).marginBottom'),'0px','le voci d’elenco senza lo stacco dei paragrafi');
     await clic(await punto('#noteHost','piattaforma',true),2);
     await clic(await bottone('#noteHost .note-stile-testo'));await wait("!!document.querySelector('.note-stili-menu:popover-open')");
     await clic(await bottone('.note-stili-menu button[data-livello="2"]'));await c.pausa(200);
     A.equal(await c.val('NOTES.mde.value()'),'- uno\n\n## inviare via piattaforma\n\n- tre\n- quattro\n','il titolo va sulla voce selezionata, che esce dall’elenco');
     A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc h2").length'),1,'e una sola voce diventa titolo');
+
+    /* 11d. I riquadri e le tabelle nella superficie (seconda prova a mano, 17 novembre). ⚠️ Prima il
+       menu dei riquadri scriveva in CodeMirror in coda alla riga del blocco: «> [!nota] Nota» diventava
+       testo, salvato protetto con le barre rovesce. */
+    const k2=await c.val('CALLOUTS[1].k'),l2=await c.val('calloutDef(CALLOUTS[1].k).label'),l1=await c.val('calloutDef(CALLOUTS[0].k).label'),k1=await c.val('CALLOUTS[0].k');
+    await apri('Visuale bolla','Ciao.\n');
+    await clic(await punto('#noteHost','Ciao.'));await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'>'});await c.invia('Input.insertText',{text:' '});
+    await wait("!!document.querySelector('#calloutMenu[open] button[data-cal].scelto')");
+    await tasto('ArrowDown','ArrowDown',40);await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'dentro'});await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\n> [!'+k2+'] '+l2+'\n> dentro\n','«> » apre la bolla; freccia giù e Invio fanno il secondo riquadro');
+    A(await c.val('!!document.querySelector("#noteHost .zv-doc .ucallout.uc-'+k2+'")'),'e la superficie lo disegna come riquadro');
+    await apri('Visuale citazione','Ciao.\n');
+    await clic(await punto('#noteHost','Ciao.'));await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'>'});await c.invia('Input.insertText',{text:' '});await wait("!!document.querySelector('#calloutMenu[open]')");
+    await c.invia('Input.insertText',{text:'citata'});await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\n> citata\n','chi continua a scrivere tiene la citazione');
+    A.equal(await c.val('document.querySelector("#calloutMenu").hasAttribute("open")'),false,'e la bolla se ne va');
+    await apri('Visuale barra riquadro','Ciao.\n');
+    await clic(await punto('#noteHost','Ciao.'));await clic(await bottone('#noteHost .editor-toolbar .ncb-callout'));await wait("!!document.querySelector('#calloutMenu[open] button[data-cal]')");
+    await clic(await bottone('#calloutMenu button[data-cal="'+k1+'"]'));await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'> [!'+k1+'] '+l1+'\n> Ciao.\n','il 📜 della barra fa del paragrafo un riquadro, senza barre rovesce');
+    // La tabella nella superficie col vestito dell'anteprima.
+    await apri('Visuale tabella vestita','Prima.\n\n'+await c.val(`AppuntiTabelle.scrivi(AppuntiTabelle.altezzaRiga(AppuntiTabelle.allineaColonna({version:1,header:true,style:{headerBackground:'#0f766e',headerColor:'#ffffff',borderMode:'rows'},rows:[['A','B'],['1','2']]},1,'right'),1,12))`)+'\n');
+    const vest=await c.val(`(()=>{const t=document.querySelector('#noteHost .zv-doc table'),th=t.querySelector('th'),tr=t.querySelectorAll('tr')[1],td=tr.querySelectorAll('td')[1],s=getComputedStyle;return {fondo:s(th).backgroundColor,allinea:s(th).textAlign,alta:tr.getBoundingClientRect().height,destra:s(td).textAlign,griglia:s(td).borderLeftWidth};})()`);
+    A.equal(vest.fondo,'rgb(15, 118, 110)','l’intestazione col suo fondo');A.notEqual(vest.allinea,'center','l’intestazione non centrata');
+    A(Math.abs(vest.alta-12*96/25.4)<3,'la riga alta 12 mm: '+vest.alta);A.equal(vest.destra,'right','la colonna allineata a destra');A.equal(vest.griglia,'0px','bordi a righe, non a griglia');
 
     // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
     await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',token:{tipo:'rimando-pdf',riga:3,testo:'[p. 2](pdf:01#p=2)'},dettaglio:'rimando di prova perso'}]};}`);

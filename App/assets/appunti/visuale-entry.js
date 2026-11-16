@@ -16,13 +16,14 @@
    Markdown. Lo schema però li conosce tutti, o il primo appunto con una tabella non
    si aprirebbe.
    ============================================================================ */
-import { Editor, Node, Mark, Extension, mergeAttributes, getSchema } from '@tiptap/core';
+import { Editor, Node, Mark, Extension, InputRule, mergeAttributes, getSchema } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection, Selection, Plugin } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const VERSIONE = '3.32.2';
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -139,11 +140,21 @@ function estensioni(op) {
   const Opaco = atomo('zainoOpaco', { sorgente: { default: '' } });
   const FormulaBlocco = atomo('blockMath', { latex: { default: '' } });
 
+  /* Il vestito di una tabella: lo stile della tabella (colori, bordi, carattere, intestazione)
+     diventa variabili CSS sulla <table>, che visuale.css applica alle celle come fa la resa
+     dell'anteprima. Prima la superficie mostrava la tabella col vestito di serie: bordi a griglia,
+     intestazione centrata, nessun colore. */
+  const vestito = (st = {}) => {
+    const v = { '--t-col': st.color, '--t-bg': st.background, '--t-hbg': st.headerBackground, '--t-hcol': st.headerColor, '--t-bordo': st.borderColor,
+      '--t-spessore': st.borderWidth != null ? st.borderWidth + 'px' : null, '--t-tratto': st.borderStyle, 'font-family': st.font, 'font-size': st.size ? st.size + 'px' : null,
+      'font-weight': st.weight || (st.bold ? 700 : null), 'font-style': st.italic ? 'italic' : null, 'text-decoration': st.underline ? 'underline' : null, 'text-align': st.align, '--t-valign': st.verticalAlign, 'line-height': st.lineHeight };
+    return { style: Object.entries(v).filter(([, x]) => x != null && x !== '').map(([k, x]) => k + ':' + x).join(';'), 'data-bordi': st.borderMode || 'rows' };
+  };
   /* Le tabelle: il nodo di Tiptap con gli attributi del formato ZAINO. ⚠️ View:null, o
      Tiptap disegna il colgroup in pixel e le larghezze in percentuale non si vedono. */
   const TabellaZaino = Table.extend({
     addAttributes() {
-      return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: () => ({}) },
+      return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: a => vestito(a.stile) },
         allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) }, aligns: { default: null, renderHTML: () => ({}) },
         // Le altezze minime delle righe (versione 2): senza, una tabella toccata qui le perderebbe riscrivendosi.
         altezze: { default: null, renderHTML: () => ({}) } };
@@ -156,7 +167,34 @@ function estensioni(op) {
     /* Rete di sicurezza: un comando che cambiasse il numero delle colonne senza aggiornare
        larghezze e allineamenti renderebbe la tabella non salvabile: si tornano uguali. */
     addProseMirrorPlugins() {
-      return [...(this.parent?.() || []), new Plugin({
+      /* L'altezza (minima) di una riga e l'allineamento di una colonna li sa la TABELLA, non la riga
+         o la cella: si disegnano con decorazioni, che non toccano il documento. Una cella col suo
+         allineamento vince sulla colonna, come nella resa. */
+      const misure = new Plugin({
+        props: {
+          decorations(state) {
+            const out = [];
+            state.doc.descendants((n, pos) => {
+              if (n.type.name !== 'table') return true;
+              const h = n.attrs.altezze, al = n.attrs.aligns;
+              if (!(h && h.some(x => x != null)) && !(al && al.some(Boolean))) return false;
+              let p = pos + 1;
+              n.forEach((riga, _, i) => {
+                if (h && h[i]) out.push(Decoration.node(p, p + riga.nodeSize, { style: 'height:' + h[i] + 'mm' }));
+                let q = p + 1;
+                riga.forEach((cella, __, j) => {
+                  if (al && al[j] && !cella.attrs.allinea) out.push(Decoration.node(q, q + cella.nodeSize, { style: 'text-align:' + al[j] }));
+                  q += cella.nodeSize;
+                });
+                p += riga.nodeSize;
+              });
+              return false;
+            });
+            return DecorationSet.create(state.doc, out);
+          },
+        },
+      });
+      return [...(this.parent?.() || []), misure, new Plugin({
         appendTransaction(trs, vecchio, nuovo) {
           if (!trs.some(t => t.docChanged)) return null;
           let tr = null;
@@ -230,6 +268,23 @@ function estensioni(op) {
       };
     },
   });
+  /* «> » a inizio riga, fuori da riquadri e citazioni: si apre una citazione, come in Markdown, e
+     l'app propone la bolla dei riquadri al cursore (`op.bolla`). Chi sceglie trasforma la citazione
+     nel riquadro scelto; chi continua a scrivere tiene la citazione. */
+  const Bolla = Extension.create({
+    name: 'zainoBolla', priority: 1000,
+    addInputRules() {
+      return [new InputRule({
+        find: /^\s*>\s$/,
+        handler: ({ state, range, chain }) => {
+          const { $from } = state.selection;
+          for (let d = $from.depth; d > 0; d--) if (['blockquote', 'zainoCallout'].includes($from.node(d).type.name)) return null;
+          chain().deleteRange(range).wrapIn('blockquote').run();
+          if (op.bolla) setTimeout(() => { const v = this.editor.view; op.bolla(v.coordsAtPos(v.state.selection.from)); }, 0);
+        },
+      })];
+    },
+  });
   // Le scorciatoie dell'app che valgono anche qui (⌘S, ⌘⇧C): le passa chi crea l'editor.
   const Tasti = Extension.create({
     name: 'zainoTasti',
@@ -247,7 +302,7 @@ function estensioni(op) {
        una scrittura nel dialetto ZAINO: spenti, o si perderebbero salvando. */
     StarterKit.configure({ link: false, underline: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
     TaskList, TaskItem.configure({ nested: true }),
-    TabellaZaino, TableRow, Testata, Cella, InvioInCella, Uscite,
+    TabellaZaino, TableRow, Testata, Cella, InvioInCella, Uscite, Bolla,
     Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
     Placeholder.configure({ placeholder: op.segnaposto || '' }),
     Tasti,
@@ -345,6 +400,20 @@ function crea(el, op) {
         if (!c().liftListItem(editor.isActive('taskItem') ? 'taskItem' : 'listItem').run()) break;
       }
       return (n ? c().setHeading({ level: n }) : c().setParagraph()).run();
+    },
+    /**
+     * Un riquadro dal menu dei riquadri: la citazione dove sta il cursore diventa il riquadro (è la
+     * citazione aperta da «> »), altrimenti il paragrafo del cursore ci entra dentro. Il titolo è
+     * quello del tipo, come in Markdown.
+     */
+    riquadro(tipo, titolo) {
+      const { state, view } = editor, { $from } = state.selection, nodi = state.schema.nodes;
+      for (let d = $from.depth; d > 0; d--) {
+        if ($from.node(d).type.name !== 'blockquote') continue;
+        view.dispatch(state.tr.setNodeMarkup($from.before(d), nodi.zainoCallout, { tipo, titolo }));
+        view.focus(); return true;
+      }
+      return editor.chain().focus().wrapIn('zainoCallout', { tipo, titolo }).run();
     },
     /** Un clic sotto l'ultimo blocco: se non è un paragrafo se ne crea uno, e il cursore va in fondo. */
     coda() {
