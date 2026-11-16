@@ -144,7 +144,9 @@ function estensioni(op) {
   const TabellaZaino = Table.extend({
     addAttributes() {
       return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: () => ({}) },
-        allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) }, aligns: { default: null, renderHTML: () => ({}) } };
+        allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) }, aligns: { default: null, renderHTML: () => ({}) },
+        // Le altezze minime delle righe (versione 2): senza, una tabella toccata qui le perderebbe riscrivendosi.
+        altezze: { default: null, renderHTML: () => ({}) } };
     },
     renderHTML({ node, HTMLAttributes }) {
       const w = node.attrs.larghezze, n = node.firstChild ? node.firstChild.childCount : 0;
@@ -160,8 +162,10 @@ function estensioni(op) {
           let tr = null;
           nuovo.doc.descendants((n, pos) => {
             if (n.type.name !== 'table') return true;
-            const w = n.attrs.larghezze, al = n.attrs.aligns, k = n.firstChild && n.firstChild.childCount;
-            if (k && ((w && w.length !== k) || (al && al.length !== k))) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: w && w.length !== k ? null : w, aligns: al && al.length !== k ? null : al }); }
+            const w = n.attrs.larghezze, al = n.attrs.aligns, h = n.attrs.altezze, k = n.firstChild && n.firstChild.childCount;
+            // Una riga in più o in meno (Tab sull'ultima cella): le altezze seguono, la riga nuova è automatica.
+            const hh = h && h.length !== n.childCount ? (h.length < n.childCount ? h.concat(Array(n.childCount - h.length).fill(null)) : h.slice(0, n.childCount)) : h;
+            if (k && ((w && w.length !== k) || (al && al.length !== k) || hh !== h)) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: w && w.length !== k ? null : w, aligns: al && al.length !== k ? null : al, altezze: hh }); }
             return false;
           });
           return tr;

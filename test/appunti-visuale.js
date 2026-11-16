@@ -94,5 +94,19 @@ for (const [f, md] of corpi) {
   check('Invio in una cella: riletto, è di nuovo un a capo nella cella', JSON.stringify(riletto) === '["text","hardBreak","text"]', JSON.stringify(riletto));
 }
 
+/* 5. Le altezze delle righe (versione 2, 17 novembre): lo schema del motore le deve tenere, o una
+   tabella toccata nella Scrittura visuale le perderebbe riscrivendosi. */
+{
+  const T3 = require('../App/assets/appunti/tabelle.js');
+  const md = T3.scrivi(T3.altezzaRiga({ version: 1, header: true, style: {}, rows: [['A', 'B'], ['uno', 'due']] }, 1, 12)) + '\n';
+  const codec = C.leggi(md, dip).doc, n = V.normalizza(codec);
+  const persi = attributiPersi(codec, n, '', []);
+  check('altezze: lo schema del motore le tiene', !persi.length, persi.join(' · '));
+  const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc); Sp.rifirma(s, doc);
+  doc.content[0].content[1].content[0].content[0].content = [{ type: 'text', text: 'UNO' }];
+  const u = Sp.verifica(s, V.normalizza(doc), { normalizza: V.normalizza });
+  check('altezze: una cella cambiata nella superficie non le perde', u.ok && T3.leggi(u.testo.split('\n'), 0).tabella.heights[1] === 12, u.testo);
+}
+
 console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
 if (ko) process.exitCode = 1;
