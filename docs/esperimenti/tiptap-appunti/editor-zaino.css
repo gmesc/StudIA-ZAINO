@@ -147,6 +147,28 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 .zgriglia-q button:focus-visible { outline: 2px solid var(--teal-strong); }
 .guida .tbtn.acc { height: 22px; font-size: 11px; vertical-align: middle; }
 
+/* Allineamento per colonna (versione 2): la colonna j è la variabile --al-j della tabella. */
+.zdoc table.ztabella :is(td, th):nth-child(1) { text-align: var(--al-1, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(2) { text-align: var(--al-2, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(3) { text-align: var(--al-3, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(4) { text-align: var(--al-4, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(5) { text-align: var(--al-5, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(6) { text-align: var(--al-6, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(7) { text-align: var(--al-7, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(8) { text-align: var(--al-8, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(9) { text-align: var(--al-9, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(10) { text-align: var(--al-10, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(11) { text-align: var(--al-11, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(12) { text-align: var(--al-12, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(13) { text-align: var(--al-13, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(14) { text-align: var(--al-14, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(15) { text-align: var(--al-15, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(16) { text-align: var(--al-16, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(17) { text-align: var(--al-17, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(18) { text-align: var(--al-18, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(19) { text-align: var(--al-19, inherit); }
+.zdoc table.ztabella :is(td, th):nth-child(20) { text-align: var(--al-20, inherit); }
+
 /* Trasforma in tabella */
 .ztrasforma { width: min(720px, 94vw); }
 .ztrasforma-corpo { padding: .4rem .9rem; max-height: 65vh; overflow: auto; }

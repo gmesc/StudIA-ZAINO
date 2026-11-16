@@ -99,7 +99,8 @@ console.log('  · campioni che cambierebbero anche riscrivendo tutto: ' + (diver
   const gfm = doc.content.find(n => n.type === 'table');
   gfm.content[1].content[1].content[0].content = [{ type: 'text', text: 'ATP' }, { type: 'hardBreak', attrs: { forma: '' } }, { type: 'text', text: 'ed energia' }];
   const u = C.scrivi(doc, st, dip);
-  check('tabella a barre con una cella su due righe: diventa ZAINO e lo DICE (allineamenti persi)', u.testo.startsWith('```zaino-tabella') && u.avvisi.length === 1, JSON.stringify(u.avvisi));
+  const conv = T.leggi(u.testo.split('\n'), 0).tabella;
+  check('tabella a barre con una cella su due righe: diventa ZAINO e CONSERVA gli allineamenti delle colonne', u.testo.startsWith('```zaino-tabella') && JSON.stringify(conv.aligns) === '["left","center","right"]' && !u.avvisi.length, JSON.stringify({ aligns: conv.aligns, avvisi: u.avvisi }));
 }
 
 // Versione 2: larghezze e colori per cella attraversano il codec, e una cella cambiata li conserva.

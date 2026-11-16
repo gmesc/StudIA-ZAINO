@@ -287,7 +287,10 @@ function vestitoTabella(st = {}) {
 const TabellaZaino = Table.extend({
   addAttributes() {
     return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: a => vestitoTabella(a.stile) },
-      allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) } };
+      allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) },
+      // Un <col> non sa allineare le sue celle: la colonna j diventa la variabile --al-j, che il
+      // foglio applica a td:nth-child(j). La cella che ha un allineamento suo vince comunque.
+      aligns: { default: null, renderHTML: a => (Array.isArray(a.aligns) && a.aligns.some(Boolean) ? { style: a.aligns.map((x, j) => (x ? '--al-' + (j + 1) + ':' + x : '')).filter(Boolean).join(';') } : {}) } };
   },
   /* Le larghezze della versione 2 sono PERCENTUALI: il colgroup di Tiptap le darebbe in
      pixel, e la stessa tabella non reggerebbe sia il banco stretto sia il foglio A4. */
@@ -306,8 +309,8 @@ const TabellaZaino = Table.extend({
         let tr = null;
         nuovo.doc.descendants((n, pos) => {
           if (n.type.name !== 'table') return true;
-          const w = n.attrs.larghezze;
-          if (w && n.firstChild && w.length !== n.firstChild.childCount) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: null }); }
+          const w = n.attrs.larghezze, al = n.attrs.aligns, k = n.firstChild && n.firstChild.childCount;
+          if (k && ((w && w.length !== k) || (al && al.length !== k))) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: w && w.length !== k ? null : w, aligns: al && al.length !== k ? null : al }); }
           return false;
         });
         return tr;
@@ -322,16 +325,20 @@ const TabellaZaino = Table.extend({
 const coloriCella = {
   fondo: { default: null, renderHTML: a => (a.fondo ? { style: 'background-color:' + a.fondo } : {}) },
   colore: { default: null, renderHTML: a => (a.colore ? { style: 'color:' + a.colore } : {}) },
+  allinea: { default: null, renderHTML: a => (a.allinea ? { style: 'text-align:' + a.allinea } : {}) },
+  allineaV: { default: null, renderHTML: a => (a.allineaV ? { style: 'vertical-align:' + a.allineaV } : {}) },
 };
 const Cella = TableCell.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
 const Testata = TableHeader.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
 /** Le larghezze dopo un'operazione di forma: le calcola AppuntiTabelle, come nel dialogo. */
-function larghezzeDopo(w, op, j) {
-  if (!w) return null;
-  try { return Tabelle[op]({ version: 2, header: true, style: {}, rows: [w.map(() => '')], widths: w }, j).widths || null; } catch (e) { return null; }
+function colonneDopo(attrs, op, j) {
+  const w = attrs.larghezze, al = attrs.aligns, n = (w || al || []).length;
+  if (!n) return { larghezze: w || null, aligns: al || null };
+  try { const r = Tabelle[op]({ version: 2, header: true, style: {}, rows: [Array(n).fill('')], ...(w ? { widths: w } : {}), ...(al ? { aligns: al } : {}) }, j); return { larghezze: r.widths || null, aligns: r.aligns || null }; }
+  catch (e) { return { larghezze: null, aligns: null }; }
 }
 function conLarghezze(chain, t, op, j) {
-  return chain.command(({ tr }) => { const n = tr.doc.nodeAt(t.pos); if (n && n.attrs.larghezze) tr.setNodeMarkup(t.pos, undefined, { ...n.attrs, larghezze: larghezzeDopo(t.node.attrs.larghezze, op, j) }); return true; });
+  return chain.command(({ tr }) => { const n = tr.doc.nodeAt(t.pos); if (n && (n.attrs.larghezze || n.attrs.aligns)) tr.setNodeMarkup(t.pos, undefined, { ...n.attrs, ...colonneDopo(t.node.attrs, op, j) }); return true; });
 }
 const InvioInCella = Extension.create({
   name: 'zainoInvioInCella', priority: 1000,
@@ -425,7 +432,7 @@ function riordina(s, pos, asse, da, verso) {
   if (asse === 'riga') righe.splice(a, 0, righe.splice(da, 1)[0]);
   else righe.forEach(r => r.celle.splice(a, 0, r.celle.splice(da, 1)[0]));
   const attrs = { ...nodo.attrs };
-  if (asse === 'colonna' && Array.isArray(attrs.larghezze)) { const w = attrs.larghezze.slice(); w.splice(a, 0, w.splice(da, 1)[0]); attrs.larghezze = w; }
+  for (const k of ['larghezze', 'aligns']) if (asse === 'colonna' && Array.isArray(attrs[k])) { const w = attrs[k].slice(); w.splice(a, 0, w.splice(da, 1)[0]); attrs[k] = w; }
   const tab = nodo.type.create(attrs, righe.map((r, i) => sc.nodes.tableRow.create(r.attrs,
     r.celle.map(c => (intest && i === 0 ? sc.nodes.tableHeader : sc.nodes.tableCell).create(c.attrs, c.content)))));
   const tr = state.tr.replaceWith(pos, pos + nodo.nodeSize, tab);
@@ -745,23 +752,31 @@ function menuStili(s, ancora) {
    ⚠️ Il valore di partenza (sinistra, in alto) non si scrive: una tabella a barre resta a
    barre finché non le si chiede davvero qualcosa che non sa dire. */
 function menuAllinea(s, ancora) {
-  const t = tabellaQui(s.editor); if (!t) return;
+  const t = tabellaQui(s.editor), qui = cellaQui(s.editor); if (!t || !qui) return;
   const st = t.node.attrs.stile || {}, h = st.align || 'left', v = st.verticalAlign || 'top';
-  const imposta = (k, val, base) => {
+  const col = (t.node.attrs.aligns || [])[qui.colonna] || null;
+  const cel = s.editor.getAttributes('tableCell').allinea !== undefined ? s.editor.getAttributes('tableCell') : s.editor.getAttributes('tableHeader');
+  const passo = tr => { closeHistory(tr); s.editor.view.dispatch(tr); s.editor.commands.focus(); };
+  const tabella = (k, val, base) => {
     const nuovo = { ...st }; if (val === base) delete nuovo[k]; else nuovo[k] = val;
-    const tr = s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile: nuovo });
-    closeHistory(tr); s.editor.view.dispatch(tr); s.editor.commands.focus();
+    passo(s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile: nuovo }));
     if (t.node.attrs.formato === 'gfm' && Object.keys(nuovo).length) avviso('Con un allineamento per tutta la tabella si salverà come tabella ZAINO: il Markdown a barre lo sa dire solo colonna per colonna.');
   };
-  const segno = (x, y) => (x === y ? '✓ ' : '\u2003 ');
-  menuVoci(ancora, [
-    [segno(h, 'left') + 'Testo a sinistra', () => imposta('align', 'left', 'left')],
-    [segno(h, 'center') + 'Testo al centro', () => imposta('align', 'center', 'left')],
-    [segno(h, 'right') + 'Testo a destra', () => imposta('align', 'right', 'left')],
-    [segno(v, 'top') + 'In alto nella cella', () => imposta('verticalAlign', 'top', 'top')],
-    [segno(v, 'middle') + 'Al centro della cella', () => imposta('verticalAlign', 'middle', 'top')],
-    [segno(v, 'bottom') + 'In basso nella cella', () => imposta('verticalAlign', 'bottom', 'top')],
-  ]);
+  // La colonna la calcola il modulo (allineaColonna), come nel dialogo dell'app.
+  const colonna = val => {
+    const n = t.node.firstChild.childCount, al = (t.node.attrs.aligns || Array(n).fill(null)).slice(); al[qui.colonna] = val;
+    passo(s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, aligns: al.some(Boolean) ? al : null }));
+  };
+  const cella = (k, val) => s.editor.chain().focus().command(({ tr }) => { closeHistory(tr); return true; }).setCellAttribute(k, val).run();
+  const segno = (x, y) => (x === y ? '✓ ' : '  ');
+  const voci = [];
+  [['left', 'a sinistra'], ['center', 'al centro'], ['right', 'a destra']].forEach(([k, n]) => voci.push([segno(col, k) + 'Questa colonna ' + n, () => colonna(k)]));
+  voci.push([segno(col, null) + 'Questa colonna come la tabella', () => colonna(null)]);
+  [['left', 'a sinistra'], ['center', 'al centro'], ['right', 'a destra']].forEach(([k, n]) => voci.push([segno(cel.allinea || null, k) + 'Questa cella ' + n, () => cella('allinea', k)]));
+  voci.push([segno(cel.allinea || null, null) + 'Questa cella come la colonna', () => cella('allinea', null)]);
+  [['left', 'a sinistra'], ['center', 'al centro'], ['right', 'a destra']].forEach(([k, n]) => voci.push([segno(h, k) + 'Tutta la tabella ' + n, () => tabella('align', k, 'left')]));
+  [['top', 'in alto'], ['middle', 'al centro'], ['bottom', 'in basso']].forEach(([k, n]) => voci.push([segno(v, k) + 'In verticale: ' + n, () => tabella('verticalAlign', k, 'top')]));
+  menuVoci(ancora, voci);
 }
 function barraTabella(s) {
   let b = $('.zbarra-tab');

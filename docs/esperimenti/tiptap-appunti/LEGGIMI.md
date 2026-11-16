@@ -68,6 +68,12 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
   il testo diventa il bianco della tavolozza da solo. Le larghezze seguono le colonne aggiunte, tolte e spostate; se un comando
   le sfasasse comunque, una rete di sicurezza le torna uguali invece di indovinare. Il codec
   scrive la versione 2 solo quando servono, con `AppuntiTabelle` (il modulo dell'app).
+- **Allinea per colonna e per cella** (versione 2): il menu Allinea offre «Questa colonna»,
+  «Questa cella», «Tutta la tabella» e «In verticale», con ✓ sulle scelte attuali. Una colonna
+  non sa allineare le sue celle, quindi l'allineamento di colonna è una variabile CSS (`--al-j`)
+  applicata a `td:nth-child(j)`; la cella con un allineamento suo vince. Una tabella a barre resta
+  a barre finché bastano i due punti della riga di separazione; con un allineamento per cella
+  diventa `zaino-tabella` e i suoi allineamenti di colonna passano in `aligns`.
 - **Allinea** (barra e clic destro): testo a sinistra, al centro, a destra; in alto, al centro, in
   basso nella cella — per tutta la tabella, coi due campi che il formato ha già. Il valore di
   partenza non si scrive, così una tabella a barre non diventa ZAINO senza motivo.
@@ -95,10 +101,9 @@ Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
 - Il serializer del prototipo rifà identico anche **tutto** il corpus (scritto coi compositori di
   ZAINO): i segmenti conservati servono per le forme scritte a mano (`_corsivo_`, `__forte__`,
   `* voce`, `snake_case`), che altrimenti tornerebbero normalizzate.
-- **Una tabella a barre con le colonne allineate** (`:---:`) che deve diventare `zaino-tabella` (per
-  una cella su due righe o uno stile) **perde l'allineamento per colonna**: il formato ZAINO ne ha
-  uno solo per tutta la tabella. Il codec lo dichiara nella barra di stato invece di tacerlo; se lo
-  si vuole conservare serve un campo nuovo nel formato (decisione, non correzione).
+- **Una tabella a barre con le colonne allineate** (`:---:`) che diventava `zaino-tabella` ne perdeva
+  l'allineamento per colonna. Dal 16 novembre la versione 2 ha `aligns`, e `AppuntiTabelle.leggi`
+  legge i due punti: non si perde più.
 - **La cronologia di ProseMirror unisce le modifiche ravvicinate**: tre spostamenti di fila si
   annullavano con un ⌘Z solo. Ogni gesto che deve essere un passo suo chiude il gruppo
   (`closeHistory`) prima di applicarsi.
