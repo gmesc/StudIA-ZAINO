@@ -39,12 +39,13 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.match(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').textContent`),/white|Bianco/i,'il testo automatico ha un nome della tavolozza, non «≈ zinc-50»');
   await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.getAttribute('aria-label')==='Applica a tutta la riga').click()`);
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).backgroundColor`),'rgb(0, 0, 0)','tutta la riga');
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]').click();(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Larghezza della colonna in percentuale"]');x.value='30';x.dispatchEvent(new Event('change'));})()`);
-  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);await wait(`document.querySelector('.note-tabella-dialog [aria-label="Larghezza della colonna in percentuale"]').value==='70'`);
+  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]').value='30';document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la colonna"]').click()`);
+  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]').focus()`);await wait(`document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]').value==='70'`);
+  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);
   await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]');x.value='right';x.dispatchEvent(new Event('change'));})()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).textAlign==='right'`);
-  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]').click();(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Altezza della riga in millimetri"]');x.value='12';x.dispatchEvent(new Event('change'));})()`);
-  await wait(`document.querySelector('.note-tabella-dialog [aria-label="Altezza della riga in millimetri"]').value==='12'`);
+  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]').value='12';document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la riga"]').click()`);
+  await wait(`document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]').value==='12'`);
   await c.val(`document.querySelectorAll('.note-tabella-celle textarea')[2].focus();document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]')`);
   await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='center';x.dispatchEvent(new Event('change'));})()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).textAlign==='center'`);
@@ -83,7 +84,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // 3. «Nuova prima» sulla riga scelta mette la riga nuova SOPRA, e la riga nuova diventa attiva.
   /* ⚠️ Un clic vero, non .focus(): se la finestra di prova non ha il fuoco (un'altra campagna
      l'ha appena chiusa), .focus() non manda l'evento e la cella attiva resta quella di prima. */
-  await c.clicca('.note-tabella-celle label:nth-child(3) textarea');
+  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]');
   const prima3=await c.val(`(()=>{const a=${aree};return {n:a.length,v:a[2].value,attiva:document.activeElement===a[2]};})()`);A(prima3.attiva,'il clic attiva la terza casella');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');await c.val(bott('Nuova prima')+'.click()');
   const dopo3=await c.val(`(()=>{const a=${aree};return {n:a.length,attiva:String(+[...a].find(x=>x.classList.contains('attiva')).dataset.riga),vuota:a[2].value,giu:a[4].value};})()`);
@@ -113,7 +114,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.notEqual(await c.val(`getComputedStyle(${aree}[4]).color`),'rgb(255, 255, 255)','e la casella non scrive bianco su chiaro');
   // 7. I colori dell'intestazione solo quando si lavora sull'intestazione.
   A(await c.val(`!!document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la tabella"]')`),'nel corpo: tutta la tabella');
-  A.equal(await c.val(`document.querySelector('.note-tabella-applica-titolo').textContent`),'Applica a:','2: il titoletto «Applica a:»');
+  A.equal(await c.val(`document.querySelector('.note-tabella-titoletto').textContent`),'Applica a','2: il titoletto «Applica a»');
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-applica button')].map(x=>x.textContent)`),['riga','colonna','tabella'],'tre bottoni corti');
   await c.val(`${aree}[0].focus()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la intestazione"]')`);
   A.equal(await c.val(`!!document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la tabella"]')`),false,'nell’intestazione il comando dice «intestazione»');
@@ -131,8 +132,8 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // 2 e 5. Un solo «Allinea colonna»; la nota di «Colonne uguali» sulla riga del bottone.
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]')`);
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog select[aria-label^="Allinea colonna"]').length`),1,'un solo comando per allineare la colonna');
-  const nota=await c.val(`(()=>{const b=${bott('Colonne uguali')}.getBoundingClientRect(),n=document.querySelector('.note-tabella-uguali .note-tabella-nota').getBoundingClientRect();return Math.abs((b.top+b.bottom)/2-(n.top+n.bottom)/2);})()`);
-  A(nota<2,'la nota è sulla riga del bottone: scarto '+nota);
+  const bordi=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),x=s=>d.querySelector(s).getBoundingClientRect().left;return {titolo:x('.note-tabella-cella-attiva>strong'),campo:x('[aria-label="Altezza in millimetri"]'),titoletto:x('.note-tabella-titoletto'),bottone:x('.note-tabella-applica-bottoni .tbtn')};})()`);
+  A(Math.max(...Object.values(bordi))-Math.min(...Object.values(bordi))<1.5,'titoli, campi, titoletto e bottoni allineati a sinistra: '+q(bordi));
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
   const alte=await c.val(`[document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').getBoundingClientRect().height,(()=>{document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();const h=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]').getBoundingClientRect().height;document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click();return h;})()]`);
@@ -140,15 +141,19 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   fs.writeFileSync('/private/tmp/zaino-tabella-colore.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   /* Il menu «Tabella»: trascinare il pallino di una riga la sposta col suo testo; Alt + frecce sul
      pallino di una colonna la sposta da tastiera. Gesti veri: mouse e tasti via CDP. */
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await wait(`!!document.querySelector('.note-tabella-mini')`);
-  const righe=()=>c.val(`(()=>{const a=${aree},n=+getComputedStyle(document.querySelector('.note-tabella-celle')).gridTemplateColumns.split(' ').length;return [...a].filter((_,k)=>k%n===0).map(x=>x.value);})()`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await wait(`!!document.querySelector('.note-tabella-celle .note-tabella-pallino')`);
+  const righe=()=>c.val(`(()=>{const a=${aree},n=+getComputedStyle(document.querySelector('.note-tabella-celle')).gridTemplateColumns.split(' ').length-1;return [...a].filter((_,k)=>k%n===0).map(x=>x.value);})()`);
+  /* ⚠️ Un testo diverso in ogni riga, e un pallino VISIBILE: con le righe vuote un trascinamento
+     mancato dava lo stesso elenco e la prova passava; e il pallino dell'ultima riga, nella griglia
+     che scorre, poteva stare fuori vista (il clic cadeva altrove). */
+  await c.val(`(()=>{const g=document.querySelector('.note-tabella-celle');g.scrollTop=0;[...g.querySelectorAll('textarea[data-colonna="0"]')].forEach((x,k)=>{x.value='R'+k;x.dispatchEvent(new Event('input'));});})()`);
   const primaDrag=await righe();
-  const pd=await c.val(`(()=>{const p=[...document.querySelectorAll('.note-tabella-pallino[data-asse="riga"]')],a=p[p.length-1].getBoundingClientRect(),b=p[1].getBoundingClientRect();return {x:a.left+a.width/2,y:a.top+a.height/2,ty:b.top+b.height/2};})()`);
+  const pd=await c.val(`(()=>{const p=[...document.querySelectorAll('.note-tabella-pallino[data-asse="riga"]')],a=p[2].getBoundingClientRect(),b=p[1].getBoundingClientRect();return {x:a.left+a.width/2,y:a.top+a.height/2,ty:b.top+b.height/2};})()`);
   await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:pd.x,y:pd.y});await c.invia('Input.dispatchMouseEvent',{type:'mousePressed',x:pd.x,y:pd.y,button:'left',buttons:1,clickCount:1});
   for(let k=1;k<=8;k++){await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:pd.x,y:pd.y+(pd.ty-pd.y)*k/8,button:'left',buttons:1});await c.pausa(30);}
   await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',x:pd.x,y:pd.ty,button:'left',buttons:0,clickCount:1});await c.pausa(150);
   const dopoDrag=await righe();
-  A.deepEqual(dopoDrag,[primaDrag[0],primaDrag[primaDrag.length-1],...primaDrag.slice(1,-1)],'trascinata, l’ultima riga diventa la seconda: '+q(dopoDrag));
+  A.deepEqual(dopoDrag,[primaDrag[0],primaDrag[2],primaDrag[1],...primaDrag.slice(3)],'trascinata, la terza riga diventa la seconda: '+q(dopoDrag));
   A.equal(await c.val(`document.querySelector('.note-tabella-pallino[aria-pressed="true"]').getAttribute('aria-label')`),'Riga 2','la riga spostata resta scelta');
   const intestazioni=()=>c.val(`[...${aree}].slice(0,2).map(x=>x.value)`),primaTasti=await intestazioni();
   await c.val(`document.querySelector('.note-tabella-pallino[aria-label="Colonna 1"]').focus()`);

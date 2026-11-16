@@ -24,7 +24,7 @@ try{
  /* Tutti i colori delle tabelle per la strada del dialogo di oggi (17 novembre): ogni colore parte
     dalla CELLA ATTIVA (Testo, Sfondo) e «Applica a: intestazione / tabella» lo porta allo
     stile della tabella; poi una cella sola e il colore dei bordi. Si controlla il file scritto. */
- const cella=async(k,sezione)=>{await clicca('.note-tabella-celle label:nth-child('+(k+1)+') textarea');if(sezione)await clicca('.note-tabella-dialog [data-sezione="colore"]');await wait("!!document.querySelector('.note-tabella-cella-attiva')");};
+ const cella=async(k,sezione)=>{await clicca('.note-tabella-celle textarea:nth-of-type('+(k+1)+')');if(sezione)await clicca('.note-tabella-dialog [data-sezione="colore"]');await wait("!!document.querySelector('.note-tabella-cella-attiva')");};
  const bottone=async n=>{await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).scrollIntoView({block:'nearest'})`);await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).click()`);};
  await cella(0,true);A.match(await c.val(`document.querySelector('.note-tabella-cella-attiva strong').textContent`),/Intestazione/);
  await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#0c4a6e');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#e0f2fe');await clicca('.note-tabella-dialog [aria-label="Applica a tutta la intestazione"]');
