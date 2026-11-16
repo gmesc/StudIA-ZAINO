@@ -52,6 +52,10 @@ const primo=f=>f.split(',')[0].replace(/["']/g,'').trim();
   const docx='/private/tmp/zaino-font-prova.docx';fs.writeFileSync(marker,JSON.stringify({filePath:docx}));A.equal(await c.val('salvaDocx(NOTES)'),docx);
   const zip=unzipSync(fs.readFileSync(docx));A(strFromU8(zip['word/styles.xml']).includes('w:ascii="Georgia"'),'Word: il font del documento è Georgia');
   const corpo=strFromU8(zip['word/document.xml']);A(corpo.includes('w:ascii="Georgia"')&&!corpo.includes('Helvetica'),'e la tabella senza font suo è in Georgia anche in Word');
+  // Scrittura visuale: la superficie prende lo stesso font (visuale.css legge --font-documento).
+  await c.val(`AppuntiVisuale.imposta(true);AppuntiA4.scegli(NOTES,'scrittura')`);await wait(`!!document.querySelector('#noteHost .zv-doc p')`);
+  A.equal(primo(await fontDi('#noteHost .zv-doc p')),'Georgia','Scrittura visuale in Georgia');
+  await c.val('AppuntiVisuale.imposta(false)');await c.pausa(150);
   // 5. Il predefinito toglie la chiave: il file torna quello di prima, salvo la data.
   await c.clicca(b);await wait(`!!document.querySelector('.note-carattere-menu:popover-open')`);await c.clicca('.note-carattere-menu [data-font="atkinson"]');
   for(let i=0;i<40&&suDisco().includes('\nfont:');i++)await c.pausa(100);
@@ -64,7 +68,7 @@ const primo=f=>f.split(',')[0].replace(/["']/g,'').trim();
   await c.clicca('#noteHost .ncb-more');A(await c.val(`document.querySelector('${b}').getClientRects().length>0`),'«Altri strumenti» lo mostra');await c.clicca('#noteHost .ncb-more');
   console.log('✓ Font dell’appunto: bottone nella barra (dietro «Altri strumenti» nello stretto), Atkinson Hyperlegible senza scelta, Georgia in scrittura, anteprima, tabella e suo dialogo, A4, PDF e DOCX; il predefinito toglie la chiave');
  }finally{
-  await c.val(`(()=>{document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());document.querySelectorAll('.note-carattere-menu').forEach(m=>m.remove());if(NOTES.mde?.isPreviewActive())NOTES.mde.togglePreview();if(AppuntiA4.attiva(NOTES))AppuntiA4.scegli(NOTES,'scrittura');noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
+  await c.val(`(()=>{document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());document.querySelectorAll('.note-carattere-menu').forEach(m=>m.remove());if(NOTES.mde?.isPreviewActive())NOTES.mde.togglePreview();if(AppuntiA4.attiva(NOTES))AppuntiA4.scegli(NOTES,'scrittura');AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
   if(file)L.remove(vault,'biologia',file);
   if(fs.existsSync(marker))fs.unlinkSync(marker);
  }
