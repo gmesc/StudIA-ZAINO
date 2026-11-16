@@ -26,7 +26,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
   let file = [];
   try {
     file = await c.val(`(()=>{const f=[${q(CORPO)},'Il secondo appunto.\\n'].map((b,i)=>notesApi().save('biologia',null,{title:'Visuale '+(i?'due':'uno')},b).file);notesReload();
-      AppuntiVisuale.imposta(true);bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(f[0],NOTES);return f;})()`);
+      AppuntiVisuale.imposta(true);bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(f[0],NOTES);AppuntiA4.scegli(NOTES,'scrittura');return f;})()`);
     await wait('!!NOTES.cur&&!!document.querySelector("#noteHost .zv-doc h1")'); await c.pausa(200);
 
     // 1. Si vede la superficie, non il Markdown; a zero modifiche niente da salvare né da annullare.
