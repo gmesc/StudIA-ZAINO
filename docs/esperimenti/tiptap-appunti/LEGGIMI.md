@@ -61,6 +61,12 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
   (termine e spiegazione); un rimando, un'evidenza o un codice non si spezzano mai, e lo si dice.
   Il gesto inverso è **In testo** nella barra della tabella. L'appunto «Da trasformare in tabella»
   ha i tre casi pronti.
+- **Larghezze e colori (tabelle versione 2, 16 novembre)**: il bordo fra due colonne si trascina
+  (doppio clic: colonne uguali); **Colore** nella barra e nel clic destro cambia fondo e testo della
+  cella o delle celle selezionate trascinando, e su un fondo scuro il testo diventa chiaro da solo
+  (`Modello.contrasto`). Le larghezze seguono le colonne aggiunte, tolte e spostate; se un comando
+  le sfasasse comunque, una rete di sicurezza le torna uguali invece di indovinare. Il codec
+  scrive la versione 2 solo quando servono, con `AppuntiTabelle` (il modulo dell'app).
 - **Allinea** (barra e clic destro): testo a sinistra, al centro, a destra; in alto, al centro, in
   basso nella cella — per tutta la tabella, coi due campi che il formato ha già. Il valore di
   partenza non si scrive, così una tabella a barre non diventa ZAINO senza motivo.
@@ -98,3 +104,8 @@ Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
 - **Un comando che sta fuori dal testo non deve prendere il fuoco**: una maniglia selezionata
   toglieva il fuoco all'editor, e barra e maniglie sparivano. Le maniglie non sono focalizzabili;
   la tastiera passa da scorciatoie dentro la tabella.
+- **Tiptap disegna le tabelle con una sua vista (TableView)** che ricalcola il `colgroup` in
+  pixel: le larghezze in percentuale arrivavano nel file ma non a schermo. Con `View: null` la
+  tabella si disegna dal nostro `renderHTML`.
+- **Il contrasto di PRESENTA risponde `#fbfbfa`, non `#ffffff`**, sui fondi scuri: un controllo
+  sul bianco puro non scattava mai.

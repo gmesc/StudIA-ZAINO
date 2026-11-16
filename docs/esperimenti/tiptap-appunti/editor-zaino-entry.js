@@ -18,7 +18,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Mathematics } from '@tiptap/extension-mathematics';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
-import { EditorState, TextSelection } from '@tiptap/pm/state';
+import { EditorState, TextSelection, Plugin } from '@tiptap/pm/state';
 import { DOMSerializer } from '@tiptap/pm/model';
 import Codec from './codec-prototipo.js';
 import Rimandi from '../../../App/assets/rimandi/sintassi.js';
@@ -62,7 +62,7 @@ const biologia = [
   '- Apparato di Golgi', '',
   '![Schema della cellula|70%](album:abcdef123456)', '',
   '```zaino-tabella',
-  JSON.stringify({ version: 1, rows: [['Organulo', 'Funzione'], ['Mitocondrio', 'Energia (ATP)'], ['Cloroplasto', 'Fotosintesi'], ['Ribosoma', 'Sintesi proteica']], header: true, style: { headerBackground: '#2a7d6f', headerColor: '#ffffff', borderMode: 'rows', borderWidth: 1 } }),
+  JSON.stringify({ version: 2, rows: [['Organulo', 'Funzione'], ['Mitocondrio', 'Energia (ATP)'], ['Cloroplasto', 'Fotosintesi'], ['Ribosoma', 'Sintesi proteica']], header: true, style: { headerBackground: '#2a7d6f', headerColor: '#ffffff', borderMode: 'rows', borderWidth: 1 }, widths: [35, 65], cells: [[null, null], [{ background: '#fde047' }, null], [null, null], [null, null]] }),
   '```', '',
   'L’energia libera segue $\\Delta G = \\Delta H - T\\Delta S$.', '',
   '![Disegno del mitocondrio|50%](_disegni/1f2e3d4c-5b6a-4789-8abc-def012345678.svg)',
@@ -284,11 +284,53 @@ function vestitoTabella(st = {}) {
 }
 const TabellaZaino = Table.extend({
   addAttributes() {
-    return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: a => vestitoTabella(a.stile) }, allineamenti: { default: null, renderHTML: () => ({}) } };
+    return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: a => vestitoTabella(a.stile) },
+      allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) } };
   },
-}).configure({ resizable: false, HTMLAttributes: { class: 'ztabella' } });
-const Cella = TableCell.extend({ content: 'paragraph' });
-const Testata = TableHeader.extend({ content: 'paragraph' });
+  /* Le larghezze della versione 2 sono PERCENTUALI: il colgroup di Tiptap le darebbe in
+     pixel, e la stessa tabella non reggerebbe sia il banco stretto sia il foglio A4. */
+  renderHTML({ node, HTMLAttributes }) {
+    const w = node.attrs.larghezze, n = node.firstChild ? node.firstChild.childCount : 0;
+    const col = Array.from({ length: n }, (_, i) => ['col', w && w[i] ? { style: 'width:' + w[i] + '%' } : {}]);
+    return ['table', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), ['colgroup', {}, ...col], ['tbody', 0]];
+  },
+  /* Rete di sicurezza: se un comando di Tiptap cambia il numero delle colonne senza passare
+     dalle nostre azioni, larghezze sfasate renderebbero la tabella non salvabile. Si tornano
+     uguali, invece di indovinare quale colonna fosse nuova. */
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() || []), new Plugin({
+      appendTransaction(trs, vecchio, nuovo) {
+        if (!trs.some(t => t.docChanged)) return null;
+        let tr = null;
+        nuovo.doc.descendants((n, pos) => {
+          if (n.type.name !== 'table') return true;
+          const w = n.attrs.larghezze;
+          if (w && n.firstChild && w.length !== n.firstChild.childCount) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: null }); }
+          return false;
+        });
+        return tr;
+      },
+    })];
+  },
+/* ⚠️ View: null. Con la sua vista (TableView) Tiptap disegna il colgroup da sé, in pixel, e il
+   nostro renderHTML non si vedeva: le larghezze arrivavano nel file ma non a schermo. */
+}).configure({ resizable: false, View: null, HTMLAttributes: { class: 'ztabella' } });
+/* Il colore di una cella: fondo e testo, scritti sulla cella (versione 2). Lo stile
+   inline della cella vince su quello dell'intestazione, come nella resa dell'app. */
+const coloriCella = {
+  fondo: { default: null, renderHTML: a => (a.fondo ? { style: 'background-color:' + a.fondo } : {}) },
+  colore: { default: null, renderHTML: a => (a.colore ? { style: 'color:' + a.colore } : {}) },
+};
+const Cella = TableCell.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
+const Testata = TableHeader.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
+/** Le larghezze dopo un'operazione di forma: le calcola AppuntiTabelle, come nel dialogo. */
+function larghezzeDopo(w, op, j) {
+  if (!w) return null;
+  try { return Tabelle[op]({ version: 2, header: true, style: {}, rows: [w.map(() => '')], widths: w }, j).widths || null; } catch (e) { return null; }
+}
+function conLarghezze(chain, t, op, j) {
+  return chain.command(({ tr }) => { const n = tr.doc.nodeAt(t.pos); if (n && n.attrs.larghezze) tr.setNodeMarkup(t.pos, undefined, { ...n.attrs, larghezze: larghezzeDopo(t.node.attrs.larghezze, op, j) }); return true; });
+}
 const InvioInCella = Extension.create({
   name: 'zainoInvioInCella', priority: 1000,
   addKeyboardShortcuts() {
@@ -327,8 +369,8 @@ function contenutoDi(nodo) { return nodo.textContent.trim().length > 0; }
 const AZIONI_TABELLA = {
   rigaSopra: { breve: 'Riga sopra', lunga: 'Inserisci una riga sopra', icona: 'arrow-up', fa: (s, t) => t.node.childCount >= MAX_RIGHE ? avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.') : s.editor.chain().focus().addRowBefore().run() },
   rigaSotto: { breve: 'Riga sotto', lunga: 'Inserisci una riga sotto', icona: 'arrow-down', fa: (s, t) => t.node.childCount >= MAX_RIGHE ? avviso('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe.') : s.editor.chain().focus().addRowAfter().run() },
-  colonnaSinistra: { breve: 'Colonna a sinistra', lunga: 'Inserisci una colonna a sinistra', icona: 'chevron-left', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : s.editor.chain().focus().addColumnBefore().run() },
-  colonnaDestra: { breve: 'Colonna a destra', lunga: 'Inserisci una colonna a destra', icona: 'chevron-right', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : s.editor.chain().focus().addColumnAfter().run() },
+  colonnaSinistra: { breve: 'Colonna a sinistra', lunga: 'Inserisci una colonna a sinistra', icona: 'chevron-left', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : conLarghezze(s.editor.chain().focus().addColumnBefore(), t, 'inserisciColonna', cellaQui(s.editor).colonna).run() },
+  colonnaDestra: { breve: 'Colonna a destra', lunga: 'Inserisci una colonna a destra', icona: 'chevron-right', fa: (s, t) => t.node.firstChild.childCount >= MAX_COLONNE ? avviso('Una tabella ZAINO arriva a ' + MAX_COLONNE + ' colonne.') : conLarghezze(s.editor.chain().focus().addColumnAfter(), t, 'inserisciColonna', cellaQui(s.editor).colonna + 1).run() },
   togliRiga: { breve: 'Togli riga', lunga: 'Elimina questa riga', icona: 'minus', fa: s => {
     const $f = s.editor.state.selection.$from; let riga = null; for (let d = $f.depth; d > 0; d--) if ($f.node(d).type.name === 'tableRow') riga = $f.node(d);
     if (riga && contenutoDi(riga) && !confirm('La riga contiene del testo. Eliminarla?')) return;
@@ -338,10 +380,12 @@ const AZIONI_TABELLA = {
     const $f = s.editor.state.selection.$from; let c = -1; for (let d = $f.depth; d > 0; d--) if (/^table(Cell|Header)$/.test($f.node(d).type.name)) c = $f.index(d - 1);
     let piena = false; t.node.forEach(r => { if (r.childCount > c && contenutoDi(r.child(c))) piena = true; });
     if (piena && !confirm('La colonna contiene del testo. Eliminarla?')) return;
-    s.editor.chain().focus().deleteColumn().run();
+    conLarghezze(s.editor.chain().focus().deleteColumn(), t, 'eliminaColonna', c).run();
   } },
   intestazione: { breve: 'Intestazione', lunga: 'Prima riga come intestazione (sì / no)', icona: 'heading', fa: s => s.editor.chain().focus().toggleHeaderRow().run(), attivo: t => conIntestazione(t) },
   stile: { breve: 'Stile', lunga: 'Stile della tabella…', icona: 'palette', fa: (s, t, ancora) => menuStili(s, ancora) },
+  colore: { breve: 'Colore', lunga: 'Colore della cella…', icona: 'highlighter', fa: (s, t, ancora) => menuColore(s, ancora) },
+  uguali: { breve: 'Colonne uguali', lunga: 'Colonne della stessa larghezza', icona: 'columns-2', fa: (s, t) => colonneUguali(s, t) },
   allinea: { breve: 'Allinea', lunga: 'Allineamento del testo nelle celle…', icona: 'move-horizontal', fa: (s, t, ancora) => menuAllinea(s, ancora) },
   inTesto: { breve: 'In testo', lunga: 'Trasforma la tabella in righe di testo', icona: 'pilcrow', fa: (s, t) => tabellaInTesto(s, t) },
   rigaSu: { breve: 'Riga su', lunga: 'Sposta la riga su', icona: 'arrow-up', fa: (s, t) => spostaQui(s, 'riga', -1) },
@@ -378,7 +422,9 @@ function riordina(s, pos, asse, da, verso) {
   const intest = righe[0].celle.every(c => c.type.name === 'tableHeader');
   if (asse === 'riga') righe.splice(a, 0, righe.splice(da, 1)[0]);
   else righe.forEach(r => r.celle.splice(a, 0, r.celle.splice(da, 1)[0]));
-  const tab = nodo.type.create(nodo.attrs, righe.map((r, i) => sc.nodes.tableRow.create(r.attrs,
+  const attrs = { ...nodo.attrs };
+  if (asse === 'colonna' && Array.isArray(attrs.larghezze)) { const w = attrs.larghezze.slice(); w.splice(a, 0, w.splice(da, 1)[0]); attrs.larghezze = w; }
+  const tab = nodo.type.create(attrs, righe.map((r, i) => sc.nodes.tableRow.create(r.attrs,
     r.celle.map(c => (intest && i === 0 ? sc.nodes.tableHeader : sc.nodes.tableCell).create(c.attrs, c.content)))));
   const tr = state.tr.replaceWith(pos, pos + nodo.nodeSize, tab);
   // Il cursore segue ciò che si è spostato: nella prima cella della riga, o nella colonna in cima.
@@ -435,6 +481,15 @@ function maniglie(s, t, tab) {
   // Pastiglie piccole e centrate: si vedono, ma non coprono il testo delle celle.
   righe.forEach((r, i) => { const q = r.getBoundingClientRect(); if (visibile(q)) crea('riga', i, rt.left - 17, q.top + q.height / 2 - 12, 14, 24); });
   if (rt.top > banco.top + 4) prime.forEach((c, i) => { const q = c.getBoundingClientRect(); crea('colonna', i, q.left + q.width / 2 - 16, rt.top - 8, 32, 14); });
+  // I bordi fra le colonne: si trascinano per cambiare la larghezza, doppio clic per colonne uguali.
+  prime.slice(1).forEach((c, i) => {
+    const q = c.getBoundingClientRect(), k = i + 1, b = E('button', 'zbordo'); b.type = 'button'; b.tabIndex = -1;
+    b.title = 'Trascina per cambiare la larghezza delle colonne · doppio clic: colonne uguali'; b.setAttribute('aria-label', 'Larghezza fra la colonna ' + k + ' e la ' + (k + 1));
+    Object.assign(b.style, { left: q.left - 4 + 'px', top: Math.max(banco.top, rt.top) + 'px', height: Math.max(0, Math.min(rt.bottom, banco.bottom) - Math.max(banco.top, rt.top)) + 'px' });
+    b.addEventListener('pointerdown', e => allarga(e, s, t.pos, tab, k));
+    b.addEventListener('dblclick', () => { const tt = tabellaQui(s.editor) || t; colonneUguali(s, tt); });
+    m.append(b);
+  });
   if (maniglieFuoco) { m.querySelector('[data-asse="' + maniglieFuoco.asse + '"][data-i="' + maniglieFuoco.i + '"]')?.focus(); maniglieFuoco = null; }
 }
 function trascina(e, s, pos, tab, asse, da) {
@@ -602,6 +657,66 @@ function tabellaInTesto(s, t) {
   avviso('La tabella è tornata testo: una riga per paragrafo, le celle separate da «' + sep.trim() + '». ⌘Z la riporta tabella.');
 }
 
+/* ---------------------------------------------------------------------------
+   Colore delle celle e larghezza delle colonne (tabelle versione 2)
+   --------------------------------------------------------------------------- */
+const FONDI = ['#fef3c7', '#fde047', '#dcfce7', '#86efac', '#dbeafe', '#93c5fd', '#fce7f3', '#ede9fe', '#f1f5f9', '#0f766e', '#1e293b'];
+const TESTI = ['#16181d', '#ffffff', '#b91c1c', '#1d4ed8', '#0f766e'];
+/* Fondo e testo della cella (o delle celle selezionate trascinando). Su un fondo scuro il
+   testo diventa bianco da solo: la scelta di chi comincia è il colore, non il contrasto. */
+function menuColore(s, ancora) {
+  chiudiMenu();
+  const m = E('div', 'zmenu zcolori'), riga = (titolo, colori, fa, nessuno) => {
+    m.append(E('div', 'zmenu-testa', titolo));
+    const q = E('div', 'zcolori-q');
+    colori.forEach(c => { const b = E('button', 'pallino grande'); b.type = 'button'; b.style.background = c; b.title = c; b.setAttribute('aria-label', titolo + ' ' + c); b.onmousedown = e => e.preventDefault(); b.onclick = () => { chiudiMenu(); fa(c); }; q.append(b); });
+    const x = E('button', 'zmenu-voce', nessuno); x.type = 'button'; x.onmousedown = e => e.preventDefault(); x.onclick = () => { chiudiMenu(); fa(null); };
+    m.append(q, x);
+  };
+  const applica = (attrs) => s.editor.chain().focus().command(({ tr }) => { closeHistory(tr); return true; }).setCellAttribute('fondo', attrs.fondo).setCellAttribute('colore', attrs.colore).run();
+  const ora = s.editor.getAttributes('tableCell').fondo !== undefined ? s.editor.getAttributes('tableCell') : s.editor.getAttributes('tableHeader');
+  /* Il testo leggibile lo dice Modello.contrasto, la stessa funzione delle intestazioni di
+     PRESENTA: risponde un chiaro (#fbfbfa) sui fondi scuri e l'inchiostro sugli altri. */
+  const chiaro = c => c && !/^#16181d$/i.test(Modello.contrasto(c)) ? Modello.contrasto(c) : null;
+  riga('Fondo della cella', FONDI, c => applica({ fondo: c, colore: chiaro(c) || (ora.colore && chiaro(ora.fondo) === ora.colore ? null : ora.colore || null) }), 'Nessun colore di fondo');
+  riga('Colore del testo', TESTI, c => applica({ fondo: ora.fondo || null, colore: c }), 'Testo automatico');
+  apriMenu(m, ancora);
+  m.querySelector('button')?.focus();
+}
+function colonneUguali(s, t) {
+  if (!t.node.attrs.larghezze) return avviso('Le colonne sono già della stessa larghezza.');
+  const tr = s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, larghezze: null });
+  closeHistory(tr); s.editor.view.dispatch(tr); s.editor.commands.focus();
+}
+/** Trascinare il bordo fra due colonne: si allarga una e si stringe l'altra, in percentuale. */
+function allarga(e, s, pos, tab, k) {
+  e.preventDefault();
+  const nodo = s.editor.state.doc.nodeAt(pos); if (!nodo) return;
+  const celle = [...tab.rows[0].cells], rt = tab.getBoundingClientRect(), cols = [...tab.querySelectorAll(':scope > colgroup > col')];
+  const totale = celle.reduce((a, c) => a + c.getBoundingClientRect().width, 0);
+  const inizio = nodo.attrs.larghezze ? nodo.attrs.larghezze.slice() : celle.map(c => c.getBoundingClientRect().width / totale * 100);
+  const g = e.currentTarget; g.classList.add('presa');
+  let ora = inizio.slice();
+  const mostra = w => cols.forEach((c, i) => { c.style.width = w[i] + '%'; });
+  const muovi = ev => {
+    const d = (ev.clientX - e.clientX) / rt.width * 100, coppia = inizio[k - 1] + inizio[k];
+    const sx = Math.max(5, Math.min(coppia - 5, inizio[k - 1] + d));
+    ora = inizio.slice(); ora[k - 1] = sx; ora[k] = coppia - sx;
+    mostra(ora);
+  };
+  const fine = ev => {
+    removeEventListener('pointermove', muovi); removeEventListener('pointerup', fine); removeEventListener('keydown', esc, true);
+    g.classList.remove('presa');
+    if (!ev) { mostra(inizio); return; }
+    const w = ora.map(x => Math.round(x * 10) / 10), scarto = Math.round((100 - w.reduce((a, b) => a + b, 0)) * 10) / 10;
+    w[w.indexOf(Math.max(...w))] = Math.round((Math.max(...w) + scarto) * 10) / 10;
+    const tr = s.editor.state.tr.setNodeMarkup(pos, undefined, { ...nodo.attrs, larghezze: w });
+    closeHistory(tr); s.editor.view.dispatch(tr);
+  };
+  const esc = ev => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fine(null); } };
+  addEventListener('pointermove', muovi); addEventListener('pointerup', fine); addEventListener('keydown', esc, true);
+}
+
 /* Gli stili sono i TRE temi di PRESENTA, applicati con la funzione dell'app
    (AppuntiTabelle.daTema): chi comincia sceglie un aspetto, non sette colori. */
 function menuStili(s, ancora) {
@@ -646,7 +761,7 @@ function barraTabella(s) {
   if (!tab) return via();
   if (!b) { b = E('div', 'zbarra-tab'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Comandi della tabella'); document.body.append(b); }
   b.replaceChildren();
-  const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'allinea', 'stile'], ['inTesto', 'elimina']];
+  const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'allinea', 'colore', 'stile'], ['inTesto', 'elimina']];
   gruppi.forEach((g, i) => {
     if (i) b.append(E('i', 'tbsep'));
     g.forEach(k => {
@@ -673,7 +788,7 @@ function menuCella(s, view, ev) {
   if (p) s.editor.chain().focus().setTextSelection(p.pos).run();
   const t = tabellaQui(s.editor); if (!t) return true;
   const voce = k => [AZIONI_TABELLA[k].lunga, () => AZIONI_TABELLA[k].fa(s, tabellaQui(s.editor) || t, { getBoundingClientRect: () => ({ left: ev.clientX, bottom: ev.clientY }) })];
-  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'rigaSu', 'rigaGiu', 'colonnaPrima', 'colonnaDopo', 'togliRiga', 'togliColonna', 'intestazione', 'allinea', 'stile', 'inTesto', 'elimina'].map(voce));
+  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'rigaSu', 'rigaGiu', 'colonnaPrima', 'colonnaDopo', 'togliRiga', 'togliColonna', 'intestazione', 'allinea', 'colore', 'uguali', 'stile', 'inTesto', 'elimina'].map(voce));
   return true;
 }
 /* La griglia per inserire: si sceglie la misura passando sui quadretti, come in Word. */
@@ -777,7 +892,9 @@ function sessioneDi(id) {
       handleDOMEvents: { contextmenu: (view, ev) => menuCella(s, view, ev) },
     },
     onTransaction: () => { programmaStato(s); barraTabella(s); }, onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); barraTabella(s); },
-    onFocus: () => { if (s.banco) attiva(s.banco); },
+    // Anche il fuoco ridisegna barra e maniglie: se arriva insieme alla selezione, la barra
+    // l'avrebbe chiesto un istante troppo presto e sarebbe rimasta spenta.
+    onFocus: () => { if (s.banco) attiva(s.banco); setTimeout(() => barraTabella(s), 0); },
     onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu') && !document.activeElement?.closest?.('.zmaniglie,.zbarra-tab')) { $('.zbarra-tab')?.remove(); $('.zmaniglie')?.remove(); } }, 150),
   });
   /* ⚠️ Anche il paragrafo che Tiptap aggiunge in coda dopo un atomo (TrailingNode) entra
@@ -1230,8 +1347,10 @@ stileEvidenze();
 montaBanco(1, $('#banco1'), 'biologia');
 montaBanco(2, $('#banco2'), 'c05');
 attiva(banchi[0]);
-window.addEventListener('scroll', () => { chiudiBolla(); const s = bancoAttivo().sessione; if (s) barraTabella(s); }, true);
-window.addEventListener('resize', () => { const s = bancoAttivo().sessione; if (s) barraTabella(s); });
+// Barra e maniglie seguono l'editor che ha DAVVERO il fuoco, non il banco segnato come attivo.
+const conFuoco = () => [...sessioni.values()].find(x => x.banco && x.editor.isFocused);
+window.addEventListener('scroll', () => { chiudiBolla(); const s = conFuoco(); if (s) barraTabella(s); }, true);
+window.addEventListener('resize', () => { const s = conFuoco(); if (s) barraTabella(s); });
 /* Un esempio da incollare, come lo lascia un foglio di calcolo negli appunti di sistema. */
 document.getElementById('copiaEsempio')?.addEventListener('click', async () => {
   const tsv = 'Organulo\tFunzione\tDove si trova\nMitocondrio\tProduce ATP\tCellule animali e vegetali\nCloroplasto\tFotosintesi\tCellule vegetali\nRibosoma\tSintesi delle proteine\tTutte le cellule\n';
@@ -1239,4 +1358,4 @@ document.getElementById('copiaEsempio')?.addEventListener('click', async () => {
   catch (e) { avviso('Il browser non ha concesso gli appunti: copia una tabella da Numbers, Excel o Google Fogli.'); }
 });
 // Accesso per le prove automatiche del laboratorio: nessuna API verso un vault.
-window.LaboratorioZaino = { sessioni, banchi, apri, sposta, vista, Codec, dip };
+window.LaboratorioZaino = { sessioni, banchi, apri, sposta, vista, Codec, dip, barraTabella, tabellaQui };

@@ -102,6 +102,22 @@ console.log('  · campioni che cambierebbero anche riscrivendo tutto: ' + (diver
   check('tabella a barre con una cella su due righe: diventa ZAINO e lo DICE (allineamenti persi)', u.testo.startsWith('```zaino-tabella') && u.avvisi.length === 1, JSON.stringify(u.avvisi));
 }
 
+// Versione 2: larghezze e colori per cella attraversano il codec, e una cella cambiata li conserva.
+{
+  const md = 'Prima.\n\n' + T.scrivi({ version: 2, header: true, rows: [['Organulo', 'Funzione'], ['Mitocondrio', 'ATP']], style: {}, widths: [35, 65], cells: [[null, null], [{ background: '#fde047' }, null]] }) + '\n\nDopo.\n';
+  const st = C.leggi(md, dip);
+  check('tabella v2: a zero modifiche identica', C.scrivi(st.doc, st, dip).testo === md);
+  check('tabella v2: anche riscritta da capo è identica', C.scrivi(st.doc, { originali: new Map(), coda: st.coda }, dip).testo === md);
+  const doc = JSON.parse(JSON.stringify(st.doc)), tab = doc.content.find(n => n.type === 'table');
+  check('tabella v2: larghezze sulla tabella, colore sulla cella', JSON.stringify(tab.attrs.larghezze) === '[35,65]' && tab.content[1].content[0].attrs.fondo === '#fde047');
+  tab.content[1].content[1].content[0].content = [{ type: 'text', text: 'Energia' }];
+  const u = C.scrivi(doc, st, dip), letta = T.leggi(u.testo.split('\n'), 2).tabella;
+  check('tabella v2: una cella cambiata conserva larghezze e colori', letta.version === 2 && letta.rows[1][1] === 'Energia' && letta.widths[0] === 35 && letta.cells[1][0].background === '#fde047');
+  tab.content[1].content[0].attrs = {}; tab.attrs.larghezze = null;
+  const giu = T.leggi(C.scrivi(doc, st, dip).testo.split('\n'), 2).tabella;
+  check('tabella v2: tolti colori e larghezze torna versione 1', giu.version === 1 && !giu.widths && !giu.cells);
+}
+
 // Una figura spostata dietro al testo: si riscrive col commento, mai senza.
 {
   const md = corpi.find(([f]) => f === '06-album-figure.md')[1];

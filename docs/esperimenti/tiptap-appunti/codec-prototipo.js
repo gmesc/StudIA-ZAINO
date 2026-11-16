@@ -224,11 +224,12 @@ function tabella(tipo, pezzo, dip) {
   try { t = dip.leggiTabella(pezzo, 0); } catch (e) { return null; }
   if (!t) return null;
   const tab = t.tabella, gfm = tipo === 'tabellaGfm';
-  const cella = (testo, testa) => ({ type: testa ? 'tableHeader' : 'tableCell', content: [{ type: 'paragraph', content: righeInline(String(testo).split('\n'), dip) }] });
+  // Versione 2: i colori stanno sulle celle (fondo, colore), le larghezze sulla tabella.
+  const cella = (testo, testa, x) => ({ type: testa ? 'tableHeader' : 'tableCell', ...(x ? { attrs: { fondo: x.background || null, colore: x.color || null } } : {}), content: [{ type: 'paragraph', content: righeInline(String(testo).split('\n'), dip) }] });
   return {
     type: 'table',
-    attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null },
-    content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map(c => cella(c, tab.header && i === 0)) })),
+    attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null, larghezze: tab.widths || null },
+    content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map((c, j) => cella(c, tab.header && i === 0, tab.cells && tab.cells[i][j])) })),
   };
 }
 function scriviTabella(n, ctx) {
@@ -239,16 +240,19 @@ function scriviTabella(n, ctx) {
   }));
   const intestazione = !!(n.content && n.content[0] && (n.content[0].content || []).every(c => c.type === 'tableHeader'));
   const a = n.attrs || {}, stile = a.stile || {};
+  const celle = (n.content || []).map(r => (r.content || []).map(c => { const x = c.attrs || {}; return x.fondo || x.colore ? { ...(x.fondo ? { background: x.fondo } : {}), ...(x.colore ? { color: x.colore } : {}) } : null; }));
+  const colorate = celle.some(r => r.some(Boolean)), larghe = Array.isArray(a.larghezze) && a.larghezze.length ? a.larghezze : null;
   /* Resta Markdown a barre solo se lo era, se non ha stile e se ogni cella sta su una riga:
      altrimenti diventa zaino-tabella, che sa dirlo. */
-  if (a.formato === 'gfm' && !Object.keys(stile).length && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
+  if (a.formato === 'gfm' && !Object.keys(stile).length && !colorate && !larghe && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
     const riga = r => '| ' + r.map(c => c.replace(/\|/g, '\\|')).join(' | ') + ' |';
     const sep = a.allineamenti && a.allineamenti.split('|').filter(x => x.trim()).length === righe[0].length ? a.allineamenti : '| ' + righe[0].map(() => '---').join(' | ') + ' |';
     return [riga(righe[0]), sep, ...righe.slice(1).map(riga)].join('\n');
   }
   // ⚠️ Ciò che sparisce si dice: la zaino-tabella ha un allineamento per tutta la tabella, non per colonna.
   if (a.formato === 'gfm' && /:/.test(a.allineamenti || '')) ctx.avvisi.push('Una tabella a barre è diventata tabella ZAINO: l’allineamento delle singole colonne non si conserva.');
-  return ctx.dip.scriviTabella({ version: 1, rows: righe, header: intestazione, style: stile });
+  // Versione 2 solo se servono colori o larghezze: lo decide (e lo controlla) AppuntiTabelle.
+  return ctx.dip.scriviTabella({ version: colorate || larghe ? 2 : 1, rows: righe, header: intestazione, style: stile, ...(larghe ? { widths: larghe } : {}), ...(colorate ? { cells: celle } : {}) });
 }
 
 function nodo(b, righe, dip, figliDi) {
