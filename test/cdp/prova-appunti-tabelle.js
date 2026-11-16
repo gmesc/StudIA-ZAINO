@@ -233,7 +233,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await wait(`!!NOTES.cur&&NOTES.cur.file===${q(file2)}&&!!NOTES.mde`);
   await c.val(`if(!NOTES.mde.isPreviewActive())noteAlternaAnteprima(NOTES)`);
   await wait(`[...document.querySelectorAll('#noteHost .editor-preview [role=alert]')].some(x=>x.textContent.includes('Tabella non leggibile'))`);
-  const avviso=await c.val(`(()=>{const a=[...document.querySelectorAll('#noteHost .editor-preview [role=alert]')].find(x=>x.textContent.includes('Tabella non leggibile'));return {testo:a.textContent,sorgente:a.nextElementSibling?.tagName+'|'+a.nextElementSibling?.textContent.includes('heights'),tabelle:document.querySelectorAll('#noteHost .editor-preview .note-tabella').length};})()`);
+  const avviso=await c.val(`(()=>{const a=[...document.querySelectorAll('#noteHost .editor-preview [role=alert]')].find(x=>x.textContent.includes('Tabella non leggibile'));return {testo:a.textContent,sorgente:a.nextElementSibling?.tagName+'|'+a.nextElementSibling?.textContent.includes('rotazione'),tabelle:document.querySelectorAll('#noteHost .editor-preview .note-tabella').length};})()`);
   A.match(avviso.testo,/«rotazione».*ZAINO più recente/,'anteprima: dice il campo e che serve una ZAINO più recente');A.equal(avviso.sorgente,'PRE|true','col sorgente a vista');A.equal(avviso.tabelle,0,'e nessuna tabella monca');
   await c.val(`AppuntiA4.scegli(NOTES,'a4')`);await wait(`[...document.querySelectorAll('#noteHost .note-a4-paper')].some(p=>p.textContent.includes('Tabella non leggibile'))`);
   A.match(await c.val(`[...document.querySelectorAll('#noteHost .note-a4-paper')].map(p=>p.textContent).join(' ')`),/«rotazione».*ZAINO più recente/,'A4: lo stesso avviso sul foglio');
