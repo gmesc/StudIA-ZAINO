@@ -38,9 +38,23 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
   // prova-appunti-stili-callout.js; qui resta ciò che riguarda la toolbar: ¶ è un comando con
   // icona e tooltip come gli altri, e offre il testo e i sei livelli.
   assert(await c.val("(()=>{const b=document.querySelector('#noteHost .editor-toolbar .note-stile-testo');return b?.tagName==='BUTTON'&&!!b.querySelector('svg.ui-icon')&&!!b.title&&b.getAttribute('aria-haspopup')==='menu';})()"),'Stili: ¶ è un bottone con icona, tooltip e menu');
+  // ⚠️ ¶ si raggiunge come lo raggiunge chi scrive. Nello split stretto la barra lo tiene dietro
+  // «Altri strumenti»; quanto è stretto lo split a questo punto dipende da ciò che le prove
+  // prima hanno lasciato, e in coda alla suite intera ¶ non è a schermo («non cliccabile:
+  // #noteHost .note-stile-testo», due corse il 16 novembre 2026; da sola, e subito dopo la prova
+  // che la precede, è verde). Aspettare non basta: se dopo due secondi ¶ non c'è, si aprono gli
+  // altri strumenti — e la prova lo dice, con la larghezza della barra — poi li si richiude.
+  const stileVisibile="!!document.querySelector('#noteHost .note-stile-testo')?.getClientRects().length";
+  for(let i=0;i<20&&!await c.val(stileVisibile);i++)await c.pausa(100);
+  const stileNascosto=!await c.val(stileVisibile);
+  if(stileNascosto){
+   console.log('   ¶ sta dietro «Altri strumenti»: barra larga '+await c.val("Math.round(document.querySelector('#noteHost .editor-toolbar').getBoundingClientRect().width)")+' px');
+   await c.clicca('#noteHost .ncb-more');await wait(stileVisibile);
+  }
   await c.clicca('#noteHost .note-stile-testo');await wait("!!document.querySelector('.note-stili-menu:popover-open')");
   assert.deepEqual(await c.val("[...document.querySelectorAll('.note-stili-menu:popover-open [data-livello]')].map(b=>b.dataset.livello)"),['0','1','2','3','4','5','6'],'Stili: testo e tutti i sei livelli disponibili');
   await c.val("document.querySelector('.note-stili-menu:popover-open').hidePopover()");await wait("!document.querySelector('.note-stili-menu:popover-open')");
+  if(stileNascosto)await c.clicca('#noteHost .ncb-more');
   assert(await c.val(`(()=>{const b=document.querySelector('#noteHost .editor-toolbar .bold');return b.title.startsWith('Grassetto (')&&b.getAttribute('aria-label')===b.title;})()`),'tooltip e nome accessibile in italiano, con scorciatoia');
   assert(await c.val(`!!document.querySelector('#menuBtn img.oi') && !!document.querySelector('#creditsBtn .btn-emoji') && !!document.querySelector('#modoBtn img.oi')`),'fantasma, mago e marchio conservati');
   assert(await c.val(`[...document.querySelectorAll('#zainoNav [data-znav="organizza"]')].every(b=>b.querySelector('svg.ui-icon')&&b.title)`),'sidebar: SVG con tooltip');
