@@ -226,7 +226,19 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.equal(T.scrivi(T.altezzaRiga(T.altezzaRiga(base,1,12),1,null)),T.scrivi(base),'e si scrive identica, byte per byte');
   A.deepEqual(T.altezzaRighe(base,10).heights,[10,10,10],'uguale per tutte');
   A.equal(T.altezzaRighe(T.altezzaRighe(base,10),null).heights,undefined,'tutte automatiche');
-  A.equal(T.altezzaRiga(base,0,7.26).heights[0],7.5,'mezzo millimetro di precisione');
+  A.equal(T.altezzaRiga(base,0,9.26).heights[0],9.5,'mezzo millimetro di precisione');
+  /* ⚠️ L'altezza minima (prova a mano del 18 novembre): una riga di testo — dimensione × interlinea —
+     più 1 mm sopra e 1 sotto, perché il filo della griglia non tocchi le lettere. Prima il limite
+     era 5 mm fisso, e sotto i 10 mm l'anteprima non cambiava: la cella teneva 8 px sopra e sotto. */
+  A.equal(T.altezzaMinima(base),8.5,'17 px con interlinea 1,4: 6,3 mm di testo più 2 mm, al mezzo millimetro');
+  A.equal(T.altezzaMinima({...base,style:{size:17,lineHeight:1}}),6.5,'con interlinea 1 è proprio il font più 2 mm');
+  A.throws(()=>T.altezzaRiga(base,0,8),/almeno 8,5 mm/,'chi scrive meno lo sa');A.throws(()=>T.altezzaRighe(base,6),/almeno 8,5 mm/);
+  // Un font più grande dopo: le righe troppo basse si alzano, e si sa quali.
+  const bassa=T.altezzaRiga(base,1,9),{tabella:grande,alzate}=T.alzaAltezze({...bassa,style:{...bassa.style,size:40}});
+  A.deepEqual(alzate,[1]);A.equal(grande.heights[1],T.altezzaMinima(grande));A.deepEqual(T.alzaAltezze(bassa).alzate,[],'se il testo ci sta non si tocca');
+  // Una riga con l'altezza tiene 1 mm sopra e sotto il testo, non 8 px; le altre restano com'erano.
+  A(/<tr style="height:12mm"><td[^>]*padding:1mm 8px;/.test(T.html(v)),'la riga alta 12 mm ha 1 mm sopra e sotto');A(!/padding:1mm/.test(T.html(base)));
+  A.equal(T.valida({...base,version:2,heights:[6,null,null]}).heights[0],6,'un file di prima, sotto il minimo, si legge ancora');
   A.throws(()=>T.altezzaRiga(base,0,2),/5 e 150/);A.throws(()=>T.altezzaRiga(base,0,500),/5 e 150/);A.throws(()=>T.altezzaRiga(base,9,10),/fuori/);
   A.throws(()=>T.valida({...base,heights:[10,10,10]}),/versione 2/);
   A.throws(()=>T.valida({...base,version:2,heights:[10,10]}),/una per riga/);

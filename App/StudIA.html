@@ -9753,7 +9753,10 @@ async function documentoAppuntoDocx(s){
   contenitore.querySelectorAll('[onerror]').forEach(function(el){el.removeAttribute('onerror');});
   document.body.appendChild(contenitore);
   try{
-    var font=getComputedStyle(document.body).getPropertyValue('--font-documento').trim().split(',')[0].replace(/["']/g,'')||'Arial';
+    // Il font dell'appunto (appunti/carattere.js), non quello generale dei documenti: il contenitore
+    // sta fuori dal riquadro, e senza la variabile le tabelle senza font suo prenderebbero l'altro.
+    var famiglie=AppuntiCarattere.famiglie(AppuntiCarattere.id(s.cur));contenitore.style.setProperty('--font-documento',famiglie);
+    var font=famiglie.split(',')[0].replace(/["']/g,'')||'Arial';
     var dati=await AppuntiExportDOM.leggi(contenitore,{riferimento:noteExportRiferimento,vettore:function(id){const r=window.vault.disegni.leggi(s.courseId,id);if(r.error)throw Error(r.error);return r.vettore||null;}});
     return AppuntiDocumento.valida(Object.assign(dati,{titolo:f.titolo,nome:stampaNomeFile(f.titolo),font:font}));
   }finally{contenitore.remove();}
@@ -12416,6 +12419,8 @@ function ensureMde(s){
       {name:'ripeti',title:'Ripeti (⌘⇧Z)',className:'ncb-redo tbtn no-disable',action:function(){ noteCronologia(s,true); }},
       {name:'disegno',title:'Annota: disegni, forme e post-it',className:'ncb-disegno no-disable',action:function(){AppuntiFigureUI.annota(s);}},
       {name:'tabella',title:'Inserisci o modifica tabella',className:'ncb-tabella no-disable',action:function(){AppuntiTabelleUI.apri(s);}},
+      // Il font dell'appunto (prova a mano del 18 novembre): si salva nell'intestazione (appunti/carattere.js).
+      {name:'carattere',title:'Font dell’appunto',className:'ncb-carattere no-disable',action:function(){ noteScegliCarattere(s); }},
       '|','bold','italic','heading','|','quote','unordered-list','ordered-list','|',
       {name:'callout',title:'Inserisci un riquadro (callout)',className:'ncb-callout',
        action:function(ed){ openCalloutMenu(host.querySelector('.ncb-callout'),ed.codemirror); }},
@@ -13606,10 +13611,24 @@ function noteInserisci(md, destinazione){
  * `materiale`/`pagina` sono il legame dello ZAINO: da quale documento e da
  * quale pagina l'appunto è nato (Z6).
  */
+/* Il font dell'appunto: il menu dalla barra, poi il salvataggio con l'intestazione nuova. Scegliere
+   il predefinito toglie la chiave (AppuntiCarattere.daSalvare): il file torna com'era. */
+function noteScegliCarattere(s){
+  s=s||noteStatoAttivo(); var host=noteHost(s), b=host&&host.querySelector('.editor-toolbar .ncb-carattere');
+  if(!s.cur){ toast('Apri un appunto per sceglierne il font.',false); return; }
+  if(!b) return;
+  var versione=s.versione, file=s.cur.file;
+  AppuntiCarattere.menu(s,host,b,function(id){
+    if(s.versione!==versione || !s.cur || s.cur.file!==file) return;
+    s.cur.font=AppuntiCarattere.daSalvare(id); AppuntiCarattere.applica(s,host);
+    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)) AppuntiA4.aggiorna(s);
+    noteSave(true,s);
+  });
+}
 function noteMeta(n){
   var meta={};
   ['title','lezione','lezioneId','capitolo','capitoloId','capitoloFile',
-   'materiale','pagina','anchor','creato'].forEach(function(k){ meta[k]=(n && n[k])||''; });
+   'materiale','pagina','anchor','font','creato'].forEach(function(k){ meta[k]=(n && n[k])||''; });
   return meta;
 }
 function noteSave(silent,s,sincrono){
@@ -13807,6 +13826,7 @@ function noteOpt(n,altrove,s){
 function refreshNoteUI(s){
   bancoAggiornaDocumenti();
   if(!s){ noteStati().forEach(refreshNoteUI); return; }
+  if(typeof AppuntiCarattere!=='undefined') AppuntiCarattere.applica(s,noteHost(s));
 
   setTimeout(function(){ try{ barreSeparatori(); }catch(e){} }, 0);
   var sel=noteEl('noteSelect',s); if(!sel) return;
@@ -23357,7 +23377,7 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/appunti/annotazioni-ui.js"></script>
 <script src="assets/appunti/figure-ui.js"></script>
 <link rel="stylesheet" href="assets/appunti/a4.css">
-<script src="assets/appunti/a4.js"></script>
+<script src="assets/appunti/a4.js"></script><script src="assets/appunti/carattere.js"></script>
 <link rel="stylesheet" href="assets/appunti/strumenti.css">
 <script src="assets/appunti/vendor/strumenti.js"></script>
 <script src="assets/evidenze/appunti-ui.js"></script>

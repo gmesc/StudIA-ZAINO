@@ -19,20 +19,35 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog .presenta-font-opzione').length`),await c.val('Object.keys(PresentaModello.CARATTERI).length'));
   await c.clicca('.note-tabella-dialog [aria-label="Atkinson Hyperlegible Next"]');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();(()=>{const s=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]');s.value='grid';s.dispatchEvent(new Event('change'));const w=document.querySelector('.note-tabella-dialog [aria-label="Spessore"]');w.value=2;w.dispatchEvent(new Event('change'));})()`);
-  /* Il tratto: un menu a bolla con le anteprime e la distanza fra i tratti (prova a mano del 18
-     novembre: era una tendina di parole). Il continuo non ha distanza; il menu resta aperto. */
+  /* Il tratto: un menu a bolla con le anteprime (era una tendina di parole). ⚠️ La distanza fra i
+     tratti sta sulla riga, PRIMA dello spessore, non più nella bolla; col tratto continuo è spenta:
+     più chiara del 40% e non si clicca. «Colore» e non «Colore dei bordi»; tratto, distanza e
+     spessore accostati, bordo su bordo (sesta tornata, 18 novembre). */
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni select[aria-label="Tratto"]').length`),0,'il tratto non è più una tendina');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .presenta-tipografia>*')].map(x=>x.firstChild.textContent)`),['Bordi','Tratto','Distanza','Spessore','Colore'],'la distanza prima dello spessore');
+  const spenta=await c.val(`(()=>{const l=document.querySelector('.note-tabella-distanza'),s=getComputedStyle(l);return [l.querySelector('input').disabled,s.opacity,s.pointerEvents,l.querySelector('.note-tabella-unita').textContent];})()`);
+  A.deepEqual(spenta,[true,'0.6','none','px'],'col continuo la distanza è spenta, più chiara e non cliccabile');
+  const accosto=await c.val(`(()=>{const b=s=>document.querySelector(s).getBoundingClientRect();return [b('.note-tabella-dialog [aria-label="Tratto"]').right-b('.note-tabella-distanza .note-tabella-valore').left,b('.note-tabella-distanza .note-tabella-valore').right-b('.note-tabella-spessore .note-tabella-valore').left];})()`);
+  A(accosto.every(x=>Math.abs(x-1)<=1),'tratto, distanza e spessore bordo su bordo: '+q(accosto));
   await c.clicca('.note-tabella-dialog [aria-label="Tratto"]');await wait(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')`);
   const tratti=await c.val(`[...document.querySelectorAll('.note-tabella-menu-tratto [role=menuitemradio]')].map(b=>{const l=getComputedStyle(b.querySelector('.note-tabella-linea'));return b.textContent+'|'+b.getAttribute('aria-checked')+'|'+(l.borderTopStyle!=='none'?l.borderTopStyle+' '+l.borderTopWidth:l.backgroundImage.slice(0,9));})`);
   A.deepEqual(tratti,['Continuo|true|solid 2px','Tratteggiato|false|dashed 2px','Puntinato|false|dotted 2px'],'tre voci, ognuna con la sua linea allo spessore della tabella');
-  A(await c.val(`document.querySelector('.note-tabella-menu-tratto [aria-label="Distanza fra i tratti in pixel"]').disabled`),'il continuo non ha distanza');
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-menu-tratto input').length`),0,'nella bolla solo i tratti');
   await c.clicca('.note-tabella-menu-tratto [aria-label="Tratto · Tratteggiato"]');
-  await c.val(`(()=>{const i=document.querySelector('.note-tabella-menu-tratto [aria-label="Distanza fra i tratti in pixel"]');i.value='5';i.dispatchEvent(new Event('input'));})()`);
-  const dopo=await c.val(`({aperto:!!document.querySelector('.note-tabella-menu-tratto:popover-open'),scelto:document.querySelector('.note-tabella-menu-tratto [aria-checked=true]').textContent,anteprima:getComputedStyle(document.querySelector('.note-tabella-menu-tratto [data-tratto=dashed] .note-tabella-linea')).backgroundImage,bottone:getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Tratto"] .note-tabella-linea')).backgroundImage})`);
-  A(dopo.aperto&&dopo.scelto==='Tratteggiato','il menu resta aperto sul tratto scelto: '+q(dopo));A(/repeating-linear-gradient.*6px.*11px/.test(dopo.anteprima),'anteprima: tratto 6px, passo 11px — '+dopo.anteprima);A.equal(dopo.bottone,dopo.anteprima,'e il bottone la mostra');
+  await wait(`!document.querySelector('.note-tabella-distanza input').disabled&&!document.querySelector('.note-tabella-distanza').classList.contains('disattivo')`);
+  A.equal(await c.val(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')&&document.querySelector('.note-tabella-menu-tratto [aria-checked=true]').textContent`),'Tratteggiato','il menu resta aperto sul tratto scelto, e la distanza si accende');
   fs.writeFileSync('/private/tmp/zaino-tabella-tratto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await wait(`!document.querySelector('.note-tabella-menu-tratto')&&!!document.querySelector('.note-tabella-dialog[open]')`);
+  await c.val(`(()=>{const i=document.querySelector('[aria-label="Distanza fra i tratti in pixel"]');i.value='5';i.dispatchEvent(new Event('input'));})()`);
+  A.match(await c.val(`getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Tratto"] .note-tabella-linea')).backgroundImage`),/repeating-linear-gradient.*6px.*11px/,'il bottone mostra il tratto di 6 px a passo 11');
+  // L'unità dentro il campo, subito dopo il numero; le frecce a vista, che cambiano il valore.
+  const unita=await c.val(`(()=>{const v=document.querySelector('.note-tabella-spessore .note-tabella-valore'),b=x=>x.getBoundingClientRect();return {scarto:b(v.querySelector('.note-tabella-unita')).left-b(v.querySelector('input')).right,frecce:b(v.querySelector('.note-tabella-frecce')).right-b(v).right,larghe:b(v.querySelector('.note-tabella-frecce')).width};})()`);
+  A(unita.scarto>=0&&unita.scarto<6&&Math.abs(unita.frecce)<=1.5&&unita.larghe>=16,'«px» dopo il numero, le frecce a destra: '+q(unita));
+  await c.clicca('.note-tabella-dialog [aria-label="Aumenta · Spessore"]');A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2.5','la freccia su aumenta di mezzo pixel');
+  await c.clicca('.note-tabella-dialog [aria-label="Diminuisci · Spessore"]');A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2','e quella giù lo toglie');
+  A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Colore dei bordi"]').closest('label').firstChild.textContent`),'Colore');
+  fs.writeFileSync('/private/tmp/zaino-tabella-bordi.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);
   await c.invia('Emulation.setDeviceMetricsOverride',{width:800,height:650,deviceScaleFactor:1,mobile:false});const stretta=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),larga:d.scrollWidth>d.clientWidth,alto:r.top,basso:r.bottom<=innerHeight};})()`);A(stretta.dx<2&&stretta.dy<2&&!stretta.larga&&stretta.alto>=0&&stretta.basso,JSON.stringify(stretta));await c.invia('Emulation.clearDeviceMetricsOverride',{});
   fs.writeFileSync('/private/tmp/zaino-tabella-editor.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
@@ -167,7 +182,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A(cornice.k.every((v,k)=>Math.abs(v-cornice.u[k])<1.5),'il riquadro copre esattamente la colonna: '+q(cornice));A.deepEqual(cornice.ombre,[],'e le celle non disegnano un bordo loro');
   /* «Applica a» e «Colonna» a DESTRA dei campi, sulla loro riga: titoletto all'altezza delle
      etichette, bottoni all'altezza dei campi (prova a mano del 18 novembre: stavano sotto). */
-  const riga=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),b=x=>x.getBoundingClientRect(),campo=d.querySelector('[aria-label="Altezza in millimetri"]'),etichetta=campo.previousElementSibling,gruppi=[...d.querySelectorAll('.note-tabella-applica')];
+  const riga=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),b=x=>x.getBoundingClientRect(),campo=d.querySelector('[aria-label="Altezza in millimetri"]').closest('.note-tabella-valore'),etichetta=campo.closest('label').firstChild,gruppi=[...d.querySelectorAll('.note-tabella-applica')];
     return {titolo:b(d.querySelector('.note-tabella-cella-attiva>strong')).left,campo:b(campo).left,etichetta:Math.round(b(etichetta).top),bassoCampo:Math.round(b(campo).bottom),gruppi:gruppi.map(g=>[g.firstChild.textContent,Math.round(b(g.firstChild).top),Math.round(b(g.querySelector('.tbtn')).bottom),b(g).left>b(campo).right])};})()`);
   A(Math.abs(riga.titolo-riga.campo)<1.5,'titolo e campi allineati a sinistra: '+q(riga));A.deepEqual(riga.gruppi.map(g=>g[0]),['Applica a','Colonna']);
   for(const [nome,su,giu,destra] of riga.gruppi)A(destra&&Math.abs(su-riga.etichetta)<3&&Math.abs(giu-riga.bassoCampo)<3,nome+' sulla riga dei campi: '+q(riga));
@@ -222,6 +237,23 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // Toccata una cella fuori dalla colonna, il blocco torna a valere per tutta la tabella.
   await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await wait(`[...document.querySelectorAll('.note-tabella-titoletto')].some(x=>x.textContent==='Allineamento')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
+  /* ⚠️ L'altezza minima (sesta tornata, 18 novembre): una riga di testo più 1 mm sopra e 1 sotto.
+     Sotto, il campo lo dice (prima ignorava in silenzio, e sotto i 10 mm l'anteprima non cambiava);
+     al minimo la riga è alta proprio così e il testo ci sta; un font più grande la alza, e lo dice. */
+  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
+  const altezza=`document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]')`,messaggio=`document.querySelector('.note-tabella-dialog>output').textContent`;
+  A(!/\(/.test(await c.val(`[...document.querySelectorAll('.note-tabella-misura>span:first-child')].map(x=>x.textContent).join()`)),'le etichette senza l’unità fra parentesi');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-misura .note-tabella-unita')].map(x=>x.textContent)`),['mm','%'],'l’unità dentro i campi');
+  await c.val(`(()=>{const i=${altezza};i.value='5';i.dispatchEvent(new Event('input'));})()`);
+  const troppoBassa=await c.val(`({msg:${messaggio},rosso:${altezza}.getAttribute('aria-invalid')})`);
+  A.match(troppoBassa.msg,/troppo bassa: almeno [\d,]+ mm/,'5 mm: il dialogo dice il minimo');A.equal(troppoBassa.rosso,'true');
+  const minimo=parseFloat(troppoBassa.msg.match(/almeno ([\d,]+)/)[1].replace(',','.'));A(minimo<10,'il minimo sta sotto i 10 mm: '+minimo);
+  await c.val(`(()=>{const i=${altezza};i.value=${q(String(minimo))};i.dispatchEvent(new Event('input'));})()`);
+  const giusta=await c.val(`(()=>{const a=document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');return {msg:${messaggio},rosso:${altezza}.getAttribute('aria-invalid'),alta:a.parentElement.getBoundingClientRect().height,sta:a.scrollHeight<=a.clientHeight+1};})()`);
+  A.equal(giusta.msg,'');A.equal(giusta.rosso,'false');A(Math.abs(giusta.alta-minimo*96/25.4)<=2.5,'al minimo la riga è alta proprio così: '+q(giusta)+' vs '+minimo*96/25.4);A(giusta.sta,'e il testo ci sta');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click();(()=>{const i=document.querySelector('.note-tabella-dialog [aria-label="Dimensione"]');i.value='40';i.dispatchEvent(new Event('change'));})()`);
+  A.match(await c.val(messaggio),/Riga 2 alzata a [\d,]+ mm: col testo più grande/,'un font più grande alza la riga, e lo dice');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);A(+(await c.val(`${altezza}.value`))>minimo,'il campo mostra l’altezza nuova');
   fs.writeFileSync('/private/tmp/zaino-tabella-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(bott('Annulla')+'.click()');await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   A.equal(await c.val('NOTES.mde.value()'),primaDialogo,'Annulla non tocca il file');

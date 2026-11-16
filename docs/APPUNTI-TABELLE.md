@@ -82,7 +82,14 @@ cima; sotto ci sono i suoi comandi, e sotto ancora **Applica a:** con tre botton
 - **Le altezze delle righe** (`heights`, versione 2): una per riga, in millimetri fra 5 e 150, al
   mezzo millimetro; `null` è automatica, e se sono tutte automatiche il campo non c'è (la tabella
   resta identica byte per byte). ⚠️ È un'altezza MINIMA: un testo più lungo allarga la riga e non
-  si taglia mai. «Per singola cella» vuol dire per la riga della cella: in una tabella una cella
+  si taglia mai. **Il minimo** (dal 18 novembre, `altezzaMinima`): una riga di testo — dimensione ×
+  interlinea, in mm — più 1 mm sopra e 1 sotto, al mezzo millimetro; con 17 px e interlinea 1,4
+  sono 8,5 mm, con l'interlinea 1 è proprio il font più 2 mm. Chi scrive meno lo legge nel dialogo,
+  col campo bordato di rosso; se poi il testo cresce (dimensione o interlinea), le righe che non lo
+  contengono più si alzano al minimo e il dialogo dice quali (`alzaAltezze`). Un file di prima
+  sotto il minimo si legge com'è. Una riga con l'altezza tiene 1 mm sopra e sotto il testo invece
+  degli 8 px delle altre: ⚠️ prima, sotto i 10 mm, l'anteprima non cambiava per quel margine (e nel
+  dialogo la griglia stirava le righe sull'altezza fissa). «Per singola cella» vuol dire per la riga della cella: in una tabella una cella
   non può essere più alta della sua riga. Arriva nell'anteprima, nel foglio A4 e nel PDF (la riga
   ha `height` in mm) e in Word (riga alta «almeno», in twip). Il codec la conserva quando la
   Scrittura visuale riscrive una tabella toccata.

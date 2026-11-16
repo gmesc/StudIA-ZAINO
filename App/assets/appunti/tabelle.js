@@ -79,6 +79,19 @@
  /* Altezze delle righe in mm, al mezzo millimetro; tutte automatiche (null) = nessun campo. */
  const ALTEZZA={min:5,max:150};
  function altezza(x){if(!Number.isFinite(x)||x<ALTEZZA.min||x>ALTEZZA.max)throw Error('Altezza di una riga non valida: fra 5 e 150 mm.');return Math.round(x*2)/2;}
+ /* ---- L'altezza minima di una riga (prova a mano del 18 novembre) ------------------------------
+    Una riga di testo — dimensione × interlinea, in mm — più 1 mm sopra e 1 sotto, al mezzo
+    millimetro: il filo della griglia non tocca le lettere. Con l'interlinea 1 è proprio «il font
+    più 2 mm». ⚠️ Prima il limite era 5 mm fisso, e sotto i 10 mm l'anteprima non cambiava: la cella
+    teneva 8 px sopra e sotto il testo. Ora una riga con l'altezza tiene 1 mm (vedi `html`).
+    Il minimo vale per chi SCRIVE un'altezza (altezzaRiga, altezzaRighe); un file di prima che sta
+    sotto si legge com'è, e la riga cresce quanto serve, come ogni altezza minima. */
+ const PX_MM=25.4/96;
+ function altezzaMinima(t){const s=t.style||{};return Math.ceil(((s.size||17)*PX_MM*(s.lineHeight||1.4)+2)*2)/2;}
+ const virgola=x=>String(x).replace('.',',');
+ function bastaAlta(t,x){const m=altezzaMinima(t);if(x<m)throw Error('Altezza troppo bassa: almeno '+virgola(m)+' mm, cioè una riga di testo ('+((t.style||{}).size||17)+' px, interlinea '+virgola((t.style||{}).lineHeight||1.4)+') più 1 mm sopra e 1 sotto.');return x;}
+ // Dopo un font più grande: le righe che non lo contengono più si alzano al minimo, e si dice quali.
+ function alzaAltezze(t){const v=valida(t),m=altezzaMinima(v),alzate=[];if(v.heights)v.heights=v.heights.map((x,i)=>x!=null&&x<m?(alzate.push(i),m):x);return {tabella:v,alzate};}
  function altezze(h,righe){
   if(h==null)return null;
   if(!Array.isArray(h)||h.length!==righe)throw Error('Altezze delle righe non valide: una per riga, in mm o null.');
@@ -187,7 +200,7 @@
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
   // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
   const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
-  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+(aDistanza(s)?' data-tratto="'+s.borderStyle+' '+(s.borderWidth??1)+' '+(s.borderColor||'#999999')+' '+latiDi(s,i,j).join(' ')+'"':'')+' style="'+bordi(s,i,j)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
+  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+(aDistanza(s)?' data-tratto="'+s.borderStyle+' '+(s.borderWidth??1)+' '+(s.borderColor||'#999999')+' '+latiDi(s,i,j).join(' ')+'"':'')+' style="'+bordi(s,i,j)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';'+(t.heights?.[i]?'padding:1mm 8px;':'padding:8px;')+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
   // Le larghezze diventano un colgroup in percentuale: valgono nel banco stretto e sul foglio A4.
   const col=t.widths?'<colgroup>'+t.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table class="note-tabella" style="border-collapse:collapse;width:100%;'+(t.widths?'table-layout:fixed;':'')+esc(css(s))+'">'+col+(t.header?'<thead>'+righe.shift()+'</thead>':'')+'<tbody>'+righe.join('')+'</tbody></table>';
@@ -281,9 +294,9 @@
  /* L'altezza minima di UNA riga, o di tutte («uguale per tutte»); null = automatica. */
  function altezzaRiga(t,i,mm){return forma(t,n=>{
   if(!n.rows[i])throw Error('Riga fuori dalla tabella.');
-  n.heights=n.heights||n.rows.map(()=>null);n.heights[i]=mm==null?null:altezza(mm);if(!n.heights.some(x=>x!=null))n.heights=null;
+  n.heights=n.heights||n.rows.map(()=>null);n.heights[i]=mm==null?null:bastaAlta(n,altezza(mm));if(!n.heights.some(x=>x!=null))n.heights=null;
  });}
- function altezzaRighe(t,mm){return forma(t,n=>{n.heights=mm==null?null:n.rows.map(()=>altezza(mm));});}
+ function altezzaRighe(t,mm){return forma(t,n=>{n.heights=mm==null?null:n.rows.map(()=>bastaAlta(n,altezza(mm)));});}
  /* Spostare una riga o una colonna (il trascinamento del menu «Tabella», o Alt + frecce): viaggiano
     testo, colori, allineamenti, larghezza o altezza. `a` è il posto che occupa DOPO lo spostamento.
     ⚠️ L'intestazione è una POSIZIONE, non una riga: chi porta una riga in cima ne fa l'intestazione,
@@ -343,5 +356,5 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
 }));
