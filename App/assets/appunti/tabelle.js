@@ -146,11 +146,53 @@
   n.widths=nuove;
  });}
  function colonneUguali(t){return forma(t,n=>{n.widths=null;});}
- /* L'allineamento orizzontale di UNA colonna; null = come la tabella. */
+ /* L'allineamento orizzontale di UNA colonna; null = come la tabella. ⚠️ Vale per TUTTA la
+    colonna: le celle che avevano un orizzontale proprio lo lasciano, o il comando non si
+    vedrebbe proprio dove l'utente l'aveva già provato cella per cella (il verticale resta:
+    una colonna non ne ha). */
  function allineaColonna(t,j,valore){return forma(t,n=>{
   const cols=n.rows[0].length;if(j<0||j>=cols)throw Error('Colonna fuori dalla tabella.');
   if(valore!==null&&!ORIZZ.includes(valore))throw Error('Allineamento non valido.');
   n.aligns=n.aligns||Array(cols).fill(null);n.aligns[j]=valore;if(!n.aligns.some(x=>x))n.aligns=null;
+  n.cells?.forEach(r=>{if(r[j]?.align){const x={...r[j]};delete x.align;r[j]=Object.keys(x).length?x:null;}});
  });}
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna};
+ function dentro(v,i,j){if(!v.rows[i]||!Number.isInteger(j)||j<0||j>=v.rows[0].length)throw Error('Cella fuori dalla tabella.');}
+ /* «Uguale a tutta la riga / colonna»: le proprietà `chiavi` della cella (i,j) si copiano a
+    ogni cella della riga o della colonna, e ciò che la cella attiva NON ha si toglie anche
+    alle altre — «uguale» vuol dire uguale. Le proprietà che non si nominano restano dove sono. */
+ function estendiCella(t,i,j,asse,chiavi){
+  const v=valida(t);dentro(v,i,j);if(asse!=='riga'&&asse!=='colonna')throw Error('Asse non valido: riga o colonna.');
+  const x=v.cells?.[i]?.[j]||{},valori={};for(const k of chiavi)valori[k]=x[k]??null;
+  return coloraCelle(v,asse==='riga'?v.rows[i].map((_,k)=>[i,k]):v.rows.map((_,k)=>[k,j]),valori);
+ }
+ /* I colori che la cella MOSTRA: i suoi, altrimenti quelli della tabella; la riga
+    d'intestazione ha i suoi, se ci sono, e altrimenti eredita quelli della tabella — come
+    nella resa (`html`). null = nessun colore. */
+ function coloriVisti(t,i,j){
+  const v=valida(t);dentro(v,i,j);const s=v.style,x=v.cells?.[i]?.[j]||{},testa=i===0&&v.header;
+  return {background:x.background||(testa&&s.headerBackground)||s.background||null,color:x.color||(testa&&s.headerColor)||s.color||null};
+ }
+ /* «Uguale a tutta la tabella» (o «a tutta l'intestazione», se la cella attiva sta nella
+    riga d'intestazione): i colori che la cella mostra diventano quelli della tabella, e le
+    celle della stessa zona perdono i loro, che li coprirebbero. Così una tabella tutta di un
+    colore resta versione 1, invece di ripetere il colore in ogni cella. L'altra zona non si
+    tocca: colorare il corpo non ricolora l'intestazione, e viceversa. */
+ function coloriATutta(t,i,j){
+  const v=valida(t),visti=coloriVisti(v,i,j),testa=i===0&&v.header,stile={...v.style};
+  const [kb,kc]=testa?['headerBackground','headerColor']:['background','color'];
+  if(visti.background)stile[kb]=visti.background;else delete stile[kb];
+  if(visti.color)stile[kc]=visti.color;else delete stile[kc];
+  // L'intestazione che eredita dalla tabella non scrive una copia dei colori della tabella.
+  if(testa){if(stile.headerBackground===stile.background)delete stile.headerBackground;if(stile.headerColor===stile.color)delete stile.headerColor;}
+  const zona=v.rows.flatMap((r,k)=>((k===0&&v.header)===testa)?r.map((_,h)=>[k,h]):[]);
+  return coloraCelle({...v,style:stile},zona,{background:null,color:null});
+ }
+ /* Ciò che la tavolozza risponde diventa un colore della tabella: il campione «senza colore»
+    (`none`) TOGLIE il colore, non ne scrive uno. */
+ function coloreScelto(v){
+  if(v==null||v===''||v==='none')return null;
+  if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
+  return v.toLowerCase();
+ }
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto};
 }));
