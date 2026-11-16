@@ -34,13 +34,14 @@ Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciC
 `eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
 colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
 
-**Nel dialogo** (dal 16 novembre, rivisto il 17 dopo le prove a mano): la casella su cui si è
-cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineamento parte da lei.
+**Nel dialogo** (dal 16 novembre, rivisto due volte il 17 dopo le prove a mano): la casella su
+cui si è cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineamento parte
+da lei. Nelle sezioni Colore e Allineamenti l'indicazione «Cella attiva · riga R, colonna C» sta in
+cima; sotto ci sono i suoi comandi, e sotto ancora **Applica a:** con tre bottoni corti.
 - **Colore:** un solo **Testo** e un solo **Sfondo** per la cella attiva. Il campione mostra il
-  colore che la cella ha davvero, suo o ereditato dalla tabella. Si estendono con **Uguale a tutta
-  la riga**, **Uguale a tutta la colonna** e **Uguale a tutta la tabella**; se la cella è
-  nell'intestazione, l'ultimo diventa **Uguale a tutta l'intestazione** e i colori diventano quelli
-  dell'intestazione. Così i comandi dell'intestazione compaiono solo quando la si sta gestendo, e
+  colore che la cella ha davvero, suo o ereditato dalla tabella. Si estendono con **Applica a:
+  riga · colonna · tabella**; se la cella è nell'intestazione, l'ultimo diventa **intestazione** e
+  i colori diventano quelli dell'intestazione. Così i comandi dell'intestazione compaiono solo quando la si sta gestendo, e
   una tabella tutta di un colore resta versione 1.
 - **Senza colore:** il colore si toglie col primo campione della tavolozza, un riquadro bianco con
   la diagonale rossa (non più col bottone «Togli colore»).
@@ -50,23 +51,37 @@ cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineam
   quello ereditato; se nemmeno quello si legge si scrive il bianco (`#ffffff`) o il quasi nero
   (`#171717`) della tavolozza, quello che contrasta di più. ⚠️ Prima il bianco messo da solo su un
   fondo scuro restava anche sul fondo chiaro o «senza colore» scelto dopo: testo invisibile.
-  «Uguale a…» copia la coppia della cella attiva, che è già leggibile.
-- **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, più **Uguale a tutta la
-  riga** e **Uguale a tutta la colonna**.
-- **Colonne:**
-  - la larghezza di ogni colonna in percentuale: cambiandone una, le altre si adattano in
-    proporzione restando almeno al 5% e il totale resta 100; **Colonne uguali** toglie le
-    larghezze;
-  - un solo **Allinea colonna**, per la colonna della cella attiva. Vale per tutta la colonna: le
-    celle che avevano un orizzontale proprio lo lasciano.
-- **Righe e colonne:** si aggiungono **sopra** o **sotto**, **a sinistra** o **a destra** della
-  cella attiva, e quella nuova diventa attiva.
+  «Applica a:» copia la coppia della cella attiva, che è già leggibile.
+- **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, e **Applica a: riga ·
+  colonna**. Niente «tabella»: l'allineamento di tutta la tabella sta nella sezione Testo.
+- **Il menu «Tabella»** (la prima sezione, quella che si apre): una miniatura della tabella senza
+  testo, coi colori e le proporzioni vere, e un **pallino** sopra ogni colonna e a sinistra di ogni
+  riga.
+  - Un clic sul pallino sceglie la riga o la colonna. Per la scelta: **Nuova prima**, **Nuova
+    dopo**, **Elimina**; per una riga l'**altezza**, per una colonna la **larghezza %** e
+    **Allinea colonna** (che vale per tutta la colonna: le celle che avevano un orizzontale proprio
+    lo lasciano).
+  - **Trascinare** un pallino sposta la riga o la colonna; da tastiera, **Alt + frecce** sul
+    pallino. Viaggiano testo, colori, allineamenti, larghezza o altezza (`spostaRiga`,
+    `spostaColonna`). ⚠️ L'intestazione è una POSIZIONE, non una riga: chi porta una riga in cima
+    ne fa l'intestazione, come in Word.
+  - Sotto, per **tutta la tabella**: l'altezza **uguale per tutte** le righe, **tutte
+    automatiche**, **Colonne uguali**.
+- **Le altezze delle righe** (`heights`, versione 2): una per riga, in millimetri fra 5 e 150, al
+  mezzo millimetro; `null` è automatica, e se sono tutte automatiche il campo non c'è (la tabella
+  resta identica byte per byte). ⚠️ È un'altezza MINIMA: un testo più lungo allarga la riga e non
+  si taglia mai. «Per singola cella» vuol dire per la riga della cella: in una tabella una cella
+  non può essere più alta della sua riga. Arriva nell'anteprima, nel foglio A4 e nel PDF (la riga
+  ha `height` in mm) e in Word (riga alta «almeno», in twip). Il codec la conserva quando la
+  Scrittura visuale riscrive una tabella toccata.
 
 La griglia delle caselle mostra subito colori, allineamenti e proporzioni. La logica sta in
 `AppuntiTabelle` (`coloraCelle`, `estendiCella`, `coloriVisti`, `coloriATutta`,
-`coloreScelto`, `allineaColonna`, `impostaLarghezza`, `colonneUguali`); il dialogo la cabla.
-Prova sull'app viva: `test/cdp/prova-appunti-tabelle.js` (tavolozza e «senza colore», riga sopra,
-riga intera, intestazione, allineamenti, colonna al 30%, file versione 2, anteprima e DOCX).
+`coloreScelto`, `sfondoCelle`, `allineaColonna`, `impostaLarghezza`, `colonneUguali`,
+`altezzaRiga`, `altezzaRighe`, `spostaRiga`, `spostaColonna`, `posa`); il dialogo la cabla.
+Prova sull'app viva: `test/cdp/prova-appunti-tabelle.js` (tavolozza e «senza colore», righe nuove
+e trascinate col mouse vero, Alt + frecce, intestazione, allineamenti, colonna al 30%, riga alta
+12 mm, file versione 2, anteprima e DOCX).
 
 PDF e anteprima nascono dalla stessa resa. Per il DOCX le larghezze passano come dato della
 tabella (`larghezze` nel contratto di `AppuntiDocumento`, non come elementi `colgroup`, che il
@@ -75,7 +90,7 @@ di ogni cella. Prove: `test/appunti-tabelle.js`, `test/appunti-docx.js`.
 
 ## Barre e controlli
 
-Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene aggiunta (sopra, sotto, a sinistra, a destra) ed eliminazione di righe e colonne e **Stile**; la seconda **Testo · Bordi · Colore · Allineamenti · Colonne**. **Annulla** e **Applica** stanno nel piede, a destra: con le quattro aggiunte la barra andava a capo. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
+Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene il titolo e **Stile** (l'aspetto di tutta la tabella): aggiungere, togliere e spostare righe e colonne sta nel menu **Tabella**. La seconda barra: **Tabella · Testo · Bordi · Colore · Allineamenti**. **Annulla** e **Applica** stanno nel piede, a destra. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
 
 Stile riusa i temi **Essenziale, Leggibile e Lavagna** del catalogo di PRESENTA, adattando accento, intestazione e font alla tabella. Il cambio di preset conserva il contenuto. Font con anteprima, Peso, Dimensione, G/C/S, allineamenti e Interlinea usano le classi e i controlli condivisi con PRESENTA (`interfaccia/tipografia.js`). Il catalogo comune comprende Atkinson, Atkinson Next, TestMe e TestMe Alternate, oltre ai font di sistema. I font interni della tela Excalidraw hanno un catalogo della libreria distinto: non sono modificati da questo selettore.
 

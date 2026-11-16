@@ -266,7 +266,7 @@
     const cella = (testo, testa, x) => ({ type: testa ? 'tableHeader' : 'tableCell', ...(x ? { attrs: { fondo: x.background || null, colore: x.color || null, allinea: x.align || null, allineaV: x.verticalAlign || null } } : {}), content: [{ type: 'paragraph', content: righeInline(String(testo).split('\n'), dip) }] });
     return {
       type: 'table',
-      attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null, larghezze: tab.widths || null, aligns: tab.aligns || null },
+      attrs: { formato: gfm ? 'gfm' : 'zaino', stile: tab.style || {}, allineamenti: gfm ? pezzo[1] : null, larghezze: tab.widths || null, altezze: tab.heights || null, aligns: tab.aligns || null },
       content: tab.rows.map((r, i) => ({ type: 'tableRow', content: r.map((c, j) => cella(c, tab.header && i === 0, tab.cells && tab.cells[i][j])) })),
     };
   }
@@ -436,9 +436,11 @@
     }));
     const colorate = celle.some(r => r.some(Boolean)), larghe = Array.isArray(a.larghezze) && a.larghezze.length ? a.larghezze : null;
     const allineate = Array.isArray(a.aligns) && a.aligns.some(Boolean) ? a.aligns : null;
+    // Le altezze delle righe (versione 2): una tabella toccata le riscrive, non le perde.
+    const alte = Array.isArray(a.altezze) && a.altezze.some(x => x != null) ? a.altezze : null;
     /* Resta Markdown a barre solo se lo era, se non ha stile, colori, larghezze e se ogni
        cella sta su una riga: altrimenti diventa zaino-tabella, che sa dirlo. */
-    if (a.formato === 'gfm' && !Object.keys(stile).length && !colorate && !larghe && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
+    if (a.formato === 'gfm' && !Object.keys(stile).length && !colorate && !larghe && !alte && intestazione && righe.every(r => r.every(c => !c.includes('\n')))) {
       const riga = r => '| ' + r.map(c => c.replace(/\|/g, '\\|')).join(' | ') + ' |';
       // La riga di separazione dice gli allineamenti: si riusa com'era se dice ancora gli stessi.
       const segno = x => (x === 'center' ? ':---:' : x === 'right' ? '---:' : x === 'left' ? ':---' : '---');
@@ -447,8 +449,8 @@
       const sep = a.allineamenti && JSON.stringify(dice(a.allineamenti)) === JSON.stringify(voluti) ? a.allineamenti : '| ' + voluti.map(segno).join(' | ') + ' |';
       return [riga(righe[0]), sep, ...righe.slice(1).map(riga)].join('\n');
     }
-    // La versione 2 solo se servono colori, larghezze o allineamenti: lo decide (e lo controlla) AppuntiTabelle.
-    return ctx.dip.scriviTabella({ version: colorate || larghe || allineate ? 2 : 1, rows: righe, header: intestazione, style: stile, ...(larghe ? { widths: larghe } : {}), ...(allineate ? { aligns: allineate } : {}), ...(colorate ? { cells: celle } : {}) });
+    // La versione 2 solo se servono colori, larghezze, altezze o allineamenti: lo decide (e lo controlla) AppuntiTabelle.
+    return ctx.dip.scriviTabella({ version: colorate || larghe || allineate || alte ? 2 : 1, rows: righe, header: intestazione, style: stile, ...(larghe ? { widths: larghe } : {}), ...(alte ? { heights: alte } : {}), ...(allineate ? { aligns: allineate } : {}), ...(colorate ? { cells: celle } : {}) });
   }
   /* `percorso` e `riga` servono alla mappa: dove finisce il blocco nel testo scritto. */
   function scriviBlocco(n, ctx, percorso, riga) {

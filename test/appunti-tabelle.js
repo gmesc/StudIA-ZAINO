@@ -181,4 +181,36 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.ok(T.contrasto('#ffffff','#000000')>20&&Math.abs(T.contrasto('#777777','#ffffff')-4.48)<0.02,'il contrasto è quello del WCAG');
   console.log('✓ Tabelle: il testo automatico segue lo sfondo — bianco sul fondo scuro, via sul fondo chiaro o senza colore; il testo scelto resta se si legge');
   }
+  /* Il menu «Tabella» (seconda tornata, 17 novembre): righe e colonne si spostano coi loro dati,
+     e le righe hanno un'altezza (minima, in mm). Una tabella senza altezze resta com'era. */
+  {
+  const base={version:1,header:true,style:{},rows:[['A','B','C'],['1','2','3'],['4','5','6']]};
+  let v=T.coloraCelle(base,[[1,0]],{background:'#fde047'});v=T.allineaColonna(v,2,'right');v=T.impostaLarghezza(v,0,50);v=T.altezzaRiga(v,1,12);
+  // Altezze: per riga, null = automatica; tutte automatiche = il campo sparisce.
+  A.deepEqual(v.heights,[null,12,null],'l’altezza è della riga');
+  A.equal(T.altezzaRiga(T.altezzaRiga(base,1,12),1,null).version,1,'tolta l’ultima altezza la tabella torna versione 1');
+  A.equal(T.scrivi(T.altezzaRiga(T.altezzaRiga(base,1,12),1,null)),T.scrivi(base),'e si scrive identica, byte per byte');
+  A.deepEqual(T.altezzaRighe(base,10).heights,[10,10,10],'uguale per tutte');
+  A.equal(T.altezzaRighe(T.altezzaRighe(base,10),null).heights,undefined,'tutte automatiche');
+  A.equal(T.altezzaRiga(base,0,7.26).heights[0],7.5,'mezzo millimetro di precisione');
+  A.throws(()=>T.altezzaRiga(base,0,2),/5 e 150/);A.throws(()=>T.altezzaRiga(base,0,500),/5 e 150/);A.throws(()=>T.altezzaRiga(base,9,10),/fuori/);
+  A.throws(()=>T.valida({...base,heights:[10,10,10]}),/versione 2/);
+  A.throws(()=>T.valida({...base,version:2,heights:[10,10]}),/una per riga/);
+  A(/<tr style="height:12mm">/.test(T.html(v)),'l’anteprima, l’A4 e il PDF la ricevono come altezza della riga');
+  A(!/height:/.test(T.html(base).replace(/line-height/g,'')),'senza altezze nessuna riga ne scrive una');
+  // Le operazioni di forma portano le altezze con sé.
+  A.deepEqual(T.inserisciRiga(v,1).heights,[null,null,12,null]);A.deepEqual(T.eliminaRiga(v,0).heights,[12,null]);
+  // Spostare: la riga porta testo, colori e altezza; la colonna testo, colori, larghezza, allineamento.
+  const r=T.spostaRiga(v,1,2);
+  A.deepEqual(r.rows.map(x=>x[0]),['A','4','1'],'la riga 1 va in fondo');A.deepEqual(r.heights,[null,null,12]);A.equal(r.cells[2][0].background,'#fde047');
+  A.equal(r.header,true,'l’intestazione è la prima POSIZIONE: resta in cima');
+  const c=T.spostaColonna(v,2,0);
+  A.deepEqual(c.rows[0],['C','A','B'],'la colonna 3 va in testa');A.deepEqual(c.aligns,['right',null,null]);A.equal(c.widths[1],50,'la larghezza viaggia con la colonna');A.equal(c.cells[1][1].background,'#fde047');
+  A.equal(T.scrivi(T.spostaRiga(T.spostaRiga(v,0,2),2,0)),T.scrivi(v),'andata e ritorno: la stessa tabella');
+  A.equal(T.scrivi(T.spostaRiga(v,1,1)),T.scrivi(v),'sul posto non cambia niente');A.throws(()=>T.spostaColonna(v,0,3),/fuori/);
+  // Dove si posa una riga trascinata: l'indice della fascia sotto il puntatore.
+  const fasce=[[0,20],[20,40],[40,60]];
+  A.deepEqual([-5,10,25,59,99].map(x=>T.posa(fasce,x)),[0,0,1,2,2],'sopra la prima → prima, sotto l’ultima → ultima');
+  console.log('✓ Tabelle, menu «Tabella»: altezze delle righe (minime, in mm), spostare righe e colonne coi loro dati, dove si posa un trascinamento');
+  }
 }
