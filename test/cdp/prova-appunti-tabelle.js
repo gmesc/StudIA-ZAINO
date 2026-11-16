@@ -188,11 +188,16 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   for(const [nome,su,giu,destra] of riga.gruppi)A(destra&&Math.abs(su-riga.etichetta)<3&&Math.abs(giu-riga.bassoCampo)<3,nome+' sulla riga dei campi: '+q(riga));
   /* ⚠️ La misura del dialogo non cambia con la scheda né con la scelta (prova a mano del 18 novembre):
      stesso riquadro, griglia allo stesso posto, opzioni che non scorrono a questa larghezza. */
-  const misure=[];
+  const misure=[],etichette=[];
   for(const sez of ['tabella','testo','bordi','colore'])for(const conScelta of [true,false]){
    await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);
    if(!conScelta)await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');else if(!(await c.val(`!!document.querySelector('.note-tabella-pallino[aria-pressed="true"]')`)))await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');
+   etichette.push(...await c.val(`[...document.querySelectorAll('.note-tabella-opzioni :is(.presenta-campo,.note-tabella-applica)')].filter(x=>x.getClientRects().length&&x.firstElementChild?.nextElementSibling).map(x=>{const l=x.firstElementChild.getBoundingClientRect(),f=x.firstElementChild.nextElementSibling.getBoundingClientRect();return Math.abs(l.left-f.left)<1.5&&l.bottom<=f.top+1?null:${q(sez)}+': '+x.firstElementChild.textContent+' '+Math.round(l.left)+'/'+Math.round(f.left)+' '+Math.round(l.bottom)+'/'+Math.round(f.top);}).filter(Boolean)`));
    misure.push(await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog').getBoundingClientRect(),o=document.querySelector('.note-tabella-opzioni');return ${q(sez+(conScelta?'+scelta':''))}+'|'+Math.round(d.top)+'|'+Math.round(d.height)+'|'+Math.round(document.querySelector('.note-tabella-celle').getBoundingClientRect().top)+'|'+(o.scrollHeight>o.clientHeight+1?'scorre '+o.scrollHeight+'>'+o.clientHeight:'');})()`));}
+  /* ⚠️ Ogni etichetta sta SOPRA il suo campo e si muove con lui (chiarimento dell'utente del 18
+     novembre: «quando sposti i campi sposta anche la scritta "Colore"»): stesso bordo sinistro, e il
+     fondo dell'etichetta non oltre la cima del campo. Vale per i campi e per i gruppi coi titoletti. */
+  A.deepEqual(etichette,[],'ogni etichetta sopra il suo campo, in ogni scheda');
   A.equal(new Set(misure.map(m=>m.split('|').slice(1).join('|'))).size,1,'il dialogo ha una misura sola: '+q(misure));
   await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
