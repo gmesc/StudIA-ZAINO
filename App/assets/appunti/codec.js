@@ -306,8 +306,13 @@
    *
    * @param {string} md   il corpo, senza frontmatter
    * @param {object} dip  vedi la testata
-   * @param {{fragili?:boolean}} [opt]  fragili:false salta il controllo dei blocchi
-   *        che il serializer non saprebbe riscrivere (lo usa la verifica, che rilegge)
+   * @param {{fragili?:boolean, prefisso?:string}} [opt]  fragili:false salta il controllo
+   *        dei blocchi che il serializer non saprebbe riscrivere (lo usa la verifica, che
+   *        rilegge); prefisso: davanti all'identità di ogni blocco. ⚠️ Chi rilegge lo
+   *        stesso appunto più volte nella stessa sessione (l'editor dell'app, dopo un
+   *        inserimento fatto da fuori) dà un prefisso diverso a ogni lettura: senza,
+   *        due letture darebbero «s3» a due blocchi diversi, e l'annulla che riporta un
+   *        blocco della lettura di prima troverebbe il sorgente sbagliato.
    * @returns {{doc, originali:Map, coda:string, sorgente:string, mappa:Array, fragili:Array}}
    *   originali: per ogni `sid` il sorgente del blocco e la sua forma di quando è stato
    *   letto; coda: il bianco in fondo; mappa: vedi la sezione 3; fragili: i blocchi
@@ -333,7 +338,7 @@
           const persi = perditeRiscrivendo(src, json, dip);
           if (persi.length) { fragili.push({ riga: base + b.da, tipo: json.type, persi }); json = { type: 'zainoOpaco', attrs: { sorgente: src } }; }
         }
-        const sid = 's' + (++n);
+        const sid = (opt.prefisso || '') + 's' + (++n);
         json.attrs = { ...(json.attrs || {}), sid, sep: testo.slice(fine, da) };
         originali.set(sid, { sorgente: src, forma: firma(json), primo: k === 0, precedente: prima });
         prima = sid;

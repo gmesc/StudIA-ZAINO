@@ -1,0 +1,276 @@
+/* ============================================================================
+   appunti/visuale-ui.js — la Scrittura visuale nei banchi di APPUNTI (Ticket 2)
+   ============================================================================
+   Dietro una preferenza, spenta di serie (Impostazioni › Zaino › Appunti): con la
+   preferenza spenta l'app è quella di prima, EasyMDE compreso (piano §1.6).
+
+   Come sta in piedi, in una frase: Tiptap è la superficie su cui si scrive,
+   CodeMirror resta sotto, nascosto, e tiene il testo dell'appunto. Salvataggio,
+   bozze, A4, anteprima, inserimenti della chat e dei dialoghi continuano a parlare
+   con CodeMirror come prima; i due testi li tiene d'accordo `specchio.js`:
+     - ogni modifica nella superficie si riscrive col codec e in CodeMirror cambia
+       solo il tratto toccato (origine '+visuale');
+     - ogni modifica arrivata a CodeMirror da un'altra strada si rilegge, e la
+       superficie la riceve come UNA transazione (un passo d'annulla).
+
+   L'annulla è uno solo, quello della superficie, anche nel foglio A4: un disegno
+   spostato sul foglio arriva alla superficie come transazione, e ⌘Z lo toglie.
+   Fa eccezione la vista Markdown, dove si scrive in CodeMirror e vale il suo.
+
+   ⚠️ Un salvataggio che perderebbe qualcosa si RIFIUTA (§8.6 del piano): la verifica
+   del codec gira a riposo e di nuovo, sempre, dentro noteSave. Il testo resta
+   «da salvare» e la barra dice perché, finché un annulla o la vista Markdown non
+   lo rimettono a posto.
+   ============================================================================ */
+(function () {
+  'use strict';
+  const CHIAVE = 'studia.appunti.visuale';
+  const stati = new WeakMap();
+  const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  // I bottoni di EasyMDE che il motore sa fare da sé: la classe del bottone è il nome del comando.
+  const FORMATI = ['bold', 'italic', 'heading', 'quote', 'unordered-list', 'ordered-list', 'code'];
+
+  function abilitato() { try { return localStorage.getItem(CHIAVE) === '1'; } catch (e) { return false; } }
+  function dip() {
+    return { leggiRimando: RimandiSintassi.leggi, leggiFigura: AppuntiFigure.leggi, inizioFigura: AppuntiFigure.inizio, scriviFigura: AppuntiFigure.scrivi, leggiTabella: AppuntiTabelle.leggi, scriviTabella: AppuntiTabelle.scrivi };
+  }
+
+  /* La vista dell'appunto: la superficie si vede solo in Scrittura, fuori dalla vista
+     Markdown e fuori dalle anteprime di EasyMDE (F9 affiancata compresa). */
+  function mostrata(c) {
+    const s = c.s;
+    return c.host.dataset.noteVista !== 'a4' && c.vista === 'visuale' && !s.mde.isPreviewActive() && !s.mde.isSideBySideActive();
+  }
+  // Chi governa l'annulla: la superficie, tranne quando si scrive nel Markdown.
+  function governa(c) { return !(c.host.dataset.noteVista !== 'a4' && c.vista === 'markdown'); }
+
+  function aggiornaVista(c) {
+    const vede = mostrata(c), scrittura = c.host.dataset.noteVista !== 'a4';
+    if (vede && c.stantio) rileggi(c, c.cm.getValue());
+    c.host.dataset.noteMotore = vede ? 'visuale' : 'markdown';
+    c.el.hidden = !vede;
+    c.markdown.setAttribute('aria-pressed', String(scrittura && c.vista === 'markdown'));
+    const sc = c.host.querySelector('.note-viste [data-note-vista="scrittura"]');
+    if (sc) sc.setAttribute('aria-pressed', String(scrittura && c.vista === 'visuale'));
+    noteCronologiaComandi(c.s);
+  }
+
+  /* ---- Dalla superficie al testo ------------------------------------------ */
+  function specchia(c) {
+    let u;
+    try { u = AppuntiSpecchio.scrivi(c.sp, c.ad.json()); }
+    catch (e) { c.rifiuto = 'il documento non si sa scrivere (' + e.message + ')'; avvisa(c); return; }
+    const prima = c.cm.getValue(), d = AppuntiSpecchio.differenza(prima, u.testo);
+    if (d) {
+      c.applicando = true;
+      try { c.cm.replaceRange(d.testo, c.cm.posFromIndex(d.da), c.cm.posFromIndex(d.a), '+visuale'); }
+      finally { c.applicando = false; }
+    }
+    cursoreAlTesto(c);
+    clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
+  }
+  /* Il cursore di CodeMirror segue quello della superficie, alla fine del suo blocco:
+     un comando «al cursore» (Cita, emoji, data, un callout) scrive lì e non a metà di
+     una parola indovinata. */
+  function cursoreAlTesto(c) {
+    const riga = AppuntiSpecchio.rigaDiPosizione(c.sp.mappa, c.ad.selezione());
+    if (riga == null || riga >= c.cm.lineCount()) return;
+    c.applicando = true;
+    try { c.cm.setCursor({ line: riga, ch: c.cm.getLine(riga).length }); }
+    finally { c.applicando = false; }
+  }
+  function verifica(c) {
+    clearTimeout(c.timer); c.timer = null;
+    if (!governa(c) && c.stantio) { c.rifiuto = null; avvisa(c); return null; }
+    let u;
+    try { u = AppuntiSpecchio.verifica(c.sp, c.ad.json(), { normalizza: c.ad.normalizza }); }
+    catch (e) { c.rifiuto = 'il documento non si sa scrivere (' + e.message + ')'; avvisa(c); return c.rifiuto; }
+    c.rifiuto = u.ok ? null : u.problemi.map(p => p.dettaglio).join(' · ');
+    avvisa(c);
+    return c.rifiuto;
+  }
+  function avvisa(c) {
+    const a = c.avviso;
+    if (c.rifiuto) {
+      a.className = 'note-visuale-avviso rifiuto'; a.hidden = false;
+      a.textContent = '⚠ Questa modifica non si salva: perderebbe qualcosa (' + c.rifiuto.slice(0, 240) + '). Annullala con ⌘Z o correggila nella vista Markdown.';
+    } else if (c.fragili) {
+      a.className = 'note-visuale-avviso'; a.hidden = false;
+      a.textContent = c.fragili + (c.fragili === 1 ? ' blocco si modifica' : ' blocchi si modificano') + ' solo nella vista Markdown: qui si conservano così come sono.';
+    } else a.hidden = true;
+  }
+
+  /* ---- Dal testo alla superficie ------------------------------------------ */
+  function carica(c, testo) {
+    clearTimeout(c.timer); c.timer = null;
+    c.sp = AppuntiSpecchio.crea(testo, dip());
+    AppuntiSpecchio.rifirma(c.sp, c.ad.carica(c.sp.stato.doc));
+    c.fragili = c.sp.stato.fragili.length; c.rifiuto = null; c.stantio = false; c.cursoreEsterno = true;
+    avvisa(c);
+  }
+  function rileggi(c, testo) {
+    const l = AppuntiSpecchio.leggi(c.sp, testo), cur = c.cm.getCursor();
+    const p = AppuntiSpecchio.posizioneDiRiga(l.mappa, testo.split('\n'), cur.line, cur.ch);
+    AppuntiSpecchio.rifirma(c.sp, c.ad.sostituisci(l.doc, p ? p.pos : null));
+    c.fragili = l.fragili.length; c.stantio = false;
+    clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
+    avvisa(c);
+  }
+  function dalTesto(c, cambi) {
+    if (c.applicando) return;
+    // Un appunto caricato (noteCaricaCorpo): documento e annulla ripartono da zero (R9).
+    if (c.s.caricando && cambi.some(x => x.origin === 'setValue')) { carica(c, c.cm.getValue()); return; }
+    // Si scrive nel Markdown: la superficie si rilegge quando torna in vista, in un passo.
+    if (!governa(c)) { c.stantio = true; return; }
+    rileggi(c, c.cm.getValue());
+  }
+  // Il punto del testo che qualcuno ha scelto (riapertura, doppio clic sul foglio A4) → la superficie.
+  function cursoreDalTesto(c) {
+    const cur = c.cm.getCursor(), testo = c.cm.getValue();
+    const p = AppuntiSpecchio.posizioneDiRiga(c.sp.mappa, testo.split('\n'), cur.line, cur.ch);
+    if (p) c.ad.vaiA(p.pos);
+    c.cursoreEsterno = false;
+  }
+
+  /** La resa di un blocco atomico (figura, formula, sintassi conservata): quella dell'anteprima. */
+  function resaBlocco(c, json) {
+    try {
+      const src = ZainoMarkdownCodec.scrivi({ type: 'doc', content: [json] }, { originali: c.sp ? c.sp.originali : new Map(), coda: '' }, dip()).testo;
+      return '<div class="note-visuale-resa" title="Si modifica nella vista Markdown">' + renderNoteMd(src) + '</div>';
+    } catch (e) { return '<p role="alert">Blocco non leggibile: ' + escHtml(e.message) + '</p>'; }
+  }
+
+  /* ---- Installazione ------------------------------------------------------ */
+  function installa(s) {
+    if (!s || !s.mde || stati.has(s) || !abilitato()) return;
+    if (typeof ZainoVisuale === 'undefined' || typeof AppuntiSpecchio === 'undefined') { toast('Scrittura visuale non caricata: resta la scrittura in Markdown.', false); return; }
+    const cm = s.mde.codemirror, host = noteHost(s), cont = host && host.querySelector('.EasyMDEContainer');
+    if (!cont) return;
+    const el = E('div', 'note-visuale'), avviso = E('div', 'note-visuale-avviso');
+    avviso.setAttribute('role', 'status'); avviso.hidden = true;
+    cont.querySelector('.CodeMirror').after(avviso, el);
+    const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, fragili: 0, timer: null, cursoreEsterno: true };
+    c.sp = AppuntiSpecchio.crea(cm.getValue(), dip());
+    c.ad = ZainoVisuale.crea(el, {
+      doc: c.sp.stato.doc, segnaposto: 'Scrivi qui il tuo appunto…',
+      alCambio: () => specchia(c),
+      alSelezione: () => { if (!c.applicando && mostrata(c)) cursoreAlTesto(c); },
+      alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
+      tasti: { 'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); } },
+      // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
+      callout: (k, titolo) => { const d = calloutDef(k); return { classe: 'uc-' + d.k, testa: calloutIcona(d) + escHtml(String(titolo || '').trim() || d.label) }; },
+      evidenza: id => (typeof evidenzaAspetto === 'function' ? evidenzaAspetto(id) : null),
+      resa: j => resaBlocco(c, j),
+    });
+    AppuntiSpecchio.rifirma(c.sp, c.ad.json());
+    c.fragili = c.sp.stato.fragili.length;
+    stati.set(s, c);
+
+    c.ascolta = {
+      changes: (_, cambi) => dalTesto(c, cambi),
+      cursorActivity: () => { if (!c.applicando) c.cursoreEsterno = true; },
+      optionChange: (_, nome) => { if (nome === 'readOnly') c.ad.solaLettura(!!cm.getOption('readOnly')); },
+      refresh: () => aggiornaVista(c),
+    };
+    for (const [ev, fn] of Object.entries(c.ascolta)) cm.on(ev, fn);
+    /* ⚠️ Il fuoco: i cento punti dell'app che dicono «torna a scrivere» chiamano
+       `cm.focus()`. Con CodeMirror nascosto quel fuoco non arriverebbe da nessuna
+       parte (un elemento invisibile non lo riceve, e non lo dice): si gira alla
+       superficie, portandoci il punto che il chiamante ha scelto. */
+    c.focusCm = cm.focus;
+    cm.focus = function () {
+      if (!stati.has(s) || !mostrata(c)) return c.focusCm.apply(cm, arguments);
+      if (c.cursoreEsterno) cursoreDalTesto(c);
+      c.ad.focus();
+    };
+    // I bottoni dei formati li fa la superficie; gli altri scrivono in CodeMirror al cursore.
+    c.clic = e => {
+      const b = e.target.closest && e.target.closest('.editor-toolbar button');
+      if (!b || !mostrata(c)) return;
+      const nome = FORMATI.find(k => b.classList.contains(k));
+      if (nome) { e.preventDefault(); e.stopImmediatePropagation(); c.ad.comando(nome); }
+    };
+    c.giu = e => { if (mostrata(c) && e.target.closest && e.target.closest('.editor-toolbar,.note-strumenti')) cursoreAlTesto(c); };
+    host.addEventListener('click', c.clic, true);
+    host.addEventListener('pointerdown', c.giu, true);
+    // La vista: Scrittura (superficie) · Markdown (CodeMirror) · A4. Il foglio la sceglie in `data-note-vista`.
+    c.markdown = E('button', 'tbtn no-disable note-vista-markdown');
+    c.markdown.type = 'button'; c.markdown.innerHTML = UiIcone.svg('code'); c.markdown.title = 'Markdown: il testo come sta nel file';
+    c.markdown.setAttribute('aria-label', c.markdown.title);
+    c.markdown.onclick = () => { if (AppuntiA4.scegli(s, 'scrittura')) { c.vista = 'markdown'; aggiornaVista(c); cm.refresh(); cm.focus(); } };
+    c.scrittura = () => { c.vista = 'visuale'; };
+    const barra = host.querySelector('.note-viste'), sc = barra && barra.querySelector('[data-note-vista="scrittura"]');
+    if (sc) { sc.addEventListener('click', c.scrittura, true); sc.after(c.markdown); }
+    c.osserva = new MutationObserver(() => aggiornaVista(c));
+    c.osserva.observe(host, { attributes: true, attributeFilter: ['data-note-vista'] });
+    if (cm.getOption('readOnly')) c.ad.solaLettura(true);
+    avvisa(c);
+    aggiornaVista(c);
+  }
+  /** Spegne la superficie di un banco: CodeMirror torna com'era, col testo di adesso. */
+  function disinstalla(s) {
+    const c = stati.get(s); if (!c) return;
+    clearTimeout(c.timer);
+    for (const [ev, fn] of Object.entries(c.ascolta)) c.cm.off(ev, fn);
+    c.cm.focus = c.focusCm;
+    c.host.removeEventListener('click', c.clic, true);
+    c.host.removeEventListener('pointerdown', c.giu, true);
+    c.host.querySelector('.note-viste [data-note-vista="scrittura"]')?.removeEventListener('click', c.scrittura, true);
+    c.osserva.disconnect();
+    c.ad.distruggi(); c.el.remove(); c.avviso.remove(); c.markdown.remove();
+    delete c.host.dataset.noteMotore;
+    stati.delete(s);
+    c.cm.refresh();
+    noteCronologiaComandi(s);
+  }
+
+  /* ---- Le porte che il monolite chiama ------------------------------------ */
+  /** noteCronologia: l'annulla della superficie. false = non è affar suo. */
+  function cronologia(s, ripeti) {
+    const c = stati.get(s); if (!c || !governa(c)) return false;
+    const p = c.ad.profondita();
+    if (!p[ripeti ? 'redo' : 'undo']) { toast('Niente da ' + (ripeti ? 'ripetere' : 'annullare'), false); return true; }
+    if (ripeti) c.ad.ripeti(); else c.ad.annulla();
+    noteCronologiaComandi(s);
+    if (mostrata(c)) c.ad.focus();
+    return true;
+  }
+  /** noteCronologiaComandi: lo stato dei bottoni ↶ ↷; null = quello di CodeMirror. */
+  function cronologiaStato(s) {
+    const c = stati.get(s); if (!c || !governa(c)) return null;
+    return c.ad.profondita();
+  }
+  /** noteSave: il motivo per cui NON si salva, o null. La verifica si rifà sempre qui. */
+  function rifiutaSalvataggio(s) {
+    const c = stati.get(s); if (!c) return null;
+    const r = verifica(c);
+    return r ? 'Appunto non salvato: la Scrittura visuale perderebbe qualcosa (' + r.slice(0, 200) + '). Annulla l’ultima modifica (⌘Z) o correggila nella vista Markdown.' : null;
+  }
+  /** noteTrasferisci, PRIMA di svuotare l'origine: lo stato intero della superficie. */
+  function stato(s) {
+    const c = stati.get(s);
+    return c ? { editor: c.ad.stato(), sp: c.sp, vista: c.vista, fragili: c.fragili, rifiuto: c.rifiuto } : null;
+  }
+  /** noteTrasferisci, alla fine: la destinazione prende documento, selezione e annulla (R10). */
+  function adotta(s, x) {
+    const c = stati.get(s); if (!c || !x) return;
+    c.sp = x.sp; c.vista = x.vista; c.fragili = x.fragili; c.rifiuto = x.rifiuto; c.stantio = false;
+    c.ad.adotta(x.editor);
+    c.cursoreEsterno = false;
+    avvisa(c); aggiornaVista(c);
+  }
+  function imposta(on) {
+    try { if (on) localStorage.setItem(CHIAVE, '1'); else localStorage.removeItem(CHIAVE); } catch (e) { }
+    noteStati().forEach(s => { if (!s.mde) return; if (on) installa(s); else disinstalla(s); });
+  }
+  function attiva(s) { const c = stati.get(s); return !!c && mostrata(c); }
+
+  // La preferenza: Impostazioni › Zaino › Appunti.
+  document.addEventListener('DOMContentLoaded', () => {
+    const box = document.getElementById('setAppuntiVisuale'); if (!box) return;
+    box.checked = abilitato();
+    box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
+  });
+
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta };
+})();

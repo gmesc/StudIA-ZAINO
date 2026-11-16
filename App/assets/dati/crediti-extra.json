@@ -120,6 +120,16 @@
       "licenzaFile": "codemirror5.txt"
     },
     {
+      "nome": "Tiptap e ProseMirror",
+      "versione": "Tiptap 3.32.2 (35 pacchetti, elencati con versione e licenza nel file della licenza)",
+      "categoria": "vendor",
+      "ruolo": "la Scrittura visuale degli appunti, in prova (App/assets/appunti/vendor/visuale.js, generato da bin/appunti-visuale.js)",
+      "licenza": "MIT",
+      "copyright": "Copyright (c) 2025, Tiptap GmbH · Copyright (C) 2015-2017 by Marijn Haverbeke and others (ProseMirror) · Copyright (c) 2024 Nick Frasser (linkifyjs)",
+      "url": "https://github.com/ueberdosis/tiptap",
+      "licenzaFile": "appunti-visuale.txt"
+    },
+    {
       "nome": "marked",
       "versione": "inclusa nel bundle di EasyMDE 2.21.0",
       "categoria": "vendor",

@@ -1,0 +1,52 @@
+/* La Scrittura visuale di APPUNTI (visuale-ui.js). Solo ciò che è suo: titoli,
+   paragrafi, citazioni, elenchi e riquadri li veste il foglio dell'app, che elenca
+   `.note-visuale .zv-doc` accanto all'anteprima (invariante 8: il vestito non si
+   ricopia). Qui: l'area che scorre al posto di CodeMirror, il segnaposto, i blocchi
+   conservati e l'avviso del salvataggio. */
+
+/* La superficie prende il posto di CodeMirror nello stesso contenitore a colonna. */
+:is(#noteHost,.note-host)[data-note-motore="visuale"] .EasyMDEContainer > .CodeMirror{ display:none; }
+.note-visuale{ flex:1; min-height:0; overflow:auto; border-top:1px solid var(--line);
+  background:var(--panel); color:var(--ink); }
+.note-visuale[hidden]{ display:none; }
+/* Corpo e interlinea dell'anteprima: si scrive nello stesso aspetto in cui si legge. */
+.note-visuale .zv-doc{ min-height:100%; box-sizing:border-box; padding:.6rem .9rem 2rem; outline:none;
+  font-size:14px; line-height:1.55; font-family:var(--font-text),var(--emoji-font),sans-serif;
+  caret-color:var(--ink); white-space:pre-wrap; word-wrap:break-word; }
+.note-visuale .zv-doc:focus-visible{ box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--teal) 45%, transparent); }
+/* Il bianco voluto: le righe vuote in più fra due blocchi (`sep`) restano spazio. */
+.note-visuale .zv-doc [data-vuote]{ margin-top:calc(var(--vuote) * 1lh); }
+.note-visuale .zv-doc p.is-editor-empty:first-child::before{ content:attr(data-placeholder);
+  color:var(--muted); pointer-events:none; float:left; height:0; }
+.note-visuale .zv-doc code{ font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:.92em;
+  background:color-mix(in srgb, var(--ink) 6%, var(--panel)); padding:0 .2em; }
+.note-visuale .zv-doc pre{ margin:.7rem 0; padding:.55rem .7rem; border:1px solid var(--line); overflow-x:auto;
+  background:color-mix(in srgb, var(--ink) 4%, var(--panel)); font-size:12.5px; line-height:1.5; white-space:pre; }
+.note-visuale .zv-doc pre code{ background:none; padding:0; font-size:inherit; }
+/* Nel motore ogni voce d'elenco contiene un paragrafo: senza questo, lo stacco dei
+   paragrafi apriva un'aria fra una voce e l'altra che l'anteprima non ha. */
+.note-visuale .zv-doc li > p{ margin:0; }
+.note-visuale .zv-doc ul[data-type="taskList"]{ list-style:none; padding-inline-start:.4em; }
+.note-visuale .zv-doc ul[data-type="taskList"] li{ display:flex; gap:.45em; align-items:baseline; }
+.note-visuale .zv-doc hr{ border:0; border-top:1px solid var(--line); margin:1rem 0; }
+.note-visuale .zv-doc table{ border-collapse:collapse; margin:.7rem 0; width:100%; }
+.note-visuale .zv-doc :is(td,th){ border:1px solid var(--line); padding:.25rem .45rem; vertical-align:top; }
+.note-visuale .zv-doc :is(td,th) p{ margin:0; }
+/* Rimandi e wikilink: si vedono come link, ma in Scrittura un clic mette il cursore. */
+.note-visuale .zv-doc .zv-rimando, .note-visuale .zv-doc .zv-wiki{ color:var(--blue-strong); text-decoration:underline;
+  text-decoration-color:color-mix(in srgb, var(--blue-strong) 40%, transparent); }
+.note-visuale .zv-doc :is(.zv-opaco-in,.zv-formula){ color:var(--muted); }
+/* I blocchi conservati (figure, formule, sintassi che ZAINO non disegna): resi come
+   nell'anteprima, con un bordo tratteggiato che dice «qui non si scrive». */
+.note-visuale .zv-atomo{ margin:.5rem 0; padding:.2rem .4rem; border:1px dashed var(--line); cursor:default; }
+.note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:1px; }
+.note-visuale .zv-atomo .note-visuale-resa > :first-child{ margin-top:0; }
+.note-visuale .zv-atomo .note-visuale-resa > :last-child{ margin-bottom:0; }
+.note-visuale .zv-doc .ProseMirror-gapcursor:after{ border-top-color:var(--ink); }
+
+/* L'avviso sopra la superficie: un blocco che si modifica solo in Markdown (informa)
+   o un salvataggio rifiutato (rosso, finché non lo si rimette a posto). */
+.note-visuale-avviso{ padding:.35rem .7rem; font-size:12.5px; line-height:1.4; color:var(--muted);
+  border-top:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--panel)); }
+.note-visuale-avviso.rifiuto{ color:var(--err-ink); background:color-mix(in srgb, var(--err) 12%, var(--panel)); }
+.note-visuale-avviso[hidden]{ display:none; }

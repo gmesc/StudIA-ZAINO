@@ -1,0 +1,296 @@
+/* ============================================================================
+   appunti/visuale-entry.js — il motore della Scrittura visuale (ZainoVisuale)
+   ============================================================================
+   Sorgente del pacchetto `vendor/visuale.js`, compilato da `bin/appunti-visuale.js`
+   con Tiptap 3.32.2 preso dalla cartella dell'esperimento (versioni bloccate dal suo
+   package-lock): nessun pacchetto nuovo in `node_modules` dell'app.
+
+   Qui sta SOLO il motore: lo schema dei nodi ZAINO (gli stessi nomi e attributi che
+   il codec legge e scrive) e un adattatore con le operazioni che servono ai banchi.
+   Ciò che decide — che cosa si salva, quando si rilegge, dove va il cursore — sta in
+   moduli puri (`codec.js`, `specchio.js`); il cablaggio coi banchi in `visuale-ui.js`.
+
+   ⚠️ Ticket 2 (WYSIWYG di base): testo, titoli, grassetto, corsivo, barrato, codice,
+   elenchi, citazioni. Riquadri, figure, tabelle e formule si VEDONO e si conservano,
+   ma i loro dialoghi arrivano con le fasi 3–4: per ora si modificano dalla vista
+   Markdown. Lo schema però li conosce tutti, o il primo appunto con una tabella non
+   si aprirebbe.
+   ============================================================================ */
+import { Editor, Node, Mark, Extension, mergeAttributes, getSchema } from '@tiptap/core';
+import { StarterKit } from '@tiptap/starter-kit';
+import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { Placeholder } from '@tiptap/extensions';
+import { undoDepth, redoDepth } from '@tiptap/pm/history';
+import { EditorState, TextSelection, Plugin } from '@tiptap/pm/state';
+
+const VERSIONE = '3.32.2';
+const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+
+/* ---------------------------------------------------------------------------
+   Lo schema ZAINO
+   --------------------------------------------------------------------------- */
+const BLOCCHI = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'bulletList', 'orderedList', 'taskList', 'horizontalRule', 'zainoCallout', 'zainoFigura', 'table', 'zainoOpaco', 'blockMath'];
+/* Gli attributi di servizio del codec. ⚠️ `keepOnSplit:false`: un paragrafo spezzato
+   con Invio NON eredita l'identità del sorgente, o il codec scriverebbe due volte lo
+   stesso blocco originale. Le righe vuote in più (`sep`) diventano spazio verticale:
+   il bianco voluto si vede anche qui. */
+const Servizio = Extension.create({
+  name: 'zainoServizio',
+  addGlobalAttributes() {
+    return [
+      { types: BLOCCHI, attributes: {
+        sid: { default: null, keepOnSplit: false, renderHTML: () => ({}) },
+        sep: { default: null, keepOnSplit: false, renderHTML: a => { const n = (String(a.sep || '').match(/\n/g) || []).length - 2; return n > 0 ? { 'data-vuote': n, style: '--vuote:' + n } : {}; } },
+      } },
+      { types: ['bulletList', 'orderedList', 'taskList'], attributes: { segno: { default: null, renderHTML: () => ({}) } } },
+      { types: ['codeBlock'], attributes: { recinto: { default: null, renderHTML: () => ({}) } } },
+      { types: ['hardBreak'], attributes: { forma: { default: null, renderHTML: () => ({}) } } },
+    ];
+  },
+});
+
+/* Chi disegna ciò che il motore non sa disegnare (callout, evidenze, figure) lo passa
+   l'app quando crea l'editor: lo schema resta lo stesso, la resa viene da fuori. */
+function estensioni(op) {
+  op = op || {};
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // La testata di un riquadro: classe e HTML dalla stessa funzione dell'anteprima, se l'app la passa.
+  const callout = op.callout || ((k, titolo) => ({ classe: 'uc-' + String(k || 'nota'), testa: esc(titolo || k || 'nota') }));
+  const evidenza = op.evidenza || (() => null);
+  const resa = op.resa || (j => '<pre>' + String(JSON.stringify(j.attrs || {})).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</pre>');
+
+  const Callout = Node.create({
+    name: 'zainoCallout', group: 'block', content: 'block+', defining: true,
+    addAttributes() { return { tipo: { default: 'nota' }, titolo: { default: '' } }; },
+    parseHTML() { return [{ tag: 'div[data-zaino-callout]', getAttrs: el => ({ tipo: el.dataset.tipo, titolo: el.dataset.titolo || '' }), contentElement: '.uc-body' }]; },
+    renderHTML({ node }) { return ['div', { 'data-zaino-callout': '', 'data-tipo': node.attrs.tipo, 'data-titolo': node.attrs.titolo, class: 'ucallout' }, ['div', { class: 'uc-body' }, 0]]; },
+    /* Lo stesso markup dell'anteprima (`ucallout uc-<tipo>`, `uc-head`, `uc-body`): colori,
+       icone e stili personalizzati dei riquadri arrivano dal foglio dell'app, non da qui. */
+    addNodeView() {
+      return ({ node }) => {
+        const dom = E('div', 'ucallout'), testa = E('div', 'uc-head'), corpo = E('div', 'uc-body');
+        testa.contentEditable = 'false'; dom.append(testa, corpo);
+        const disegna = n => {
+          const c = callout(n.attrs.tipo, n.attrs.titolo) || {};
+          dom.className = 'ucallout ' + (c.classe || ''); dom.dataset.tipo = n.attrs.tipo;
+          testa.innerHTML = c.testa || '';
+        };
+        disegna(node);
+        return { dom, contentDOM: corpo, update(n) { if (n.type.name !== 'zainoCallout') return false; disegna(n); return true; }, ignoreMutation: m => testa.contains(m.target) };
+      };
+    },
+  });
+  /* L'evidenza cita l'indice per id: colore, tratto e postilla vengono da lì al momento
+     di disegnare, mai dal testo — come nell'anteprima (`mark.evid`). */
+  const Evidenza = Mark.create({
+    name: 'zainoEvidenza', inclusive: false, excludes: 'zainoLink',
+    addAttributes() { return { id: { default: null } }; },
+    parseHTML() { return [{ tag: 'mark[data-ev]', getAttrs: el => ({ id: el.dataset.ev }) }]; },
+    renderHTML({ mark }) {
+      const v = evidenza(mark.attrs.id);
+      const col = v && String(v.colore == null ? '' : v.colore).replace(/[\x00-\x1f;"'<>]/g, '').trim().slice(0, 40);
+      return ['mark', { class: 'evid' + (v ? '' : ' evorfana'), 'data-ev': mark.attrs.id, 'data-tratto': v && v.tratto === 'overlay' ? 'overlay' : 'sotto', ...(col ? { style: '--ev:' + col } : {}), ...(v && v.nota ? { title: String(v.nota) } : {}) }, 0];
+    },
+  });
+  // Senza href: in Scrittura un clic mette il cursore, non apre la fonte (fase 3).
+  const Rimando = Mark.create({
+    name: 'zainoLink', inclusive: false,
+    addAttributes() { return { href: { default: null }, tipo: { default: 'altro' } }; },
+    parseHTML() { return [{ tag: 'a[data-zref]', getAttrs: el => ({ href: el.getAttribute('data-zref'), tipo: el.dataset.tipo }) }]; },
+    renderHTML({ mark }) { return ['a', { class: 'zv-rimando', 'data-zref': mark.attrs.href, 'data-tipo': mark.attrs.tipo, title: mark.attrs.href }, 0]; },
+  });
+  const Wiki = Node.create({
+    name: 'zainoWiki', group: 'inline', inline: true, atom: true,
+    addAttributes() { return { destinazione: { default: '' }, etichetta: { default: null } }; },
+    parseHTML() { return [{ tag: 'span[data-wiki]', getAttrs: el => ({ destinazione: el.dataset.wiki, etichetta: el.dataset.etichetta || null }) }]; },
+    renderHTML({ node }) { return ['span', { class: 'zv-wiki', 'data-wiki': node.attrs.destinazione, 'data-etichetta': node.attrs.etichetta || '', title: node.attrs.destinazione }, node.attrs.etichetta || node.attrs.destinazione]; },
+  });
+  const OpacoInline = Node.create({
+    name: 'zainoOpacoInline', group: 'inline', inline: true, atom: true,
+    addAttributes() { return { sorgente: { default: '' } }; },
+    parseHTML() { return [{ tag: 'code[data-opaco]', getAttrs: el => ({ sorgente: el.dataset.opaco }) }]; },
+    renderHTML({ node }) { return ['code', { class: 'zv-opaco-in', 'data-opaco': node.attrs.sorgente, title: 'Sintassi conservata così com’è: si modifica nella vista Markdown' }, node.attrs.sorgente]; },
+  });
+  const FormulaInline = Node.create({
+    name: 'inlineMath', group: 'inline', inline: true, atom: true,
+    addAttributes() { return { latex: { default: '' } }; },
+    parseHTML() { return [{ tag: 'span[data-latex]', getAttrs: el => ({ latex: el.dataset.latex }) }]; },
+    renderHTML({ node }) { return ['span', { class: 'zv-formula', 'data-latex': node.attrs.latex, title: 'Formula: si modifica nella vista Markdown' }, '$' + node.attrs.latex + '$']; },
+  });
+
+  /* I blocchi atomici si vedono come li disegna l'anteprima dell'app (`resa`) e non si
+     scrivono qui dentro: si spostano, si cancellano, si modificano in Markdown. */
+  const atomo = (nome, attributi) => Node.create({
+    name: nome, group: 'block', atom: true, selectable: true, draggable: false,
+    addAttributes() { return attributi; },
+    parseHTML() { return [{ tag: 'div[data-' + nome + ']', getAttrs: el => JSON.parse(el.getAttribute('data-' + nome) || '{}') }]; },
+    renderHTML({ node }) { const { sid, sep, ...a } = node.attrs; return ['div', { ['data-' + nome]: JSON.stringify(a) }]; },
+    addNodeView() {
+      return ({ node }) => {
+        const dom = E('div', 'zv-atomo zv-' + nome); dom.contentEditable = 'false';
+        const disegna = n => { dom.innerHTML = resa(n.toJSON()); };
+        disegna(node);
+        return { dom, update(n) { if (n.type.name !== nome) return false; disegna(n); return true; }, ignoreMutation: () => true, stopEvent: () => false };
+      };
+    },
+  });
+  const Figura = atomo('zainoFigura', { src: { default: '' }, didascalia: { default: '' }, percento: { default: 0 }, stile: { default: {} }, commento: { default: false }, alt: { default: '' } });
+  const Opaco = atomo('zainoOpaco', { sorgente: { default: '' } });
+  const FormulaBlocco = atomo('blockMath', { latex: { default: '' } });
+
+  /* Le tabelle: il nodo di Tiptap con gli attributi del formato ZAINO. ⚠️ View:null, o
+     Tiptap disegna il colgroup in pixel e le larghezze in percentuale non si vedono. */
+  const TabellaZaino = Table.extend({
+    addAttributes() {
+      return { ...this.parent?.(), formato: { default: 'zaino', renderHTML: () => ({}) }, stile: { default: {}, renderHTML: () => ({}) },
+        allineamenti: { default: null, renderHTML: () => ({}) }, larghezze: { default: null, renderHTML: () => ({}) }, aligns: { default: null, renderHTML: () => ({}) } };
+    },
+    renderHTML({ node, HTMLAttributes }) {
+      const w = node.attrs.larghezze, n = node.firstChild ? node.firstChild.childCount : 0;
+      const col = Array.from({ length: n }, (_, i) => ['col', w && w[i] ? { style: 'width:' + w[i] + '%' } : {}]);
+      return ['table', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), ['colgroup', {}, ...col], ['tbody', 0]];
+    },
+    /* Rete di sicurezza: un comando che cambiasse il numero delle colonne senza aggiornare
+       larghezze e allineamenti renderebbe la tabella non salvabile: si tornano uguali. */
+    addProseMirrorPlugins() {
+      return [...(this.parent?.() || []), new Plugin({
+        appendTransaction(trs, vecchio, nuovo) {
+          if (!trs.some(t => t.docChanged)) return null;
+          let tr = null;
+          nuovo.doc.descendants((n, pos) => {
+            if (n.type.name !== 'table') return true;
+            const w = n.attrs.larghezze, al = n.attrs.aligns, k = n.firstChild && n.firstChild.childCount;
+            if (k && ((w && w.length !== k) || (al && al.length !== k))) { tr = tr || nuovo.tr; tr.setNodeMarkup(pos, undefined, { ...n.attrs, larghezze: w && w.length !== k ? null : w, aligns: al && al.length !== k ? null : al }); }
+            return false;
+          });
+          return tr;
+        },
+      })];
+    },
+  }).configure({ resizable: false, View: null, HTMLAttributes: { class: 'zv-tabella' } });
+  const coloriCella = {
+    fondo: { default: null, renderHTML: a => (a.fondo ? { style: 'background-color:' + a.fondo } : {}) },
+    colore: { default: null, renderHTML: a => (a.colore ? { style: 'color:' + a.colore } : {}) },
+    allinea: { default: null, renderHTML: a => (a.allinea ? { style: 'text-align:' + a.allinea } : {}) },
+    allineaV: { default: null, renderHTML: a => (a.allineaV ? { style: 'vertical-align:' + a.allineaV } : {}) },
+  };
+  // Una cella contiene UN paragrafo: è ciò che il formato di oggi sa salvare.
+  const Cella = TableCell.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
+  const Testata = TableHeader.extend({ content: 'paragraph', addAttributes() { return { ...this.parent?.(), ...coloriCella }; } });
+
+  // Le scorciatoie dell'app che valgono anche qui (⌘S, ⌘⇧C): le passa chi crea l'editor.
+  const Tasti = Extension.create({
+    name: 'zainoTasti',
+    addKeyboardShortcuts() {
+      const out = {};
+      for (const [k, fn] of Object.entries(op.tasti || {})) out[k] = () => { fn(); return true; };
+      return out;
+    },
+  });
+
+  return [
+    /* ⚠️ trailingNode spento: il paragrafo che aggiunge in coda dopo un atomo arriva con
+       la prima transazione e finisce nella cronologia — il primo ⌘Z dopo l'apertura
+       annullerebbe una cosa che l'utente non ha fatto. Link e sottolineato non hanno
+       una scrittura nel dialetto ZAINO: spenti, o si perderebbero salvando. */
+    StarterKit.configure({ link: false, underline: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
+    TaskList, TaskItem.configure({ nested: true }),
+    TabellaZaino, TableRow, Testata, Cella,
+    Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
+    Placeholder.configure({ placeholder: op.segnaposto || '' }),
+    Tasti,
+  ];
+}
+
+/* Lo schema senza editor e senza DOM: serve a Node per controllare che ogni documento
+   del codec sia un documento di questo motore. */
+let schemaNudo = null;
+function schema() { return schemaNudo || (schemaNudo = getSchema(estensioni())); }
+function normalizza(json) { return schema().nodeFromJSON(json).toJSON(); }
+
+/* ---------------------------------------------------------------------------
+   L'adattatore: ciò che un banco può chiedere al motore
+   --------------------------------------------------------------------------- */
+const COMANDI = {
+  bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(), code: c => c.toggleCode(),
+  quote: c => c.toggleBlockquote(), 'unordered-list': c => c.toggleBulletList(), 'ordered-list': c => c.toggleOrderedList(),
+};
+
+/**
+ * @param {HTMLElement} el  dove montare la superficie
+ * @param {object} op  { doc, alCambio(transazione), alSelezione(), alFuoco(), tasti, callout, evidenza, resa, segnaposto }
+ */
+function crea(el, op) {
+  op = op || {};
+  const editor = new Editor({
+    element: el, extensions: estensioni(op), content: op.doc || { type: 'doc', content: [{ type: 'paragraph' }] },
+    editorProps: { attributes: { class: 'zv-doc', spellcheck: 'false', lang: 'it', 'aria-label': 'Appunto, scrittura visuale', role: 'textbox', 'aria-multiline': 'true' } },
+    onUpdate: ({ transaction }) => { if (!transaction.getMeta('zaino-esterno') && op.alCambio) op.alCambio(transaction); },
+    onSelectionUpdate: () => { if (op.alSelezione) op.alSelezione(); },
+    onFocus: () => { if (op.alFuoco) op.alFuoco(); },
+  });
+  /* ⚠️ Lo stato si ricrea con gli stessi plugin: un appunto appena aperto non deve avere
+     niente da annullare (R9), nemmeno ciò che Tiptap fa da sé alla nascita. */
+  function nuovoStato(doc, selezione) {
+    const st = editor.state, d = st.schema.nodeFromJSON(doc);
+    const sel = selezione != null ? TextSelection.near(d.resolve(Math.max(0, Math.min(selezione, d.content.size)))) : undefined;
+    return EditorState.create({ doc: d, plugins: st.plugins, selection: sel });
+  }
+  editor.view.updateState(nuovoStato(editor.getJSON()));
+
+  return {
+    el, editor, versione: VERSIONE,
+    json: () => editor.getJSON(),
+    normalizza: j => editor.schema.nodeFromJSON(j).toJSON(),
+    /** Un appunto nuovo nel banco: documento e cronologia ripartono da zero. */
+    carica(doc) { editor.view.updateState(nuovoStato(doc, 1)); return editor.getJSON(); },
+    /**
+     * Il testo è cambiato da fuori: il documento lo segue con UNA transazione, che
+     * l'annulla toglie in un passo. Non torna a chi l'ha chiesta (`zaino-esterno`).
+     */
+    sostituisci(doc, pos) {
+      const st = editor.state, d = st.schema.nodeFromJSON(doc);
+      const tr = st.tr.replaceWith(0, st.doc.content.size, d.content).setMeta('zaino-esterno', true);
+      if (pos != null) tr.setSelection(TextSelection.near(tr.doc.resolve(Math.max(0, Math.min(pos, tr.doc.content.size)))));
+      editor.view.dispatch(tr);
+      return editor.getJSON();
+    },
+    /** Lo stato intero (documento, selezione, cronologia), per lo spostamento fra banchi. */
+    stato: () => editor.state,
+    /**
+     * Prende lo stato di un altro editor, cronologia compresa. ⚠️ Si riconfigura con i
+     * plugin di QUESTO editor: lo stato porta con sé i campi dei plugin con la stessa
+     * chiave — la cronologia ha una chiave sola per tutto il pacchetto — e gli altri
+     * ripartono, invece di restare legati alla vista dell'altro banco.
+     */
+    adotta(altro) { editor.view.updateState(altro.reconfigure({ plugins: editor.state.plugins })); },
+    profondita: () => ({ undo: undoDepth(editor.state), redo: redoDepth(editor.state) }),
+    annulla: () => editor.commands.undo(),
+    ripeti: () => editor.commands.redo(),
+    /** I bottoni della barra di APPUNTI che il motore sa fare da sé. */
+    comando(nome) {
+      const c = editor.chain().focus();
+      if (nome === 'heading') {
+        // Come il bottone di EasyMDE: paragrafo → titolo 1 → … → titolo 6 → paragrafo.
+        const n = editor.isActive('heading') ? editor.getAttributes('heading').level : 0;
+        return (n >= 6 ? c.setParagraph() : c.setHeading({ level: n + 1 })).run();
+      }
+      return COMANDI[nome] ? COMANDI[nome](c).run() : false;
+    },
+    sa: nome => nome === 'heading' || !!COMANDI[nome],
+    selezione: () => editor.state.selection.from,
+    vaiA(pos) {
+      const d = editor.state.doc, p = Math.max(0, Math.min(pos, d.content.size));
+      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(d.resolve(p))).scrollIntoView());
+    },
+    focus: () => editor.view.focus(),
+    haFuoco: () => editor.isFocused,
+    solaLettura(b) { editor.setEditable(!b, false); },
+    distruggi: () => editor.destroy(),
+  };
+}
+
+/* Il pacchetto è un IIFE con `globalName: 'ZainoVisuale'`: nel browser diventa la variabile
+   globale, in Node la riga in coda del build lo esporta (come Pretext). */
+export { VERSIONE as versione, crea, schema, normalizza };

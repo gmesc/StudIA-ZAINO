@@ -1,0 +1,147 @@
+/* ============================================================================
+   appunti/specchio.js — la Scrittura visuale e il testo dell'appunto d'accordo
+   ============================================================================
+   Nel Ticket 2 la Scrittura visuale (Tiptap) è la superficie su cui si scrive, ma
+   il testo dell'appunto resta in CodeMirror, nascosto sotto: è lui che salvataggio,
+   bozze, A4, anteprima e i cento comandi dell'app sanno già leggere e scrivere. I
+   due stanno d'accordo in tutti e due i versi:
+     - dall'editor visuale al testo: a ogni modifica il codec riscrive il corpo, e
+       in CodeMirror si sostituisce SOLO il tratto che è cambiato (differenza);
+     - dal testo all'editor visuale: quando il testo cambia per un'altra strada (un
+       inserimento della chat, un disegno spostato sul foglio, un'altra lettura) il
+       corpo si rilegge e il documento visuale lo segue (rileggi).
+
+   ⚠️ Perché i sorgenti di TUTTE le letture restano qui, non solo dell'ultima. Una
+   rilettura dà ai blocchi identità nuove (il prefisso del giro). Se poi l'utente
+   annulla, l'editor rimette i blocchi di prima, con le identità di prima: se il
+   loro sorgente fosse stato buttato, il codec li riscriverebbe dal serializer e
+   un `_corsivo_` scritto a mano diventerebbe `*corsivo*` — l'annulla cambierebbe
+   il file in punti che nessuno ha toccato.
+
+   Funzione pura: il codec è un modulo fratello; figure, tabelle e rimandi li passa
+   chi chiama in `dip`, come al codec.
+   ============================================================================ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./codec.js'));
+  else root.AppuntiSpecchio = factory(root.ZainoMarkdownCodec);
+}(typeof self !== 'undefined' ? self : this, function (Codec) {
+  'use strict';
+
+  /** Una sessione del codec per un appunto aperto, già letta dal corpo `md`. */
+  function crea(md, dip) {
+    const s = { dip: dip || {}, giro: 0, originali: new Map(), code: new Map(), stato: null, mappa: [] };
+    leggi(s, md);
+    return s;
+  }
+  const ultimoSid = doc => { const u = doc && doc.content && doc.content[doc.content.length - 1]; return (u && u.attrs && u.attrs.sid) || null; };
+  /* ⚠️ Il bianco in fondo al file viaggia con l'ULTIMO blocco della lettura da cui viene.
+     Un inserimento accodato senza a capo (noteInserisci) cambia la coda; se l'annulla
+     rimette l'ultimo blocco di prima, deve tornare anche la sua coda, o il file perde
+     l'a capo finale. Un ultimo blocco nuovo (senza identità) prende la coda di adesso. */
+  function statoPer(s, doc) {
+    const sid = ultimoSid(doc);
+    return sid && s.code.has(sid) ? { ...s.stato, coda: s.code.get(sid) } : s.stato;
+  }
+
+  /**
+   * Rilegge il corpo: il documento nuovo, con identità nuove, e i sorgenti che si
+   * aggiungono a quelli di prima (vedi la testata).
+   * @returns {{doc:object, fragili:Array, mappa:Array}}
+   */
+  function leggi(s, md) {
+    const st = Codec.leggi(md, s.dip, { prefisso: 'r' + (++s.giro) });
+    for (const [sid, o] of st.originali) s.originali.set(sid, o);
+    const u = ultimoSid(st.doc); if (u) s.code.set(u, st.coda);
+    s.stato = { ...st, originali: s.originali };
+    s.mappa = st.mappa;
+    return { doc: st.doc, fragili: st.fragili, mappa: st.mappa };
+  }
+
+  /**
+   * Dopo il caricamento la forma intatta di ogni blocco si prende dal documento
+   * COME L'EDITOR LO TIENE: Tiptap aggiunge i suoi attributi di serie, e confrontare
+   * con la forma del codec direbbe «toccato» a ogni blocco.
+   */
+  function rifirma(s, doc) {
+    (function visita(n) {
+      const sid = n && n.attrs && n.attrs.sid, o = sid && s.originali.get(sid);
+      if (o) o.forma = Codec.firma(n);
+      ((n && n.content) || []).forEach(visita);
+    })(doc);
+  }
+
+  /** Il corpo che il documento scriverebbe (senza verifica: costa poco, si fa a ogni tasto). */
+  function scrivi(s, doc) {
+    const u = Codec.scrivi(doc, statoPer(s, doc), s.dip);
+    s.mappa = u.mappa;
+    return u;
+  }
+
+  /** La verifica del salvataggio (§8.6): costa una rilettura, si fa a riposo e prima di salvare. */
+  function verifica(s, doc, opt) {
+    const u = Codec.scriviVerificato(doc, statoPer(s, doc), s.dip, opt);
+    s.mappa = u.mappa;
+    return u;
+  }
+
+  const alta = c => c >= 0xd800 && c <= 0xdbff;
+  /**
+   * Il tratto che cambia da `prima` a `dopo`: si sostituisce in CodeMirror solo
+   * quello, così il suo annulla, il cursore di chi guarda la vista Markdown e le
+   * evidenze ancorate nel resto del testo non si muovono.
+   * @returns {{da:number, a:number, testo:string}|null}  indici in `prima`; null se uguali
+   */
+  function differenza(prima, dopo) {
+    prima = String(prima); dopo = String(dopo);
+    if (prima === dopo) return null;
+    const max = Math.min(prima.length, dopo.length);
+    let p = 0;
+    while (p < max && prima.charCodeAt(p) === dopo.charCodeAt(p)) p++;
+    // Mai a metà di una coppia surrogata (un'emoji): si arretra di un'unità.
+    if (p > 0 && alta(prima.charCodeAt(p - 1))) p--;
+    let q = 0;
+    while (q < max - p && prima.charCodeAt(prima.length - 1 - q) === dopo.charCodeAt(dopo.length - 1 - q)) q++;
+    if (q > 0 && alta(prima.charCodeAt(prima.length - 1 - q))) q--;
+    return { da: p, a: prima.length - q, testo: dopo.slice(p, dopo.length - q) };
+  }
+
+  // Ciò che sta davanti al testo in una riga: titolo, voce d'elenco, citazione.
+  const PREFISSO = /^(?:\s*>\s?)*(?:#{1,6}\s+|\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?/;
+  const prefisso = r => (PREFISSO.exec(String(r)) || [''])[0].length;
+
+  /**
+   * Dal punto del testo (riga e colonna, come CodeMirror) a una posizione del
+   * documento visuale. ⚠️ Approssimata dentro il blocco: si tolgono il segno del
+   * titolo, della voce e della citazione, non quelli in linea (`**`, `[`), quindi
+   * il cursore può cadere qualche carattere più in là. Il blocco invece è esatto.
+   * Chi chiama la porta dentro il documento (`TextSelection.near`).
+   * @param {Array} mappa  la mappa del codec del testo ATTUALE
+   * @param {string[]} righe  le righe del testo attuale
+   * @returns {{pos:number, blocco:object}|null}
+   */
+  function posizioneDiRiga(mappa, righe, riga, ch) {
+    const v = Codec.bloccoDiRiga(mappa, riga);
+    if (!v) return null;
+    if (!v.esatto) return { pos: v.pos + 1, blocco: v };
+    let off = 0;
+    for (let r = v.da; r < riga; r++) off += Math.max(0, String(righe[r] || '').length - prefisso(righe[r])) + 1;
+    off += Math.max(0, Math.min(ch, String(righe[riga] || '').length) - prefisso(righe[riga]));
+    return { pos: Math.min(v.pos + 1 + off, v.fine - 1), blocco: v };
+  }
+
+  /**
+   * Dalla posizione del documento visuale alla riga del testo dove un comando che
+   * scrive «al cursore» deve scrivere: la fine del blocco che la contiene. ⚠️ Il
+   * blocco, non il carattere: un inserimento da un altro banco lo si mette in fondo
+   * al paragrafo dov'è il cursore, mai a metà di una parola indovinata.
+   * @returns {number|null}  la riga; null se il documento non ha blocchi
+   */
+  function rigaDiPosizione(mappa, pos) {
+    const v = Codec.bloccoDiPosizione(mappa, pos) ||
+      mappa.filter(x => x.percorso.length === 1 && x.pos <= pos).slice(-1)[0] ||
+      mappa.filter(x => x.percorso.length === 1)[0];
+    return v ? v.a : null;
+  }
+
+  return { crea, leggi, rifirma, scrivi, verifica, differenza, posizioneDiRiga, rigaDiPosizione };
+}));

@@ -1,0 +1,145 @@
+'use strict';
+/* La Scrittura visuale nell'app viva (Ticket 2, fase «WYSIWYG di base» del piano).
+ * Cablaggio, non logica: la logica la provano test/appunti-specchio.js e
+ * test/appunti-visuale.js. Qui: che cosa si vede, che cosa arriva a CodeMirror e al
+ * disco, e chi governa l'annulla. Gesti veri (mouse e tastiera via CDP) dove il
+ * gesto è la cosa da provare.
+ *   STUDIA_PORTA=9365 bash bin/prova-zaino.sh prova-appunti-visuale.js */
+const A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), c = require('./cdp'), q = JSON.stringify;
+async function wait(e, n = 150) { for (let i = 0; i < n; i++) { if (await c.val(e)) return; await c.pausa(80); } throw Error('Attesa: ' + e); }
+const tasto = async (key, code, vk, mod = 0, testo) => { for (const type of ['keyDown', 'keyUp']) await c.invia('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode: vk, modifiers: mod, ...(type === 'keyDown' && testo ? { text: testo } : {}) }); await c.pausa(60); };
+const clic = async (p, n = 1) => { for (const type of ['mousePressed', 'mouseReleased']) await c.invia('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: n }); await c.pausa(80); };
+// Il punto a schermo subito dopo `cerca` (o sulla parola, `dentro`) nella superficie del banco.
+const punto = (host, cerca, dentro) => c.val(`(()=>{const root=document.querySelector(${q(host)}+' .zv-doc'),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())&&!t.textContent.includes(${q(cerca)}));if(!t)return null;const i=t.textContent.indexOf(${q(cerca)}),r=document.createRange();r.setStart(t,${dentro ? 'i+1' : 'i+' + cerca.length});r.setEnd(t,${dentro ? 'i+2' : 'i+' + cerca.length});const b=r.getBoundingClientRect();return {x:b.left+${dentro ? 'b.width/2' : '1'},y:b.top+b.height/2};})()`);
+const bottone = sel => c.val(`(()=>{const b=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};})()`);
+const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare** in energia chimica.', '', 'Un secondo paragrafo, scritto a mano con una snake_case.', '',
+  '> [!nota] Da ricordare', '> Avviene nei cloroplasti, vedi [p. 3](pdf:01#p=3).', '', '* clorofilla', '* acqua', '', '%%nota privata%%', ''].join('\n');
+
+(async () => {
+  await c.collega(); await wait("typeof zainoAttivo==='function'&&typeof noteOpen==='function'&&zainoAttivo()==='biologia'");
+  const vault = await c.val('vault.path'); A(vault.includes('studia-zaino-prova-'), 'solo vault sintetico');
+  await c.partiPulito();
+  const prima = await c.val('({banco:bancoStato(),memoria:{...localStorage}})');
+  const disco = f => require('../../lib/appunti').parse(fs.readFileSync(path.join(vault, 'Zaini/biologia/APPUNTI', f), 'utf8')).body;
+  // Come lo scrive lib/appunti.serialize da sempre: il bianco in fondo diventa un solo a capo.
+  const salvato = t => String(t).replace(/\s+$/, '') + '\n';
+  let file = [];
+  try {
+    file = await c.val(`(()=>{const f=[${q(CORPO)},'Il secondo appunto.\\n'].map((b,i)=>notesApi().save('biologia',null,{title:'Visuale '+(i?'due':'uno')},b).file);notesReload();
+      AppuntiVisuale.imposta(true);bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(f[0],NOTES);return f;})()`);
+    await wait('!!NOTES.cur&&!!document.querySelector("#noteHost .zv-doc h1")'); await c.pausa(200);
+
+    // 1. Si vede la superficie, non il Markdown; a zero modifiche niente da salvare né da annullare.
+    const vista = await c.val(`({motore:noteHost(NOTES).dataset.noteMotore,cm:document.querySelector('#noteHost .CodeMirror').offsetParent===null,
+      h1:document.querySelector('#noteHost .zv-doc h1').textContent,riquadro:!!document.querySelector('#noteHost .zv-doc .ucallout.uc-nota .uc-head'),
+      conservato:document.querySelector('#noteHost .zv-atomo')?.textContent||'',testo:NOTES.mde.value(),dirty:NOTES.dirty,h:AppuntiVisuale.cronologiaStato(NOTES)})`);
+    A.equal(vista.motore, 'visuale'); A(vista.cm, 'CodeMirror nascosto'); A.equal(vista.h1, 'Fotosintesi'); A(vista.riquadro, 'il riquadro col markup dell’anteprima');
+    A.equal(vista.testo, CORPO, 'aprire non riscrive niente'); A.equal(vista.dirty, false); A.deepEqual(vista.h, { undo: 0, redo: 0 }, 'appena aperto, niente da annullare (R9)');
+
+    // 2. Più paragrafi, battuti davvero: arriva a CodeMirror solo il blocco toccato, poi al disco.
+    await clic(await punto('#noteHost', 'energia chimica.'));
+    await c.invia('Input.insertText', { text: ' Serve la clorofilla.' }); await tasto('Enter', 'Enter', 13, 0, '\r');
+    await c.invia('Input.insertText', { text: 'Paragrafo nato con Invio.' }); await c.pausa(150);
+    const scritto = await c.val('NOTES.mde.value()');
+    A(scritto.includes('energia chimica. Serve la clorofilla.\n\nParagrafo nato con Invio.'), scritto);
+    for (const r of ['Un secondo paragrafo, scritto a mano con una snake_case.', '* clorofilla', '%%nota privata%%', '> Avviene nei cloroplasti, vedi [p. 3](pdf:01#p=3).']) A(scritto.includes(r), 'blocco non toccato intatto: ' + r);
+    await wait('!NOTES.dirty'); A.equal(disco(file[0]), salvato(await c.val('NOTES.mde.value()')), 'l’autosalvataggio scrive il testo dello specchio');
+
+    // 3. I formati dalla barra di APPUNTI li fa la superficie.
+    await clic(await punto('#noteHost', 'Paragrafo', true), 2);
+    await clic(await bottone('#noteHost .editor-toolbar button.bold'));
+    A(await c.val('NOTES.mde.value().includes("**Paragrafo** nato con Invio.")'), 'grassetto dalla barra');
+    // Il menu ¶ scrive in CodeMirror al cursore: la superficie gliel'ha portato sul suo blocco.
+    await clic(await bottone('#noteHost .note-stile-testo')); await wait("!!document.querySelector('.note-stili-menu:popover-open')");
+    await clic(await bottone('.note-stili-menu button[data-livello="1"]')); await c.pausa(100);
+    A(await c.val('NOTES.mde.value().includes("\\n# **Paragrafo** nato con Invio.")'), 'titolo dal menu ¶: ' + (await c.val('NOTES.mde.value()')).slice(0, 200));
+    A(await c.val(`[...document.querySelectorAll('#noteHost .zv-doc h1')].some(h=>h.textContent==='Paragrafo nato con Invio.')`), 'la superficie lo mostra come titolo');
+
+    // 4. Annulla e ripeti: bottoni e ⌘Z/⌘⇧Z passano dalla superficie, il testo segue.
+    const passi = await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'); A(passi >= 3, 'passi: ' + passi);
+    await clic(await bottone('#noteHost .editor-toolbar .ncb-undo'));
+    A(await c.val('NOTES.mde.value().includes("\\n**Paragrafo** nato con Invio.")'), 'il bottone ↶ toglie il titolo');
+    await tasto('z', 'KeyZ', 90, 4); A(await c.val('NOTES.mde.value().includes("\\nParagrafo nato con Invio.")'), '⌘Z toglie il grassetto');
+    await tasto('z', 'KeyZ', 90, 4 | 8); A(await c.val('NOTES.mde.value().includes("**Paragrafo** nato")'), '⌘⇧Z lo rimette');
+    A.equal(await c.val('document.querySelector("#noteHost .ncb-redo").getAttribute("aria-disabled")'), 'false', 'il bottone ↷ segue la superficie');
+
+    // 5. Un inserimento da fuori (la chat, una citazione) arriva alla superficie come UN passo d'annulla.
+    const primaFuori = await c.val('NOTES.mde.value()');
+    await c.val(`noteInserisci('Aggiunto da fuori [p. 2](pdf:01#p=2)',NOTES)`); await c.pausa(150);
+    A(await c.val(`[...document.querySelectorAll('#noteHost .zv-doc p')].some(p=>p.textContent==='Aggiunto da fuori p. 2')`), 'l’inserimento si vede nella superficie');
+    await c.val('noteCronologia(NOTES,false)'); await c.pausa(100);
+    A.equal(await c.val('NOTES.mde.value()'), primaFuori, 'un ⌘Z toglie l’inserimento intero, e il testo torna identico');
+
+    // 6. Il foglio A4: la superficie si nasconde, l'annulla resta suo; al ritorno il fuoco va nella superficie.
+    await c.val("AppuntiA4.scegli(NOTES,'a4')"); await wait("!!document.querySelector('#noteHost .note-a4-paper')");
+    A.equal(await c.val('noteHost(NOTES).dataset.noteMotore+"/"+document.querySelector("#noteHost .note-visuale").hidden'), 'markdown/true');
+    await c.val('noteCronologia(NOTES,true)'); A(await c.val('NOTES.mde.value().includes("Aggiunto da fuori")'), 'ripeti nel foglio A4');
+    await c.val('noteAlternaVista(NOTES)'); await c.pausa(150);
+    A.equal(await c.val('noteHost(NOTES).dataset.noteMotore'), 'visuale');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")&&document.activeElement.closest("#noteHost")!==null'), 'tornando in Scrittura si scrive nella superficie, non nel CodeMirror nascosto');
+
+    // 7. La vista Markdown: si scrive in CodeMirror; tornando in Scrittura la superficie lo mostra.
+    await clic(await bottone('#noteHost .note-vista-markdown'));
+    A(await c.val("document.querySelector('#noteHost .CodeMirror').offsetParent!==null&&document.querySelector('#noteHost .note-vista-markdown').getAttribute('aria-pressed')==='true'"), 'Markdown visibile e premuto');
+    await c.val("(()=>{const cm=NOTES.mde.codemirror;cm.focus();cm.setCursor(cm.lastLine(),0);})()"); await c.invia('Input.insertText', { text: 'Scritto in Markdown con **forza**.' }); await c.pausa(100);
+    A(await c.val("document.querySelector('#noteHost .zv-doc').textContent.includes('Scritto in Markdown')") === false, 'mentre si scrive in Markdown la superficie aspetta');
+    await clic(await bottone('#noteHost .note-viste [data-note-vista="scrittura"]')); await c.pausa(150);
+    A(await c.val(`[...document.querySelectorAll('#noteHost .zv-doc strong')].some(s=>s.textContent==='forza')`), 'la superficie riletta mostra ciò che si è scritto in Markdown');
+
+    // 8. IME e incolla.
+    await clic(await punto('#noteHost', 'Scritto in Markdown'));
+    await c.invia('Input.imeSetComposition', { text: 'perche', selectionStart: 6, selectionEnd: 6 }); await c.pausa(60);
+    await c.invia('Input.imeSetComposition', { text: 'perché', selectionStart: 6, selectionEnd: 6 }); await c.pausa(60);
+    await c.invia('Input.insertText', { text: ' perché' }); await c.pausa(150);
+    const ime = await c.val('NOTES.mde.value()'); A.equal((ime.match(/perch/g) || []).length, 1, 'la composizione arriva una volta sola: ' + ime.slice(-80));
+    await c.val(`(()=>{const dt=new DataTransfer();dt.setData('text/plain','Riga incollata uno\\n\\nRiga incollata due');document.querySelector('#noteHost .zv-doc').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()`); await c.pausa(150);
+    A(await c.val('/Riga incollata uno\\n\\nRiga incollata due/.test(NOTES.mde.value())'), 'l’incolla diventa paragrafi nel testo');
+    await wait('!NOTES.dirty');
+
+    // 9. Due banchi: ognuno il suo testo e il suo annulla.
+    await c.val(`noteOpen(${q(file[1])},noteStati()[1])`); await wait('!!noteStati()[1].cur&&!!document.querySelector("#noteHost2 .zv-doc")'); await c.pausa(200);
+    await clic(await punto('#noteHost2', 'Il secondo appunto.')); await c.invia('Input.insertText', { text: ' Solo qui.' }); await c.pausa(100);
+    const due = await c.val('({a:NOTES.mde.value().includes("Solo qui"),b:noteStati()[1].mde.value(),ha:AppuntiVisuale.cronologiaStato(NOTES).undo,hb:AppuntiVisuale.cronologiaStato(noteStati()[1]).undo})');
+    A(!due.a && due.b === 'Il secondo appunto. Solo qui.\n' && due.hb >= 1 && due.ha >= 1, q(due));
+    await wait('!noteStati()[1].dirty');
+
+    // 10. Spostare un appunto fra banchi conserva documento, annulla e selezione (R10, decisione del 15 novembre).
+    const primaSposta = await c.val('({testo:NOTES.mde.value(),h:AppuntiVisuale.cronologiaStato(NOTES)})');
+    await c.val(`noteOpen(${q(file[0])},noteStati()[1])`); await wait(`noteStati()[1].cur?.file===${q(file[0])}&&!NOTES.cur`); await c.pausa(150);
+    const dopoSposta = await c.val('({testo:noteStati()[1].mde.value(),h:AppuntiVisuale.cronologiaStato(noteStati()[1]),vuoto:NOTES.mde.value(),hv:AppuntiVisuale.cronologiaStato(NOTES)})');
+    A.equal(dopoSposta.testo, primaSposta.testo); A.deepEqual(dopoSposta.h, primaSposta.h, 'l’annulla viaggia col documento');
+    A.equal(dopoSposta.vuoto, ''); A.deepEqual(dopoSposta.hv, { undo: 0, redo: 0 }, 'il banco lasciato non annulla l’appunto che se n’è andato');
+    await c.val('noteCronologia(noteStati()[1],false)'); A.notEqual(await c.val('noteStati()[1].mde.value()'), primaSposta.testo, 'l’annulla spostato funziona nel banco nuovo');
+    await c.val('noteCronologia(noteStati()[1],true)'); A.equal(await c.val('noteStati()[1].mde.value()'), primaSposta.testo);
+
+    // 11. Cambiare appunto nel banco: documento nuovo, annulla da zero (R9).
+    await c.val(`noteOpen(${q(file[1])},noteStati()[1])`); await wait(`noteStati()[1].cur?.file===${q(file[1])}`); await c.pausa(150);
+    A.deepEqual(await c.val('AppuntiVisuale.cronologiaStato(noteStati()[1])'), { undo: 0, redo: 0 }, 'cambio appunto: niente da annullare');
+    A.equal(await c.val('noteStati()[1].mde.value()'), 'Il secondo appunto. Solo qui.\n');
+    A.equal(disco(file[0]), salvato(primaSposta.testo), 'l’appunto lasciato è salvato com’era');
+
+    // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
+    await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',dettaglio:'rimando di prova perso'}]};}`);
+    try {
+      await clic(await punto('#noteHost2', 'Solo qui.')); await c.invia('Input.insertText', { text: ' Da non salvare.' }); await c.pausa(100);
+      A.equal(await c.val('noteSave(false,noteStati()[1])'), false, 'noteSave rifiuta');
+      const r = await c.val('({dirty:noteStati()[1].dirty,avviso:document.querySelector("#noteHost2 .note-visuale-avviso").textContent,hidden:document.querySelector("#noteHost2 .note-visuale-avviso").hidden})');
+      A(r.dirty && !r.hidden && r.avviso.includes('rimando di prova perso'), q(r));
+      A.equal(disco(file[1]), 'Il secondo appunto. Solo qui.\n', 'il disco non cambia');
+      A.equal(await c.val('noteFlushStato(noteStati()[1])'), false, 'e non si esce dall’appunto');
+    } finally { await c.val('ZainoMarkdownCodec.scriviVerificato=window.__verifica;delete window.__verifica'); }
+    A.equal(await c.val('noteSave(false,noteStati()[1])'), true, 'tolta la perdita, si salva');
+    await wait('!noteStati()[1].dirty'); A.equal(disco(file[1]), 'Il secondo appunto. Solo qui. Da non salvare.\n');
+
+    // 13. Spenta la preferenza, torna CodeMirror col testo di adesso.
+    await c.val('AppuntiVisuale.imposta(false)'); await c.pausa(100);
+    const spenta = await c.val(`({sup:document.querySelectorAll('.note-visuale').length,motore:noteHost(NOTES).dataset.noteMotore||'',cm:document.querySelector('#noteHost2 .CodeMirror').offsetParent!==null,md:document.querySelectorAll('.note-vista-markdown').length,h:noteStati()[1].mde.codemirror.historySize()})`);
+    A.deepEqual({ sup: spenta.sup, motore: spenta.motore, cm: spenta.cm, md: spenta.md }, { sup: 0, motore: '', cm: true, md: 0 });
+    fs.writeFileSync('/private/tmp/zaino-appunti-visuale.png', Buffer.from((await c.invia('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+    console.log('✓ Scrittura visuale: superficie, specchio sul disco, formati, annulla (anche in A4 e dopo un inserimento), vista Markdown, IME e incolla, due banchi, spostamento con l’annulla, cambio appunto, salvataggio rifiutato, preferenza spenta');
+  } finally {
+    await c.val(`AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const[k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna()`);
+    for (const f of file) require('../../lib/appunti').remove(vault, 'biologia', f);
+  }
+  c.ws().close();
+})().catch(e => { console.error(e); c.ws()?.close(); process.exitCode = 1; });

@@ -1,0 +1,82 @@
+'use strict';
+/**
+ * Il motore della Scrittura visuale (App/assets/appunti/vendor/visuale.js) contro il
+ * codec, senza DOM: lo schema di Tiptap si costruisce anche in Node.
+ *
+ *   node test/appunti-visuale.js
+ *
+ * Le domande, nell'ordine:
+ *  1. il pacchetto committato è quello che i sorgenti darebbero? (Serve la cartella
+ *     dell'esperimento con Tiptap installato: se manca lo si DICE, non si tace.)
+ *  2. ogni documento del codec, sul corpus, è un documento di questo motore — nessun
+ *     nodo o attributo rifiutato — e a zero modifiche si riscrive identico, con la
+ *     verifica del salvataggio che dice di sì;
+ *  3. il giro intero codec → motore → codec: riscritto TUTTO dal serializer e riletto,
+ *     ogni blocco torna lo stesso nello schema del motore (nessun attributo che il
+ *     motore butta: segno degli elenchi, recinto, colori delle celle, figure…).
+ */
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const V = require('../App/assets/appunti/vendor/visuale.js');
+const C = require('../App/assets/appunti/codec.js');
+const Sp = require('../App/assets/appunti/specchio.js');
+const R = require('../App/assets/rimandi/sintassi.js');
+const F = require('../App/assets/appunti/figure.js');
+const T = require('../App/assets/appunti/tabelle.js');
+const Appunti = require('../lib/appunti.js');
+const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, inizioFigura: F.inizio, scriviFigura: F.scrivi, leggiTabella: T.leggi, scriviTabella: T.scrivi };
+
+const DIR = path.join(__dirname, 'fixtures', 'appunti-parita');
+let ok = 0, ko = 0, avviso = '';
+function check(nome, cond, dettaglio) { if (cond) ok++; else { ko++; console.error('  ✗ ' + nome + (dettaglio ? '\n      ' + dettaglio : '')); } }
+const corpi = fs.readdirSync(DIR).filter(f => f.endsWith('.md')).map(f => [f, Appunti.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).body]);
+const senzaServizio = n => JSON.parse(JSON.stringify(n, (k, v) => (k === 'sid' || k === 'sep' || k === 'forma' ? undefined : v)));
+
+// 1. Il pacchetto e i suoi sorgenti
+{
+  const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'appunti-visuale.js'), '--verifica'], { encoding: 'utf8' });
+  if (r.status === 2) avviso = ' · ⚠️ pacchetto NON confrontato coi sorgenti (Tiptap non installato nell’esperimento)';
+  else check('il pacchetto committato corrisponde ai sorgenti', r.status === 0, (r.stdout + r.stderr).trim());
+  check('il pacchetto dichiara la sua versione', V.versione === '3.32.2', V.versione);
+}
+
+// 2. Ogni documento del codec è un documento del motore
+for (const [f, md] of corpi) {
+  const s = Sp.crea(md, dip);
+  let n = null, errore = '';
+  try { n = V.normalizza(s.stato.doc); } catch (e) { errore = e.message; }
+  check(f + ': lo schema del motore accetta il documento', !!n, errore);
+  if (!n) continue;
+  Sp.rifirma(s, n);
+  const u = Sp.verifica(s, n, { normalizza: V.normalizza });
+  check(f + ': nel motore, a zero modifiche il corpo è identico', u.testo === md && u.riscritti === 0, 'riscritti ' + u.riscritti);
+  check(f + ': nel motore, la verifica del salvataggio dice di sì', u.ok, JSON.stringify(u.problemi));
+}
+
+/* 3. Il giro intero. ⚠️ Si confronta in termini di CODEC, non del motore: un attributo che
+   lo schema butta sparirebbe dai due lati di un confronto fatto dopo lo schema, e la prova
+   resterebbe verde proprio quando deve diventare rossa. */
+function attributiPersi(a, b, dove, out) {
+  for (const [k, v] of Object.entries((a && a.attrs) || {})) {
+    if (v == null) continue;
+    const w = b && b.attrs ? b.attrs[k] : undefined;
+    if (JSON.stringify(v) !== JSON.stringify(w)) out.push(dove + ' ' + a.type + '.' + k + ': ' + JSON.stringify(v) + ' → ' + JSON.stringify(w));
+  }
+  for (const [k, m] of ((a && a.marks) || []).entries()) attributiPersi(m, b && b.marks && b.marks[k], dove + '>' + m.type, out);
+  ((a && a.content) || []).forEach((x, i) => attributiPersi(x, b && b.content && b.content[i], dove + '/' + i, out));
+  return out;
+}
+for (const [f, md] of corpi) {
+  const codec = C.leggi(md, dip).doc, n = V.normalizza(codec);
+  const persi = attributiPersi(codec, n, '', []);
+  check(f + ': ogni attributo che il codec scrive sopravvive allo schema del motore', !persi.length, persi.slice(0, 3).join(' · '));
+  const tutto = C.scrivi(n, { originali: new Map(), coda: '' }, dip).testo;
+  const a = senzaServizio(codec).content, b = senzaServizio(C.leggi(tutto, dip).doc).content;
+  const i = a.findIndex((x, k) => JSON.stringify(x) !== JSON.stringify(b[k]));
+  check(f + ': codec → motore → codec, tutto riscritto, ogni blocco torna lo stesso', i < 0 && a.length === b.length,
+    i < 0 ? a.length + ' contro ' + b.length + ' blocchi' : 'blocco ' + (i + 1) + ': ' + JSON.stringify(a[i]).slice(0, 160) + ' → ' + JSON.stringify(b[i]).slice(0, 160));
+}
+
+console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
+if (ko) process.exitCode = 1;
