@@ -18,7 +18,7 @@ body[data-demo=slide] .presenta-blocco-editor .presenta-campo-breve,body[data-de
 .tuning-mappa-comandi{flex:none;max-height:40%;overflow:auto;border-top:1px solid var(--line);padding:16px}
 .tuning-mappa #mAspetto{border:0;margin:0;padding:0}
 .tuning-mappa .mappa-aspetto-campi{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 24px}
-.tuning-mappa select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.tuning-mappa select{font:inherit;color:var(--ink);border:1px solid var(--line)}
 @media(max-width:600px){.presenta-editor{grid-template-columns:100px minmax(0,1fr)}.tuning-mappa .mappa-aspetto-campi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Le animazioni appartengono alla lezione, non al file di stile. */

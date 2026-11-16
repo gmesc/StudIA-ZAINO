@@ -10,16 +10,31 @@
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn) {
  background:var(--comando-bg); color:var(--ink);
 }
-/* ⚠️ I CAMPI BORDATI su cui si agisce — <select>, campi, bottoni-menu (ZainoTipografia: font,
-   allineamenti; il tratto delle tabelle) e campioni di colore — hanno UN fondo: --campo-fondo, cioè
-   --bg, come i campi di .presenta-campo e delle Impostazioni. La regola qui sopra (comandi
-   trasparenti a riposo, 0,4,0) vinceva anche sui bottoni bordati: Font, allineamenti e campioni
-   restavano trasparenti, «Peso» aveva --panel scritto a mano, e nella stessa riga convivevano due fondi
-   (settima prova a mano). Al passaggio resta il --hover dei comandi. */
+/* ⚠️ UN FONDO SOLO PER I CAMPI BORDATI di tutta ZAINO (scelta dell'utente, 17 novembre 2026: «B», il
+   fondo distinto dal pannello). <select>, campi di testo e numerici, textarea, bottoni-menu e campioni
+   di colore hanno --campo-fondo (= --bg), da QUESTA regola e da nessun'altra: i contesti qui sotto non
+   scrivono più un fondo loro. Prima i <select> stavano su --panel (la regola generale `select{}` di
+   StudIA.html) e i campi su --bg, ognuno per conto suo: nelle Impostazioni, nella stessa schermata,
+   select bianchi e campi grigi; e la regola dei comandi trasparenti a riposo (0,4,0) svuotava i
+   bottoni bordati.
+   ⚠️ NON sono campi bordati, e restano fuori: i <select> trasparenti dentro una .tendina di barra o
+   testata (il fondo è quello della barra), le caselle delle celle del dialogo delle tabelle, i campi
+   senza bordo nelle barre.
+   Il primo selettore è `:where`: specificità bassa (0,2,0), così gli stati scritti nei contesti
+   (fuoco, errore) restano loro. I bottoni bordati hanno invece bisogno della loro (0,4,1) per battere
+   la regola dei comandi; al passaggio prendono --comando-hover, come tutti i comandi.
+   Chi aggiunge un campo bordato con un contenitore suo lo aggiunge QUI, non gli scrive un fondo. */
 :root{--campo-fondo:var(--bg)}
-:root .presenta-campo :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
-:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn:not(:hover),
-:root button.zaino-colore.tbtn:not(:hover) { background-color:var(--campo-fondo); }
+:root :where(select:not(.tendina > select),
+  .presenta-campo :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),.presenta-input-ricco,.presenta-navbar-opacita .presenta-campo,
+  #uiModal :is(input,select),.set-body :is(input[type=text],textarea),.wz-body :is(input[type=text],input[type=number],select,textarea),
+  #searchInput,#albumCercaInput,.mcampo,#emojiPop input,#matPop input,.pa-key input,.keyrow input,.cmp-field input,.cmp-rigacmd input,
+  .note-dizionari-dialog select,.riq-famiglia select,.laser-campi input[type=number],.pdf-postit-editor textarea,
+  .zchat-composer textarea,.zchat-settings input[type=password],.zchat-field textarea,.zchat-rename input,.zstudio :is(input,select,textarea),
+  .stili-community :is(select,input),.tuning-mappa select,#tuningPane :is(input,select),.tuning-identita input,.tuning-sfondo :is(input,select),
+  .squig-dialog :is(input,select,textarea)),
+:root :is(.presenta-carattere,.presenta-allineamento,.presenta-campo-breve)>button.tbtn:not(:hover),
+:root button:is(.zaino-colore.tbtn,.note-lingua):not(:hover) { background-color:var(--campo-fondo); }
 :root :is(.tbtn,.mbtn,.ncbtn,.iconbtn,.paneltoggle,.chiptoggle,.tendina,.mseg button,.srcchip,.vidchip,.ttsbtn,.ratebtn,.zs-collapse):hover:not(:disabled):not([aria-disabled="true"]):not(.zchat-citation):not(.zstudio-card-open),
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn):hover:not(:disabled):not([aria-disabled="true"]) {
  background:var(--comando-hover); color:var(--comando-ink); box-shadow:none;

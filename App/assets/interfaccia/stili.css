@@ -1,7 +1,7 @@
 .stili-community{box-sizing:border-box;width:min(35rem,94vw);max-height:88vh;overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:1rem}
 .stili-community h2{margin:0;font-size:1.1rem}
 .stili-community label{display:grid;gap:4px;margin-block:8px;font-size:var(--tbig-fs,14px)}
-.stili-community :is(select,input){min-width:0;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px}
+.stili-community :is(select,input){min-width:0;color:var(--ink);border:1px solid var(--line);padding:6px}
 .stili-campione{margin-block:12px;border:1px solid var(--line);max-height:200px;overflow:auto}
 .stili-campione svg{display:block;width:100%;height:155px}
 .stili-community output{display:block;margin-block:8px}

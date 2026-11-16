@@ -109,7 +109,7 @@
 #zchatStatus:empty { display:none; }
 #zchatStatus:not(:empty) { margin-bottom:7px; }
 .zchat-compose-row { display:flex; align-items:end; gap:7px; padding:0; border:0; background:transparent; min-height:0; }
-.zchat-composer textarea { flex:1; min-width:0; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:8px 12px; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; box-sizing:border-box; resize:none; min-height:var(--ctl-h); max-height:128px; overflow:auto; }
+.zchat-composer textarea { flex:1; min-width:0; color:var(--ink); border:1px solid var(--line); padding:8px 12px; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; box-sizing:border-box; resize:none; min-height:var(--ctl-h); max-height:128px; overflow:auto; }
 .zchat-compose-row .tbtn { flex:none; align-self:end; }
 .zchat-error { color:var(--err-ink)!important; }
 
@@ -130,9 +130,9 @@
 /* La chiave resta a spaziatura fissa (si rilegge carattere per carattere), ma
    l'altezza è quella di ogni altro controllo: `.ctl-input` nel markup. ⚠️ Senza
    quella classe usciva a 38,2px in un pannello in cui tutto è a 40 — misurato. */
-.zchat-settings input[type=password] { font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:13px; padding:0 .6rem; color:var(--ink); background:var(--bg); border:1px solid var(--line); }
+.zchat-settings input[type=password] { font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:13px; padding:0 .6rem; color:var(--ink); border:1px solid var(--line); }
 .zchat-field { display:flex; flex-direction:column; gap:6px; margin:14px 0 8px; color:var(--muted); font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; }
-.zchat-field textarea { text-transform:none; letter-spacing:0; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; color:var(--ink); background:var(--bg); border:1px solid var(--line); padding:8px 12px; box-sizing:border-box; min-height:var(--ctl-h); }
+.zchat-field textarea { text-transform:none; letter-spacing:0; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; color:var(--ink); border:1px solid var(--line); padding:8px 12px; box-sizing:border-box; min-height:var(--ctl-h); }
 
 /* ── Il dialogo del nome ──────────────────────────────────────────────────
    È un modale come gli altri: cornice `--line`, ombra `--sh-3d`, e il velo
@@ -142,7 +142,7 @@
 .zchat-rename h2 { margin:0; font-size:17px; }
 .zchat-rename p { color:var(--muted); font-size:13px; line-height:1.5; }
 .zchat-rename label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--muted); margin-bottom:6px; }
-.zchat-rename input { width:100%; box-sizing:border-box; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:0 .6rem; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; }
+.zchat-rename input { width:100%; box-sizing:border-box; color:var(--ink); border:1px solid var(--line); padding:0 .6rem; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; }
 .zchat-rename-actions { display:flex; justify-content:end; flex-wrap:wrap; gap:8px; margin-top:18px; }
 
 .zchat-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
@@ -201,7 +201,7 @@
 .zstudio-collection .zstudio-card-open { display:block; max-width:100%; text-transform:none; letter-spacing:normal; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; color:var(--teal-strong); }
 .zstudio-collection p { margin:0; padding-inline:var(--tb-pad-x); }
 .zstudio label { display:flex; flex-direction:column; gap:.35rem; margin:.7rem 0; font-size:var(--tb-fs); font-weight:var(--tb-peso); }
-.zstudio input,.zstudio select,.zstudio textarea { width:100%; max-width:100%; min-width:0; box-sizing:border-box; padding-inline:var(--tb-pad-x); background:var(--bg); color:var(--ink); border:1px solid var(--line); border-radius:0; font-family:var(--font-text),var(--emoji-font),sans-serif; font-size:calc(var(--fs) * .82); text-transform:none; letter-spacing:normal; }
+.zstudio input,.zstudio select,.zstudio textarea { width:100%; max-width:100%; min-width:0; box-sizing:border-box; padding-inline:var(--tb-pad-x); color:var(--ink); border:1px solid var(--line); border-radius:0; font-family:var(--font-text),var(--emoji-font),sans-serif; font-size:calc(var(--fs) * .82); text-transform:none; letter-spacing:normal; }
 .zstudio input,.zstudio select { height:var(--ctl-h); }
 .zstudio :is(input:not([type=checkbox],[type=radio],[type=range]),select) { flex-shrink:0; padding-block:0; font-size:var(--menu-field-fs,14px); line-height:1.3; }
 .zstudio textarea { height:auto; min-height:var(--ctl-h); padding-block:.5rem; line-height:1.5; resize:vertical; }
