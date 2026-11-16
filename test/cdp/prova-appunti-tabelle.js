@@ -80,7 +80,10 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const bott=n=>`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===${q(n)})`,aree=`document.querySelectorAll('.note-tabella-celle textarea')`;
   for(const n of ['+ Riga sopra','+ Riga sotto','+ Colonna a sinistra','+ Colonna a destra'])A(await c.val('!!'+bott(n)),'il bottone dice dove aggiunge: '+n);
   // 3. «+ Riga sopra» mette la riga nuova SOPRA la cella attiva, e la riga nuova diventa attiva.
-  const prima3=await c.val(`(()=>{const a=${aree};a[2].focus();return {n:a.length,v:a[2].value};})()`);
+  /* ⚠️ Un clic vero, non .focus(): se la finestra di prova non ha il fuoco (un'altra campagna
+     l'ha appena chiusa), .focus() non manda l'evento e la cella attiva resta quella di prima. */
+  await c.clicca('.note-tabella-celle label:nth-child(3) textarea');
+  const prima3=await c.val(`(()=>{const a=${aree};return {n:a.length,v:a[2].value,attiva:document.activeElement===a[2]};})()`);A(prima3.attiva,'il clic attiva la terza casella');
   await c.val(bott('+ Riga sopra')+'.click()');
   const dopo3=await c.val(`(()=>{const a=${aree};return {n:a.length,attiva:document.activeElement.dataset.riga,vuota:a[2].value,giu:a[4].value};})()`);
   A.deepEqual(dopo3,{n:prima3.n+2,attiva:'1',vuota:'',giu:prima3.v},'riga sopra: '+q(dopo3));
