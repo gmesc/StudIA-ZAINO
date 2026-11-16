@@ -23,6 +23,11 @@
 .presenta-carattere-nome{flex:1 1 0;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .presenta-carattere>.tbtn::after{flex:0 0 auto;margin-left:4px}
 .presenta-font-opzione.tbtn,.presenta-font-esempio{font-size:var(--menu-field-fs)}
-/* I bottoni-menu bordati portano lo STESSO chevron dei <select>, con le stesse misure: immagine,
- * 12 px, a --menu-pad-x dal bordo destro, e lo spazio per non scriverci sopra. */
-:root :is(.presenta-carattere,.presenta-allineamento)>.tbtn{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:28px!important}
+/* I bottoni-menu portano lo STESSO chevron dei <select>, con le stesse misure: immagine, 12 px, a
+ * --menu-pad-x dal bordo destro, e 28 px di spazio perché il testo non ci passi sotto. Sono i
+ * bottoni-menu di ZainoTipografia (font, allineamenti) e ogni bottone-parola che apre una bolla
+ * (`.apre-menu`, per esempio «Stile» nel dialogo delle tabelle).
+ * ⚠️ `button.tbtn[aria-haspopup]` nel selettore non è un caso: la regola del rientro qui sopra
+ * (`[role=button][aria-haspopup]`, !important) è più specifica di una classe sola, e riportava lo
+ * spazio a 8 px — il testo lungo («Atkinson Hyperlegible Next») finiva sotto il chevron. */
+:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:28px!important}
