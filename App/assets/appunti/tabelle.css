@@ -44,7 +44,9 @@
    ⚠️ Larghezza fissa e non automatica: la freccina di `tendine.css` è uno sfondo sopra il testo,
    e la larghezza automatica la faceva cadere sulla scelta più lunga («Come la tabella»). */
 .note-tabella-dialog .note-tabella-opzioni .zaino-colore.tbtn{height:var(--tb-h)}
-.note-tabella-dialog .note-tabella-opzioni select{width:12em;text-transform:none;letter-spacing:normal;font-size:14px}
+/* ⚠️ Nessuna larghezza imposta ai <select>: «Peso» stava largo 168 px in una casella di 112, sotto
+   «Dimensione», col chevron coperto (settima prova a mano). Ognuno ha la larghezza del suo campo. */
+.note-tabella-dialog .note-tabella-opzioni select{text-transform:none;letter-spacing:normal;font-size:14px}
 /* «Colonne uguali» e la sua spiegazione su una riga sola, all'altezza dei campi. */
 .note-tabella-uguali{display:flex;align-items:center;gap:12px;min-height:var(--tb-h)}
 .note-tabella-uguali .note-tabella-nota{align-self:auto}
@@ -77,9 +79,7 @@
 .note-tabella-titoletto{font-size:12px;font-weight:600}
 .note-tabella-applica-bottoni{display:flex;flex-wrap:wrap;gap:4px}
 .note-tabella-dialog .note-tabella-applica-bottoni>.tbtn{margin:0}
-.note-tabella-dialog .note-tabella-applica-bottoni>.tbtn:first-child{margin-left:calc(-1 * var(--tb-pad-x))}
 .note-tabella-dialog .note-tabella-applica-bottoni>.tbtn::before{content:none}
-.note-tabella-misura input{width:96px}
 .note-tabella-nota{margin:0}
 /* La griglia delle celle: le celle vicine come nella tabella, i numeri nei pallini sopra le colonne
    e a sinistra delle righe, centrati sulla loro riga o colonna. */
@@ -114,38 +114,32 @@
 .note-tabella-opzioni{height:118px;max-height:none;flex:none}
 .note-tabella-celle{max-height:none;min-height:0}
 .note-tabella-opzioni .note-tabella-applica{align-self:end}
-.note-tabella-opzioni .note-tabella-allineamenti .note-tabella-applica-bottoni{gap:8px}
 .note-tabella-dialog .presenta-formati [data-formato=code]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-/* Il tratto: un bottone come le tendine accanto, con la linea disegnata al posto della parola. */
-.note-tabella-dialog .note-tabella-tratto>.tbtn{height:var(--tb-h);width:12em;justify-content:space-between;gap:12px;border:1px solid var(--line);padding-inline:12px;margin:0}
+/* Il tratto è il bottone-menu del font (ZainoTipografia, .presenta-carattere), con la linea al posto del nome. */
 .note-tabella-linea{display:block;flex:1;min-width:48px;box-sizing:border-box}
+/* La linea del tratto si ferma prima del chevron (12 px a 8 px dal bordo): non ci passa sotto. */
+.note-tabella-tratto>.tbtn>.note-tabella-linea{margin-right:16px}
 .note-tabella-tratti{display:flex;flex-direction:column;gap:2px;padding:6px;min-width:220px}
 .note-tabella-tratti>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400;margin:0}
 .note-tabella-tratti>.tbtn::before{content:none}
 .note-tabella-tratti>.tbtn>.note-tabella-linea{flex:none;width:96px}
 .note-tabella-tratti>.tbtn[aria-checked=true]{background:var(--hover)}
-/* ---- Sesta tornata (prova a mano del 18 novembre) ---------------------------------------------
-   I campi con l'unità DENTRO: il riquadro è lo span, il numero si allarga col suo testo e l'unità lo
-   segue; a destra le due frecce, sempre a vista (quelle del browser si vedevano solo al passaggio). */
-.note-tabella-valore{display:inline-flex;align-items:center;height:var(--tb-h);box-sizing:border-box;border:1px solid var(--line);background:var(--bg);padding-left:10px;cursor:text}
-.note-tabella-valore:focus-within{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-2px}
-.note-tabella-valore:has(input[aria-invalid=true]){border-color:var(--err-ink,#b91c1c);outline-color:var(--err-ink,#b91c1c)}
-.note-tabella-dialog .note-tabella-opzioni .note-tabella-valore input{field-sizing:content;min-width:2ch;width:auto;height:100%;min-height:0;border:0;padding:0;margin:0;background:transparent;outline:none;font-size:14px;appearance:textfield}
-.note-tabella-valore input::-webkit-inner-spin-button,.note-tabella-valore input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.note-tabella-unita{flex:1;margin-left:3px;font-size:13px;color:var(--muted);white-space:nowrap}
-.note-tabella-frecce{display:flex;flex-direction:column;align-self:stretch;margin-left:6px;border-left:1px solid var(--line)}
-.note-tabella-frecce>button{flex:1;width:20px;padding:0;border:0;background:none;color:var(--ink);font-size:11px;line-height:1;cursor:pointer}
-.note-tabella-frecce>button:hover{background:var(--hover)}
-.note-tabella-frecce>button+button{border-top:1px solid var(--line)}
-.note-tabella-misura .note-tabella-valore{min-width:92px}
+/* ---- I campi con l'unità dentro (sesta tornata, rifatti dopo la settima) ------------------------
+   Il campo è quello di «Dimensione», con le sue freccine NATIVE; l'unità è un sovrimpresso che non si
+   clicca e che una copia invisibile del numero spinge subito dopo le cifre (tabelle-ui.js, `conUnita`).
+   ⚠️ Prima: un riquadro e due frecce disegnati a mano, cioè un secondo disegno per lo stesso gesto. */
+.note-tabella-valore{position:relative}
+.note-tabella-opzioni .note-tabella-valore>input[type=number]{width:96px}
+.note-tabella-opzioni .presenta-tipografia>.presenta-dimensione{width:auto}
+.note-tabella-sovrimpresso{position:absolute;left:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;pointer-events:none;white-space:pre}
+.note-tabella-specchio{visibility:hidden}
+.note-tabella-unita{margin-left:.25em;color:var(--muted)}
+.note-tabella-dialog input[aria-invalid=true]{border-color:var(--err-ink,#b91c1c)}
 /* Distanza spenta (tratto continuo): più chiara del 40%, e non si clicca. */
 .note-tabella-misura.disattivo{opacity:.6;pointer-events:none}
-/* Comandi più vicini: 6 px fra i gruppi invece di 12, e accostati — bordo su bordo — quelli che
-   lavorano insieme: font · peso · dimensione; interlinea · allineamenti; tratto · distanza · spessore. */
+/* Comandi vicini: 6 px fra un campo e l'altro, MAI uno sopra l'altro (settima prova a mano: i margini
+   negativi per accostarli coprivano il chevron di «Peso» e il bordo di «Interlinea»). */
 .note-tabella-opzioni .note-tabella-cella-attiva>.presenta-tipografia,.note-tabella-opzioni .presenta-tipografia{gap:6px}
-.note-tabella-opzioni .presenta-tipografia>:is(.presenta-peso,.presenta-dimensione,.note-tabella-allineamenti,.note-tabella-distanza,.note-tabella-spessore){margin-left:-7px}
-.note-tabella-opzioni .note-tabella-allineamenti .note-tabella-applica-bottoni{gap:0}
-.note-tabella-opzioni .note-tabella-allineamenti .presenta-allineamento+.presenta-allineamento{margin-left:-1px}
 /* ⚠️ Le righe della griglia alte quanto dicono: nel dialogo a misura fissa la griglia è più alta del
    suo contenuto, e senza `align-content:start` lo spazio in più si spartiva fra le righe — ogni riga
    si allungava, e un'altezza scritta (8,5 mm, 12 mm) non si vedeva. */

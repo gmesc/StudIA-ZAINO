@@ -84,7 +84,7 @@
 /* Un’unica scala di controlli: 40 px nei campi, 30 px nel bubble. */
 .presenta-tipografia .presenta-campo :is(input,select),.presenta-carattere>.tbtn{height:var(--tb-h);min-height:var(--tb-h);box-sizing:border-box}
 .presenta-carattere>.tbtn{justify-content:space-between;border:1px solid var(--line);background:var(--bg);text-transform:none;letter-spacing:0;font-size:var(--tb-fs);font-weight:400;overflow:hidden}
-.presenta-carattere>.tbtn::after{content:'▾';font-family:var(--font-text);margin-left:8px}
+/* Il chevron dei bottoni-menu è quello delle tendine dell'app (interfaccia/tendine.css, --menu-chevron), non un «▾» di testo. */
 .presenta-carattere>.tbtn:hover{background:var(--hover)}
 .presenta-menu-caratteri{max-height:70vh;overflow:auto}
 .presenta-lista-caratteri{display:flex;flex-direction:column;gap:4px}
