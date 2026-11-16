@@ -21,7 +21,7 @@ const fs = require('fs');
 const os = require('os');
 const { execFileSync } = require('child_process');
 const S = path.join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito } = require(S);
+const { collega, val, pausa, partiPulito, scegliFile } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -93,7 +93,10 @@ async function fixture(dove) {
   sezione('Il PDF fotografato entra, e l\'indice lo dichiara scansione');
   await val(`(async()=>{ await cambiaModo('zaino'); await zainoCrea('Zaino OCR'); return 1; })()`);
   await finoA(`zainoAttivo()==='${ZAINO}' ? 1 : 0`, 10000);
-  const dentro = await val(`window.vault.fonti.importa('${ZAINO}', [${JSON.stringify(originale)}])`);
+  // ⚠️ Il file si CONSEGNA come farebbe l'utente scegliendolo (scegliFile in cdp.js): un percorso
+  // scritto qui l'app non lo importa più, e fa bene.
+  const [scelto] = await scegliFile([originale]);
+  const dentro = await val(`window.vault.fonti.importa('${ZAINO}', [${JSON.stringify(scelto)}])`);
   ok('il documento è entrato', 1, (dentro.copiati || []).length);
   const nome = dentro.copiati[0].nome;
   const indice = await val(`fontiIndicizza(${JSON.stringify(nome)})`);
@@ -279,9 +282,12 @@ async function fixture(dove) {
   ok('e ricorda chi ha riconosciuto', 'tesseract.js', doc && doc.ocr && doc.ocr.motore);
   ok('con l\'impronta di prima', true, !!(doc && doc.ocr && doc.ocr.improntaOriginale));
   await pausa(400);
+  // ⚠️ «Spento» oggi vuol dire disabilitato, non nascosto: dal 25 ottobre 2026 i comandi restano
+  // al loro posto anche quando non hanno niente da fare (104269b).
   ok('il bottone Aa↗ si è spento', true,
-    await val(`(()=>{ const b=document.getElementById('pdfOcr'); return !!b && b.hidden; })()`));
-  const ancora = await val(`window.vault.fonti.importa('${ZAINO}', [${JSON.stringify(originale)}])`);
+    await val(`(()=>{ const b=document.getElementById('pdfOcr'); return !!b && b.disabled && !b.hidden; })()`));
+  const [sceltoAncora] = await scegliFile([originale]);
+  const ancora = await val(`window.vault.fonti.importa('${ZAINO}', [${JSON.stringify(sceltoAncora)}])`);
   ok('ritrascinare l\'originale non crea il doppione', 0, (ancora.copiati || []).length);
   ok('e il motivo nomina il documento che c\'è già', true,
     !!(ancora.scartati && ancora.scartati[0] && ancora.scartati[0].motivo.indexOf(nome) >= 0));

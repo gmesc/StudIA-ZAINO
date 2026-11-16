@@ -138,7 +138,10 @@
     }
     return {
       testo: pct || '—',
-      titolo: 'Zoom scelto a mano — clicca per adattare alla larghezza del riquadro'
+      /* ⚠️ La percentuale sta ANCHE qui. Il bottone dei PDF mostra un'icona (`comandoPdf`
+         usa il `titolo`, non il `testo`), quindi senza questo pezzo lo zoom scelto a mano
+         non dichiarava più a che ingrandimento si sta leggendo — in nessun posto. */
+      titolo: 'Zoom scelto a mano' + (pct ? ' — ' + pct : '') + ' — clicca per adattare alla larghezza del riquadro'
     };
   }
 

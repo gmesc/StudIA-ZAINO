@@ -94,6 +94,12 @@ ok('senza la percentuale nel suggerimento', false, /100%/.test(Z.etichetta('page
 sezione('Tooltip PDF condivisi fra split e anteprima delle citazioni');
 ok('il comando dichiara scala e prossimo adattamento', true, /144%.*alla pagina intera/.test(Z.comandoPdf('page-width',1.44,true).titolo));
 ok('il gesto dei tre clic è spiegato anche quando la scala è manuale', true, /Zoom scelto a mano.*Tre clic sul PDF: adatta alla larghezza/.test(Z.comandoPdf('1.44',1.44,true).titolo));
+/* ⚠️ Da quando il bottone mostra solo un'icona (27 ottobre 2026), con lo zoom scelto a mano la
+   percentuale non la diceva più NESSUNO: `etichetta` la metteva nel testo, e il comando dei PDF
+   il testo non lo usa. Era l'informazione per cui il bottone è nato. Ora sta nel suggerimento
+   anche qui, come già nei due modi adattati. */
+ok('a mano la percentuale sta nel suggerimento, perché il bottone è un’icona', true, /Zoom scelto a mano — 144%/.test(Z.comandoPdf('1.44',1.44,true).titolo));
+ok('e finché la scala non è pronta non si inventa un numero', false, /%/.test(Z.comandoPdf('1.44',1,false).titolo));
 ok('l’icona segue il modo pagina intera', 'maximize', Z.comandoPdf('page-fit',.8,true).icona);
 ok('il modo larghezza ha la stessa icona nei tre lettori', 'move-horizontal', Z.comandoPdf('page-width',1.44,true).icona);
 

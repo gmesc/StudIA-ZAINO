@@ -28,7 +28,14 @@
  const COLORE=/^#[\da-f]{6}$/i;
  // Chiavi di stile nate con la versione 2 (prova a mano del 18 novembre): codice e distanza fra i tratti.
  const STILE_V2=['code','borderGap'];
+ /* ⚠️ Un campo che questo codice non conosce si RIFIUTA (ADMIN, 18 novembre): prima una tabella di
+    una ZAINO più recente — con le altezze delle righe, per esempio — si leggeva senza errore e alla
+    prima riscrittura perdeva in silenzio quel campo. Ora «Tabella non leggibile», col sorgente a
+    vista. Vale per ogni campo futuro: chi ne aggiunge uno lo aggiunge a CAMPI (o a CAMPI_CELLA). */
+ const CAMPI=['version','rows','header','style','widths','aligns','cells','heights','merge'],CAMPI_CELLA=['background','color','align','verticalAlign'];
+ const sconosciuto=(dove,k)=>Error('Campo «'+k+'» '+dove+' sconosciuto: serve una ZAINO più recente.');
  function valida(t){
+  if(t&&typeof t==='object'){const k=Object.keys(t).find(k=>!CAMPI.includes(k));if(k)throw sconosciuto('della tabella',k);}
   if(!t||![1,2].includes(t.version)||!Array.isArray(t.rows)||!t.rows.length||t.rows.length>50)throw Error('Tabella non valida (massimo 50 righe).');
   if(t.version===1&&(t.widths!=null||t.cells!=null||t.aligns!=null||t.heights!=null||t.merge!=null))throw Error('Larghezze, altezze, allineamenti per colonna e colori per cella richiedono la versione 2 della tabella.');
   const cols=t.rows[0].length;
@@ -106,7 +113,8 @@
   let qualcuna=false;
   const out=c.map(r=>r.map(x=>{
    if(x==null)return null;
-   if(typeof x!=='object'||Object.keys(x).some(k=>!['background','color','align','verticalAlign'].includes(k)))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
+   if(typeof x!=='object'||Array.isArray(x))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
+   const k=Object.keys(x).find(k=>!CAMPI_CELLA.includes(k));if(k)throw sconosciuto('di una cella',k);
    if(['background','color'].some(k=>x[k]!=null&&!COLORE.test(x[k])))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
    if(x.align!=null&&!ORIZZ.includes(x.align)||x.verticalAlign!=null&&!VERT.includes(x.verticalAlign))throw Error('Allineamento di una cella non valido.');
    const y={};if(x.background)y.background=x.background.toLowerCase();if(x.color)y.color=x.color.toLowerCase();if(x.align)y.align=x.align;if(x.verticalAlign)y.verticalAlign=x.verticalAlign;

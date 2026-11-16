@@ -3,9 +3,12 @@
  'use strict';
  const readers=new Map();
  function crea(n){
-  const id='fonte'+n,prefisso='pdf'+n,template=document.getElementById('pdfPane2'),pane=template.cloneNode(true);
+  const id='fonte'+n,prefisso='pdf'+n,template=document.getElementById('pdfPane2'),doc2=document.getElementById('pdf2Doc');
+  // ⚠️ Stessa gara di seconda-ui.js: se il banco ha già portato nella testata il selettore
+  // della seconda Fonte, il pannello che si clona qui non lo contiene più. La copia lo
+  // rimette al suo posto (fonti/barra-copia.js); prima si moriva tre righe sotto.
+  const pane=FontiBarraCopia.copia(template,doc2&&(doc2.closest('.tendina')||doc2),x=>x.replace(/^pdf2/,prefisso));
   pane.id='pdfPane'+n;pane.classList.add('fonte-extra');pane.dataset.fonte=id;pane.setAttribute('aria-label','Fonti');
-  pane.querySelectorAll('[id]').forEach(e=>{e.id=e.id.replace(/^pdf2/,prefisso);});
   pane.querySelectorAll('[aria-controls]').forEach(e=>e.setAttribute('aria-controls',e.getAttribute('aria-controls').replace(/^pdf2/,prefisso)));
   pane.querySelector('#'+prefisso+'Frame').classList.add('fonte-extra-frame');
   pane.querySelector('#'+prefisso+'Host').classList.add('fonte-extra-host');

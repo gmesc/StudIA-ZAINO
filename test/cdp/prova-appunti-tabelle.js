@@ -7,7 +7,7 @@ async function allinea(nome,voce){await c.val(`document.querySelector('.note-tab
 async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#presentaPane')+' [aria-label='+q(nome)+']';await wait(`!!document.querySelector(${q(s)})&&!document.querySelector(${q(s)}).disabled`);await c.val(`document.querySelector(${q(s)}).scrollIntoView({block:'center'})`);await c.clicca(s);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');}
 (async()=>{
  await c.collega();await wait(`typeof AppuntiTabelleUI!=='undefined'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
- const prima=await c.val(`({banco:bancoStato(),memoria:{...localStorage}})`),marker=path.join(path.dirname(vault),'dati/dialogo-salvataggio.json');let file,doc;
+ const prima=await c.val(`({banco:bancoStato(),memoria:{...localStorage}})`);let file2;const marker=path.join(path.dirname(vault),'dati/dialogo-salvataggio.json');let file,doc;
  try{
   file=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Tabelle di prova'},'Prima della tabella.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);
   await wait('!!NOTES.cur&&!!NOTES.mde');
@@ -225,12 +225,33 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   fs.writeFileSync('/private/tmp/zaino-tabella-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(bott('Annulla')+'.click()');await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   A.equal(await c.val('NOTES.mde.value()'),primaDialogo,'Annulla non tocca il file');
-  console.log('✓ Tabelle: crea/modifica in anteprima, righe sopra/sotto, Colore, allineamenti nella scheda Testo (tabella, riga o colonna), selezione con un riquadro solo, senza colore, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali');
+  /* ⚠️ Una tabella con un campo che questo codice non conosce (qui una `rotazione` di una ZAINO
+     più recente: sul ramo del menu le altezze sono note) si RIFIUTA a schermo, col sorgente a vista, e non si perde: l'appunto si salva e la
+     tabella resta com'era, byte per byte (ADMIN, 18 novembre). */
+  const futura='\x60\x60\x60zaino-tabella\n{"version":2,"rows":[["A","B"],["1","2"]],"header":true,"style":{},"rotazione":90}\n\x60\x60\x60';
+  file2=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Tabella di una ZAINO più recente'},'Prima.\\n\\n'+${q(futura)}+'\\n\\nDopo.');notesReload();noteOpen(r.file,NOTES);return r.file;})()`);
+  await wait(`!!NOTES.cur&&NOTES.cur.file===${q(file2)}&&!!NOTES.mde`);
+  await c.val(`if(!NOTES.mde.isPreviewActive())noteAlternaAnteprima(NOTES)`);
+  await wait(`[...document.querySelectorAll('#noteHost .editor-preview [role=alert]')].some(x=>x.textContent.includes('Tabella non leggibile'))`);
+  const avviso=await c.val(`(()=>{const a=[...document.querySelectorAll('#noteHost .editor-preview [role=alert]')].find(x=>x.textContent.includes('Tabella non leggibile'));return {testo:a.textContent,sorgente:a.nextElementSibling?.tagName+'|'+a.nextElementSibling?.textContent.includes('rotazione'),tabelle:document.querySelectorAll('#noteHost .editor-preview .note-tabella').length};})()`);
+  A.match(avviso.testo,/«rotazione».*ZAINO più recente/,'anteprima: dice il campo e che serve una ZAINO più recente');A.equal(avviso.sorgente,'PRE|true','col sorgente a vista');A.equal(avviso.tabelle,0,'e nessuna tabella monca');
+  await c.val(`AppuntiA4.scegli(NOTES,'a4')`);await wait(`[...document.querySelectorAll('#noteHost .note-a4-paper')].some(p=>p.textContent.includes('Tabella non leggibile'))`);
+  A.match(await c.val(`[...document.querySelectorAll('#noteHost .note-a4-paper')].map(p=>p.textContent).join(' ')`),/«rotazione».*ZAINO più recente/,'A4: lo stesso avviso sul foglio');
+  await c.val(`AppuntiA4.scegli(NOTES,'scrittura')`);await wait(`!AppuntiA4.attiva(NOTES)&&!NOTES.mde.isPreviewActive()`);
+  A(await c.val(`document.querySelector('#noteHost .CodeMirror').textContent.includes('"rotazione":90')`),'Scrittura in Markdown: il sorgente intatto a vista');
+  // Si scrive altrove nell'appunto e si salva: la tabella resta com'era, byte per byte.
+  await c.val(`(()=>{const cm=NOTES.mde.codemirror,u=cm.lastLine();cm.replaceRange('Dopo, cambiato.',{line:u,ch:0},{line:u,ch:cm.getLine(u).length});})()`);
+  await c.val('noteSave(false,NOTES)');await wait('!NOTES.dirty');
+  const suDisco=fs.readFileSync(path.join(require('../../lib/appunti').dir(vault,'biologia'),file2),'utf8');
+  A(suDisco.includes(futura)&&suDisco.includes('Dopo, cambiato.'),'l’appunto si salva e la tabella sconosciuta resta intatta');
+  fs.writeFileSync('/private/tmp/zaino-tabella-futura.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+  console.log('✓ Tabelle: crea/modifica in anteprima, righe sopra/sotto, Colore, allineamenti nella scheda Testo (tabella, riga o colonna), selezione con un riquadro solo, senza colore, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali; una tabella con un campo sconosciuto si rifiuta a schermo e resta intatta');
  }finally{
   await c.invia('Emulation.clearDeviceMetricsOverride',{});
   await c.val(`(()=>{if(window.__tabClip)Object.defineProperty(navigator,'clipboard',{configurable:true,value:window.__tabClip});document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());if(NOTES.mde?.isPreviewActive())NOTES.mde.togglePreview();noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
   if(doc){await c.val('ZainoPresenta.chiudi()');await c.val(`vault.presentazioni.comando({azione:'elimina',corso:'biologia',id:${q(doc)}})`);}
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);
+  if(file2)require('../../lib/appunti').remove(vault,'biologia',file2);
   if(fs.existsSync(marker))fs.unlinkSync(marker);
  }
  c.ws().close();

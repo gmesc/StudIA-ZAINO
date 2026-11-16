@@ -6,8 +6,11 @@
  const modello=document.querySelector('#pdfPane .pdfbar'),barra=document.querySelector('[data-fonti-toolbar="seconda"]');
  if(!modello||!barra)return;
  // Un solo markup: anche altezza, separatori, tooltip e ordine seguono la Fonte.
- const copia=modello.cloneNode(true);
- copia.querySelectorAll('[id]').forEach(e=>{e.id=e.id.replace(/^pdf/,'pdf2');});
+ // ⚠️ Il banco può aver GIÀ portato «Documenti ▾» nella testata del blocco quando si
+ // arriva qui: è una gara col parser, non un ordine. Una copia fatta a mano nasceva
+ // senza selettore, e multipli.js — che clona questa — moriva al banco 3. Il come e
+ // il perché stanno in fonti/barra-copia.js, che si prova in Node.
+ const doc=$('pdfDoc'),copia=FontiBarraCopia.copia(modello,doc&&(doc.closest('.tendina')||doc),id=>id.replace(/^pdf/,'pdf2'));
  barra.replaceChildren(...copia.childNodes);
  const icone={Tinta:'palette',RighelloBtn:'ruler',Voce:'play',Evid:'eye',Strati:'layers',Ritaglia:'scissors',FindBtn:'search',Ocr:'scan-text',Rinomina:'pencil',Elimina:'trash-2'};
  Object.entries(icone).forEach(([nome,icona])=>UiIcone.imposta($('pdf2'+nome),icona));

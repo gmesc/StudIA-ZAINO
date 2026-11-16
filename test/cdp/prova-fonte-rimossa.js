@@ -18,7 +18,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito } = require(S);
+const { collega, val, pausa, partiPulito, scegliFile } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -45,27 +45,29 @@ function ok(n, atteso, avuto) {
   const sorgente = path.join(dir, 'dispensa di prova.pdf');
   fs.writeFileSync(sorgente, '%PDF-1.4\n% una dispensa finta ma con un contenuto suo\n%%EOF\n');
 
-  const imp = async (p) => val(`window.vault.fonti.importa(${JSON.stringify(zaino)}, [${JSON.stringify(p)}])`);
+  // ⚠️ Il file si CONSEGNA come farebbe l'utente scegliendolo (scegliFile in cdp.js): un percorso
+  // scritto qui l'app non lo importa più, e fa bene.
+  const imp = async (p) => { const [scelto] = await scegliFile([p]); return val(`window.vault.fonti.importa(${JSON.stringify(zaino)}, [${JSON.stringify(scelto)}])`); };
   const elenco = async () => val(`(async()=>((await window.vault.corpus.list(${JSON.stringify(zaino)}))||[])
     .filter(m=>m.tipo==='pdf').map(m=>m.name))()`);
 
   console.log('\n== Entra, e prende il suo numero');
   await imp(sorgente);
   const dentro = await elenco();
-  ok('il documento è nello zaino', ['01 dispensa di prova.pdf'], dentro);
+  ok('il documento è nello zaino', ['0001 - dispensa di prova.pdf'], dentro);
 
   console.log('\n== Chi ci si appoggia si sa PRIMA di togliere');
-  const usi = await val(`window.vault.fonti.usi(${JSON.stringify(zaino)}, '01 dispensa di prova.pdf')`);
+  const usi = await val(`window.vault.fonti.usi(${JSON.stringify(zaino)}, '0001 - dispensa di prova.pdf')`);
   ok('nessun lavoro appeso, e nessun file illeggibile', [0, [], ''],
     [usi.quanti, usi.illeggibili, usi.error]);
 
   console.log('\n== Si toglie, e resta la traccia');
-  const tolto = await val(`window.vault.fonti.elimina(${JSON.stringify(zaino)}, '01 dispensa di prova.pdf')`);
+  const tolto = await val(`window.vault.fonti.elimina(${JSON.stringify(zaino)}, '0001 - dispensa di prova.pdf')`);
   ok('togliere non dà errore', '', tolto.error);
   ok('lo zaino non lo elenca più', [], await elenco());
   const tracce = await val(`window.vault.fonti.rimossi(${JSON.stringify(zaino)})`);
   ok('ne resta una traccia sola', 1, tracce.length);
-  ok('con il nome che aveva', '01 dispensa di prova.pdf', tracce[0] && tracce[0].nome);
+  ok('con il nome che aveva', '0001 - dispensa di prova.pdf', tracce[0] && tracce[0].nome);
   ok('e con l\'impronta del contenuto', 40, ((tracce[0] || {}).impronta || '').length);
 
   console.log('\n== Il numero resta prenotato per il suo ritorno');
@@ -77,24 +79,24 @@ function ok(n, atteso, avuto) {
   fs.writeFileSync(altro, '%PDF-1.4\n% tutt\'altra cosa\n%%EOF\n');
   await imp(altro);
   ok('il nuovo prende il numero successivo, non quello libero',
-    ['02 altro documento.pdf'], await elenco());
+    ['0002 - altro documento.pdf'], await elenco());
 
   console.log('\n== Lo stesso contenuto che torna si riaggancia');
   const ritorno = await imp(sorgente);
   const c = (ritorno.copiati || [])[0] || {};
-  ok('riprende il nome, cioè il numero, di prima', '01 dispensa di prova.pdf', c.nome);
+  ok('riprende il nome, cioè il numero, di prima', '0001 - dispensa di prova.pdf', c.nome);
   ok('e l\'app lo sa, invece di farlo di nascosto', true, c.tornata);
   ok('la traccia si consuma solo a ritorno avvenuto', [],
     await val(`window.vault.fonti.rimossi(${JSON.stringify(zaino)})`));
   ok('nello zaino ci sono due documenti, uno per numero',
-    ['01 dispensa di prova.pdf', '02 altro documento.pdf'], (await elenco()).sort());
+    ['0001 - dispensa di prova.pdf', '0002 - altro documento.pdf'], (await elenco()).sort());
 
   console.log('\n== Un file diverso con lo stesso nome NON eredita niente');
-  await val(`window.vault.fonti.elimina(${JSON.stringify(zaino)}, '01 dispensa di prova.pdf')`);
+  await val(`window.vault.fonti.elimina(${JSON.stringify(zaino)}, '0001 - dispensa di prova.pdf')`);
   fs.writeFileSync(sorgente, '%PDF-1.4\n% stesso nome, un altro documento\n%%EOF\n');
   const finto = (await imp(sorgente)).copiati[0] || {};
   ok('non si spaccia per il ritorno', false, !!finto.tornata);
-  ok('e prende un numero nuovo', '03 dispensa di prova.pdf', finto.nome);
+  ok('e prende un numero nuovo', '0003 - dispensa di prova.pdf', finto.nome);
 
   try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) {}
   console.log(ko ? '\n✗ ' + ko + ' controlli falliti' : '\n✓ tutti i controlli passati');

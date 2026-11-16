@@ -61,7 +61,7 @@ const BARRA = `(()=>{ const b=document.querySelector('#pdfPane .tbar.pdfbar');
   await pausa(400);
 
   sezione('Il contatore è un comando');
-  ok('dice dove si è', 'p. 5 di 266', await val("document.getElementById('pdfPagN').textContent"));
+  ok('dice dove si è', '5 di 266', await val("document.getElementById('pdfPagN').textContent"));
   ok('ed è un bottone, non un\'insegna', 'BUTTON', await val("document.getElementById('pdfPagN').tagName"));
   ok('e il suo suggerimento dice che si può scrivere', true,
     await val("/scrivi il numero/.test(document.getElementById('pdfPagN').title)"));
@@ -89,7 +89,7 @@ const BARRA = `(()=>{ const b=document.querySelector('#pdfPane .tbar.pdfbar');
   await finoA('ANTEPRIMA.page===142', 8000);
   ok('scrivendo 142 si va a pagina 142', 142, await val('ANTEPRIMA.page'));
   ok('e il campo si richiude da sé', true, await val("document.getElementById('pdfPagIn').hidden"));
-  ok('col contatore che dice il vero', 'p. 142 di 266',
+  ok('col contatore che dice il vero', '142 di 266',
     await val("document.getElementById('pdfPagN').textContent"));
 
   sezione('Un numero che non si capisce non muove niente');
