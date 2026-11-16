@@ -124,7 +124,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   console.log('✓ Tabelle: crea/modifica in anteprima, righe sopra/sotto, sezioni Colore e Allineamenti, senza colore, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali');
  }finally{
   await c.invia('Emulation.clearDeviceMetricsOverride',{});
-  await c.val(`(()=>{if(window.__tabClip)Object.defineProperty(navigator,'clipboard',{configurable:true,value:window.__tabClip});document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
+  await c.val(`(()=>{if(window.__tabClip)Object.defineProperty(navigator,'clipboard',{configurable:true,value:window.__tabClip});document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());if(NOTES.mde?.isPreviewActive())NOTES.mde.togglePreview();noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
   if(doc){await c.val('ZainoPresenta.chiudi()');await c.val(`vault.presentazioni.comando({azione:'elimina',corso:'biologia',id:${q(doc)}})`);}
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);
   if(fs.existsSync(marker))fs.unlinkSync(marker);
