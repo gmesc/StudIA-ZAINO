@@ -113,6 +113,7 @@
 <script src="assets/appunti/elenco.js"></script>
 <script src="assets/appunti/salvataggio.js"></script>
 <script src="assets/appunti/scrivibile.js"></script>
+<script src="assets/appunti/segmenti.js"></script>
 <script src="assets/appunti/citazione.js"></script>
 <script src="assets/onboarding/avvio.js"></script>
 <!-- Dati, non codice: le icone in base64 e la tavolozza delle emoji. Stanno
@@ -9306,70 +9307,47 @@ function vuota(l){ return !String(l).replace(/[ \t\r]+/g, '').length; }
 function renderNoteMd(md, opt){
   var mappa=!!(opt && opt.mappa);
   var lines=RimandiSintassi.normalizzaCitazioni(md).split('\n');
-  var out='', i=0;
+  var out='';
   function avvolgi(html, da, a){
     if(!mappa || !html) return html||'';
     return '<div class="mdb" data-da="'+da+'" data-a="'+a+'">'+html+'</div>';
   }
-  while(i<lines.length){
-    /* ⚠️ Le righe vuote SI CONTANO. La prima separa due blocchi — lo stacco lo
-       dà il margine del paragrafo — e ognuna in più è una riga di bianco che
-       chi scrive vede nell'editor e si aspetta di ritrovare qui. Prima si
-       saltavano e basta, quante che fossero.
-       ⚠️ La regola su quanto valgono NON è scritta qui: è `vuote()`, dentro il
-       modulo del parser, perché la stessa domanda se la pone anche `mdToHtml`
-       per il bianco DENTRO un blocco. Due conteggi (il bianco fra i blocchi lo
-       vede solo chi i blocchi li spezza, cioè questa funzione), una regola sola.
-       ⚠️ E il bianco si mette solo FRA due cose che si vedono: `out` dice che
-       qualcosa prima c'è, `i<lines.length` che qualcosa dopo arriva. Le righe
-       vuote in cima e in fondo a un file non sono spazio voluto, sono avanzi. */
-    if(vuota(lines[i])){
-      var salti=0;
-      while(i<lines.length && vuota(lines[i])){ salti++; i++; }
-      if(out && i<lines.length) out+=vuote(salti);
-      continue;
-    }
-    try{
-      var figura=AppuntiFigure.leggi(lines,i);
-      if(figura){out+=avvolgi(AppuntiFigure.html(figura,mdToHtml(lines[i],true)),i,figura.fine);i=figura.fine+1;continue;}
-    }catch(e){out+=avvolgi('<p role="alert">Figura non leggibile: '+escHtml(e.message)+'</p>',i,i);i++;continue;}
-    if(typeof AppuntiTabelle!=='undefined'){
-      try{
-        var tab=AppuntiTabelle.leggi(lines,i);
-        if(tab){out+=avvolgi(AppuntiTabelle.html(tab.tabella,function(c){return LETTURA_CAP._mdInline(c);}),i,tab.fine);i=tab.fine+1;continue;}
-      }catch(e){out+=avvolgi('<p role="alert">Tabella non leggibile: '+escHtml(e.message)+'</p><pre>'+escHtml(lines.slice(i,i+3).join('\n'))+'</pre>',i,i+2);i+=3;continue;}
-    }
-    var m=/^>\s*\[!([A-Za-zàèéìòù-]+)\]\s*(.*)$/.exec(lines[i]);
-    if(m){
-      var da=i, d=calloutDef(m[1]), titolo=(m[2]||'').trim()||d.label, body=[];
-      i++;
-      // il corpo finisce anche quando comincia un ALTRO callout: senza questo,
-      // due riquadri attaccati (senza riga vuota in mezzo) si fondevano in uno
-      while(i<lines.length && /^>/.test(lines[i]) && !/^>\s*\[!/.test(lines[i])){ body.push(lines[i].replace(/^>\s?/,'')); i++; }
+  /* ⚠️ DOVE comincia e finisce un blocco non si decide più qui: lo dice
+     AppuntiSegmenti (appunti/segmenti.js), la regola che anche il codec dell'editor
+     nuovo usa, così i blocchi `.mdb[data-da][data-a]` e i segmenti del codec sono gli
+     stessi (invariante 5). Qui resta il COME si disegna ogni segmento. L'HTML è
+     identico a prima su corpus e casi limite (test/cdp/prova-appunti-resa.js),
+     tranne una riga «> [!…» che non è un riquadro: prima bloccava questo ciclo per
+     sempre, ora è un blocco come gli altri. */
+  var segmenti=AppuntiSegmenti.segmenta(lines, {
+    leggiFigura: function(r, k){ return AppuntiFigure.leggi(r, k); },
+    inizioFigura: function(l){ return AppuntiFigure.inizio(l); },
+    leggiTabella: typeof AppuntiTabelle!=='undefined' ? function(r, k){ return AppuntiTabelle.leggi(r, k); } : null
+  });
+  segmenti.forEach(function(g, n){
+    /* ⚠️ Le righe vuote SI CONTANO. La prima separa due blocchi — lo stacco lo dà il
+       margine del paragrafo — e ognuna in più è una riga di bianco che chi scrive vede
+       nell'editor e si aspetta di ritrovare qui. Quanto valgono lo dice `vuote()` nel
+       modulo del parser. E il bianco si mette solo FRA due cose che si vedono: in cima
+       e in fondo a un file non è spazio voluto, sono avanzi. */
+    if(g.tipo==='vuote'){ if(out && n<segmenti.length-1) out+=vuote(g.n); return; }
+    if(g.tipo==='errore-figura'){ out+=avvolgi('<p role="alert">Figura non leggibile: '+escHtml(g.messaggio)+'</p>',g.da,g.da); return; }
+    if(g.tipo==='figura'){ out+=avvolgi(AppuntiFigure.html(g.figura,mdToHtml(lines[g.da],true)),g.da,g.a); return; }
+    if(g.tipo==='errore-tabella'){ out+=avvolgi('<p role="alert">Tabella non leggibile: '+escHtml(g.messaggio)+'</p><pre>'+escHtml(lines.slice(g.da,g.da+3).join('\n'))+'</pre>',g.da,g.da+2); return; }
+    if(g.tipo==='tabella'){ out+=avvolgi(AppuntiTabelle.html(g.tabella,function(c){return LETTURA_CAP._mdInline(c);}),g.da,g.a); return; }
+    if(g.tipo==='callout'){
+      var d=calloutDef(g.k), titolo=g.titolo.trim()||d.label;
       out+=avvolgi('<div class="ucallout uc-'+d.k+'"><div class="uc-head">'+calloutIcona(d)+escHtml(titolo)+'</div>'+
-           '<div class="uc-body">'+mdToHtml(body.join('\n'), true)+'</div></div>', da, i-1);
-      continue;
+           '<div class="uc-body">'+mdToHtml(g.corpo.join('\n'), true)+'</div></div>', g.da, g.a);
+      return;
     }
-    /* Un blocco è un gruppo di righe piene di seguito. Prima si accumulava tutto
-       fino al callout successivo e si rendeva in un colpo: usciva lo stesso
-       HTML — `mdToHtml` spezza a sua volta sulle righe vuote — ma i confini dei
-       blocchi non li sapeva più nessuno, e senza confini non c'è mappa. */
-    var inizio=i, buf=[];
-    while(i<lines.length && !vuota(lines[i]) && !/^>\s*\[!/.test(lines[i]) && (i===inizio || !AppuntiFigure.inizio(lines[i]))){ buf.push(lines[i]); i++; }
-    var html=mdToHtml(buf.join('\n'), true);
-    /* ⚠️ UN ELENCO NON È UN BLOCCO SOLO. Otto voci di seguito sono otto righe
-       piene, quindi finivano in un campo unico: cliccare la terza apriva tutte e
-       otto, e per cambiare una parola si riscriveva l'elenco intero. Qui ogni
-       voce diventa il suo blocco — i confini li dà `AppuntiScrivibile`, che dice
-       di no a tutto ciò che non è la forma semplice (annidati, voci che
-       continuano sotto): quelle coordinate sono le due con cui si SOVRASCRIVE
-       il markdown, e una sbagliata si mangia le voci vicine.
-       L'involucro `.mdb` qui non serve: la classe va sui `<li>`, che nel DOM ci
-       sono già — un `<div>` dentro un `<ul>` sarebbe markup illegale, e il
-       browser lo sposterebbe fuori dall'elenco. */
-    var conVoci = mappa ? AppuntiScrivibile.marcaVoci(html, buf, inizio) : html;
-    out += (conVoci !== html) ? conVoci : avvolgi(html, inizio, i-1);
-  }
+    /* ⚠️ UN ELENCO NON È UN BLOCCO SOLO: ogni voce diventa il suo blocco, coi confini di
+       AppuntiScrivibile, che dice di no a tutto ciò che non è la forma semplice. La classe
+       va sui `<li>`: un `<div>` dentro un `<ul>` sarebbe markup illegale. */
+    var html=mdToHtml(g.righe.join('\n'), true);
+    var conVoci = mappa ? AppuntiScrivibile.marcaVoci(html, g.righe, g.da) : html;
+    out += (conVoci !== html) ? conVoci : avvolgi(html, g.da, g.a);
+  });
   return out;
 }
 
