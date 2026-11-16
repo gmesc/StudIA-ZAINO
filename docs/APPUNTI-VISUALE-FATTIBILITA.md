@@ -535,9 +535,23 @@ riapertura, il doppio clic sul foglio A4).
 - **Passano da CodeMirror al cursore della superficie** (alla fine del suo blocco, non a metà
   parola): riquadri, emoji, data, Cita, materiali, link, tabelle e Annota. La superficie li
   riceve riletti.
-- **Si vedono ma non si scrivono qui** (fasi 3–4): riquadri (il corpo sì, la testata no),
-  figure, formule, tabelle (celle comprese), sintassi conservata. Atomi resi con
-  `renderNoteMd`, si modificano in Markdown.
+- **Si vedono ma non si scrivono qui** (fasi 3–4): la testata dei riquadri (il corpo sì),
+  figure, formule, sintassi conservata. Atomi resi con `renderNoteMd`, si modificano in
+  Markdown.
+- **Le tabelle** (corretto il 17 novembre: prima qui c'era scritto che non si scrivono, ed era
+  sbagliato; verificato con gesti veri):
+  - il testo delle celle si scrive direttamente nella superficie (il nodo è quello di Tiptap,
+    non un atomo); la tabella si riscrive nel file, e resta versione 1 se lo era;
+  - forma, colori, allineamenti e larghezze passano dallo stesso dialogo di prima, aperto col
+    bottone **Tabella** della barra con il cursore in una cella. Applica torna nella
+    superficie come un passo d'annulla;
+  - ⚠️ **Invio in una cella non fa niente**: il laboratorio ha `InvioInCella` (a capo dentro la
+    cella), l'app no. Difetto aperto;
+  - dopo Applica il fuoco resta sul bottone della barra, non torna nel testo;
+  - un clic sulla tabella non apre il dialogo (nell'anteprima sì);
+  - del laboratorio mancano: la barra della tabella sopra la cella, le maniglie per trascinare
+    righe e colonne, il menu del tasto destro, «Trasforma in tabella», l'incolla che fa una
+    tabella, la griglia per sceglierne la misura.
 - **Non c'è ancora:**
   - i comandi rapidi `/data` `/memo`;
   - l'ortografia locale (la superficie ha `spellcheck=false`);
