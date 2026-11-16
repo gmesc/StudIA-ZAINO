@@ -230,8 +230,16 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   for(const sez of ['tabella','testo','bordi','colore']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(60);bottoniMenu.push(...await c.val(`(()=>{const RIF=(e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ');})(document.getElementById('lessonSelect'));
     return [...document.querySelectorAll('.note-tabella-dialog button[aria-haspopup=menu],.note-tabella-dialog button[aria-haspopup=true]')].filter(b=>b.getClientRects().length).map(b=>{const s=getComputedStyle(b);return (b.getAttribute('aria-label')||b.textContent.trim())+': '+([s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ')===RIF?'chevron':'SENZA chevron')+', '+s.paddingRight;});})()`));}
   A.deepEqual(bottoniMenu.filter(x=>!x.endsWith(': chevron, 23px')),[],'ogni bottone-menu del dialogo, «Stile» compreso, col chevron e lo spazio per lui: '+q(bottoniMenu));
+  /* ⚠️ UN fondo per i campi bordati su cui si agisce (settima prova a mano, ADMIN): <select>, campi,
+     bottoni-menu e campioni di colore hanno il fondo dei campi dell'app (--campo-fondo, = --bg), lo
+     stesso di un campo delle Impostazioni. Prima nella stessa riga convivevano bianco e grigio. */
+  const fondi=[];
+  for(const sez of ['tabella','testo','bordi','colore']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(60);
+   fondi.push(...await c.val(`(()=>{const RIF=getComputedStyle(document.querySelector('.set-body input[type=text]')).backgroundColor;
+    return [...document.querySelectorAll('.note-tabella-opzioni :is(select,input[type=number],.presenta-carattere>.tbtn,.presenta-allineamento>.tbtn,.zaino-colore)')].filter(e=>e.getClientRects().length).map(e=>{const f=getComputedStyle(e).backgroundColor;return f===RIF?null:${q(sez)}+': '+(e.getAttribute('aria-label')||e.tagName)+' '+f+' invece di '+RIF;}).filter(Boolean);})()`));}
+  A.deepEqual(fondi,[],'ogni campo bordato col fondo dei campi dell’app');
   // E quel chevron è l'icona dell'app: Lucide «chevron-down» col tratto di UiIcone, non un disegno a parte.
-  const icona=await c.val(`(()=>{const v=decodeURIComponent(getComputedStyle(document.documentElement).getPropertyValue('--menu-chevron')),u=UiIcone.svg('chevron-down');return {path:/d=['"]m6 9 6 6 6-6['"]/.test(v)&&u.includes('d="m6 9 6 6 6-6"'),tratto:(v.match(/stroke-width=['"]([\d.]+)/)||[])[1]===(u.match(/stroke-width="([\d.]+)/)||[])[1],griglia:v.includes("viewBox='0 0 24 24'")};})()`);
+  const icona=await c.val(`(()=>{const v=decodeURIComponent(getComputedStyle(document.documentElement).getPropertyValue('--menu-chevron')),u=UiIcone.svg('chevron-down');return {path:/d=['"]m6 9 6 6 6-6['"]/.test(v)&&u.includes('d="m6 9 6 6 6-6"'),tratto:(v.match(/stroke-width=['"]([\d.]+)/)||[])[1]===(u.match(/stroke-width="([\d.]+)/)||[])[1],griglia:/viewBox=["']0 0 24 24["']/.test(v)};})()`);
   A.deepEqual(icona,{path:true,tratto:true,griglia:true},'il chevron dei menu è l’icona chevron-down di UiIcone');
   A.equal(new Set(misure.map(m=>m.split('|').slice(1).join('|'))).size,1,'il dialogo ha una misura sola: '+q(misure));
   await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);

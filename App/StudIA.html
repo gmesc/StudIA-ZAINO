@@ -368,7 +368,6 @@
   /* La tendina resta una tendina — l'etichetta fissa e il ▾ — ma nuda: il guscio
      non è più una scatola, è un bottone della barra come gli altri. */
   .topbar .tendina{ position:relative; gap:.35rem; }
-  .topbar .tendina::after{ font-size:calc(var(--tb-fs) * .85); }
   .topbar .tendina:focus-within{ outline:2px solid var(--focus); outline-offset:-2px; }
   /* Le due file di tendine si alternano: quella dei corsi e quella dello zaino.
      ⚠️ `!important` perché `.lessonrow` non ha un `display` proprio (è un
@@ -608,7 +607,7 @@
     font-weight:700; color:var(--ink); cursor:pointer;
     transition:box-shadow var(--speed),background var(--speed); }
   .tendina:hover{ background:var(--hover); box-shadow:var(--sh-3d); }
-  .tendina::after{ content:"\25BE"; font-size:10px; color:var(--muted); }
+  /* Il chevron della tendina: il token unico di interfaccia/tendine.css, non un «▾» di testo. */
   .tendina select{ position:absolute; inset:0; width:100%; height:100%; opacity:0;
     border:0; padding:0; margin:0; cursor:pointer; }
   .tendina:focus-within{ outline:2px solid var(--focus); outline-offset:-2px; }
@@ -6486,7 +6485,7 @@ function fonte2Aggiorna(){
   var sel=$('#pdf2Doc');
   if(sel){
     var nome=aperta ? (titoloMateriale(FONTE2.file)||FONTE2.file) : '';
-    sel.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+UiIcone.svg('chevron-down');
+    sel.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+'<span class="menu-chevron" aria-hidden="true"></span>';
     var dice=nome ? (nome+' — premi per cambiarlo') : 'Scegli un documento';
     sel.title=dice; sel.setAttribute('aria-label', dice);
   }
@@ -8244,7 +8243,7 @@ function playerBarraAggiorna(){
   var c=playerAperto();
   var b=$('#plScegli');
   if(b){
-    b.innerHTML='<span class="ui-documento">'+escHtml(c?PLAYER.label:'Media')+'</span>'+UiIcone.svg('chevron-down');
+    b.innerHTML='<span class="ui-documento">'+escHtml(c?PLAYER.label:'Media')+'</span>'+'<span class="menu-chevron" aria-hidden="true"></span>';
     b.title=c ? ('In riproduzione: '+PLAYER.label+' — premi per cambiare') : 'Scegli il video o l’audio';
   }
   var cmd=$('#plComandi'); if(cmd) cmd.hidden=!c;
@@ -10602,7 +10601,7 @@ function pdfDocEtichetta(){
   var b=document.getElementById('pdfDoc'); if(!b) return;
   var f=(typeof ANTEPRIMA!=='undefined' && ANTEPRIMA && ANTEPRIMA.tipo==='pdf') ? ANTEPRIMA.file : '';
   var nome=f ? (titoloMateriale(f)||f) : '';
-  b.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+UiIcone.svg('chevron-down');
+  b.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+'<span class="menu-chevron" aria-hidden="true"></span>';
   var dice=nome ? ('Documento aperto: '+nome+' — premi per cambiarlo') : 'Scegli il documento';
   b.title=dice;
   /* ⚠️ Anche il nome accessibile è vivo, e viene da qui: l'`aria-label` scritto
@@ -22125,7 +22124,7 @@ window.addEventListener('keydown', function(e){
          fonte all'altra senza tornare alla sidebar, e sta nella barra dello
          strumento perché è una leva del DOCUMENTO, come lo zoom. -->
     <button class="tbtn" id="pdfDoc" type="button" aria-haspopup="menu" aria-expanded="false"
-            title="Scegli il documento" aria-label="Scegli il documento">Documenti &#9662;</button>
+            title="Scegli il documento" aria-label="Scegli il documento"><span class="ui-documento">Documenti</span><span class="menu-chevron" aria-hidden="true"></span></button>
     <!-- il visualizzatore PDF non dice a quale pagina è: la pagina la governa l'app,
          così il numero che finisce nei link è sempre quello vero -->
     <i class="tbsep" aria-hidden="true"></i>
@@ -22237,7 +22236,7 @@ window.addEventListener('keydown', function(e){
        modalità: la porta giusta nello zaino («Documenti ▾», la sidebar) non
        esiste nei corsi, dove la fonte si apre dal capitolo. -->
   <div class="pdfvuoto" id="pdfVuoto">
-    <span class="pv-zaino">Nessuna fonte aperta.<br>Scegline una da <b>Documenti &#9662;</b> qui sopra, o dalle fonti nella sidebar.</span>
+    <span class="pv-zaino">Nessuna fonte aperta.<br>Scegline una da <b>Documenti <span class="menu-chevron" aria-hidden="true"></span></b> qui sopra, o dalle fonti nella sidebar.</span>
     <span class="pv-corso">Nessuna fonte aperta.<br>Si apre da un rimando nel capitolo, o dalla ricerca.</span>
   </div>
 </section>
@@ -22258,7 +22257,7 @@ window.addEventListener('keydown', function(e){
     <div id="pdf2Frame" tabindex="0" aria-label="Documento nel secondo riquadro"><div class="pdfViewer"></div></div>
   </div>
   <div class="pdfvuoto" id="pdf2Vuoto">
-    <span>Nessun documento aperto.<br>Scegline uno da <b>Documenti &#9662;</b> qui sopra.<br>
+    <span>Nessun documento aperto.<br>Scegline uno da <b>Documenti <span class="menu-chevron" aria-hidden="true"></span></b> qui sopra.<br>
     <small>Gli strumenti della fonte sono nella barra qui sopra.</small></span>
   </div>
 </section>
@@ -22277,7 +22276,7 @@ window.addEventListener('keydown', function(e){
          nella barra delle fonti, e per la stessa ragione — è una leva del
          MATERIALE, non della lezione. -->
     <button class="tbtn" id="plScegli" type="button" aria-haspopup="menu" aria-expanded="false"
-            title="Scegli il video o l’audio" aria-label="Scegli il video o l’audio">Media &#9662;</button>
+            title="Scegli il video o l’audio" aria-label="Scegli il video o l’audio"><span class="ui-documento">Media</span><span class="menu-chevron" aria-hidden="true"></span></button>
     <span class="tbspazio"></span>
     <i class="tbsep" aria-hidden="true"></i>
     <span class="plcmd" id="plComandi" hidden>
@@ -22379,7 +22378,7 @@ window.addEventListener('keydown', function(e){
     <span class="tbspazio"></span>
     <span class="albumFiltri"><button class="tbtn" id="albumCerca" type="button" title="Cerca in tutti i materiali dell’album" aria-label="Cerca in tutto l’album" aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 6 6"/></svg></button>
     <button class="tbtn" id="albumOrdina" type="button">Z–A</button>
-    <button class="tbtn" id="albumOrdine" type="button" title="Scegli il criterio di ordinamento" aria-label="Criterio di ordinamento" aria-haspopup="menu">▾</button></span>
+    <button class="tbtn" id="albumOrdine" type="button" title="Scegli il criterio di ordinamento" aria-label="Criterio di ordinamento" aria-haspopup="menu"><span class="menu-chevron" aria-hidden="true"></span></button></span>
   </div>
   <div id="albumViste"><div id="albumMediaLista" class="alblista" hidden></div></div>
 </section>

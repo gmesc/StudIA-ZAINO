@@ -7,7 +7,7 @@ async function scegli(id){await c.clicca('#noteHost .note-lingua');await c.clicc
  try{
   file=await c.val("(()=>{const n=notesApi().save('biologia',null,{title:'Dizionari UI'},'La conoscenza è utile.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(n.file,NOTES);AppuntiA4.scegli(NOTES,'scrittura');return n.file;})()");
   await scegli('it-en');
-  const misura=await c.val("(()=>{const b=document.querySelector('#noteHost .note-lingua'),r=b.getBoundingClientRect(),t=b.querySelector('.note-lingua-misura').getBoundingClientRect(),i=b.querySelector('svg').getBoundingClientRect();return {testo:b.querySelector('.note-lingua-misura span').textContent,w:r.width,tw:t.width,iw:i.width,dx:i.right-r.right,font:getComputedStyle(b).fontFamily};})()");
+  const misura=await c.val("(()=>{const b=document.querySelector('#noteHost .note-lingua'),r=b.getBoundingClientRect(),t=b.querySelector('.note-lingua-misura').getBoundingClientRect(),i=b.querySelector('.menu-chevron').getBoundingClientRect();return {testo:b.querySelector('.note-lingua-misura span').textContent,w:r.width,tw:t.width,iw:i.width,dx:i.right-r.right,font:getComputedStyle(b).fontFamily};})()");
   A.equal(misura.testo,'ITA + ENG');A(misura.w>=misura.tw+misura.iw+16&&misura.w<=misura.tw+misura.iw+40,JSON.stringify(misura));A(misura.dx<0,'chevron dentro il bottone');
   await c.clicca('#noteHost .note-lingua');
   A.deepEqual(await c.val("[...document.querySelectorAll('.note-dizionari-menu button')].slice(-2).map(b=>b.dataset.dizionariAzione)"),['scarica','abbina']);
