@@ -27,6 +27,8 @@ import Tabelle from '../../../App/assets/appunti/tabelle.js';
 import Misura from '../../../App/assets/lettura/misura.js';
 import Modello from '../../../App/assets/presentazioni/modello.js';
 import Icone from '../../../App/assets/interfaccia/icone.js';
+import './tavolozza-globali.js';
+import '../../../App/assets/interfaccia/palette.js';
 import Oracolo from '../../../test/parita/token.js';
 import c01 from '../../../test/fixtures/appunti-parita/01-callout-elenchi.md';
 import c02 from '../../../test/fixtures/appunti-parita/02-bianchi-sintassi.md';
@@ -660,28 +662,37 @@ function tabellaInTesto(s, t) {
 /* ---------------------------------------------------------------------------
    Colore delle celle e larghezza delle colonne (tabelle versione 2)
    --------------------------------------------------------------------------- */
-const FONDI = ['#fef3c7', '#fde047', '#dcfce7', '#86efac', '#dbeafe', '#93c5fd', '#fce7f3', '#ede9fe', '#f1f5f9', '#0f766e', '#1e293b'];
-const TESTI = ['#16181d', '#ffffff', '#b91c1c', '#1d4ed8', '#0f766e'];
-/* Fondo e testo della cella (o delle celle selezionate trascinando). Su un fondo scuro il
-   testo diventa bianco da solo: la scelta di chi comincia è il colore, non il contrasto. */
+/* Fondo e testo della cella (o delle celle selezionate trascinando) con la TAVOLOZZA
+   TAILWIND dell'app (ZainoPalette), la stessa di ogni altra scelta di colore in ZAINO.
+   Su un fondo scuro il testo diventa bianco da solo: «scuro» lo decide il contrasto di
+   PRESENTA, ma il colore scritto è il bianco della tavolozza (#ffffff), non il #fbfbfa del
+   contrasto, che la tavolozza chiamerebbe «≈ zinc-50». */
+let ancoraTavolozza = null;
+function puntoAncora(r) {
+  // La tavolozza si aggancia a un elemento vero: per il clic destro se ne mette uno nel punto.
+  ancoraTavolozza = ancoraTavolozza || E('span', 'zancora');
+  if (!ancoraTavolozza.isConnected) document.body.append(ancoraTavolozza);
+  Object.assign(ancoraTavolozza.style, { left: r.left + 'px', top: r.bottom + 'px' });
+  return ancoraTavolozza;
+}
 function menuColore(s, ancora) {
-  chiudiMenu();
-  const m = E('div', 'zmenu zcolori'), riga = (titolo, colori, fa, nessuno) => {
-    m.append(E('div', 'zmenu-testa', titolo));
-    const q = E('div', 'zcolori-q');
-    colori.forEach(c => { const b = E('button', 'pallino grande'); b.type = 'button'; b.style.background = c; b.title = c; b.setAttribute('aria-label', titolo + ' ' + c); b.onmousedown = e => e.preventDefault(); b.onclick = () => { chiudiMenu(); fa(c); }; q.append(b); });
-    const x = E('button', 'zmenu-voce', nessuno); x.type = 'button'; x.onmousedown = e => e.preventDefault(); x.onclick = () => { chiudiMenu(); fa(null); };
-    m.append(q, x);
-  };
-  const applica = (attrs) => s.editor.chain().focus().command(({ tr }) => { closeHistory(tr); return true; }).setCellAttribute('fondo', attrs.fondo).setCellAttribute('colore', attrs.colore).run();
-  const ora = s.editor.getAttributes('tableCell').fondo !== undefined ? s.editor.getAttributes('tableCell') : s.editor.getAttributes('tableHeader');
-  /* Il testo leggibile lo dice Modello.contrasto, la stessa funzione delle intestazioni di
-     PRESENTA: risponde un chiaro (#fbfbfa) sui fondi scuri e l'inchiostro sugli altri. */
-  const chiaro = c => c && !/^#16181d$/i.test(Modello.contrasto(c)) ? Modello.contrasto(c) : null;
-  riga('Fondo della cella', FONDI, c => applica({ fondo: c, colore: chiaro(c) || (ora.colore && chiaro(ora.fondo) === ora.colore ? null : ora.colore || null) }), 'Nessun colore di fondo');
-  riga('Colore del testo', TESTI, c => applica({ fondo: ora.fondo || null, colore: c }), 'Testo automatico');
-  apriMenu(m, ancora);
-  m.querySelector('button')?.focus();
+  const el = ancora instanceof Element ? ancora : puntoAncora(ancora.getBoundingClientRect ? ancora.getBoundingClientRect() : ancora);
+  const ora = () => { const a = s.editor.getAttributes('tableCell'); return a.fondo !== undefined ? a : s.editor.getAttributes('tableHeader'); };
+  const applica = attrs => s.editor.chain().focus().command(({ tr }) => { closeHistory(tr); return true; }).setCellAttribute('fondo', attrs.fondo).setCellAttribute('colore', attrs.colore).run();
+  const scuro = c => c && !/^#16181d$/i.test(Modello.contrasto(c));
+  const tavolozza = (nome, chiave, nessuno) => ZainoPalette.apri({
+    ancora: el, nome, nessuno, valore: ora()[chiave] || 'none',
+    onSelect: v => {
+      const c = v === 'none' ? null : v, x = ora();
+      if (chiave === 'fondo') applica({ fondo: c, colore: scuro(c) && !x.colore ? '#ffffff' : (x.colore === '#ffffff' && !scuro(c) ? null : x.colore || null) });
+      else applica({ fondo: x.fondo || null, colore: c });
+    },
+  });
+  menuVoci(el, [
+    ['Fondo della cella…', () => tavolozza('Fondo della cella', 'fondo', 'Nessun fondo')],
+    ['Colore del testo…', () => tavolozza('Colore del testo', 'colore', 'Automatico')],
+    ['Togli i colori', () => applica({ fondo: null, colore: null })],
+  ]);
 }
 function colonneUguali(s, t) {
   if (!t.node.attrs.larghezze) return avviso('Le colonne sono già della stessa larghezza.');
@@ -895,7 +906,7 @@ function sessioneDi(id) {
     // Anche il fuoco ridisegna barra e maniglie: se arriva insieme alla selezione, la barra
     // l'avrebbe chiesto un istante troppo presto e sarebbe rimasta spenta.
     onFocus: () => { if (s.banco) attiva(s.banco); setTimeout(() => barraTabella(s), 0); },
-    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu') && !document.activeElement?.closest?.('.zmaniglie,.zbarra-tab')) { $('.zbarra-tab')?.remove(); $('.zmaniglie')?.remove(); } }, 150),
+    onBlur: () => setTimeout(() => { if (!$('.zbolla')?.contains(document.activeElement)) chiudiBolla(); if (!s.editor.isFocused && !document.querySelector('.zmenu') && !document.activeElement?.closest?.('.zmaniglie,.zbarra-tab,.zaino-palette')) { $('.zbarra-tab')?.remove(); $('.zmaniglie')?.remove(); } }, 150),
   });
   /* ⚠️ Anche il paragrafo che Tiptap aggiunge in coda dopo un atomo (TrailingNode) entra
      nella cronologia: si ricrea lo stato con gli stessi plugin, così un appunto appena

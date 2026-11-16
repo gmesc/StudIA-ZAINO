@@ -10,6 +10,8 @@
   --emoji-font: 'Noto Color Emoji', 'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
   --font-text: "Atkinson Hyperlegible", Arial, var(--emoji-font), sans-serif;
   --tb-h: 27px; --tb-min: 30px; --riga: 1.55em;
+  /* Le variabili che la tavolozza di ZAINO (palette.css) si aspetta dal monolite. */
+  --tb-fs: 11px; --font-ui: var(--font-text); --focus: #0f766e; --sh-3d: 0 6px 22px rgba(0,0,0,.16);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -136,9 +138,6 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 .zbordo { position: fixed; pointer-events: auto; width: 8px; padding: 0; border: 0; background: transparent; cursor: col-resize; z-index: 24; }
 .zbordo::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; border-radius: 1px; }
 .zbordo:hover::after, .zbordo.presa::after { background: var(--orange, #f97316); }
-.zcolori { min-width: 0; }
-.zcolori-q { display: grid; grid-template-columns: repeat(6, 22px); gap: 5px; padding: 2px 8px 4px; }
-.pallino.grande { width: 22px; height: 22px; }
 .zindicatore { position: fixed; z-index: 26; background: var(--orange, #f97316); border-radius: 2px; pointer-events: none; box-shadow: 0 0 0 1px #fff; }
 .tbtn-testo { font-weight: 600; font-size: 12px; padding: 0 .45rem; }
 .tbtn-testo .ui-icon { width: 15px; height: 15px; }
@@ -157,6 +156,11 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 .ztrasforma-avvisi { margin: 0 0 .4rem; padding-left: 1.1rem; font-size: 12px; color: var(--yellow-strong); }
 .ztrasforma-anteprima { padding: 0; min-height: 0; font-size: 14px; }
 .tbtn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Il contenitore della tavolozza: nel monolite è .popmenu; qui le sole regole che servono. */
+.popmenu { position: fixed; z-index: 310; margin: 0; inset: auto; padding: 8px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--sh-3d); }
+.popmenu .tbar { border-bottom: 0; background: transparent; min-height: 0; }
+.zancora { position: fixed; width: 1px; height: 1px; pointer-events: none; }
 
 /* Menu, bolla, comandi rapidi. */
 .zmenu, .zbolla { position: fixed; z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 22px rgba(0,0,0,.14); }

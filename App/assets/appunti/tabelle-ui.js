@@ -38,8 +38,10 @@
      AppuntiTabelle (coloraCelle, impostaLarghezza, colonneUguali), qui resta il cablaggio. */
   function cambiaTabella(fn){try{tab=fn(tab);errore.textContent='';}catch(e){errore.textContent=e.message;return false;}return true;}
   function coloraAttiva(key,v){const colori={[key]:v};
-   // Su un fondo scuro il testo diventa chiaro da solo, se non ne è stato scelto uno.
-   if(key==='background'&&v&&!tab.cells?.[r]?.[c]?.color){const t=M.contrasto(v);if(!/^#16181d$/i.test(t))colori.color=t;}
+   /* Su un fondo scuro il testo diventa bianco da solo, se non ne è stato scelto uno. Chi
+      decide «scuro» è il contrasto di PRESENTA; il colore scritto è il bianco della tavolozza
+      Tailwind (#ffffff), non il #fbfbfa del contrasto, che nella tavolozza sarebbe «≈ zinc-50». */
+   if(key==='background'&&v&&v!=='none'&&!tab.cells?.[r]?.[c]?.color&&!/^#16181d$/i.test(M.contrasto(v)))colori.color='#ffffff';
    if(cambiaTabella(t=>T.coloraCelle(t,[[r,c]],colori))){aggiornaCelle();mostra();}}
   function coloreCella(nome,key,base){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>coloraAttiva(key,v)}));b.classList.add('zaino-colore');b.setAttribute('aria-label',nome+' della cella');b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.cells?.[r]?.[c]?.[key]||base);lab.append(E('span',nome),b);return lab;}
   function copiaColore(asse){const x=tab.cells?.[r]?.[c]||{},pos=asse==='riga'?tab.rows[r].map((_,j)=>[r,j]):tab.rows.map((_,i)=>[i,c]);if(cambiaTabella(t=>T.coloraCelle(t,pos,{background:x.background??null,color:x.color??null}))){aggiornaCelle();mostra();}}

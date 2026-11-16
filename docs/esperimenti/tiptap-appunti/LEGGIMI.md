@@ -62,9 +62,10 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
   Il gesto inverso è **In testo** nella barra della tabella. L'appunto «Da trasformare in tabella»
   ha i tre casi pronti.
 - **Larghezze e colori (tabelle versione 2, 16 novembre)**: il bordo fra due colonne si trascina
-  (doppio clic: colonne uguali); **Colore** nella barra e nel clic destro cambia fondo e testo della
-  cella o delle celle selezionate trascinando, e su un fondo scuro il testo diventa chiaro da solo
-  (`Modello.contrasto`). Le larghezze seguono le colonne aggiunte, tolte e spostate; se un comando
+  (doppio clic: colonne uguali); **Colore** nella barra e nel clic destro apre fondo o testo
+  della cella (o delle celle selezionate trascinando) nella **tavolozza Tailwind dell'app**
+  (`ZainoPalette`, caricata da `App/assets/interfaccia/palette.js`, non copiata); su un fondo scuro
+  il testo diventa il bianco della tavolozza da solo. Le larghezze seguono le colonne aggiunte, tolte e spostate; se un comando
   le sfasasse comunque, una rete di sicurezza le torna uguali invece di indovinare. Il codec
   scrive la versione 2 solo quando servono, con `AppuntiTabelle` (il modulo dell'app).
 - **Allinea** (barra e clic destro): testo a sinistra, al centro, a destra; in alto, al centro, in

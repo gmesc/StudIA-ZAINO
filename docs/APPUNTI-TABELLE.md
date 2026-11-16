@@ -37,8 +37,10 @@ colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
 **Nel dialogo** (dal 16 novembre): la casella su cui si è cliccato è la **cella attiva**, bordata.
 Nella sezione **Colore**, sotto i colori di tutta la tabella, c'è la riga «Cella attiva · riga R,
 colonna C»: **Fondo** e **Testo** dalla tavolozza di ZAINO, **Togli colore**, **Uguale a tutta la
-riga** e **Uguale a tutta la colonna**. Su un fondo scuro il testo diventa chiaro da solo
-(`PresentaModello.contrasto`), se non se n'è scelto uno. La sezione **Colonne** ha la larghezza di
+riga** e **Uguale a tutta la colonna**. Su un fondo scuro il testo diventa il **bianco della tavolozza
+Tailwind** (`#ffffff`) da solo, se non se n'è scelto uno: «scuro» lo decide
+`PresentaModello.contrasto`, ma il suo `#fbfbfa` non è un colore della tavolozza e si sarebbe
+letto «≈ zinc-50». La sezione **Colonne** ha la larghezza di
 ogni colonna in percentuale: cambiandone una, le altre si adattano in proporzione restando almeno
 al 5% e il totale resta 100; **Colonne uguali** toglie le larghezze. La griglia delle caselle
 mostra subito colori e proporzioni. La logica sta in `AppuntiTabelle` (`coloraCelle`,

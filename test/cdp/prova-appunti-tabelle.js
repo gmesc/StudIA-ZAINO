@@ -35,7 +35,8 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Fondo della cella"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [data-colore="#000000"]')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-colore="#000000"]').click()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).backgroundColor==='rgb(0, 0, 0)'`);
-  A.notEqual(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).color`),'rgb(0, 0, 0)','su un fondo scuro il testo diventa chiaro da solo');
+  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).color`),'rgb(255, 255, 255)','su un fondo scuro il testo diventa il bianco della tavolozza, da solo');
+  A.match(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').textContent`),/white|Bianco/i,'il testo automatico ha un nome della tavolozza, non «≈ zinc-50»');
   await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Uguale a tutta la riga').click()`);
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).backgroundColor`),'rgb(0, 0, 0)','tutta la riga');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colonne"]').click();(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Larghezza della colonna 1 in percentuale"]');x.value='30';x.dispatchEvent(new Event('change'));})()`);
@@ -46,7 +47,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Applica').click()`);
   await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   const v2=await c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.indexOf('\x60\x60\x60zaino-tabella');return AppuntiTabelle.leggi(r,i).tabella;})()`);
-  A.equal(v2.version,2);A.deepEqual(v2.widths,[30,70]);A.equal(v2.cells[1][0].background,'#000000');A.equal(v2.cells[1][1].background,'#000000');A.equal(v2.cells[0][0],null);
+  A.equal(v2.version,2);A.deepEqual(v2.widths,[30,70]);A.equal(v2.cells[1][0].background,'#000000');A.equal(v2.cells[1][0].color,'#ffffff');A.equal(v2.cells[1][1].background,'#000000');A.equal(v2.cells[0][0],null);
   await wait(`!!document.querySelector('#noteHost .note-tabella col')`);
   A.equal(await c.val(`document.querySelector('#noteHost .note-tabella col').style.width`),'30%');
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelector('td')).backgroundColor`),'rgb(0, 0, 0)','l’anteprima mostra il colore della cella');
