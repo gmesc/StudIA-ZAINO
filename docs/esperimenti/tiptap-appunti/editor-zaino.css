@@ -120,7 +120,7 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 /* Tabelle: celle scrivibili. Le variabili --t-* vengono dallo stile della tabella
    (zaino-tabella), con i valori di una tabella «senza stile» come ripiego. */
 .zdoc table.ztabella { border-collapse: collapse; width: 100%; table-layout: fixed; margin: .3em 0 1em; color: var(--t-col, inherit); background: var(--t-bg, transparent); font-size: .95em; }
-.zdoc table.ztabella :is(td, th) { position: relative; padding: 6px 9px; vertical-align: top; text-align: inherit; border: 0; border-bottom: var(--t-spessore, 1px) var(--t-tratto, solid) var(--t-bordo, #c9ccd1); min-width: 3em; }
+.zdoc table.ztabella :is(td, th) { position: relative; padding: 6px 9px; vertical-align: var(--t-valign, top); text-align: inherit; border: 0; border-bottom: var(--t-spessore, 1px) var(--t-tratto, solid) var(--t-bordo, #c9ccd1); min-width: 3em; }
 .zdoc table.ztabella[data-bordi="grid"] :is(td, th) { border: var(--t-spessore, 1px) var(--t-tratto, solid) var(--t-bordo, #c9ccd1); }
 .zdoc table.ztabella[data-bordi="none"] :is(td, th) { border: 0; }
 .zdoc table.ztabella th { background: var(--t-hbg, color-mix(in srgb, var(--teal) 18%, var(--panel))); color: var(--t-hcol, inherit); font-weight: 700; }
@@ -141,6 +141,16 @@ a.zref[data-tipo="esterno"], a.zref[data-tipo="fig"], a.zref[data-tipo="altro"] 
 .zgriglia-q button.acceso { background: color-mix(in srgb, var(--teal) 45%, var(--panel)); border-color: var(--teal-strong); }
 .zgriglia-q button:focus-visible { outline: 2px solid var(--teal-strong); }
 .guida .tbtn.acc { height: 22px; font-size: 11px; vertical-align: middle; }
+
+/* Trasforma in tabella */
+.ztrasforma { width: min(720px, 94vw); }
+.ztrasforma-corpo { padding: .4rem .9rem; max-height: 65vh; overflow: auto; }
+.ztrasforma-scelte { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; font-size: 13px; }
+.ztrasforma-scelte select { font: 13px var(--font-text); margin-left: .3rem; }
+.ztrasforma-riassunto { font-weight: 700; color: var(--teal-strong); margin: .6rem 0 .2rem; }
+.ztrasforma-avvisi { margin: 0 0 .4rem; padding-left: 1.1rem; font-size: 12px; color: var(--yellow-strong); }
+.ztrasforma-anteprima { padding: 0; min-height: 0; font-size: 14px; }
+.tbtn:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Menu, bolla, comandi rapidi. */
 .zmenu, .zbolla { position: fixed; z-index: 30; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 22px rgba(0,0,0,.14); }

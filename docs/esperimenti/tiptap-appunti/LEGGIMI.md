@@ -54,6 +54,16 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
   offre «Sposta la riga su/giù» e «Sposta la colonna a sinistra/destra». Ogni spostamento è un
   passo di annulla. L'intestazione è la prima riga (così la scrive il formato): portare in cima
   un'altra riga ne fa l'intestazione, e un avviso lo dice.
+- **Trasforma in tabella**: si selezionano righe (paragrafi, a capo, voci d'elenco) e si sceglie
+  il bottone tabella nel menu della selezione o nella barra. Un'anteprima mostra la tabella; il
+  separatore lo propone ZAINO (tabulazione, `|`, `;`, `:`, lineetta, trattino; la virgola solo se
+  la si sceglie) e si può cambiare, come l'intestazione. «:» e i trattini tagliano una volta sola
+  (termine e spiegazione); un rimando, un'evidenza o un codice non si spezzano mai, e lo si dice.
+  Il gesto inverso è **In testo** nella barra della tabella. L'appunto «Da trasformare in tabella»
+  ha i tre casi pronti.
+- **Allinea** (barra e clic destro): testo a sinistra, al centro, a destra; in alto, al centro, in
+  basso nella cella — per tutta la tabella, coi due campi che il formato ha già. Il valore di
+  partenza non si scrive, così una tabella a barre non diventa ZAINO senza motivo.
 - **Spostamento fra banchi** che conserva l'annulla (decisione dell'utente del 15 novembre).
 - **La barra di stato** dice che cosa cambierebbe nel file: «invariato, identico byte per byte»
   finché non si tocca niente; poi blocchi riscritti/intatti, righe cambiate, riferimenti ZAINO.

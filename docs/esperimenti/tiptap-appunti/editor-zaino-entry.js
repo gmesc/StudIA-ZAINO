@@ -19,6 +19,7 @@ import { Mathematics } from '@tiptap/extension-mathematics';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection } from '@tiptap/pm/state';
+import { DOMSerializer } from '@tiptap/pm/model';
 import Codec from './codec-prototipo.js';
 import Rimandi from '../../../App/assets/rimandi/sintassi.js';
 import Figure from '../../../App/assets/appunti/figure.js';
@@ -74,8 +75,22 @@ const biologia = [
   '- [x] Disegnare il mitocondrio', '',
   '%%nota privata: chiedere al docente della membrana nucleare%%', ''].join('\n');
 
+const glossario = [
+  '# Da trasformare in tabella', '',
+  'Seleziona le righe di un gruppo e scegli «Trasforma in tabella».', '',
+  'Mitocondrio: produce **ATP** con la respirazione cellulare',
+  'Cloroplasto: fa la fotosintesi, ma solo nelle cellule vegetali',
+  'Ribosoma: costruisce le proteine',
+  '[Dispensa: capitolo 2](pdf:03#p=12): il rimando contiene i due punti e non si spezza', '',
+  '- Glicolisi – citoplasma',
+  '- Ciclo di Krebs – mitocondrio',
+  '- Catena di trasporto – membrana interna', '',
+  'Fase; Luogo; Prodotto',
+  'Glicolisi; citoplasma; 2 ATP',
+  'Krebs; mitocondrio; 2 ATP', ''].join('\n');
+
 const APPUNTI = [
-  ['biologia', 'Biologia — La cellula', biologia],
+  ['biologia', 'Biologia — La cellula', biologia], ['glossario', 'Da trasformare in tabella', glossario],
   ['c01', 'Campione 01 · callout ed elenchi', c01], ['c02', 'Campione 02 · bianco e sintassi', c02],
   ['c03', 'Campione 03 · frontmatter', corpo(c03)], ['c04', 'Campione 04 · evidenze', c04],
   ['c05', 'Campione 05 · rimandi', c05], ['c06', 'Campione 06 · album e figure', c06],
@@ -264,7 +279,7 @@ const MAX_RIGHE = 50, MAX_COLONNE = 20;
 function vestitoTabella(st = {}) {
   const v = { '--t-col': st.color, '--t-bg': st.background, '--t-hbg': st.headerBackground, '--t-hcol': st.headerColor, '--t-bordo': st.borderColor,
     '--t-spessore': st.borderWidth != null ? st.borderWidth + 'px' : null, '--t-tratto': st.borderStyle, 'font-family': st.font, 'font-size': st.size ? st.size + 'px' : null,
-    'font-weight': st.weight || (st.bold ? 700 : null), 'font-style': st.italic ? 'italic' : null, 'text-decoration': st.underline ? 'underline' : null, 'text-align': st.align, 'line-height': st.lineHeight };
+    'font-weight': st.weight || (st.bold ? 700 : null), 'font-style': st.italic ? 'italic' : null, 'text-decoration': st.underline ? 'underline' : null, 'text-align': st.align, '--t-valign': st.verticalAlign, 'line-height': st.lineHeight };
   return { style: Object.entries(v).filter(([, x]) => x != null && x !== '').map(([k, x]) => k + ':' + x).join(';'), 'data-bordi': st.borderMode || 'rows' };
 }
 const TabellaZaino = Table.extend({
@@ -327,6 +342,8 @@ const AZIONI_TABELLA = {
   } },
   intestazione: { breve: 'Intestazione', lunga: 'Prima riga come intestazione (sì / no)', icona: 'heading', fa: s => s.editor.chain().focus().toggleHeaderRow().run(), attivo: t => conIntestazione(t) },
   stile: { breve: 'Stile', lunga: 'Stile della tabella…', icona: 'palette', fa: (s, t, ancora) => menuStili(s, ancora) },
+  allinea: { breve: 'Allinea', lunga: 'Allineamento del testo nelle celle…', icona: 'move-horizontal', fa: (s, t, ancora) => menuAllinea(s, ancora) },
+  inTesto: { breve: 'In testo', lunga: 'Trasforma la tabella in righe di testo', icona: 'pilcrow', fa: (s, t) => tabellaInTesto(s, t) },
   rigaSu: { breve: 'Riga su', lunga: 'Sposta la riga su', icona: 'arrow-up', fa: (s, t) => spostaQui(s, 'riga', -1) },
   rigaGiu: { breve: 'Riga giù', lunga: 'Sposta la riga giù', icona: 'arrow-down', fa: (s, t) => spostaQui(s, 'riga', 1) },
   colonnaPrima: { breve: 'Colonna a sinistra', lunga: 'Sposta la colonna a sinistra', icona: 'chevron-left', fa: (s, t) => spostaQui(s, 'colonna', -1) },
@@ -447,15 +464,178 @@ function trascina(e, s, pos, tab, asse, da) {
   muovi(e);
 }
 
+/* ---------------------------------------------------------------------------
+   «Trasforma in tabella»: righe di testo che hanno già la forma di una tabella
+   ---------------------------------------------------------------------------
+   Le righe sono i paragrafi e le voci d'elenco toccati dalla selezione, e dentro
+   un paragrafo ogni a capo. Il separatore lo propone ZAINO (quello che compare su
+   più righe); «:» e i trattini tagliano UNA volta (termine e spiegazione), gli
+   altri a ogni occorrenza. ⚠️ Un rimando, un'evidenza o un codice non si spezzano
+   mai: se il separatore cade dentro di loro, lì non si taglia, e lo si dice. */
+const SEPARATORI = [
+  { k: 'tab', nome: 'tabulazione', segno: '\t', tutti: true }, { k: 'barra', nome: '«|»', segno: '|', tutti: true },
+  { k: 'pv', nome: '«;»', segno: ';', tutti: true }, { k: 'dp', nome: '«:» (termine e spiegazione)', segno: ':', tutti: false },
+  { k: 'lineetta', nome: '« – » (lineetta)', segno: ' – ', tutti: false }, { k: 'trattino', nome: '« - » (trattino)', segno: ' - ', tutti: false },
+  { k: 'virgola', nome: '«,» (solo se lo scegli)', segno: ',', tutti: true, mai: true },
+];
+const INTOCCABILI = ['zainoLink', 'zainoEvidenza', 'code'];
+/** Le righe toccate dalla selezione, ognuna come elenco di nodi in linea; o un motivo per dire di no. */
+function righeSelezionate(editor) {
+  const { state } = editor, { from, to } = state.selection, $a = state.doc.resolve(from), $b = state.doc.resolve(to);
+  const primo = $a.index(0), ultimo = Math.max(primo, $b.index(0));
+  const righe = [], vietati = new Set(); let inizio = null, fine = 0;
+  const leggiBlocco = d => { let riga = []; d.content.forEach(x => { if (x.type.name === 'hardBreak') { righe.push(riga); riga = []; } else riga.push(x.toJSON()); }); righe.push(riga); };
+  state.doc.forEach((n, off, i) => {
+    if (i < primo || i > ultimo) return;
+    if (inizio === null) inizio = off; fine = off + n.nodeSize;
+    if (!['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList'].includes(n.type.name)) { vietati.add(n.type.name); return; }
+    if (n.isTextblock) leggiBlocco(n);
+    else n.descendants(d => { if (!d.isTextblock) return true; leggiBlocco(d); return false; });
+  });
+  if (vietati.size) return { errore: 'Nella selezione ci sono blocchi che non sono righe di testo (' + [...vietati].join(', ') + '): seleziona solo paragrafi o voci d’elenco.' };
+  const piene = righe.filter(r => r.some(x => x.type !== 'text' || x.text.trim()));
+  if (!piene.length) return { errore: 'Seleziona almeno una riga di testo.' };
+  return { righe: piene, inizio, fine };
+}
+const testoDi = riga => riga.map(x => x.type === 'text' ? x.text : '￼').join('');
+function proponi(righe) {
+  let meglio = null;
+  for (const sep of SEPARATORI) {
+    if (sep.mai) continue;
+    const n = righe.filter(r => testoDi(r).includes(sep.segno)).length;
+    if (n && (!meglio || n > meglio.n)) meglio = { sep, n };
+  }
+  return (meglio || { sep: SEPARATORI[0] }).sep;
+}
+/** Taglia UNA riga al separatore senza mai spezzare un rimando, un'evidenza o un codice. */
+function taglia(riga, sep) {
+  const celle = [[]]; let tagli = 0, saltati = 0;
+  const pulisci = c => {
+    const out = c.map(x => ({ ...x }));
+    if (out[0]?.type === 'text') out[0].text = out[0].text.replace(/^\s+/, '');
+    const u = out[out.length - 1]; if (u?.type === 'text') u.text = u.text.replace(/\s+$/, '');
+    return out.filter(x => x.type !== 'text' || x.text);
+  };
+  for (const x of riga) {
+    const intoccabile = x.type !== 'text' || (x.marks || []).some(m => INTOCCABILI.includes(m.type));
+    if (intoccabile) { if (x.type === 'text' && x.text.includes(sep.segno) && (sep.tutti || !tagli)) saltati++; celle[celle.length - 1].push(x); continue; }
+    let t = x.text;
+    for (;;) {
+      const k = (sep.tutti || !tagli) ? t.indexOf(sep.segno) : -1;
+      if (k < 0) break;
+      if (k) celle[celle.length - 1].push({ ...x, text: t.slice(0, k) });
+      celle.push([]); tagli++; t = t.slice(k + sep.segno.length);
+    }
+    if (t) celle[celle.length - 1].push({ ...x, text: t });
+  }
+  // «| a | b |»: le barre ai bordi chiudono la riga, non aprono celle vuote.
+  if (sep.k === 'barra') { if (celle.length > 1 && !testoDi(celle[0]).trim()) celle.shift(); if (celle.length > 1 && !testoDi(celle[celle.length - 1]).trim()) celle.pop(); }
+  return { celle: celle.map(pulisci), saltati };
+}
+function nodoTabella(sc, celle, intestazione) {
+  return sc.nodes.table.create({ formato: 'zaino', stile: {} }, celle.map((r, i) => sc.nodes.tableRow.create(null,
+    r.map(c => (intestazione && i === 0 ? sc.nodes.tableHeader : sc.nodes.tableCell).create(null, sc.nodes.paragraph.create(null, c.length ? c.map(x => sc.nodeFromJSON(x)) : null))))));
+}
+function trasformaInTabella(s) {
+  const sel = righeSelezionate(s.editor);
+  if (sel.errore) return avviso(sel.errore);
+  chiudiBolla();
+  const d = E('dialog', 'ztrasforma'); d.setAttribute('aria-labelledby', 'trasformaTitolo');
+  const testa = E('header', 'tbar'), corpo = E('div', 'ztrasforma-corpo'), piede = E('div', 'tbar'), titolo = E('strong', null, 'Trasforma in tabella');
+  titolo.id = 'trasformaTitolo'; testa.append(titolo);
+  const scelta = E('select'), intest = E('input'), riassunto = E('p', 'ztrasforma-riassunto'), avvisi = E('ul', 'ztrasforma-avvisi'), anteprima = E('div', 'ztrasforma-anteprima zdoc');
+  SEPARATORI.forEach(x => scelta.append(new Option(x.nome, x.k)));
+  const proposto = proponi(sel.righe); scelta.value = proposto.k;
+  intest.type = 'checkbox'; intest.checked = proposto.tutti;   // un glossario («:») di solito non ha intestazione
+  const lab1 = E('label', null, 'Separa le colonne con '), lab2 = E('label'), scelte = E('div', 'ztrasforma-scelte');
+  lab1.append(scelta); lab2.append(intest, document.createTextNode(' Prima riga come intestazione'));
+  scelte.append(lab1, lab2); corpo.append(scelte, riassunto, avvisi, anteprima);
+  const annulla = E('button', 'tbtn', 'Annulla'), fai = E('button', 'tbtn acc', 'Trasforma');
+  annulla.type = fai.type = 'button';
+  piede.append(E('span', 'tbspazio'), annulla, fai);
+  d.append(testa, corpo, piede); document.body.append(d);
+  let risultato = null;
+  function calcola() {
+    const sep = SEPARATORI.find(x => x.k === scelta.value);
+    const tagliate = sel.righe.map(r => taglia(r, sep));
+    const colonne = Math.max(...tagliate.map(t => t.celle.length));
+    const celle = tagliate.map(t => Array.from({ length: colonne }, (_, j) => t.celle[j] || []));
+    const note = [];
+    const saltate = tagliate.filter(t => t.saltati).length;
+    if (saltate) note.push(saltate + (saltate === 1 ? ' riga ha' : ' righe hanno') + ' il separatore dentro un rimando, un’evidenza o un codice: lì non si taglia.');
+    const corte = tagliate.filter(t => t.celle.length < colonne).length;
+    if (corte && colonne > 1) note.push(corte + (corte === 1 ? ' riga ha' : ' righe hanno') + ' meno colonne delle altre: le celle mancanti restano vuote.');
+    if (colonne === 1) note.push('Con questo separatore non si forma nessuna colonna: prova un altro separatore.');
+    const troppo = celle.length > MAX_RIGHE || colonne > MAX_COLONNE;
+    if (troppo) note.push('Una tabella ZAINO arriva a ' + MAX_RIGHE + ' righe e ' + MAX_COLONNE + ' colonne.');
+    avvisi.replaceChildren(...note.map(n => E('li', null, n)));
+    riassunto.textContent = celle.length + (celle.length === 1 ? ' riga' : ' righe') + ' × ' + colonne + (colonne === 1 ? ' colonna' : ' colonne') + (sep.tutti ? '' : ' · «' + sep.segno.trim() + '» taglia una volta sola');
+    fai.disabled = troppo || colonne === 1;
+    risultato = { celle, colonne };
+    // L'anteprima è una tabella vera, resa con lo stesso schema dell'editor.
+    anteprima.replaceChildren(DOMSerializer.fromSchema(s.editor.schema).serializeNode(nodoTabella(s.editor.schema, celle.slice(0, 8), intest.checked)));
+    if (celle.length > 8) anteprima.append(E('p', 'zatomo-nota', '… e altre ' + (celle.length - 8) + ' righe.'));
+  }
+  scelta.onchange = calcola; intest.onchange = calcola;
+  annulla.onclick = () => d.close();
+  fai.onclick = () => {
+    if (!risultato || fai.disabled) return;
+    const tr = s.editor.state.tr.replaceWith(sel.inizio, sel.fine, nodoTabella(s.editor.schema, risultato.celle, intest.checked));
+    closeHistory(tr);
+    s.editor.view.dispatch(tr.scrollIntoView());
+    d.close(); s.editor.commands.focus();
+    avviso('Fatto: ' + risultato.celle.length + ' righe × ' + risultato.colonne + ' colonne. ⌘Z ti ridà il testo com’era.');
+  };
+  d.addEventListener('close', () => { d.remove(); s.editor.commands.focus(); }, { once: true });
+  calcola(); d.showModal(); scelta.focus();
+}
+/** «Trasforma in testo»: ogni riga un paragrafo, le celle unite da «: » (due colonne) o «; ». */
+function tabellaInTesto(s, t) {
+  const sc = s.editor.schema, due = t.node.firstChild.childCount === 2, sep = due ? ': ' : '; ', paragrafi = [];
+  t.node.forEach(r => {
+    const pezzi = [];
+    r.forEach((c, i) => { if (i) pezzi.push(sc.text(sep)); c.firstChild?.content.forEach(x => pezzi.push(x.type.name === 'hardBreak' ? sc.text(' ') : x)); });
+    paragrafi.push(sc.nodes.paragraph.create(null, pezzi));
+  });
+  const tr = s.editor.state.tr.replaceWith(t.pos, t.pos + t.node.nodeSize, paragrafi);
+  closeHistory(tr); s.editor.view.dispatch(tr.scrollIntoView()); s.editor.commands.focus();
+  avviso('La tabella è tornata testo: una riga per paragrafo, le celle separate da «' + sep.trim() + '». ⌘Z la riporta tabella.');
+}
+
 /* Gli stili sono i TRE temi di PRESENTA, applicati con la funzione dell'app
    (AppuntiTabelle.daTema): chi comincia sceglie un aspetto, non sette colori. */
 function menuStili(s, ancora) {
   const t = tabellaQui(s.editor); if (!t) return;
-  const applica = stile => { s.editor.view.dispatch(s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile })); s.editor.commands.focus();
+  // Il tema cambia l'aspetto, non l'allineamento: quello si sceglie a parte e resta.
+  const tieni = Object.fromEntries(['align', 'verticalAlign'].filter(k => t.node.attrs.stile?.[k]).map(k => [k, t.node.attrs.stile[k]]));
+  const applica = stile => { stile = { ...stile, ...tieni }; s.editor.view.dispatch(s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile })); s.editor.commands.focus();
     if (t.node.attrs.formato === 'gfm' && Object.keys(stile).length) avviso('Con uno stile la tabella si salverà come tabella ZAINO: il Markdown a barre non sa dirlo.'); };
   const voci = Object.values(Modello.STILI).map(tema => [tema.nome, () => applica(Tabelle.daTema({ version: 1, rows: [['']], header: true, style: {} }, tema, Modello.CARATTERI[tema.font].css, Modello.contrasto(tema.accento)).style)]);
   voci.push(['Senza stile', () => applica({})]);
   menuVoci(ancora, voci);
+}
+/* L'allineamento di TUTTA la tabella: orizzontale e verticale. Sono due campi che il
+   formato di oggi ha già (style.align, style.verticalAlign), quindi niente versione nuova.
+   ⚠️ Il valore di partenza (sinistra, in alto) non si scrive: una tabella a barre resta a
+   barre finché non le si chiede davvero qualcosa che non sa dire. */
+function menuAllinea(s, ancora) {
+  const t = tabellaQui(s.editor); if (!t) return;
+  const st = t.node.attrs.stile || {}, h = st.align || 'left', v = st.verticalAlign || 'top';
+  const imposta = (k, val, base) => {
+    const nuovo = { ...st }; if (val === base) delete nuovo[k]; else nuovo[k] = val;
+    const tr = s.editor.state.tr.setNodeMarkup(t.pos, undefined, { ...t.node.attrs, stile: nuovo });
+    closeHistory(tr); s.editor.view.dispatch(tr); s.editor.commands.focus();
+    if (t.node.attrs.formato === 'gfm' && Object.keys(nuovo).length) avviso('Con un allineamento per tutta la tabella si salverà come tabella ZAINO: il Markdown a barre lo sa dire solo colonna per colonna.');
+  };
+  const segno = (x, y) => (x === y ? '✓ ' : '\u2003 ');
+  menuVoci(ancora, [
+    [segno(h, 'left') + 'Testo a sinistra', () => imposta('align', 'left', 'left')],
+    [segno(h, 'center') + 'Testo al centro', () => imposta('align', 'center', 'left')],
+    [segno(h, 'right') + 'Testo a destra', () => imposta('align', 'right', 'left')],
+    [segno(v, 'top') + 'In alto nella cella', () => imposta('verticalAlign', 'top', 'top')],
+    [segno(v, 'middle') + 'Al centro della cella', () => imposta('verticalAlign', 'middle', 'top')],
+    [segno(v, 'bottom') + 'In basso nella cella', () => imposta('verticalAlign', 'bottom', 'top')],
+  ]);
 }
 function barraTabella(s) {
   let b = $('.zbarra-tab');
@@ -466,7 +646,7 @@ function barraTabella(s) {
   if (!tab) return via();
   if (!b) { b = E('div', 'zbarra-tab'); b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'Comandi della tabella'); document.body.append(b); }
   b.replaceChildren();
-  const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'stile', 'elimina']];
+  const gruppi = [['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra'], ['togliRiga', 'togliColonna'], ['intestazione', 'allinea', 'stile'], ['inTesto', 'elimina']];
   gruppi.forEach((g, i) => {
     if (i) b.append(E('i', 'tbsep'));
     g.forEach(k => {
@@ -493,7 +673,7 @@ function menuCella(s, view, ev) {
   if (p) s.editor.chain().focus().setTextSelection(p.pos).run();
   const t = tabellaQui(s.editor); if (!t) return true;
   const voce = k => [AZIONI_TABELLA[k].lunga, () => AZIONI_TABELLA[k].fa(s, tabellaQui(s.editor) || t, { getBoundingClientRect: () => ({ left: ev.clientX, bottom: ev.clientY }) })];
-  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'rigaSu', 'rigaGiu', 'colonnaPrima', 'colonnaDopo', 'togliRiga', 'togliColonna', 'intestazione', 'stile', 'elimina'].map(voce));
+  menuVoci({ left: ev.clientX, bottom: ev.clientY }, ['rigaSopra', 'rigaSotto', 'colonnaSinistra', 'colonnaDestra', 'rigaSu', 'rigaGiu', 'colonnaPrima', 'colonnaDopo', 'togliRiga', 'togliColonna', 'intestazione', 'allinea', 'stile', 'inTesto', 'elimina'].map(voce));
   return true;
 }
 /* La griglia per inserire: si sceglie la misura passando sui quadretti, come in Word. */
@@ -686,7 +866,13 @@ function costruisciBarra(banco) {
   rim.onclick = () => chiediRimando(banco.sessione);
   bottone('data', COMANDI.data);
   const tab = bottone('tabella', { icona: 'columns-2', titolo: 'Tabella: scegli righe e colonne', fa: () => {} });
-  tab.onclick = () => { if (banco.vista !== 'scrittura') vista(banco, 'scrittura'); griglia(tab, banco.sessione); };
+  // Con del testo selezionato il bottone tabella lo TRASFORMA; senza, propone la griglia.
+  tab.onclick = () => {
+    if (banco.vista !== 'scrittura') vista(banco, 'scrittura');
+    const s = banco.sessione; if (!s) return;
+    if (!s.editor.state.selection.empty && !s.editor.isActive('table')) return trasformaInTabella(s);
+    griglia(tab, s);
+  };
   bottone('formula', COMANDI.formula);
   b.append(E('span', 'tbspazio'));
   const viste = E('span', 'viste');
@@ -843,6 +1029,7 @@ function bolla(s) {
   voce(icona('highlighter'), 'Parola chiave: evidenzia e aggiungi alle PAROLE CHIAVE', () => nuovaEvidenza(s));
   voce(icona('bookmark'), 'Appunta nell’altro banco, nel punto del cursore', () => appunta(s));
   voce(icona('link'), 'Rimando a una fonte', () => chiediRimando(s));
+  voce(icona('columns-2'), 'Trasforma in tabella', () => trasformaInTabella(s));
   b.append(E('i', 'tbsep'));
   voce(icona('bold'), 'Grassetto', () => s.editor.chain().focus().toggleBold().run());
   voce(icona('italic'), 'Corsivo', () => s.editor.chain().focus().toggleItalic().run());
