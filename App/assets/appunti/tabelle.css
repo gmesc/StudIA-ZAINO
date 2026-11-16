@@ -31,3 +31,9 @@
 .note-tabella-stili>.tbtn{height:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
 .note-tabella-sample{width:140px}.note-tabella-sample table{margin:0;font-size:12px!important}.note-tabella-sample :is(td,th){padding:4px!important}
 .note-tabella-presets{max-width:calc(100vw - 16px)}
+/* Versione 2: la cella attiva si riconosce, le sue opzioni stanno in una riga a sé. */
+.note-tabella-celle textarea.attiva{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
+.note-tabella-cella-attiva{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.note-tabella-cella-attiva>strong{align-self:center;font-size:12px;margin-right:4px}
+.note-tabella-colonne .presenta-campo.attiva span{color:var(--teal-strong,#0f766e);font-weight:700}
+.note-tabella-nota{align-self:center;font-size:12px;color:var(--muted)}

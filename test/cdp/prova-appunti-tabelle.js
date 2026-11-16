@@ -9,7 +9,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   file=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Tabelle di prova'},'Prima della tabella.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);
   await wait('!!NOTES.cur&&!!NOTES.mde');
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-  const centro=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),barra:d.firstElementChild.textContent,tabs:[...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),tooltip:d.querySelector('textarea').title};})()`);A(centro.dx<2&&centro.dy<2,JSON.stringify(centro));A(centro.barra.includes('+ Riga')&&centro.barra.includes('Stile'));A.deepEqual(centro.tabs,['Testo','Bordi','Colore']);A(centro.tooltip.includes('Markdown'));
+  const centro=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),barra:d.firstElementChild.textContent,tabs:[...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),tooltip:d.querySelector('textarea').title};})()`);A(centro.dx<2&&centro.dy<2,JSON.stringify(centro));A(centro.barra.includes('+ Riga')&&centro.barra.includes('Stile'));A.deepEqual(centro.tabs,['Testo','Bordi','Colore','Colonne']);A(centro.tooltip.includes('Markdown'));
   await c.val(`[...document.querySelectorAll('.note-tabella-bar button')].find(b=>b.textContent==='Stile').click()`);await wait(`!!document.querySelector('.note-tabella-presets:popover-open')`);
   await c.clicca('.note-tabella-presets [aria-label="Leggibile"]');
   A.equal(await c.val('document.querySelectorAll(".note-tabella-dialog").length'),1,'il campione di stile non apre un secondo editor');await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Font"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog .presenta-lista-caratteri')`);
@@ -25,6 +25,31 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
   await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='+ Riga').click();[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Applica').click()`);
   await wait(`document.querySelectorAll('#noteHost .note-tabella tr').length===4`);
+  /* Versione 2 dal dialogo: colore della cella attiva dalla tavolozza, copiato a tutta la riga,
+     e larghezza di una colonna con l'altra che si adatta. Il file diventa versione 2; anteprima
+     e DOCX (più sotto) devono mostrarlo. */
+  await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
+  await c.val(`document.querySelectorAll('.note-tabella-celle textarea')[2].focus();document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
+  await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
+  A.match(await c.val(`document.querySelector('.note-tabella-cella-attiva strong').textContent`),/riga 2, colonna 1/);
+  await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Fondo della cella"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [data-colore="#000000"]')`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-colore="#000000"]').click()`);
+  await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).backgroundColor==='rgb(0, 0, 0)'`);
+  A.notEqual(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).color`),'rgb(0, 0, 0)','su un fondo scuro il testo diventa chiaro da solo');
+  await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Uguale a tutta la riga').click()`);
+  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).backgroundColor`),'rgb(0, 0, 0)','tutta la riga');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colonne"]').click();(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Larghezza della colonna 1 in percentuale"]');x.value='30';x.dispatchEvent(new Event('change'));})()`);
+  await wait(`document.querySelector('.note-tabella-dialog [aria-label="Larghezza della colonna 2 in percentuale"]').value==='70'`);
+  A.match(await c.val(`document.querySelector('.note-tabella-celle').style.gridTemplateColumns`),/30fr.*70fr/,'la griglia del dialogo mostra le proporzioni');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
+  fs.writeFileSync('/private/tmp/zaino-tabella-v2.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+  await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Applica').click()`);
+  await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
+  const v2=await c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.indexOf('\x60\x60\x60zaino-tabella');return AppuntiTabelle.leggi(r,i).tabella;})()`);
+  A.equal(v2.version,2);A.deepEqual(v2.widths,[30,70]);A.equal(v2.cells[1][0].background,'#000000');A.equal(v2.cells[1][1].background,'#000000');A.equal(v2.cells[0][0],null);
+  await wait(`!!document.querySelector('#noteHost .note-tabella col')`);
+  A.equal(await c.val(`document.querySelector('#noteHost .note-tabella col').style.width`),'30%');
+  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelector('td')).backgroundColor`),'rgb(0, 0, 0)','l’anteprima mostra il colore della cella');
   await c.val(`bancoAssegna('A','presenta')`);await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')`);await click('Documento');await click('Nuova presentazione');await wait(`document.querySelector('#uiModal[open]')`);await c.val(`document.getElementById('umInput').value='Tabella da copiare';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await click('Inserisci');await click('Aggiungi tabella');await c.clicca('.presenta-tabella-dialog [aria-label="Applica tabella"]');
   await c.val(`(()=>{const d=ZainoPresenta.documento,s=d.stacks[0].slides[0],b=s.blocks.find(b=>b.type==='table');ZainoPresenta.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:{...b,table:[['Corpo','Valore'],['**Terra**','12']],style:{...b.style,color:'#123456',fontFamily:'georgia',fontSize:24,align:'center',italic:true}}});window.__tabClip=navigator.clipboard;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__tabCopia=t;}}});})()`);
@@ -35,7 +60,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella')[1].querySelector('td')).textAlign`),'center');
   const exporte=await c.val('documentoAppuntoDocx(NOTES)');A(JSON.stringify(exporte).includes('123456'));
   const dest='/private/tmp/zaino-tabelle-prova.docx';fs.writeFileSync(marker,JSON.stringify({filePath:dest}));A.equal(await c.val('salvaDocx(NOTES)'),dest);
-  const zip=unzipSync(fs.readFileSync(dest)),xml=strFromU8(zip['word/document.xml']);A(xml.includes('123456'));A(xml.includes('Atkinson Hyperlegible Next'));A(xml.includes('w:sz="12"'),'bordi 2px conservati');A(xml.includes('Georgia'));A(xml.includes('w:val="center"'));A(xml.includes('Terra'));A(xml.includes('<w:tbl>'));A(xml.includes('w:val="36"'),'dimensione 24px → 18pt');
+  const zip=unzipSync(fs.readFileSync(dest)),xml=strFromU8(zip['word/document.xml']);A(xml.includes('123456'));A(xml.includes('Atkinson Hyperlegible Next'));A(xml.includes('w:sz="12"'),'bordi 2px conservati');A(xml.includes('Georgia'));A(xml.includes('<w:gridCol w:w="2891"/>')&&xml.includes('<w:gridCol w:w="6747"/>'),'colonne di Word al 30 e al 70%');A(/w:fill="000000"/.test(xml),'la cella nera arriva in Word');A(xml.includes('w:val="center"'));A(xml.includes('Terra'));A(xml.includes('<w:tbl>'));A(xml.includes('w:val="36"'),'dimensione 24px → 18pt');
   fs.writeFileSync(marker,JSON.stringify({filePath:'/private/tmp/zaino-tabelle-prova.pdf'}));A.equal(await c.val(`salvaPdf('appunto',NOTES)`),'/private/tmp/zaino-tabelle-prova.pdf');
   const raw=await c.val('NOTES.mde.value()');await c.val('noteSave(false,NOTES)');await wait('!NOTES.dirty');await c.val(`noteOpen(${q(file)},NOTES)`);await wait(`NOTES.mde.value().trim()===${q(raw.trim())}`);
   console.log('✓ Tabelle: crea/modifica in anteprima, righe, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali');

@@ -71,4 +71,21 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   const M=require('../App/assets/presentazioni/modello'),tema=Object.values(M.STILI)[0];
   A.deepEqual(T.daTema(v2,tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento)).widths,[30,70]);
   console.log('✓ Tabelle v2: larghezze e colori per cella, versione 1 identica quando non servono, operazioni di forma coerenti');
+  // Le funzioni che il dialogo chiama per colori e larghezze.
+  let c=T.coloraCelle(base,[[1,0]],{background:'#FDE047'});
+  A.equal(c.version,2);A.deepEqual(c.cells[1][0],{background:'#fde047'});A.equal(c.cells[0][0],null);
+  c=T.coloraCelle(c,[[1,0]],{color:'#16181d'});A.deepEqual(c.cells[1][0],{background:'#fde047',color:'#16181d'},'il testo si aggiunge senza togliere il fondo');
+  c=T.coloraCelle(c,[[2,0],[2,1]],{background:'#dbeafe'});A.equal(c.cells[2][1].background,'#dbeafe','una riga intera in un colpo');
+  c=T.coloraCelle(c,[[1,0],[2,0],[2,1]],{background:null,color:null});A.equal(c.version,1,'tolti tutti i colori torna versione 1');A.equal(c.cells,undefined);
+  A.throws(()=>T.coloraCelle(base,[[9,0]],{background:'#ffffff'}),/fuori dalla tabella/);
+  A.throws(()=>T.coloraCelle(base,[[1,0]],{background:'giallo'}),/#rrggbb/);
+  const trecol={version:1,header:true,style:{},rows:[['a','b','c'],['1','2','3']]};
+  let w=T.impostaLarghezza(trecol,0,50).widths;A.deepEqual(w,[50,25,25],'le altre si dividono il resto in proporzione');
+  w=T.impostaLarghezza({...trecol,version:2,widths:[20,30,50]},0,60).widths;A.deepEqual(w,[60,15,25],'in proporzione a com’erano');
+  w=T.impostaLarghezza(trecol,1,99).widths;A.deepEqual(w,[5,90,5],'ognuna resta almeno al 5%');
+  w=T.impostaLarghezza({...trecol,version:2,widths:[10,10,80]},2,88).widths;A(w.every(x=>x>=5)&&Math.round(w.reduce((a,b)=>a+b,0))===100,'il minimo regge anche quando la proporzione lo sfonderebbe: '+w);
+  w=T.impostaLarghezza({...trecol,version:2,widths:[6,44,50]},1,85).widths;A.deepEqual(w,[5,85,10],'la colonna stretta si ferma al 5%, la differenza la cede la più larga');
+  A.throws(()=>T.impostaLarghezza({version:1,header:true,style:{},rows:[['solo']]},0,50),/una colonna sola/);
+  A.equal(T.colonneUguali({...trecol,version:2,widths:[50,25,25]}).version,1,'colonne uguali: le larghezze spariscono');
+  console.log('✓ Tabelle v2: colori di celle, righe e colonne; larghezza di una colonna con le altre in proporzione; colonne uguali');
 }

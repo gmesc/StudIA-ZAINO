@@ -32,8 +32,19 @@ più nella versione 1, perché il dialogo di allora li avrebbe cancellati in sil
 
 Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciColonna`,
 `eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
-colonne; il dialogo di oggi le usa, e una colonna nuova prende la larghezza media. La griglia del
-dialogo non mostra i colori delle celle, ma li conserva.
+colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
+
+**Nel dialogo** (dal 16 novembre): la casella su cui si è cliccato è la **cella attiva**, bordata.
+Nella sezione **Colore**, sotto i colori di tutta la tabella, c'è la riga «Cella attiva · riga R,
+colonna C»: **Fondo** e **Testo** dalla tavolozza di ZAINO, **Togli colore**, **Uguale a tutta la
+riga** e **Uguale a tutta la colonna**. Su un fondo scuro il testo diventa chiaro da solo
+(`PresentaModello.contrasto`), se non se n'è scelto uno. La sezione **Colonne** ha la larghezza di
+ogni colonna in percentuale: cambiandone una, le altre si adattano in proporzione restando almeno
+al 5% e il totale resta 100; **Colonne uguali** toglie le larghezze. La griglia delle caselle
+mostra subito colori e proporzioni. La logica sta in `AppuntiTabelle` (`coloraCelle`,
+`impostaLarghezza`, `colonneUguali`); il dialogo la cabla. Prova sull'app viva:
+`test/cdp/prova-appunti-tabelle.js` (tavolozza, riga intera, colonna al 30%, file versione 2,
+anteprima e DOCX).
 
 PDF e anteprima nascono dalla stessa resa. Per il DOCX le larghezze passano come dato della
 tabella (`larghezze` nel contratto di `AppuntiDocumento`, non come elementi `colgroup`, che il

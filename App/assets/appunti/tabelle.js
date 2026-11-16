@@ -104,5 +104,32 @@
  function daPresenta(b,settings={},sfondo='#ffffff',font='Arial'){
   const s=b.style||{};return valida({version:1,rows:b.table,header:true,style:{font,size:s.fontSize||32,color:s.color||(/^#(?:0f|1e)/i.test(sfondo)?'#ffffff':'#111111'),borderColor:/^#(?:0f|1e)/i.test(sfondo)?'#ffffff':'#555555',background:sfondo,align:s.align||'left',bold:s.bold===true||s.fontWeight>=600,italic:!!s.italic,underline:!!s.underline}});
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna};
+ /* Colore di alcune celle: `colori` = {background, color}, null per togliere. Si può chiedere
+    solo il fondo o solo il testo (l'altro resta com'era) passando undefined. */
+ function coloraCelle(t,posizioni,colori){return forma(t,n=>{
+  n.cells=n.cells||n.rows.map(r=>r.map(()=>null));
+  for(const [i,j] of posizioni){
+   if(!n.rows[i]||j<0||j>=n.rows[i].length)throw Error('Cella fuori dalla tabella.');
+   const x={...(n.cells[i][j]||{})};
+   for(const k of ['background','color'])if(colori[k]!==undefined){if(colori[k]===null)delete x[k];else x[k]=colori[k];}
+   n.cells[i][j]=Object.keys(x).length?x:null;
+  }
+ });}
+ /* La larghezza di UNA colonna: le altre si adattano in proporzione, ognuna almeno 5%, e il
+    totale resta 100. Chi la chiede pensa a quella colonna, non a ricalcolare le altre. */
+ function impostaLarghezza(t,j,valore){return forma(t,n=>{
+  const cols=n.rows[0].length;if(cols<2)throw Error('Con una colonna sola la larghezza è tutta la tabella.');
+  if(j<0||j>=cols||!Number.isFinite(valore))throw Error('Larghezza non valida.');
+  const v=Math.max(5,Math.min(100-5*(cols-1),valore));
+  const w=n.widths?n.widths.slice():Array(cols).fill(100/cols),altre=w.reduce((a,x,k)=>k===j?a:a+x,0),resto=100-v;
+  let nuove=w.map((x,k)=>k===j?v:x*resto/altre);
+  // Se una colonna scende sotto il 5% si porta al 5% e il resto si toglie alle più larghe.
+  for(let giro=0;giro<cols&&nuove.some((x,k)=>k!==j&&x<5);giro++){
+   const deficit=nuove.reduce((a,x,k)=>k!==j&&x<5?a+5-x:a,0);nuove=nuove.map((x,k)=>k!==j&&x<5?5:x);
+   const larghe=nuove.reduce((a,x,k)=>k!==j&&x>5?a+x-5:a,0);nuove=nuove.map((x,k)=>k!==j&&x>5?x-deficit*(x-5)/larghe:x);
+  }
+  n.widths=nuove;
+ });}
+ function colonneUguali(t){return forma(t,n=>{n.widths=null;});}
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali};
 }));
