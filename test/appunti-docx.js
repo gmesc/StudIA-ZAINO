@@ -59,4 +59,8 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('table',[e('tr',[],{altezzaRiga:900})])])}),/Altezza/);
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('p',[],{altezzaRiga:10})])}),/Altezza/);
   console.log('✓ DOCX: altezze minime delle righe delle tabelle');
+  // Le celle unite (17 novembre): la resa dà colspan e rowspan, Word li fa celle larghe (gridSpan) e alte (vMerge).
+  const unite=strFromU8(unzipSync(await crea({titolo:'Unite',font:'Arial',albero:e('root',[e('table',[e('tr',[e('td',[t('a')],{colspan:1,rowspan:2}),e('td',[t('b')])]),e('tr',[e('td',[t('c')])]),e('tr',[e('td',[t('d e')],{colspan:2,rowspan:1})])])])}))['word/document.xml']);
+  assert((unite.match(/w:vMerge/g)||[]).length===2&&/w:gridSpan w:val="2"/.test(unite),'celle unite in Word');
+  console.log('✓ DOCX: celle unite larghe e alte');
 })().catch(e=>{console.error(e);process.exitCode=1;});

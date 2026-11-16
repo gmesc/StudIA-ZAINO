@@ -213,4 +213,27 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.deepEqual([-5,10,25,59,99].map(x=>T.posa(fasce,x)),[0,0,1,2,2],'sopra la prima → prima, sotto l’ultima → ultima');
   console.log('✓ Tabelle, menu «Tabella»: altezze delle righe (minime, in mm), spostare righe e colonne coi loro dati, dove si posa un trascinamento');
   }
+  /* Celle unite (17 novembre, terza prova a mano): «Fondi» e «Separa». Il testo delle celle
+     coperte non si perde, va nella cella che resta; una tabella senza unioni resta com'era. */
+  {
+  const base={version:1,header:true,style:{},rows:[['A','B','C'],['1','2','3'],['4','5','6']]};
+  let u=T.unisci(base,1,0,1,2);
+  A.deepEqual(u.merge,[[1,0,1,3]],'la riga 2 fusa in una cella');A.equal(u.rows[1][0],'1\n2\n3','il testo delle celle coperte va nella cella che resta');A.deepEqual(u.rows[1].slice(1),['',''],'le coperte restano vuote');
+  A(/<td colspan="3"/.test(T.html(u))&&(T.html(u).match(/<td/g)||[]).length===6-2+0,'la resa salta le coperte: '+(T.html(u).match(/<td/g)||[]).length);
+  A.equal(T.separa(u,1,1).merge,undefined,'separa, anche da una cella coperta');A.equal(T.separa(u,1,1).version,1,'senza unioni torna versione 1');
+  let v=T.unisci(base,0,2,2,2);A.deepEqual(v.merge,[[0,2,3,1]],'una colonna intera');A.equal(v.rows[0][2],'C\n3\n6');
+  A.throws(()=>T.unisci(T.unisci(base,0,0,1,1),1,1,2,2),/a metà/,'un’unione non taglia un’altra a metà');
+  A.deepEqual(T.unisci(T.unisci(base,1,0,1,1),0,0,2,2).merge,[[0,0,3,3]],'un’unione più grande ingloba quelle dentro');
+  A.throws(()=>T.valida({...base,merge:[[0,0,1,1]]}),/versione 2/);
+  A.throws(()=>T.valida({...base,version:2,merge:[[0,0,1,2],[0,1,2,1]]}),/sovrappong/);
+  A.throws(()=>T.valida({...base,version:2,merge:[[2,2,2,1]]}),/fuori/);
+  // Le operazioni di forma: la riga nuova dentro un'unione la allunga; tolta, la accorcia.
+  let w=T.unisci(base,0,0,2,0);A.deepEqual(T.inserisciRiga(w,1).merge,[[0,0,4,1]]);A.deepEqual(T.inserisciRiga(w,0).merge,[[1,0,3,1]]);
+  A.deepEqual(T.eliminaRiga(w,1).merge,[[0,0,2,1]]);A.equal(T.eliminaRiga(T.unisci(base,0,0,1,0),1).merge,undefined,'una cella sola non è un’unione');
+  A.equal(T.eliminaRiga(w,0).rows[0][0],'A\n1\n4','tolta la riga dell’ancora, il testo resta nella cella che la sostituisce');A.deepEqual(T.eliminaRiga(w,0).merge,[[0,0,2,1]]);
+  A.deepEqual(T.inserisciColonna(T.unisci(base,1,0,1,2),1).merge,[[1,0,1,4]]);
+  A.throws(()=>T.spostaRiga(w,2,0),/Separa/,'spostare dentro un’unione si rifiuta, a parole');
+  A.equal(T.scrivi(T.leggi(T.scrivi(u).split('\n')).tabella),T.scrivi(u),'si scrive e si rilegge uguale');
+  console.log('✓ Tabelle: celle unite e separate, testo conservato, forma coerente');
+  }
 }

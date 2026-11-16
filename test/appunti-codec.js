@@ -222,5 +222,17 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
   check('altezze: una cella cambiata non le perde', u.ok && T.leggi(u.testo.split('\n'), 2).tabella.heights[1] === 12, u.testo);
 }
 
+// Le celle unite (17 novembre): passano dall'editor e tornano uguali, anche toccate.
+{
+  const tab = T.scrivi(T.unisci(T.unisci({ version: 1, header: true, style: {}, rows: [['A', 'B', 'C'], ['1', '2', '3'], ['4', '5', '6']] }, 1, 0, 1, 1), 0, 2, 2, 2));
+  const st = C.leggi(tab + '\n', dip), n = st.doc.content[0];
+  check('celle unite: l’editor ha le sole ancore, larghe e alte', n.content[1].content.length === 1 && n.content[1].content[0].attrs.colspan === 2 && n.content[0].content[2].attrs.rowspan === 3, JSON.stringify(n.content.map(r => r.content.length)));
+  const tutto = C.scrivi(copia(st.doc), { originali: new Map(), coda: '' }, dip).testo;
+  check('celle unite: riscritta dal serializer la tabella è la stessa', tutto.trim() === tab, tutto);
+  const toccata = copia(st.doc); toccata.content[0].content[1].content[0].content[0].content = [{ type: 'text', text: 'uno e due' }];
+  const u = C.scriviVerificato(toccata, st, dip), r = T.leggi(u.testo.split('\n'), 0).tabella;
+  check('celle unite: una cella cambiata non perde le unioni', u.ok && JSON.stringify(r.merge) === '[[0,2,3,1],[1,0,1,2]]' && r.rows[1][0] === 'uno e due', u.testo);
+}
+
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
 if (ko) process.exitCode = 1;

@@ -39,13 +39,14 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.match(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').textContent`),/white|Bianco/i,'il testo automatico ha un nome della tavolozza, non «≈ zinc-50»');
   await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.getAttribute('aria-label')==='Applica a tutta la riga').click()`);
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).backgroundColor`),'rgb(0, 0, 0)','tutta la riga');
-  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]').value='30';document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la colonna"]').click()`);
+  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();const w=document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]');w.value='30';w.dispatchEvent(new Event('input'))`);
   await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]').focus()`);await wait(`document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]').value==='70'`);
   await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);
   await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]');x.value='right';x.dispatchEvent(new Event('change'));})()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).textAlign==='right'`);
-  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]').value='12';document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la riga"]').click()`);
+  await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();const h=document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]');h.value='12';h.dispatchEvent(new Event('input'))`);
   await wait(`document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]').value==='12'`);
+  A(await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').parentElement.getBoundingClientRect().height>=12*96/25.4-1`),'l’altezza si vede subito nella griglia, senza premere niente');
   await c.val(`document.querySelectorAll('.note-tabella-celle textarea')[2].focus();document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]')`);
   await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='center';x.dispatchEvent(new Event('change'));})()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).textAlign==='center'`);
@@ -132,8 +133,8 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // 2 e 5. Un solo «Allinea colonna»; la nota di «Colonne uguali» sulla riga del bottone.
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]')`);
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog select[aria-label^="Allinea colonna"]').length`),1,'un solo comando per allineare la colonna');
-  const bordi=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),x=s=>d.querySelector(s).getBoundingClientRect().left;return {titolo:x('.note-tabella-cella-attiva>strong'),campo:x('[aria-label="Altezza in millimetri"]'),titoletto:x('.note-tabella-titoletto'),bottone:x('.note-tabella-applica-bottoni .tbtn')};})()`);
-  A(Math.max(...Object.values(bordi))-Math.min(...Object.values(bordi))<1.5,'titoli, campi, titoletto e bottoni allineati a sinistra: '+q(bordi));
+  const bordi=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),x=s=>d.querySelector(s).getBoundingClientRect().left;return {titolo:x('.note-tabella-cella-attiva>strong'),campo:x('[aria-label="Altezza in millimetri"]'),titoletto:x('.note-tabella-titoletto'),bottone:x('.note-tabella-applica-bottoni .tbtn')+parseFloat(getComputedStyle(d.querySelector('.note-tabella-applica-bottoni .tbtn')).paddingLeft)};})()`);
+  A(Math.max(...Object.values(bordi))-Math.min(...Object.values(bordi))<1.5,'titoli, campi, titoletto e testo dei bottoni allineati a sinistra: '+q(bordi));
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
   const alte=await c.val(`[document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').getBoundingClientRect().height,(()=>{document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();const h=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]').getBoundingClientRect().height;document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click();return h;})()]`);
@@ -160,6 +161,21 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,modifiers:1});await c.pausa(120);
   A.deepEqual(await intestazioni(),primaTasti.slice().reverse(),'Alt + → sposta la colonna da tastiera');
   A.equal(await c.val('document.activeElement.getAttribute("aria-label")'),'Colonna 2','e il fuoco segue il pallino');
+  // Fondi e Separa sulla riga scelta: le celle diventano una sola, il testo resta tutto.
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 3"]');await c.val(bott('Fondi')+'.click()');
+  const fusa=await c.val(`(()=>{const a=[...document.querySelectorAll('.note-tabella-celle textarea[data-riga="2"]')];return {n:a.length,span:a[0].parentElement.style.gridColumn,testo:a[0].value};})()`);
+  A(fusa.n===1&&/span 2/.test(fusa.span),'Fondi: la riga 3 è una cella sola: '+q(fusa));
+  await c.val(bott('Separa')+'.click()');A.equal(await c.val(`document.querySelectorAll('.note-tabella-celle textarea[data-riga="2"]').length`),2,'Separa: di nuovo due celle');
+  // «In basso» si vede: il testo sta in fondo alla sua cella.
+  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Verticale"]')`);
+  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Verticale"]');x.value='bottom';x.dispatchEvent(new Event('change'));})()`);
+  const basso=await c.val(`(()=>{const a=document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]'),b=a.parentElement.getBoundingClientRect(),r=a.getBoundingClientRect();return {sotto:b.bottom-r.bottom,sopra:r.top-b.top};})()`);
+  A(basso.sotto<4&&basso.sopra>8,'«In basso» posa il testo in fondo alla cella: '+q(basso));
+  // ⚠️ Con la colonna scelta dal suo numero l'allineamento vale SUBITO per tutta la colonna (prima solo la cella attiva).
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');
+  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='center';x.dispatchEvent(new Event('change'));})()`);
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la colonna al centro, senza «Applica a» (la colonna era a destra: un valore nuovo)');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(bott('Annulla')+'.click()');await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   A.equal(await c.val('NOTES.mde.value()'),primaDialogo,'Annulla non tocca il file');
