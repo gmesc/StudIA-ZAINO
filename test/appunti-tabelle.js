@@ -31,6 +31,15 @@ A.throws(()=>T.valida({...t,style:{borderGap:0}}));A.throws(()=>T.valida({...t,s
 A(T.linea({borderStyle:'dashed',borderGap:6,borderWidth:1,borderColor:'#aabbcc'}).includes('repeating-linear-gradient'),'l’anteprima del menu usa lo stesso disegno');
 // Il codice per tutta la tabella: carattere a spaziatura fissa, e torna com'era togliendolo.
 A(T.html({...t,style:{font:'Arial',code:true}}).includes('font-family:'+T.MONO));A(!T.html({...t,style:{font:'Arial'}}).includes('monospace'));
+/* ⚠️ Ciò che si scrive come versione 1 lo legge una ZAINO di prima (1.5.0, b69c5e1): là lo stile
+   conosce SOLO queste chiavi, e davanti a un'altra dice «Stile della tabella non supportato».
+   Una chiave nuova di stile porta la tabella in versione 2, e il numero torna a dire «serve una
+   ZAINO nuova» (ADMIN, 18 novembre: `code` e `borderGap` uscivano in versione 1). */
+const STILE_V1=['color','background','borderColor','headerBackground','headerColor','font','size','weight','lineHeight','borderWidth','borderMode','borderStyle','verticalAlign','align','bold','italic','underline'];
+for(const [k,v] of [['code',true],['borderGap',2]]){const scritta=JSON.parse(T.scrivi({...t,style:{[k]:v}}).split('\n')[1]);A.equal(scritta.version,2,k+' non esiste nella versione 1: la tabella si scrive versione 2');A.equal(T.leggi(T.scrivi(scritta).split('\n')).tabella.style[k],v);}
+const tutteV1={...t,style:{color:'#111111',background:'#ffffff',borderColor:'#999999',headerBackground:'#0f766e',headerColor:'#ffffff',font:'Arial',size:17,weight:500,lineHeight:1.4,borderWidth:1,borderMode:'grid',borderStyle:'dashed',verticalAlign:'middle',align:'center',bold:false,italic:true,underline:true}};
+A.equal(T.valida(tutteV1).version,1,'con le sole chiavi di prima resta versione 1');A.deepEqual(Object.keys(T.valida(tutteV1).style).filter(k=>!STILE_V1.includes(k)),[]);
+A.equal(T.valida(T.allineaTutta(t,'verticalAlign','bottom')).version,1,'allineare tutta la tabella non cambia versione');
 A.deepEqual(T.leggi(T.scrivi({...t,style:{...t.style,code:true,borderGap:5,borderStyle:'dotted'}}).split('\n')).tabella.style.borderGap,5);
 console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza cambiare le celle');
 

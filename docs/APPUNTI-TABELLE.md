@@ -30,6 +30,18 @@ precedenti di ZAINO continuano a leggerla. Davanti a una versione 2 una ZAINO ve
 più nella versione 1, perché il dialogo di allora li avrebbe cancellati in silenzio al primo
 «Applica». Una versione 1 che contenga `widths` o `cells` si rifiuta invece di indovinare.
 
+**Anche lo stile ha chiavi della versione 2** (dal 18 novembre). La versione 1 conosce solo
+`color`, `background`, `borderColor`, `headerBackground`, `headerColor`, `font`, `size`, `weight`,
+`lineHeight`, `borderWidth`, `borderMode`, `borderStyle`, `verticalAlign`, `align`, `bold`,
+`italic`, `underline`, e davanti a un'altra chiave dice «Stile della tabella non supportato». Le
+chiavi nuove — `code` (tutta la tabella a spaziatura fissa) e `borderGap` (distanza fra tratti e
+puntini, 1–20 px) — portano quindi la tabella in **versione 2** anche senza larghezze né colori
+(`STILE_V2` in `tabelle.js`). ⚠️ Il 18 novembre uscivano in versione 1, e una ZAINO 1.5.0 la
+dichiarava illeggibile pur essendo «versione 1»: lo ha misurato ADMIN, e ora lo controlla
+`test/appunti-tabelle.js` con l'elenco delle chiavi di prima. Allineare tutta la tabella usa
+`align` e `verticalAlign` e resta versione 1. Una versione 1 scritta a mano con `code` o
+`borderGap` si legge, e alla prima riscrittura diventa versione 2.
+
 Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciColonna`,
 `eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
 colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.

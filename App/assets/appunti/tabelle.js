@@ -26,6 +26,8 @@
  'use strict';
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const COLORE=/^#[\da-f]{6}$/i;
+ // Chiavi di stile nate con la versione 2 (prova a mano del 18 novembre): codice e distanza fra i tratti.
+ const STILE_V2=['code','borderGap'];
  function valida(t){
   if(!t||![1,2].includes(t.version)||!Array.isArray(t.rows)||!t.rows.length||t.rows.length>50)throw Error('Tabella non valida (massimo 50 righe).');
   if(t.version===1&&(t.widths!=null||t.cells!=null||t.aligns!=null||t.heights!=null||t.merge!=null))throw Error('Larghezze, altezze, allineamenti per colonna e colori per cella richiedono la versione 2 della tabella.');
@@ -49,6 +51,10 @@
   }
   const out={version:1,rows:t.rows.map(r=>r.slice()),header:t.header!==false,style:stile};
   const widths=larghezze(t.widths,cols),heights=altezze(t.heights,t.rows.length),aligns=allineamenti(t.aligns,cols),cells=celleColorate(t.cells,t.rows),merge=unioni(t.merge,t.rows.length,cols);
+  /* ⚠️ Le chiavi di stile che la versione 1 non conosce (STILE_V2) portano la tabella in versione 2:
+     una ZAINO di prima, davanti a una versione 1 con `code` o `borderGap`, diceva «Stile della
+     tabella non supportato» — il numero deve dire «serve una ZAINO nuova» (ADMIN, 18 novembre). */
+  if(Object.keys(stile).some(k=>STILE_V2.includes(k)))out.version=2;
   if(widths||heights||aligns||cells||merge){out.version=2;if(widths)out.widths=widths;if(heights)out.heights=heights;if(aligns)out.aligns=aligns;if(cells)out.cells=cells;if(merge)out.merge=merge;}
   return out;
  }
