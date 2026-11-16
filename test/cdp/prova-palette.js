@@ -22,13 +22,13 @@ try{
  await c.val('riquadriApri()');await scegli('#riquadriBody [data-k="nota"] .riq-c','#a855f7');A.equal(await c.val(`riquadriOvr().nota.col`),'#a855f7');await scegli('#riquadriBody [data-k="nota"] .riq-i','#581c87');A.equal(await c.val(`riquadriOvr().nota.ink`),'#581c87');await clicca('#riquadriBody [data-k="nota"] .riq-c');await esc();A.equal(await c.val(`document.getElementById('riquadriModal').hidden`),false);await c.val('riquadriChiudi()');
  nota=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Palette tabelle'},'Testo');notesReload();bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);await wait('!!NOTES.cur&&!!NOTES.mde');await c.val('AppuntiTabelleUI.apri(NOTES)');
  /* Tutti i colori delle tabelle per la strada del dialogo di oggi (17 novembre): ogni colore parte
-    dalla CELLA ATTIVA (Testo, Sfondo) e «Uguale a tutta l'intestazione / la tabella» lo porta allo
+    dalla CELLA ATTIVA (Testo, Sfondo) e «Applica a: intestazione / tabella» lo porta allo
     stile della tabella; poi una cella sola e il colore dei bordi. Si controlla il file scritto. */
  const cella=async(k,sezione)=>{await clicca('.note-tabella-celle label:nth-child('+(k+1)+') textarea');if(sezione)await clicca('.note-tabella-dialog [data-sezione="colore"]');await wait("!!document.querySelector('.note-tabella-cella-attiva')");};
  const bottone=async n=>{await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).scrollIntoView({block:'nearest'})`);await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).click()`);};
  await cella(0,true);A.match(await c.val(`document.querySelector('.note-tabella-cella-attiva strong').textContent`),/Intestazione/);
- await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#0c4a6e');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#e0f2fe');await bottone('Uguale a tutta l’intestazione');
- await cella(2);await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#1e3a8a');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#f0f9ff');await bottone('Uguale a tutta la tabella');
+ await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#0c4a6e');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#e0f2fe');await clicca('.note-tabella-dialog [aria-label="Applica a tutta la intestazione"]');
+ await cella(2);await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#1e3a8a');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#f0f9ff');await clicca('.note-tabella-dialog [aria-label="Applica a tutta la tabella"]');
  await cella(3);await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#fde047');
  await clicca('.note-tabella-dialog [data-sezione="bordi"]');await scegli('.note-tabella-dialog [aria-label="Colore dei bordi"]','#0284c7');
  await bottone('Applica');await wait("!document.querySelector('.note-tabella-dialog')");
