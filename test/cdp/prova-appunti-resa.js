@@ -44,6 +44,19 @@ Object.assign(casi, {
     // renderNoteMd in un ciclo senza fine. Ora diventa testo, e la resa finisce.
     const finita = await c.val(`(()=>{const t0=performance.now(),h=renderNoteMd('Testo\\n> [!nota2] Titolo\\n> corpo\\n\\n> [!] vuoto',{mappa:true});return {ms:performance.now()-t0,blocchi:(h.match(/class="mdb"/g)||[]).length};})()`);
     A(finita.blocchi >= 2 && finita.ms < 1000, 'una riga «> [!…» non riconosciuta non blocca più la resa: ' + JSON.stringify(finita));
+    /* Una resa di figura o di tabella che fallisce diventa il riquadro «non leggibile», come
+       prima dell'estrazione: non deve far saltare l'intero appunto. Si fa fallire apposta
+       AppuntiFigure.html e AppuntiTabelle.html, e si rimettono com'erano. */
+    const guasta = await c.val(`(()=>{const F=AppuntiFigure.html,T=AppuntiTabelle.html,out={};
+      AppuntiFigure.html=function(){throw Error('figura guasta');};AppuntiTabelle.html=function(){throw Error('tabella guasta');};
+      try{
+        const md='Prima.\\n\\n![Sole|40%](album:abcdef123456)\\n\\n| a | b |\\n| --- | --- |\\n| 1 | 2 |\\n\\nDopo.';
+        try{const h=renderNoteMd(md,{mappa:true});out.figura=/Figura non leggibile: figura guasta/.test(h);out.tabella=/Tabella non leggibile: tabella guasta/.test(h);out.resto=/Prima\\./.test(h)&&/Dopo\\./.test(h);out.blocchi=(h.match(/data-da="(\\d+)" data-a="(\\d+)"/g)||[]).join(' ');}
+        catch(e){out.errore=e.message;}
+      }finally{AppuntiFigure.html=F;AppuntiTabelle.html=T;}
+      return out;})()`);
+    A(!guasta.errore && guasta.figura && guasta.tabella && guasta.resto, 'una resa di figura o tabella che fallisce resta un riquadro «non leggibile»: ' + JSON.stringify(guasta));
+    A(/data-da="2" data-a="2"/.test(guasta.blocchi) && /data-da="4" data-a="6"/.test(guasta.blocchi), 'il riquadro copre il segmento intero: ' + guasta.blocchi);
     /* Invariante 5, sull'app viva: i blocchi `.mdb` che renderNoteMd disegna e i blocchi del
        codec (App/assets/appunti/codec.js) non si accavallano MAI a metà — o uno sta dentro
        l'altro, o sono separati. Così un clic sul foglio A4 trova sempre il blocco che il
@@ -68,7 +81,7 @@ Object.assign(casi, {
         A(!storto, 'blocco .mdb ' + da + '-' + a + ' di «' + k + '» accavallato a metà col blocco del codec ' + JSON.stringify(storto));
       }
     }
-    console.log('✓ Resa degli appunti identica a prima su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa; ' + coppie + ' blocchi .mdb mai accavallati coi blocchi del codec');
+    console.log('✓ Resa degli appunti identica a prima su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa; una resa di figura o tabella che fallisce resta «non leggibile»; ' + coppie + ' blocchi .mdb mai accavallati coi blocchi del codec');
   }
   c.ws().close();
 })().catch(e => { console.error(e); c.ws()?.close(); process.exitCode = 1; });

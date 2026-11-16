@@ -438,6 +438,14 @@ Ticket 2 (l'editor nell'app) non è cominciato.**
 - `renderNoteMd` restava in un **ciclo senza fine** su una riga «> [!…» che non è un riquadro
   valido (`> [!nota2]`, `> [!]`). L'anteprima si bloccava, e bastava scrivere `> [!` lettera per
   lettera con l'anteprima affiancata. Ora quella riga apre un blocco come le altre.
+- **Il perimetro del `try` di figure e tabelle** (segnalato da ADMIN in revisione).
+  - Prima dell'estrazione un errore nella **resa** (`AppuntiFigure.html`, `AppuntiTabelle.html`,
+    `_mdInline`) diventava il riquadro «non leggibile».
+  - Con l'estrazione il `try` era rimasto solo attorno alla lettura, e quell'errore avrebbe fatto
+    saltare la resa dell'intero appunto.
+  - Ora il `try` è di nuovo attorno alla resa, con lo stesso messaggio. Unica differenza: il
+    riquadro copre tutto il segmento.
+  - `prova-appunti-resa.js` fa fallire apposta le due rese; senza il `try` la prova è rossa.
 - Del prototipo del laboratorio:
   - un blocco nuovo davanti al primo del file **gli si incollava sulla stessa riga**;
   - il codice in linea con un apice dentro si rompeva riscritto;

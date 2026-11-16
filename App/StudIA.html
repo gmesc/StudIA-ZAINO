@@ -9332,9 +9332,24 @@ function renderNoteMd(md, opt){
        e in fondo a un file non è spazio voluto, sono avanzi. */
     if(g.tipo==='vuote'){ if(out && n<segmenti.length-1) out+=vuote(g.n); return; }
     if(g.tipo==='errore-figura'){ out+=avvolgi('<p role="alert">Figura non leggibile: '+escHtml(g.messaggio)+'</p>',g.da,g.da); return; }
-    if(g.tipo==='figura'){ out+=avvolgi(AppuntiFigure.html(g.figura,mdToHtml(lines[g.da],true)),g.da,g.a); return; }
+    /* ⚠️ Anche la RESA di una figura o di una tabella può fallire, non solo la lettura: prima
+       dell'estrazione stavano tutte e due nel `try` del loro ramo, e un errore di
+       AppuntiFigure.html, AppuntiTabelle.html o _mdInline diventava il riquadro «non
+       leggibile» invece di far saltare la resa dell'intero appunto. Il `try` resta qui, con
+       lo stesso messaggio. Unica differenza voluta: il riquadro copre tutto il segmento
+       (`da`–`a`), mentre prima le righe dopo la prima tornavano nel ciclo come testo
+       (test/cdp/prova-appunti-resa.js). */
+    if(g.tipo==='figura'){
+      try{ out+=avvolgi(AppuntiFigure.html(g.figura,mdToHtml(lines[g.da],true)),g.da,g.a); }
+      catch(e){ out+=avvolgi('<p role="alert">Figura non leggibile: '+escHtml(e.message)+'</p>',g.da,g.a); }
+      return;
+    }
     if(g.tipo==='errore-tabella'){ out+=avvolgi('<p role="alert">Tabella non leggibile: '+escHtml(g.messaggio)+'</p><pre>'+escHtml(lines.slice(g.da,g.da+3).join('\n'))+'</pre>',g.da,g.da+2); return; }
-    if(g.tipo==='tabella'){ out+=avvolgi(AppuntiTabelle.html(g.tabella,function(c){return LETTURA_CAP._mdInline(c);}),g.da,g.a); return; }
+    if(g.tipo==='tabella'){
+      try{ out+=avvolgi(AppuntiTabelle.html(g.tabella,function(c){return LETTURA_CAP._mdInline(c);}),g.da,g.a); }
+      catch(e){ out+=avvolgi('<p role="alert">Tabella non leggibile: '+escHtml(e.message)+'</p><pre>'+escHtml(lines.slice(g.da,g.da+3).join('\n'))+'</pre>',g.da,g.a); }
+      return;
+    }
     if(g.tipo==='callout'){
       var d=calloutDef(g.k), titolo=g.titolo.trim()||d.label;
       out+=avvolgi('<div class="ucallout uc-'+d.k+'"><div class="uc-head">'+calloutIcona(d)+escHtml(titolo)+'</div>'+
