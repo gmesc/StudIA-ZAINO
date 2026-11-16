@@ -39,3 +39,27 @@
 .note-tabella-nota{align-self:center;font-size:12px;color:var(--muted)}
 .note-tabella-allinea{margin-top:8px}
 .note-tabella-allinea select,.note-tabella-cella-attiva select{font:inherit;font-size:13px}
+/* Una misura sola per i controlli del dialogo: tendine, campi e bottoni stanno al token della
+   barra (`--tb-h`), e ora anche i campioni di colore, che la tavolozza fissa a 32px — le tendine
+   erano più alte dei campioni accanto. Il testo delle tendine è quello dei campioni: il maiuscolo
+   spaziato viene dalla regola generale dei `select`, e la larghezza era quella di una frase.
+   ⚠️ Larghezza fissa e non automatica: la freccina di `tendine.css` è uno sfondo sopra il testo,
+   e la larghezza automatica la faceva cadere sulla scelta più lunga («Come la tabella»). */
+.note-tabella-dialog .note-tabella-opzioni .zaino-colore.tbtn{height:var(--tb-h)}
+.note-tabella-dialog .note-tabella-opzioni select{width:12em;text-transform:none;letter-spacing:normal;font-size:14px}
+/* «Colonne uguali» e la sua spiegazione su una riga sola, all'altezza dei campi. */
+.note-tabella-uguali{display:flex;align-items:center;gap:12px;min-height:var(--tb-h)}
+.note-tabella-uguali .note-tabella-nota{align-self:auto}
+/* «Senza colore»: un riquadro bianco con una diagonale rossa, nel campione della cella e come
+   primo campione della tavolozza (che il dialogo apre al suo interno). */
+/* ⚠️ Due regole e non una con `:is()`: uno pseudo-elemento dentro `:is()` non vale, e il browser
+   butta la regola intera senza dirlo (la diagonale non compariva). */
+.note-tabella-dialog .zaino-colore[data-colore=none] .zaino-campione,
+.note-tabella-dialog .zaino-palette-azioni [data-colore=none]::before{background-color:#fff!important;background-image:linear-gradient(to top right,transparent calc(50% - 1px),#dc2626 calc(50% - 1px),#dc2626 calc(50% + 1px),transparent calc(50% + 1px))}
+.note-tabella-dialog .zaino-colore[data-colore=none] .zaino-campione:before{content:none}
+.note-tabella-dialog .zaino-palette-azioni [data-colore=none]{gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
+.note-tabella-dialog .zaino-palette-azioni [data-colore=none]::before{content:'';display:inline-block;width:16px;height:16px;flex:none;border:1px solid var(--line)}
+/* Annulla e Applica nel piede, a destra: la barra in alto resta per la forma della tabella. */
+.note-tabella-dialog>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
+/* La riga della cella attiva è ora la sola della sezione: niente filo sopra (era il separatore dai colori della tabella). */
+.note-tabella-opzioni .note-tabella-cella-attiva:first-child{margin-top:0;padding-top:0;border-top:0}

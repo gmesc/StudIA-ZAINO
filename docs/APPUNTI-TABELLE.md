@@ -34,19 +34,35 @@ Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciC
 `eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
 colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
 
-**Nel dialogo** (dal 16 novembre): la casella su cui si è cliccato è la **cella attiva**, bordata.
-Nella sezione **Colore**, sotto i colori di tutta la tabella, c'è la riga «Cella attiva · riga R,
-colonna C»: **Fondo** e **Testo** dalla tavolozza di ZAINO, **Togli colore**, **Uguale a tutta la
-riga** e **Uguale a tutta la colonna**. Su un fondo scuro il testo diventa il **bianco della tavolozza
-Tailwind** (`#ffffff`) da solo, se non se n'è scelto uno: «scuro» lo decide
-`PresentaModello.contrasto`, ma il suo `#fbfbfa` non è un colore della tavolozza e si sarebbe
-letto «≈ zinc-50». La sezione **Colonne** ha la larghezza di
-ogni colonna in percentuale: cambiandone una, le altre si adattano in proporzione restando almeno
-al 5% e il totale resta 100; **Colonne uguali** toglie le larghezze. La griglia delle caselle
-mostra subito colori e proporzioni. La logica sta in `AppuntiTabelle` (`coloraCelle`,
-`impostaLarghezza`, `colonneUguali`); il dialogo la cabla. Prova sull'app viva:
-`test/cdp/prova-appunti-tabelle.js` (tavolozza, riga intera, colonna al 30%, file versione 2,
-anteprima e DOCX).
+**Nel dialogo** (dal 16 novembre, rivisto il 17 dopo le prove a mano): la casella su cui si è
+cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineamento parte da lei.
+- **Colore:** un solo **Testo** e un solo **Sfondo** per la cella attiva. Il campione mostra il
+  colore che la cella ha davvero, suo o ereditato dalla tabella. Si estendono con **Uguale a tutta
+  la riga**, **Uguale a tutta la colonna** e **Uguale a tutta la tabella**; se la cella è
+  nell'intestazione, l'ultimo diventa **Uguale a tutta l'intestazione** e i colori diventano quelli
+  dell'intestazione. Così i comandi dell'intestazione compaiono solo quando la si sta gestendo, e
+  una tabella tutta di un colore resta versione 1.
+- **Senza colore:** il colore si toglie col primo campione della tavolozza, un riquadro bianco con
+  la diagonale rossa (non più col bottone «Togli colore»).
+- **Fondo scuro:** su un fondo scuro il testo diventa il bianco della tavolozza Tailwind
+  (`#ffffff`) da solo, se non se n'è scelto uno. «Scuro» lo decide `PresentaModello.contrasto`,
+  ma il suo `#fbfbfa` non è un colore della tavolozza e si sarebbe letto «≈ zinc-50».
+- **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, più **Uguale a tutta la
+  riga** e **Uguale a tutta la colonna**.
+- **Colonne:**
+  - la larghezza di ogni colonna in percentuale: cambiandone una, le altre si adattano in
+    proporzione restando almeno al 5% e il totale resta 100; **Colonne uguali** toglie le
+    larghezze;
+  - un solo **Allinea colonna**, per la colonna della cella attiva. Vale per tutta la colonna: le
+    celle che avevano un orizzontale proprio lo lasciano.
+- **Righe e colonne:** si aggiungono **sopra** o **sotto**, **a sinistra** o **a destra** della
+  cella attiva, e quella nuova diventa attiva.
+
+La griglia delle caselle mostra subito colori, allineamenti e proporzioni. La logica sta in
+`AppuntiTabelle` (`coloraCelle`, `estendiCella`, `coloriVisti`, `coloriATutta`,
+`coloreScelto`, `allineaColonna`, `impostaLarghezza`, `colonneUguali`); il dialogo la cabla.
+Prova sull'app viva: `test/cdp/prova-appunti-tabelle.js` (tavolozza e «senza colore», riga sopra,
+riga intera, intestazione, allineamenti, colonna al 30%, file versione 2, anteprima e DOCX).
 
 PDF e anteprima nascono dalla stessa resa. Per il DOCX le larghezze passano come dato della
 tabella (`larghezze` nel contratto di `AppuntiDocumento`, non come elementi `colgroup`, che il
@@ -55,7 +71,7 @@ di ogni cella. Prove: `test/appunti-tabelle.js`, `test/appunti-docx.js`.
 
 ## Barre e controlli
 
-Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene aggiunta/eliminazione di righe e colonne, **Stile**, Annulla e Applica; la seconda **Testo · Bordi · Colore**. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
+Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene aggiunta (sopra, sotto, a sinistra, a destra) ed eliminazione di righe e colonne e **Stile**; la seconda **Testo · Bordi · Colore · Allineamenti · Colonne**. **Annulla** e **Applica** stanno nel piede, a destra: con le quattro aggiunte la barra andava a capo. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
 
 Stile riusa i temi **Essenziale, Leggibile e Lavagna** del catalogo di PRESENTA, adattando accento, intestazione e font alla tabella. Il cambio di preset conserva il contenuto. Font con anteprima, Peso, Dimensione, G/C/S, allineamenti e Interlinea usano le classi e i controlli condivisi con PRESENTA (`interfaccia/tipografia.js`). Il catalogo comune comprende Atkinson, Atkinson Next, TestMe e TestMe Alternate, oltre ai font di sistema. I font interni della tela Excalidraw hanno un catalogo della libreria distinto: non sono modificati da questo selettore.
 

@@ -108,4 +108,50 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   const zaino=T.leggi(T.scrivi(gfm).split('\n')).tabella;A.deepEqual(zaino.aligns,['left','center','right'],'e sopravvivono alla scrittura come tabella ZAINO');
   A.equal(T.leggi(['| A | B |','| --- | --- |','| 1 | 2 |']).tabella.version,1,'una tabella a barre senza allineamenti resta versione 1');
   console.log('✓ Tabelle v2: allineamento per colonna e per cella, precedenze, forma e tabelle a barre allineate');
+  {
+  /* Le correzioni chieste provando il dialogo (17 novembre): un comando per ogni cosa, e il
+     comando di riga, colonna o tabella parte sempre dalla cella attiva. */
+  const tre={version:1,header:true,style:{},rows:[['A','B','C'],['1','2','3'],['4','5','6']]};
+  // «Uguale a tutta la riga / colonna»: la cella attiva si copia, e ciò che non ha si toglie alle altre.
+  let e=T.coloraCelle(tre,[[1,1]],{background:'#fde047',align:'center',verticalAlign:'bottom'});
+  e=T.coloraCelle(e,[[1,0]],{color:'#dc2626'});
+  let r1=T.estendiCella(e,1,1,'riga',['background','color']);
+  A.deepEqual(r1.cells[1].map(x=>x&&x.background),['#fde047','#fde047','#fde047'],'il fondo va a tutta la riga');
+  A.equal(r1.cells[1][0].color,undefined,'il testo rosso che la cella attiva non ha si toglie');
+  A.equal(r1.cells[1][1].align,'center','copiando i colori gli allineamenti restano dove sono');
+  let c1=T.estendiCella(e,1,1,'colonna',['align','verticalAlign']);
+  A.deepEqual(c1.cells.map(r=>r[1]&&r[1].align),['center','center','center'],'l’allineamento va a tutta la colonna, intestazione compresa');
+  A.deepEqual(c1.cells.map(r=>r[1]&&r[1].verticalAlign),['bottom','bottom','bottom']);
+  A.equal(c1.cells[0][1].background,undefined,'copiando gli allineamenti i colori non viaggiano');
+  A.throws(()=>T.estendiCella(e,1,1,'diagonale',['align']),/riga o colonna/);
+  A.throws(()=>T.estendiCella(e,9,1,'riga',['align']),/fuori dalla tabella/);
+  // I colori che una cella MOSTRA: i suoi, o quelli della tabella (l'intestazione ha i suoi, se ci sono).
+  const st={...tre,style:{color:'#111111',background:'#f1f5f9',headerBackground:'#0f766e'}};
+  A.deepEqual(T.coloriVisti(st,1,0),{background:'#f1f5f9',color:'#111111'});
+  A.deepEqual(T.coloriVisti(st,0,0),{background:'#0f766e',color:'#111111'},'l’intestazione senza testo proprio ha quello della tabella');
+  A.deepEqual(T.coloriVisti(T.coloraCelle(st,[[1,0]],{background:'#fde047'}),1,0),{background:'#fde047',color:'#111111'},'la cella vince');
+  A.deepEqual(T.coloriVisti(tre,1,0),{background:null,color:null},'senza colori, niente');
+  // «Uguale a tutta la tabella»: i colori della cella diventano quelli della tabella e le celle della sua zona li perdono.
+  let tt=T.coloraCelle(tre,[[1,0]],{background:'#dbeafe',color:'#1d4ed8'});tt=T.coloraCelle(tt,[[2,2]],{background:'#fde047'});tt=T.coloraCelle(tt,[[0,1]],{background:'#000000'});
+  let tutta=T.coloriATutta(tt,1,0);
+  A.deepEqual([tutta.style.background,tutta.style.color],['#dbeafe','#1d4ed8'],'diventano i colori della tabella');
+  A.equal(tutta.cells[0][1].background,'#000000','l’intestazione non è la stessa zona: resta com’era');
+  A(tutta.cells.slice(1).every(r=>r.every(x=>!x)),'le celle del corpo perdono i colori propri');
+  A.equal(T.coloriATutta(T.coloraCelle(tre,[[1,0]],{background:'#dbeafe'}),1,0).version,1,'una tabella tutta di un colore resta versione 1');
+  let ti=T.coloriATutta(tt,0,1);
+  A.deepEqual([ti.style.headerBackground,ti.style.headerColor],['#000000',undefined],'nell’intestazione diventano i colori dell’intestazione');
+  A.equal(ti.style.background,undefined,'e quelli del corpo non si toccano');
+  A.deepEqual(ti.cells[1][0],{background:'#dbeafe',color:'#1d4ed8'},'né le celle del corpo');
+  A.equal(T.coloriATutta({...st},1,0).style.background,'#f1f5f9','senza colori propri la tabella resta com’è');
+  let senza=T.coloriATutta(T.coloraCelle(st,[[2,0]],{background:null}),2,0);A.equal(senza.style.background,'#f1f5f9');
+  // Il campione «senza colore» della tavolozza toglie il colore, non ne scrive uno.
+  A.equal(T.coloreScelto('none'),null);A.equal(T.coloreScelto(null),null);A.equal(T.coloreScelto('#FDE047'),'#fde047');
+  A.throws(()=>T.coloreScelto('giallo'),/#rrggbb/);
+  A.equal(T.coloraCelle(T.coloraCelle(tre,[[1,1]],{background:'#fde047'}),[[1,1]],{background:T.coloreScelto('none')}).version,1,'senza colore la cella torna a niente');
+  // «Allinea colonna» vale per TUTTA la colonna: le celle che avevano un allineamento proprio lo lasciano.
+  let ac=T.coloraCelle(tre,[[1,2]],{align:'center',verticalAlign:'middle'});ac=T.allineaColonna(ac,2,'right');
+  A.deepEqual(ac.aligns,[null,null,'right']);A.deepEqual(ac.cells[1][2],{verticalAlign:'middle'},'l’orizzontale della cella cede alla colonna, il verticale resta');
+  A(/text-align:right/.test(T.html(ac).split('<tr>')[2].split('</td>')[2]),'e la cella si vede a destra');
+  console.log('✓ Tabelle, correzioni del dialogo: riga e colonna dalla cella attiva, colori a tutta la tabella o all’intestazione, senza colore, allinea colonna');
+  }
 }
