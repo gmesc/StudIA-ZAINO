@@ -17,7 +17,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-misura-immagine.js
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito, apriStrumento } = require(S);
+const { collega, val, pausa, partiPulito, apriStrumento, scegliFile } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -79,12 +79,21 @@ const MISURE = (i) => `(()=>{
   await pausa(400);
   /* 1400px di lato lungo: più larga di qualunque colonna, che è il caso vero —
      una foto da telefono entra a 3000. */
-  await val(`(async()=>{
+  /* ⚠️ L'immagine deve essere un FILE VERO sul disco. Prima la si fabbricava in memoria
+     (`new File([blob])`) e la si passava a `fotoTrascinate`: un File così non ha un percorso,
+     e l'app oggi importa solo ciò che l'utente ha scelto o trascinato dal computer («Seleziona
+     prima la foto da importare», lib/sicurezza-app.js). Il disegno lo fa ancora la pagina, ma
+     i byte si scrivono in una cartella temporanea e si consegnano come una scelta dell'utente. */
+  const fsI = require('fs'), pathI = require('path');
+  const dirImmagine = fsI.mkdtempSync(pathI.join(require('os').tmpdir(), 'studia-misura-'));
+  const fileImmagine = pathI.join(dirImmagine, 'Panorama.png');
+  const png = await val(`(()=>{
     const c=document.createElement('canvas'); c.width=1400; c.height=900;
     const g=c.getContext('2d'); g.fillStyle='#2f8f83'; g.fillRect(0,0,1400,900);
-    const b=await new Promise(r=>c.toBlob(r,'image/png'));
-    await fotoTrascinate([ new File([b], 'Panorama.png', { type:'image/png' }) ]);
-    return 1; })()`);
+    return c.toDataURL('image/png').split(',')[1]; })()`);
+  fsI.writeFileSync(fileImmagine, Buffer.from(png, 'base64'));
+  try { await scegliFile([fileImmagine], { usa: 'fotoTrascinate(files).then(function(){return 1;})' }); }
+  finally { fsI.rmSync(dirImmagine, { recursive: true, force: true }); }
   const voci = await finoA(`(()=>{ const v=(window.vault.album.elenco(${JSON.stringify(corso)},'foto').voci||[]);
     return v.length ? v : null; })()`, 25000);
   ok('l\'immagine è nell\'archivio', 1, (voci || []).length);
