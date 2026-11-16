@@ -45,12 +45,9 @@
   function rifai(fn){if(cambiaTabella(fn)){aggiornaCelle();mostra();}}
   const testa=()=>r===0&&tab.header;
   const dove=()=>E('strong',testa()?'Intestazione · colonna '+(c+1):'Cella attiva · riga '+(r+1)+', colonna '+(c+1));
-  function coloraAttiva(key,v){const colori={[key]:v};
-   /* Su un fondo scuro il testo diventa bianco da solo, se non ne è stato scelto uno. Chi
-      decide «scuro» è il contrasto di PRESENTA; il colore scritto è il bianco della tavolozza
-      Tailwind (#ffffff), non il #fbfbfa del contrasto, che nella tavolozza sarebbe «≈ zinc-50». */
-   if(key==='background'&&v&&!tab.cells?.[r]?.[c]?.color&&!/^#16181d$/i.test(M.contrasto(v)))colori.color='#ffffff';
-   rifai(t=>T.coloraCelle(t,[[r,c]],colori));}
+  /* Lo sfondo porta con sé il testo che ci si legge sopra (AppuntiTabelle.sfondoCelle): bianco sul
+     fondo scuro, e via di nuovo sul fondo chiaro o «senza colore». Il testo scelto a mano resta. */
+  function coloraAttiva(key,v){rifai(t=>key==='background'?T.sfondoCelle(t,[[r,c]],v):T.coloraCelle(t,[[r,c]],{color:v}));}
   /* Il campione mostra il colore che la cella HA (suo o ereditato dalla tabella); nella
      tavolozza il primo campione è «Senza colore», che toglie quello della cella. */
   function coloreCella(nome,key){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:'Senza colore',valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));

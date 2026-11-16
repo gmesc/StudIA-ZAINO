@@ -96,6 +96,17 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`document.querySelector('.zaino-palette-azioni [data-colore="none"]').click()`);
   await wait(`getComputedStyle(${aree}[4]).backgroundColor!=='rgb(0, 0, 0)'`);
   A.notEqual(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').value`),'#000000','il campione mostra il colore che la cella ha adesso (quello della tabella), non più il nero');
+  /* ⚠️ Il bianco automatico non resta appiccicato: era bianco sul nero, e «Senza colore» lo toglie;
+     di nuovo nero (bianco da solo), poi un fondo chiaro della tavolozza: il bianco se ne va ancora. */
+  const testoCella=()=>c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').value`);
+  A.notEqual(await testoCella(),'#ffffff','«Senza colore» porta via anche il testo bianco messo da solo');
+  const sceglie=async sel=>{await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-palette button[data-colore]')`);await c.val(sel+'.click()');};
+  await sceglie(`document.querySelector('.zaino-palette-azioni [data-colore="#000000"]')`);await wait(`getComputedStyle(${aree}[4]).backgroundColor==='rgb(0, 0, 0)'`);
+  A.equal(await testoCella(),'#ffffff','sul nero il testo diventa bianco da solo');
+  await sceglie(`[...document.querySelectorAll('.zaino-palette .zaino-tailwind button[data-colore], .zaino-palette button[data-colore^="#"]')].filter(b=>b.dataset.colore!=='#ffffff').sort((x,y)=>AppuntiTabelle.contrasto(y.dataset.colore,'#000000')-AppuntiTabelle.contrasto(x.dataset.colore,'#000000'))[0]`);
+  await wait(`getComputedStyle(${aree}[4]).backgroundColor!=='rgb(0, 0, 0)'`);
+  A.notEqual(await testoCella(),'#ffffff','su un fondo chiaro il bianco automatico se ne va');
+  A.notEqual(await c.val(`getComputedStyle(${aree}[4]).color`),'rgb(255, 255, 255)','e la casella non scrive bianco su chiaro');
   // 7. I colori dell'intestazione solo quando si lavora sull'intestazione.
   A(await c.val('!!'+bott('Uguale a tutta la tabella')),'nel corpo: tutta la tabella');
   await c.val(`${aree}[0].focus()`);await wait(`!!${bott('Uguale a tutta l’intestazione')}`);

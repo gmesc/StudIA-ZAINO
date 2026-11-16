@@ -187,6 +187,31 @@
   const zona=v.rows.flatMap((r,k)=>((k===0&&v.header)===testa)?r.map((_,h)=>[k,h]):[]);
   return coloraCelle({...v,style:stile},zona,{background:null,color:null});
  }
+ /* Il contrasto fra due colori #rrggbb, come lo misura il WCAG (da 1 a 21). */
+ function luce(x){return [1,3,5].map(k=>parseInt(x.slice(k,k+2),16)/255).map(v=>v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)).reduce((a,v,i)=>a+v*[0.2126,0.7152,0.0722][i],0);}
+ function contrasto(a,b){const x=luce(a),y=luce(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);}
+ // Ciò che si vede quando nessuno ha scelto niente: il foglio bianco e il testo dell'app.
+ const FOGLIO='#ffffff',INCHIOSTRO='#111111',LEGGIBILE=4.5,BIANCO='#ffffff',QUASI_NERO='#171717';
+ /* Lo sfondo di alcune celle, e il testo che ci si legge sopra. ⚠️ Il testo automatico NON resta
+    appiccicato: dopo il cambio di sfondo il testo che la cella mostra deve reggere il contrasto
+    4,5:1 (WCAG AA) con lo sfondo che mostra. Se il testo proprio della cella non lo regge si
+    toglie e torna l'ereditato; se nemmeno quello lo regge si scrive il bianco o il quasi nero
+    della tavolozza, quello che contrasta di più. Un testo scelto che si legge ancora resta.
+    Prima il bianco messo da solo su un fondo scuro restava anche sul fondo chiaro scelto dopo:
+    testo bianco su chiaro, cioè invisibile. */
+ function sfondoCelle(t,posizioni,fondo){
+  let n=coloraCelle(t,posizioni,{background:fondo});
+  const sistemazioni=[];
+  for(const [i,j] of posizioni){
+   const proprio=n.cells?.[i]?.[j]?.color||null,senza=coloraCelle(n,[[i,j]],{color:null});
+   const visti=coloriVisti(senza,i,j),sotto=visti.background||FOGLIO,ereditato=visti.color||INCHIOSTRO;
+   if(proprio&&contrasto(proprio,sotto)>=LEGGIBILE)continue;
+   const colore=contrasto(ereditato,sotto)>=LEGGIBILE?null:(contrasto(BIANCO,sotto)>=contrasto(QUASI_NERO,sotto)?BIANCO:QUASI_NERO);
+   if(colore!==proprio)sistemazioni.push([[i,j],colore]);
+  }
+  for(const [pos,colore] of sistemazioni)n=coloraCelle(n,[pos],{color:colore});
+  return n;
+ }
  /* Ciò che la tavolozza risponde diventa un colore della tabella: il campione «senza colore»
     (`none`) TOGLIE il colore, non ne scrive uno. */
  function coloreScelto(v){
@@ -194,5 +219,5 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto};
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto};
 }));
