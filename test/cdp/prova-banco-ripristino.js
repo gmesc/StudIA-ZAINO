@@ -21,7 +21,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-banco-ripristino.js
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiVuoto, pdfVisibile } = require(S);
+const { collega, val, pausa, partiVuoto } = require(S);
 
 /* Il documento del vault globale, l'unico che la copia magra porta con sé
    (`con-vault-di-prova.sh` lascia fuori i `MATERIALI/`). Qui serve come
@@ -60,15 +60,25 @@ async function finoA(expr, quanto) {
      trascinati nell'app», lib/sicurezza-app.js): un percorso arrivato dal
      renderer senza un gesto dell'utente è proprio ciò che quella regola ferma.
      Una prova non ha un dialogo da cui scegliere, quindi il documento lo si posa
-     sul disco con `pdfVisibile`, come fanno le altre prove sui PDF: ciò che qui
-     si misura è il ripristino del banco, non l'importazione. */
+     sul disco, dentro MATERIALI/ del contenitore: ciò che qui si misura è il
+     ripristino del banco, non l'importazione. */
   sezione('Una fonte DEL contenitore: il ripristino non ne riapre altre');
   const elenco = `(async()=>((await window.vault.corpus.list(corsoAttivo()))||[]).filter(m=>/\\.pdf$/i.test(m.name)).map(m=>m.name))()`;
   let dentro = null;
   const gia = await val(elenco);
   if (gia && gia[0]) dentro = { nome: gia[0], importata: false };
   else {
-    await pdfVisibile(PDF_SORGENTE);
+    /* ⚠️ Non `pdfVisibile`: quella si ferma appena il documento SI VEDE, e dalla radice del
+       vault si vede già — ma `corpus.list` elenca solo ciò che sta in MATERIALI/ del
+       contenitore, e il ripristino guarda lì. La prima versione di questa riparazione era
+       verde solo quando una prova prima aveva lasciato un PDF nel contenitore. */
+    const fs = require('fs'), path = require('path');
+    const vault = await val('window.vault.path'), corso = await val('corsoAttivo()');
+    const corsi = require(path.join(__dirname, '..', '..', 'lib', 'corsi.js'));
+    const mat = require(path.join(__dirname, '..', '..', 'lib', 'materiali.js'));
+    const dir = path.join(corsi.cartella(vault, corso), mat.CARTELLA, mat.nomeInCorso('Fonti'));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(vault, 'Fonti', PDF_SORGENTE), path.join(dir, PDF_SORGENTE));
     const ora = await val(elenco);
     dentro = ora && ora.includes(PDF_SORGENTE) ? { nome: PDF_SORGENTE, importata: true } : { errore: 'posato sul disco ma assente da corpus.list: ' + JSON.stringify(ora) };
   }
