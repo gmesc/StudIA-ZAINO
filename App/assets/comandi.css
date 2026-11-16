@@ -10,6 +10,16 @@
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn) {
  background:var(--comando-bg); color:var(--ink);
 }
+/* ⚠️ I CAMPI BORDATI su cui si agisce — <select>, campi, bottoni-menu (ZainoTipografia: font,
+   allineamenti; il tratto delle tabelle) e campioni di colore — hanno UN fondo: --campo-fondo, cioè
+   --bg, come i campi di .presenta-campo e delle Impostazioni. La regola qui sopra (comandi
+   trasparenti a riposo, 0,4,0) vinceva anche sui bottoni bordati: Font, allineamenti e campioni
+   restavano trasparenti, «Peso» aveva --panel scritto a mano, e nella stessa riga convivevano due fondi
+   (settima prova a mano). Al passaggio resta il --hover dei comandi. */
+:root{--campo-fondo:var(--bg)}
+:root .presenta-campo :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn:not(:hover),
+:root button.zaino-colore.tbtn:not(:hover) { background-color:var(--campo-fondo); }
 :root :is(.tbtn,.mbtn,.ncbtn,.iconbtn,.paneltoggle,.chiptoggle,.tendina,.mseg button,.srcchip,.vidchip,.ttsbtn,.ratebtn,.zs-collapse):hover:not(:disabled):not([aria-disabled="true"]):not(.zchat-citation):not(.zstudio-card-open),
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn):hover:not(:disabled):not([aria-disabled="true"]) {
  background:var(--comando-hover); color:var(--comando-ink); box-shadow:none;
@@ -63,11 +73,11 @@
 :is(#noteHost,.note-host) .editor-toolbar button:is(:disabled,[aria-disabled="true"]) { opacity:.45; cursor:not-allowed; }
 /* Anche le icone di EasyMDE provengono dal catalogo locale Lucide. */
 :is(#noteHost,.note-host) .editor-toolbar button:has(> .ui-icon)::before { content:none; }
-:root .tendina::after { content:""; width:.85em; height:.85em; background:currentColor; mask:var(--icon-chevron-down) center/contain no-repeat; }
+/* Il chevron delle tendine è il token unico di interfaccia/tendine.css (--menu-chevron), non una maschera sua. */
 :root a.vlink::before,:root a.plink::before { content:""; display:inline-block; width:.9em; height:.9em; margin-right:.25em; background:currentColor; mask:var(--icon-external-link) center/contain no-repeat; }
 :root a.vlink::before { mask-image:var(--icon-play); }
 :root .topbar .iconbtn > .ui-icon,:root #themeToggle .ui-icon { width:var(--topbar-action-oi); height:var(--topbar-action-oi); }
-:root .tbtn:has(> .ui-icon + span, > span + .ui-icon) { gap:.4rem; }
+:root .tbtn:has(> .ui-icon + span, > span + .ui-icon, > span + .menu-chevron) { gap:.4rem; }
 .zs-collapse > span:first-child .ui-icon,[data-znav="toggle"] > span:first-child .ui-icon { width:.8em; height:.8em; }
 .albumAudio .ui-icon { width:3rem; height:3rem; }
 .ui-icon:has(> title) { pointer-events:auto; }

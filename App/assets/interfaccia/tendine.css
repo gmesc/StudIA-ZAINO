@@ -1,18 +1,24 @@
 /* Il rientro delle tendine è un token dell’interfaccia, come quello dei campi
  * numerici: prevale sui padding locali di barre, modali e singoli editor. */
 :root{--menu-pad-x:8px;--menu-field-fs:14px;
- /* IL chevron delle tendine-campo: quello dei <select> (Impostazioni, topbar, dialoghi) e dei
-    bottoni-menu bordati (ZainoTipografia: font, allineamenti; il tratto delle tabelle). Un disegno
-    solo, in una variabile, ed è l'icona dell'app: Lucide «chevron-down» col tratto di UiIcone
-    (griglia 24, 1,75), la stessa della testata del banco e dei menu a bolla delle barre; qui grigia
-    perché un'immagine di sfondo non sa il colore del testo. ⚠️ Prima: i bottoni-menu con un «▾» di
-    testo, e i <select> con un chevron disegnato a mano su griglia 16 (settima prova a mano). */
- --menu-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+ /* ⚠️ UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
+    Tutto ciò che apre un menu o una tendina porta questo: l'icona Lucide «chevron-down» di UiIcone
+    (griglia 24, tratto 1,75), 12 px come nei menu delle Impostazioni, nel colore --muted del tema.
+    Due token e nient'altro: --menu-chevron (l'immagine) e --menu-chevron-misura. L'immagine la rifà
+    interfaccia/toolbar.js da UiIcone a ogni cambio di tema, perché un'immagine non sa il colore del
+    testo e un <select> non ha pseudo-elementi su cui fare una maschera; quella qui sotto è solo il
+    ripiego prima che il JS parta (il --muted del tema chiaro). Tre portatori, tutti qui: lo sfondo
+    (<select>, bottoni-menu bordati, `.apre-menu`), `.tendina::after` e `<span class="menu-chevron">`.
+    ⚠️ Prima erano quattro disegni: questo su griglia 16 grigio #6b7280 nei <select>, la maschera
+    a .85em in currentColor nelle tendine, l'SVG di UiIcone dentro «Documenti», «Media», LIM e
+    ortografia, e il «▾» di testo (album, PRESENTA, dialogo delle tabelle). */
+ --menu-chevron-misura:12px;
+ --menu-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6069' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root :is(select,.tendina,button[aria-haspopup]:not([aria-haspopup="false"]),[role="button"][aria-haspopup]:not([aria-haspopup="false"])){padding-inline:var(--menu-pad-x)!important}
 :root select{min-width:0;text-overflow:ellipsis}
 /* Il select nativo di macOS aggiunge un rientro interno oltre al padding CSS.
  * La freccia locale permette di allineare il testo ai campi numerici. */
-:root select:not([multiple]):is(:not([size]),[size="1"]){appearance:none;background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:28px!important}
+:root select:not([multiple]):is(:not([size]),[size="1"]){appearance:none;background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:var(--menu-chevron-misura) var(--menu-chevron-misura)!important;padding-inline-end:28px!important}
 .tendina>.tlab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tendina::after{flex:none}
 
@@ -33,4 +39,8 @@
  * ⚠️ `button.tbtn[aria-haspopup]` nel selettore non è un caso: la regola del rientro qui sopra
  * (`[role=button][aria-haspopup]`, !important) è più specifica di una classe sola, e riportava lo
  * spazio a 8 px — il testo lungo («Atkinson Hyperlegible Next») finiva sotto il chevron. */
-:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:23px!important}
+:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:var(--menu-chevron-misura) var(--menu-chevron-misura)!important;padding-inline-end:23px!important}
+/* Gli altri due portatori dello stesso chevron: lo pseudo-elemento delle tendine di barre e testate,
+ * e lo span che sta dove prima c'era un SVG o un «▾» («Documenti», «Media», album, LIM, ortografia). */
+:root .tendina::after{content:"";flex:none;width:var(--menu-chevron-misura);height:var(--menu-chevron-misura);background:var(--menu-chevron) center/contain no-repeat;mask:none}
+.menu-chevron{display:inline-block;flex:none;width:var(--menu-chevron-misura);height:var(--menu-chevron-misura);background:var(--menu-chevron) center/contain no-repeat;vertical-align:middle}

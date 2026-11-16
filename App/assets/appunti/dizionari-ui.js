@@ -46,12 +46,12 @@
   }catch(e){stato.textContent=e.message;}
  }
  function installa(bar){
-  const b=bottone('','chevron-down',()=>apri(b));b.classList.add('note-lingua','no-disable');b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');bar.append(b);
+  const b=bottone('',null,()=>apri(b));b.classList.add('note-lingua','no-disable');b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded','false');bar.append(b);
   function aggiorna(){
    const misura=document.createElement('span');misura.className='note-lingua-misura';
    const attuale=document.createElement('span');attuale.textContent=etichetta(valore());misura.append(attuale);
    for(const t of [...lingue.filter(l=>l.installato).map(l=>l.sigla),...lingue.filter(l=>l.installato&&l.id!=='it').map(l=>'ITA + '+l.sigla)]){const s=document.createElement('span');s.textContent=t;s.setAttribute('aria-hidden','true');s.style.visibility='hidden';misura.append(s);}
-   b.replaceChildren(misura);b.insertAdjacentHTML('beforeend',UiIcone.svg('chevron-down'));b.dataset.lingua=valore();b.title='Controllo ortografico: '+etichetta(valore());b.setAttribute('aria-label',b.title);
+   b.replaceChildren(misura);b.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');b.dataset.lingua=valore();b.title='Controllo ortografico: '+etichetta(valore());b.setAttribute('aria-label',b.title);
   }
   window.addEventListener('zaino:ortografia',aggiorna);aggiorna();catalogo().catch(()=>{});
   return {get value(){return valore();}};

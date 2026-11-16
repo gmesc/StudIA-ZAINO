@@ -10,7 +10,7 @@
  function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
  function monta(host,api,opt={}){
   host.classList.add('lim-superficie');const toolbar=el('div',null,'tbar lim-bar'),select=el('button',null,'tbtn lim-scegli'),menu=el('div',null,'lim-menu'),label=el('span','-','ui-documento'),status=el('span','','lim-stato'),canvas=el('div',null,'lim-editor');
-  select.type='button';select.append(label);select.insertAdjacentHTML('beforeend',UiIcone.svg('chevron-down'));
+  select.type='button';select.append(label);select.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');
   menu.id='lim-menu-'+crypto.randomUUID();menu.popover='auto';menu.setAttribute('role','menu');menu.setAttribute('aria-label','Lavagnate salvate');menu.tabIndex=-1;
   select.setAttribute('aria-haspopup','menu');select.setAttribute('aria-controls',menu.id);select.setAttribute('aria-expanded','false');status.setAttribute('role','status');
   function btn(nome,icon,fn){const b=el('button',null,'tbtn');b.type='button';b.title=nome;b.setAttribute('aria-label',nome);b.innerHTML=UiIcone.svg(icon);b.onclick=()=>azione(fn);toolbar.append(b);return b;}
