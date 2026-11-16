@@ -8,9 +8,74 @@ Il file rimane Markdown: le tabelle formattate sono recinti `zaino-tabella` con 
 
 PDF e DOCX usano la stessa tabella resa nell’anteprima. In PDF si ripetono le intestazioni e si evitano interruzioni dentro una riga. DOCX conserva celle modificabili, font, dimensioni, colori, sfondi, enfasi, allineamento, didascalie e rimandi già supportati dal convertitore. Il footer con titolo e pagina X di Y rimane. La disponibilità dei font e la paginazione del lettore Word possono produrre differenze rispetto al PDF.
 
+## Versione 2: larghezze delle colonne e colori di singole celle — 16 novembre 2026
+
+Il recinto `zaino-tabella` ha due versioni. La **versione 1** è quella descritta sopra: testo delle
+celle e uno stile per tutta la tabella. La **versione 2** aggiunge due campi, e si scrive **solo se
+almeno uno c'è davvero**:
+
+```json
+{"version":2,"rows":[["Organulo","Funzione"],["Mitocondrio","ATP"]],"header":true,"style":{},
+ "widths":[35,65],"cells":[[null,null],[{"background":"#fde047"},null]]}
+```
+
+- `widths`: una percentuale per colonna, fra 5 e 95, che sommano 100 (normalizzate a un decimale).
+  Diventano un `colgroup` in percentuale, quindi valgono sia nel banco stretto sia sul foglio A4.
+- `cells`: la stessa forma di `rows`; ogni cella è `null` oppure `{background, color}` in
+  `#rrggbb`. Il colore della cella vince su quello dell'intestazione.
+
+Una tabella senza larghezze né colori resta **versione 1, byte per byte** come prima: le versioni
+precedenti di ZAINO continuano a leggerla. Davanti a una versione 2 una ZAINO vecchia mostra
+«Tabella non leggibile» col sorgente: si vede, non si perde. Si è scartata la strada dei campi in
+più nella versione 1, perché il dialogo di allora li avrebbe cancellati in silenzio al primo
+«Applica». Una versione 1 che contenga `widths` o `cells` si rifiuta invece di indovinare.
+
+Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciColonna`,
+`eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
+colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
+
+**Nel dialogo** (dal 16 novembre, rivisto il 17 dopo le prove a mano): la casella su cui si è
+cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineamento parte da lei.
+- **Colore:** un solo **Testo** e un solo **Sfondo** per la cella attiva. Il campione mostra il
+  colore che la cella ha davvero, suo o ereditato dalla tabella. Si estendono con **Uguale a tutta
+  la riga**, **Uguale a tutta la colonna** e **Uguale a tutta la tabella**; se la cella è
+  nell'intestazione, l'ultimo diventa **Uguale a tutta l'intestazione** e i colori diventano quelli
+  dell'intestazione. Così i comandi dell'intestazione compaiono solo quando la si sta gestendo, e
+  una tabella tutta di un colore resta versione 1.
+- **Senza colore:** il colore si toglie col primo campione della tavolozza, un riquadro bianco con
+  la diagonale rossa (non più col bottone «Togli colore»).
+- **Il testo segue lo sfondo** (`AppuntiTabelle.sfondoCelle`, dal 17 novembre): dopo ogni cambio di
+  sfondo il testo che la cella mostra deve reggere il contrasto 4,5:1 (WCAG AA) con lo sfondo che
+  mostra. Il testo scelto a mano resta, se si legge ancora; se non si legge si toglie e torna
+  quello ereditato; se nemmeno quello si legge si scrive il bianco (`#ffffff`) o il quasi nero
+  (`#171717`) della tavolozza, quello che contrasta di più. ⚠️ Prima il bianco messo da solo su un
+  fondo scuro restava anche sul fondo chiaro o «senza colore» scelto dopo: testo invisibile.
+  «Uguale a…» copia la coppia della cella attiva, che è già leggibile.
+- **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, più **Uguale a tutta la
+  riga** e **Uguale a tutta la colonna**.
+- **Colonne:**
+  - la larghezza di ogni colonna in percentuale: cambiandone una, le altre si adattano in
+    proporzione restando almeno al 5% e il totale resta 100; **Colonne uguali** toglie le
+    larghezze;
+  - un solo **Allinea colonna**, per la colonna della cella attiva. Vale per tutta la colonna: le
+    celle che avevano un orizzontale proprio lo lasciano.
+- **Righe e colonne:** si aggiungono **sopra** o **sotto**, **a sinistra** o **a destra** della
+  cella attiva, e quella nuova diventa attiva.
+
+La griglia delle caselle mostra subito colori, allineamenti e proporzioni. La logica sta in
+`AppuntiTabelle` (`coloraCelle`, `estendiCella`, `coloriVisti`, `coloriATutta`,
+`coloreScelto`, `allineaColonna`, `impostaLarghezza`, `colonneUguali`); il dialogo la cabla.
+Prova sull'app viva: `test/cdp/prova-appunti-tabelle.js` (tavolozza e «senza colore», riga sopra,
+riga intera, intestazione, allineamenti, colonna al 30%, file versione 2, anteprima e DOCX).
+
+PDF e anteprima nascono dalla stessa resa. Per il DOCX le larghezze passano come dato della
+tabella (`larghezze` nel contratto di `AppuntiDocumento`, non come elementi `colgroup`, che il
+contratto rifiuterebbe) e diventano colonne di Word in proporzione; i colori arrivano dallo stile
+di ogni cella. Prove: `test/appunti-tabelle.js`, `test/appunti-docx.js`.
+
 ## Barre e controlli
 
-Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene aggiunta/eliminazione di righe e colonne, **Stile**, Annulla e Applica; la seconda **Testo · Bordi · Colore**. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
+Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene aggiunta (sopra, sotto, a sinistra, a destra) ed eliminazione di righe e colonne e **Stile**; la seconda **Testo · Bordi · Colore · Allineamenti · Colonne**. **Annulla** e **Applica** stanno nel piede, a destra: con le quattro aggiunte la barra andava a capo. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
 
 Stile riusa i temi **Essenziale, Leggibile e Lavagna** del catalogo di PRESENTA, adattando accento, intestazione e font alla tabella. Il cambio di preset conserva il contenuto. Font con anteprima, Peso, Dimensione, G/C/S, allineamenti e Interlinea usano le classi e i controlli condivisi con PRESENTA (`interfaccia/tipografia.js`). Il catalogo comune comprende Atkinson, Atkinson Next, TestMe e TestMe Alternate, oltre ai font di sistema. I font interni della tela Excalidraw hanno un catalogo della libreria distinto: non sono modificati da questo selettore.
 

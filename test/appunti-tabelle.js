@@ -18,3 +18,167 @@ A(T.html({...t,style:{borderMode:'grid',borderWidth:2,borderStyle:'dashed',verti
 A(!T.html({...t,style:{borderMode:'none'}}).includes('border-bottom:'));
 A.throws(()=>T.valida({...t,style:{borderWidth:-1}}));A.throws(()=>T.valida({...t,style:{lineHeight:100}}));
 console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza cambiare le celle');
+
+/* ---- Versione 2: larghezze delle colonne e colori di singole celle ---------------
+   ⚠️ La promessa che regge tutto: una tabella che NON usa le novità resta versione 1,
+   byte per byte com'era — lo dice la zaino-tabella del corpus di parità, scritta
+   prima che la versione 2 esistesse. */
+{
+  const fs=require('node:fs'),path=require('node:path');
+  const corpo=fs.readFileSync(path.join(__dirname,'fixtures/appunti-parita/07-tabelle-formule-codice.md'),'utf8').split('\n');
+  const i=corpo.indexOf('```zaino-tabella'),originale=corpo.slice(i,corpo.indexOf('```',i+1)+1).join('\n');
+  A.equal(T.scrivi(T.leggi(corpo,i).tabella),originale,'una tabella senza novità resta versione 1, identica');
+  const base={version:1,header:true,rows:[['Organulo','Funzione'],['Mitocondrio','ATP'],['Cloroplasto','Fotosintesi']],style:{}};
+  const v2={...base,version:2,widths:[30,70],cells:[[null,null],[{background:'#FDE047'},null],[null,{background:'#0f766e',color:'#ffffff'}]]};
+  const letta=T.leggi(T.scrivi(v2).split('\n')).tabella;
+  A.equal(letta.version,2);A.deepEqual(letta.widths,[30,70]);
+  A.deepEqual(letta.cells[1][0],{background:'#fde047'},'i colori si normalizzano in minuscolo');
+  A.deepEqual(T.leggi(T.scrivi(letta).split('\n')).tabella,letta,'la versione 2 rilegge sé stessa');
+  A.deepEqual(Object.keys(letta),['version','rows','header','style','widths','cells'],'ordine stabile delle chiavi: un diff leggibile');
+  // Versione 2 senza novità: torna versione 1. Celle tutte vuote: il campo sparisce.
+  A.equal(T.valida({...base,version:2}).version,1);
+  A.equal(T.valida({...base,version:2,cells:[[null,null],[{},null],[null,null]]}).version,1);
+  A.equal(T.valida({...base,version:2,widths:[50,50]}).version,2,'anche solo le larghezze fanno versione 2');
+  // Una versione 1 con le novità è ambigua: si rifiuta invece di indovinare.
+  A.throws(()=>T.valida({...base,widths:[50,50]}),/versione 2/);
+  A.throws(()=>T.valida({...base,cells:[[null,null],[null,null],[null,null]]}),/versione 2/);
+  // Larghezze: una per colonna, fra 5 e 95, somma 100 (con lo scarto di un arrotondamento).
+  A.throws(()=>T.valida({...v2,widths:[30]}),/una per colonna/);
+  A.throws(()=>T.valida({...v2,widths:[2,98]}),/fra 5% e 95%/);
+  A.throws(()=>T.valida({...v2,widths:[40,40]}),/sommare 100/);
+  A.deepEqual(T.valida({...v2,widths:[33.33,66.67]}).widths,[33.3,66.7]);
+  const tre=T.valida({version:2,header:true,rows:[['a','b','c']],style:{},widths:[33.3,33.3,33.3]}).widths;
+  A.equal(Math.round(tre.reduce((a,b)=>a+b,0)*10)/10,100,'tre terzi arrotondati tornano a sommare 100');
+  // Colori: solo fondo e testo, solo #rrggbb, nella forma della tabella.
+  A.throws(()=>T.valida({...v2,cells:[[null,null]]}),/forma della tabella/);
+  A.throws(()=>T.valida({...v2,cells:[[null,null],[{background:'red'},null],[null,null]]}),/#rrggbb/);
+  A.throws(()=>T.valida({...v2,cells:[[null,null],[{border:'#000000'},null],[null,null]]}),/solo fondo e testo/);
+  // La resa: colgroup in percentuale, colore della cella dopo quello dell'intestazione.
+  const h=T.html(v2);
+  A(h.includes('<colgroup><col style="width:30%"><col style="width:70%"></colgroup>')&&h.includes('table-layout:fixed'));
+  A(h.includes('background-color:#fde047;')&&h.includes('background-color:#0f766e;color:#ffffff;'));
+  A(!T.html(base).includes('colgroup'),'una tabella versione 1 si disegna come prima');
+  const intest=T.html({...v2,style:{headerBackground:'#2a7d6f'},cells:[[{background:'#fde047'},null],[null,null],[null,null]]});
+  A(/background-color:#2a7d6f;[^"]*background-color:#fde047;/.test(intest),'il colore della cella vince su quello dell’intestazione');
+  // Le operazioni di forma tengono insieme righe, colori e larghezze.
+  let x=T.inserisciRiga(v2,1);A.equal(x.rows.length,4);A.deepEqual(x.cells[1],[null,null]);A.deepEqual(x.cells[2][0],{background:'#fde047'});
+  x=T.eliminaRiga(v2,1);A.deepEqual(x.cells[1][1],{background:'#0f766e',color:'#ffffff'});
+  x=T.inserisciColonna(v2,1);A.equal(x.rows[0].length,3);A.equal(x.widths.length,3);A.equal(Math.round(x.widths.reduce((a,b)=>a+b,0)),100);A.equal(x.cells[2][2].background,'#0f766e');
+  x=T.eliminaColonna(v2,0);A.equal(x.rows[0].length,1);A.equal(x.widths,undefined,'una colonna sola non ha larghezze da ricordare');A.deepEqual(x.cells[2][0],{background:'#0f766e',color:'#ffffff'});
+  x=T.eliminaRiga(T.eliminaRiga(v2,2),1);A.equal(x.cells,undefined,'tolte le celle colorate il campo sparisce');A.equal(x.version,2,'restano le larghezze');
+  A.throws(()=>T.eliminaRiga({...base,rows:[['solo']]},0),/almeno una riga/);
+  // daTema e lo stile cambiano l'aspetto, non le novità.
+  const M=require('../App/assets/presentazioni/modello'),tema=Object.values(M.STILI)[0];
+  A.deepEqual(T.daTema(v2,tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento)).widths,[30,70]);
+  console.log('✓ Tabelle v2: larghezze e colori per cella, versione 1 identica quando non servono, operazioni di forma coerenti');
+  // Le funzioni che il dialogo chiama per colori e larghezze.
+  let c=T.coloraCelle(base,[[1,0]],{background:'#FDE047'});
+  A.equal(c.version,2);A.deepEqual(c.cells[1][0],{background:'#fde047'});A.equal(c.cells[0][0],null);
+  c=T.coloraCelle(c,[[1,0]],{color:'#16181d'});A.deepEqual(c.cells[1][0],{background:'#fde047',color:'#16181d'},'il testo si aggiunge senza togliere il fondo');
+  c=T.coloraCelle(c,[[2,0],[2,1]],{background:'#dbeafe'});A.equal(c.cells[2][1].background,'#dbeafe','una riga intera in un colpo');
+  c=T.coloraCelle(c,[[1,0],[2,0],[2,1]],{background:null,color:null});A.equal(c.version,1,'tolti tutti i colori torna versione 1');A.equal(c.cells,undefined);
+  A.throws(()=>T.coloraCelle(base,[[9,0]],{background:'#ffffff'}),/fuori dalla tabella/);
+  A.throws(()=>T.coloraCelle(base,[[1,0]],{background:'giallo'}),/#rrggbb/);
+  const trecol={version:1,header:true,style:{},rows:[['a','b','c'],['1','2','3']]};
+  let w=T.impostaLarghezza(trecol,0,50).widths;A.deepEqual(w,[50,25,25],'le altre si dividono il resto in proporzione');
+  w=T.impostaLarghezza({...trecol,version:2,widths:[20,30,50]},0,60).widths;A.deepEqual(w,[60,15,25],'in proporzione a com’erano');
+  w=T.impostaLarghezza(trecol,1,99).widths;A.deepEqual(w,[5,90,5],'ognuna resta almeno al 5%');
+  w=T.impostaLarghezza({...trecol,version:2,widths:[10,10,80]},2,88).widths;A(w.every(x=>x>=5)&&Math.round(w.reduce((a,b)=>a+b,0))===100,'il minimo regge anche quando la proporzione lo sfonderebbe: '+w);
+  w=T.impostaLarghezza({...trecol,version:2,widths:[6,44,50]},1,85).widths;A.deepEqual(w,[5,85,10],'la colonna stretta si ferma al 5%, la differenza la cede la più larga');
+  A.throws(()=>T.impostaLarghezza({version:1,header:true,style:{},rows:[['solo']]},0,50),/una colonna sola/);
+  A.equal(T.colonneUguali({...trecol,version:2,widths:[50,25,25]}).version,1,'colonne uguali: le larghezze spariscono');
+  console.log('✓ Tabelle v2: colori di celle, righe e colonne; larghezza di una colonna con le altre in proporzione; colonne uguali');
+  // Allineamenti: colonna e cella (versione 2). Precedenza: cella, colonna, tabella.
+  let al=T.allineaColonna(trecol,2,'right');A.equal(al.version,2);A.deepEqual(al.aligns,[null,null,'right']);
+  al=T.coloraCelle(al,[[1,2]],{align:'center',verticalAlign:'middle'});A.deepEqual(al.cells[1][2],{align:'center',verticalAlign:'middle'});
+  const ha=T.html({...al,style:{align:'left',verticalAlign:'bottom'}});
+  A((ha.match(/text-align:right/g)||[]).length===1,'la colonna 3 a destra (cella d’intestazione)');
+  A(/vertical-align:middle;text-align:center/.test(ha),'la cella vince sulla colonna e sulla tabella');
+  A.equal(T.allineaColonna(al,2,null).aligns,undefined,'tolto l’ultimo allineamento di colonna il campo sparisce');
+  A.equal(T.coloraCelle(T.allineaColonna(al,2,null),[[1,2]],{align:null,verticalAlign:null}).version,1,'e senza altro torna versione 1');
+  A.throws(()=>T.valida({...trecol,aligns:[null,null,'right']}),/versione 2/);
+  A.throws(()=>T.valida({...trecol,version:2,aligns:['left','middle',null]}),/Allineamenti/);
+  A.throws(()=>T.valida({...trecol,version:2,cells:[[{align:'justify'},null,null],[null,null,null]]}),/Allineamento di una cella/);
+  // Le operazioni di forma portano con sé gli allineamenti di colonna.
+  al=T.inserisciColonna(T.allineaColonna(trecol,2,'right'),0);A.deepEqual(al.aligns,[null,null,null,'right']);
+  al=T.eliminaColonna(al,3);A.equal(al.aligns,undefined);
+  // ⚠️ La tabella a barre allineata: prima l’allineamento si perdeva passando al formato ZAINO.
+  const gfm=T.leggi(['| A | B | C |','| :--- | :---: | ---: |','| 1 | 2 | 3 |']).tabella;
+  A.deepEqual(gfm.aligns,['left','center','right'],'i due punti della riga di separazione diventano allineamenti');
+  const zaino=T.leggi(T.scrivi(gfm).split('\n')).tabella;A.deepEqual(zaino.aligns,['left','center','right'],'e sopravvivono alla scrittura come tabella ZAINO');
+  A.equal(T.leggi(['| A | B |','| --- | --- |','| 1 | 2 |']).tabella.version,1,'una tabella a barre senza allineamenti resta versione 1');
+  console.log('✓ Tabelle v2: allineamento per colonna e per cella, precedenze, forma e tabelle a barre allineate');
+  {
+  /* Le correzioni chieste provando il dialogo (17 novembre): un comando per ogni cosa, e il
+     comando di riga, colonna o tabella parte sempre dalla cella attiva. */
+  const tre={version:1,header:true,style:{},rows:[['A','B','C'],['1','2','3'],['4','5','6']]};
+  // «Uguale a tutta la riga / colonna»: la cella attiva si copia, e ciò che non ha si toglie alle altre.
+  let e=T.coloraCelle(tre,[[1,1]],{background:'#fde047',align:'center',verticalAlign:'bottom'});
+  e=T.coloraCelle(e,[[1,0]],{color:'#dc2626'});
+  let r1=T.estendiCella(e,1,1,'riga',['background','color']);
+  A.deepEqual(r1.cells[1].map(x=>x&&x.background),['#fde047','#fde047','#fde047'],'il fondo va a tutta la riga');
+  A.equal(r1.cells[1][0].color,undefined,'il testo rosso che la cella attiva non ha si toglie');
+  A.equal(r1.cells[1][1].align,'center','copiando i colori gli allineamenti restano dove sono');
+  let c1=T.estendiCella(e,1,1,'colonna',['align','verticalAlign']);
+  A.deepEqual(c1.cells.map(r=>r[1]&&r[1].align),['center','center','center'],'l’allineamento va a tutta la colonna, intestazione compresa');
+  A.deepEqual(c1.cells.map(r=>r[1]&&r[1].verticalAlign),['bottom','bottom','bottom']);
+  A.equal(c1.cells[0][1].background,undefined,'copiando gli allineamenti i colori non viaggiano');
+  A.throws(()=>T.estendiCella(e,1,1,'diagonale',['align']),/riga o colonna/);
+  A.throws(()=>T.estendiCella(e,9,1,'riga',['align']),/fuori dalla tabella/);
+  // I colori che una cella MOSTRA: i suoi, o quelli della tabella (l'intestazione ha i suoi, se ci sono).
+  const st={...tre,style:{color:'#111111',background:'#f1f5f9',headerBackground:'#0f766e'}};
+  A.deepEqual(T.coloriVisti(st,1,0),{background:'#f1f5f9',color:'#111111'});
+  A.deepEqual(T.coloriVisti(st,0,0),{background:'#0f766e',color:'#111111'},'l’intestazione senza testo proprio ha quello della tabella');
+  A.deepEqual(T.coloriVisti(T.coloraCelle(st,[[1,0]],{background:'#fde047'}),1,0),{background:'#fde047',color:'#111111'},'la cella vince');
+  A.deepEqual(T.coloriVisti(tre,1,0),{background:null,color:null},'senza colori, niente');
+  // «Uguale a tutta la tabella»: i colori della cella diventano quelli della tabella e le celle della sua zona li perdono.
+  let tt=T.coloraCelle(tre,[[1,0]],{background:'#dbeafe',color:'#1d4ed8'});tt=T.coloraCelle(tt,[[2,2]],{background:'#fde047'});tt=T.coloraCelle(tt,[[0,1]],{background:'#000000'});
+  let tutta=T.coloriATutta(tt,1,0);
+  A.deepEqual([tutta.style.background,tutta.style.color],['#dbeafe','#1d4ed8'],'diventano i colori della tabella');
+  A.equal(tutta.cells[0][1].background,'#000000','l’intestazione non è la stessa zona: resta com’era');
+  A(tutta.cells.slice(1).every(r=>r.every(x=>!x)),'le celle del corpo perdono i colori propri');
+  A.equal(T.coloriATutta(T.coloraCelle(tre,[[1,0]],{background:'#dbeafe'}),1,0).version,1,'una tabella tutta di un colore resta versione 1');
+  let ti=T.coloriATutta(tt,0,1);
+  A.deepEqual([ti.style.headerBackground,ti.style.headerColor],['#000000',undefined],'nell’intestazione diventano i colori dell’intestazione');
+  A.equal(ti.style.background,undefined,'e quelli del corpo non si toccano');
+  A.deepEqual(ti.cells[1][0],{background:'#dbeafe',color:'#1d4ed8'},'né le celle del corpo');
+  A.equal(T.coloriATutta({...st},1,0).style.background,'#f1f5f9','senza colori propri la tabella resta com’è');
+  let senza=T.coloriATutta(T.coloraCelle(st,[[2,0]],{background:null}),2,0);A.equal(senza.style.background,'#f1f5f9');
+  // Il campione «senza colore» della tavolozza toglie il colore, non ne scrive uno.
+  A.equal(T.coloreScelto('none'),null);A.equal(T.coloreScelto(null),null);A.equal(T.coloreScelto('#FDE047'),'#fde047');
+  A.throws(()=>T.coloreScelto('giallo'),/#rrggbb/);
+  A.equal(T.coloraCelle(T.coloraCelle(tre,[[1,1]],{background:'#fde047'}),[[1,1]],{background:T.coloreScelto('none')}).version,1,'senza colore la cella torna a niente');
+  // «Allinea colonna» vale per TUTTA la colonna: le celle che avevano un allineamento proprio lo lasciano.
+  let ac=T.coloraCelle(tre,[[1,2]],{align:'center',verticalAlign:'middle'});ac=T.allineaColonna(ac,2,'right');
+  A.deepEqual(ac.aligns,[null,null,'right']);A.deepEqual(ac.cells[1][2],{verticalAlign:'middle'},'l’orizzontale della cella cede alla colonna, il verticale resta');
+  A(/text-align:right/.test(T.html(ac).split('<tr>')[2].split('</td>')[2]),'e la cella si vede a destra');
+  console.log('✓ Tabelle, correzioni del dialogo: riga e colonna dalla cella attiva, colori a tutta la tabella o all’intestazione, senza colore, allinea colonna');
+  }
+  /* ⚠️ Il bianco automatico non resta appiccicato (visto da ADMIN nello screenshot del dialogo:
+     Sfondo amber-50, Testo white). La regola: dopo ogni cambio di sfondo il testo della cella deve
+     reggere il contrasto 4,5:1 con lo sfondo che la cella mostra; se il testo proprio non lo regge
+     si toglie, e se nemmeno quello ereditato lo regge si scrive bianco o quasi nero. */
+  {
+  const base={version:1,header:true,style:{},rows:[['A','B'],['1','2'],['3','4']]};
+  let s=T.sfondoCelle(base,[[1,0]],'#000000');
+  A.deepEqual(s.cells[1][0],{background:'#000000',color:'#ffffff'},'su un fondo scuro il testo diventa bianco da solo');
+  s=T.sfondoCelle(s,[[1,0]],'#fffbeb');
+  A.deepEqual(s.cells[1][0],{background:'#fffbeb'},'su un fondo chiaro il bianco automatico se ne va: torna il testo ereditato');
+  s=T.sfondoCelle(T.sfondoCelle(base,[[1,0]],'#000000'),[[1,0]],null);
+  A.equal(s.version,1,'«Senza colore» toglie anche il bianco: la cella torna a niente');
+  // Il testo scelto dall'utente resta, se si legge ancora.
+  let r=T.coloraCelle(base,[[1,0]],{color:'#dc2626'});r=T.sfondoCelle(r,[[1,0]],'#fffbeb');
+  A.equal(r.cells[1][0].color,'#dc2626','un testo rosso su un fondo chiaro resta');
+  r=T.sfondoCelle(r,[[1,0]],'#7f1d1d');A.equal(r.cells[1][0].color,'#ffffff','rosso su rosso scuro non si legge: diventa bianco');
+  // L'ereditato conta: una tabella col testo bianco su un fondo chiaro di cella prende il quasi nero.
+  const chiara={...base,style:{color:'#ffffff',background:'#0f766e'}};
+  A.deepEqual(T.sfondoCelle(chiara,[[1,1]],'#fef9c3').cells[1][1],{background:'#fef9c3',color:'#171717'},'testo ereditato bianco su fondo chiaro: quasi nero');
+  A.deepEqual(T.sfondoCelle(chiara,[[1,1]],'#115e59').cells[1][1],{background:'#115e59'},'testo ereditato bianco su fondo scuro: si legge, nessun testo proprio');
+    // Anche le estensioni portano una coppia leggibile: la cella attiva l'ha già.
+  let e=T.sfondoCelle(base,[[1,0]],'#000000');e=T.sfondoCelle(e,[[1,0]],'#fffbeb');
+  const riga=T.estendiCella(e,1,0,'riga',['background','color']);A(riga.cells[1].every(x=>x.background==='#fffbeb'&&!x.color),'uguale a tutta la riga: niente bianco su chiaro');
+  const tutta=T.coloriATutta(e,1,0);A.equal(tutta.style.color,undefined,'uguale a tutta la tabella: niente bianco su chiaro');
+  A.ok(T.contrasto('#ffffff','#000000')>20&&Math.abs(T.contrasto('#777777','#ffffff')-4.48)<0.02,'il contrasto è quello del WCAG');
+  console.log('✓ Tabelle: il testo automatico segue lo sfondo — bianco sul fondo scuro, via sul fondo chiaro o senza colore; il testo scelto resta se si legge');
+  }
+}

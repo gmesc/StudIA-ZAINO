@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APPUNTI con Tiptap — laboratorio</title>
+<link rel="stylesheet" href="../../../App/assets/presentazioni/vendor/katex/dist/katex.min.css">
+<link rel="stylesheet" href="../../../App/assets/interfaccia/palette.css">
+<link rel="stylesheet" href="editor-zaino.css">
+<style id="stileEvidenze"></style>
+</head>
+<body>
+<header class="topbar">
+  <strong class="marchio">ZAINO</strong>
+  <span class="sottotitolo">Laboratorio · APPUNTI scritti senza Markdown (Tiptap 3.32.2 + codec ZAINO a segmenti)</span>
+  <span class="tbspazio"></span>
+  <span class="nota-lab">Dati sintetici · nessun collegamento al vault · le modifiche durano finché la pagina è aperta</span>
+</header>
+
+<details class="guida" open>
+  <summary>Che cosa provare</summary>
+  <ol>
+    <li><b>Scrivi nel testo formattato</b>: clicca in mezzo a una parola, seleziona attraverso più paragrafi, premi Invio. Nessun campo Markdown.</li>
+    <li><b>Scrivi <code>/</code></b> in un paragrafo: data, promemoria, titoli, elenchi, i sette riquadri, tabella, formula. Frecce e Invio.</li>
+    <li><b>Seleziona del testo</b>: compare il menu della selezione. «Parola chiave» la evidenzia e la aggiunge alle PAROLE CHIAVE; i pallini colorati ricolorano la stessa parola chiave in tutti e due i banchi.</li>
+    <li><b>Trascina una parola chiave</b> dalla colonna di destra dentro il testo: entra dove la lasci, in un solo passo di annulla.</li>
+    <li><b>⌘+clic</b> (Ctrl+clic) su un rimando, un wikilink o un’evidenza: dice che cosa aprirebbe. Il clic semplice mette solo il cursore.</li>
+    <li><b>Riquadri</b>: titolo e tipo si cambiano nella testata del riquadro. Due riquadri attaccati restano due.</li>
+    <li><b>Figure</b>: − / + cambiano la larghezza; il bottone dei livelli porta il disegno davanti o dietro al testo. La posizione A4 resta scritta nel commento <code>zaino-figura</code>.</li>
+    <li><b>Tabelle</b>: clicca in una cella e scrivi. <b>Tab</b> va alla cella dopo (sull’ultima aggiunge una riga), <b>Invio</b> va a capo dentro la cella. Sopra la tabella compare la sua barra: righe, colonne, intestazione, <b>Stile</b> (i tre temi di ZAINO). Il <b>clic destro</b> su una cella offre gli stessi comandi a parole. Per <b>spostare</b> righe e colonne trascina le maniglie <b>⋮⋮</b> (a sinistra delle righe, sopra le colonne), oppure, col cursore nella tabella, <b>⌥⇧ + frecce</b>. Per la <b>larghezza</b> trascina il bordo fra due colonne (doppio clic: colonne uguali); <b>Colore</b> nella barra cambia fondo e testo della cella, o delle celle selezionate trascinando. Colori e larghezze fanno della tabella una «versione 2»: senza, resta la versione di sempre.</li>
+    <li><b>Nuova tabella</b>: il bottone a due colonne nella barra, oppure <code>/tabella</code>: passa sui quadretti per scegliere righe × colonne. <b>Incolla</b> una tabella da Numbers, Excel, Google Fogli o Word e diventa subito una tabella vera — <button type="button" id="copiaEsempio" class="tbtn acc">copia una tabella d’esempio</button></li>
+    <li><b>Trasforma in tabella</b>: seleziona alcune righe (per esempio un glossario «Termine: spiegazione», o righe separate da «;») e scegli il bottone a due colonne nel menu della selezione. L’anteprima mostra la tabella; separatore e intestazione si cambiano lì. ⌘Z ti ridà il testo. Nella barra della tabella c’è anche <b>In testo</b>, e <b>Allinea</b> per il testo: questa colonna, questa cella o tutta la tabella (a sinistra, al centro, a destra), e in verticale.</li>
+    <li><b>Doppio clic</b> sulla sintassi grigia «conservata» o su una formula: si modifica il sorgente di quel pezzo soltanto.</li>
+    <li><b>Barra in basso</b>: dice che cosa cambierebbe nel file. Aperto e non toccato resta identico byte per byte; una virgola cambia una riga, non dieci.</li>
+    <li><b>Sposta l’appunto nell’altro banco</b> (freccia nella testata, o scegli nel banco 2 l’appunto aperto nel banco 1): l’annulla viaggia con lui.</li>
+    <li><b>Viste</b> a destra nella barra: Scrittura, Impaginazione A4 (doppio clic su un paragrafo del foglio per tornare a scrivere lì), Markdown (vista avanzata, modificabile).</li>
+  </ol>
+</details>
+
+<main class="banco">
+  <section class="blocco" id="banco1" aria-label="Banco 1"></section>
+  <section class="blocco" id="banco2" aria-label="Banco 2"></section>
+  <aside class="parole" aria-label="Parole chiave">
+    <header class="btesta"><strong class="bnome">PAROLE CHIAVE</strong></header>
+    <p class="parole-aiuto">Trascinale nel testo. Il colore vive qui: gli appunti citano l’id, non copiano l’aspetto.</p>
+    <div id="parole"></div>
+  </aside>
+</main>
+
+<div id="avviso" role="status" hidden></div>
+
+<dialog id="dialogo" aria-labelledby="dialogoTitolo">
+  <form method="dialog">
+    <header class="tbar"><strong id="dialogoTitolo"></strong><span class="tbspazio"></span></header>
+    <textarea id="dialogoTesto" spellcheck="false"></textarea>
+    <p id="dialogoAiuto"></p>
+    <p id="dialogoErrore" role="alert"></p>
+    <div class="tbar"><span class="tbspazio"></span><button class="tbtn" value="annulla">Annulla</button><button class="tbtn acc" type="button" id="dialogoApplica">Applica</button></div>
+  </form>
+</dialog>
+
+<script src="editor-zaino-bundle.js"></script>
+</body>
+</html>

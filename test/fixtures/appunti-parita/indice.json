@@ -1,0 +1,11 @@
+{
+  "nota": "Corpus sintetico di parità per APPUNTI (§7.1 del piano APPUNTI visuale). Ogni file è il CORPO di un appunto come lo riceve l'editor, salvo 03-frontmatter.md che è un file intero. Nessun contenuto personale: id, UUID e impronte sono inventati ma validi per RimandiSintassi.",
+  "gruppi": {
+    "1": { "nome": "callout contigui ed elenchi annidati", "file": ["01-callout-elenchi.md", "04-evidenze.md"], "tipi": ["callout", "callout-contigui", "elenco-annidato", "compito"] },
+    "2": { "nome": "righe vuote, NBSP, a capo, commenti HTML, frontmatter, sintassi ignota", "file": ["02-bianchi-sintassi.md", "03-frontmatter.md"], "tipi": ["vuote", "nbsp", "a-capo-semplice", "a-capo-forzato", "commento-html", "frontmatter", "ignota", "ignota-nota", "escape"] },
+    "3": { "nome": "evidenze ev:", "file": ["04-evidenze.md"], "tipi": ["evidenza"] },
+    "4": { "nome": "rimandi pdf:, video:, cap:, zaino-pdf:, wikilink ed esterni", "file": ["05-rimandi.md"], "tipi": ["rimando-pdf", "rimando-video", "rimando-cap", "rimando-pdf-zaino", "rimando-fig", "wikilink", "rimando-esterno", "link-automatico"] },
+    "5": { "nome": "immagini album: e figure zaino-figura", "file": ["06-album-figure.md"], "tipi": ["album", "figura-zaino", "figura-capitolo"] },
+    "6": { "nome": "tabelle standard e zaino-tabella, formule, codice", "file": ["07-tabelle-formule-codice.md"], "tipi": ["tabella-gfm", "zaino-tabella", "formula", "formula-blocco", "codice", "codice-blocco"] }
+  }
+}

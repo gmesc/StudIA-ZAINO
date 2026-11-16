@@ -39,4 +39,16 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   let profondo=t('fondo');for(let i=0;i<65;i++)profondo=e('span',[profondo]);
   assert.throws(()=>M.valida({titolo:'No',albero:profondo}),/complesso/);
   console.log('✓ DOCX: formattazioni, callout, immagini, fonti, liste, tabella, footer e validazione');
+  /* Tabelle versione 2: le larghezze arrivano come dato della tabella (n.larghezze) e
+     diventano colonne di Word in proporzione; il colore di una cella arriva dal suo stile. */
+  const v2=await crea({titolo:'Tabella v2',font:'Arial',albero:e('root',[
+    e('table',[e('tr',[e('th',[t('Organulo')]),e('th',[t('Funzione')])]),e('tr',[e('td',[t('Mitocondrio')],{stile:{background:'fde047'}}),e('td',[t('ATP')])])],{larghezze:[25,75]})])});
+  const xv=strFromU8(unzipSync(v2)['word/document.xml']);
+  assert(xv.includes('<w:gridCol w:w="2410"/>')&&xv.includes('<w:gridCol w:w="7229"/>'),'colonne di Word in proporzione alle larghezze');
+  assert(/<w:shd [^>]*w:fill="FDE047"/i.test(xv),'il colore della cella arriva in Word');
+  const uguali=strFromU8(unzipSync(await crea({titolo:'v1',font:'Arial',albero:e('root',[e('table',[e('tr',[e('td',[t('a')]),e('td',[t('b')])])])])}))['word/document.xml']);
+  assert((uguali.match(/<w:gridCol w:w="4819"\/>/g)||[]).length===2,'senza larghezze le colonne restano uguali, come prima');
+  assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('table',[],{larghezze:[50,'x']})])}),/Larghezze/);
+  assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('p',[],{larghezze:[100]})])}),/Larghezze/);
+  console.log('✓ DOCX: larghezze delle colonne e colori per cella delle tabelle versione 2');
 })().catch(e=>{console.error(e);process.exitCode=1;});
