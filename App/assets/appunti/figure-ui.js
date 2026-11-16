@@ -7,6 +7,10 @@
  function via(){bubble?.remove();bubble=null;maniglia?.remove();maniglia=null;}
  function icon(nome,icona,fn){const b=button('',fn);b.innerHTML=UiIcone.svg(icona);b.title=nome;b.setAttribute('aria-label',nome);return b;}
  function button(nome,fn){const b=E('button',nome,'tbtn');b.type='button';b.onclick=fn;return b;}
+ /* Una figura dell'anteprima o dell'A4, non della Scrittura visuale: là la figura è un blocco del
+    testo che si sceglie e si trascina col cursore, e questi gestori (che ne cercano le righe nel
+    Markdown) prendevano il clic e annullavano il trascinamento senza fare nulla. */
+ function figuraDi(t){const el=t?.closest?.('.note-host .note-visual img');return el&&!el.closest('.note-visuale')?el:null;}
  function contesto(el){const s=noteStatoDaNodo(el),box=el.closest('.mdb');if(!s?.cur||!box)return null;const cm=s.mde.codemirror,da=+box.dataset.da,v=F.leggi(cm.getValue().split('\n'),da);if(!v)return null;return {s,cm,v,file:s.cur.file,versione:s.versione,originale:cm.getValue()};}
  function attuale(c){if(c.s.cur?.file!==c.file||c.s.versione!==c.versione||c.cm.getValue()!==c.originale)throw Error('L’appunto è cambiato. Riapri i comandi della figura.');}
  function sostituisci(c,v){attuale(c);c.cm.changeGeneration(true);c.cm.replaceRange(F.scrivi(v),{line:c.v.da,ch:0},{line:c.v.fine,ch:c.cm.getLine(c.v.fine).length},'+figura');noteAnteprimaRidisegna(c.s);}
@@ -132,9 +136,9 @@
    const el=figure.find(i=>{const r=rettangolo(i);return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;});
    if(el){menu(el);avvia(e,el,maniglia);return;}
   }
-  const el=e.target.closest?.('.note-host .note-visual img');if(el)avvia(e,el);
+  const el=figuraDi(e.target);if(el)avvia(e,el);
  },true);
- document.addEventListener('dragstart',e=>{if(e.target.closest?.('.note-visual'))e.preventDefault();},true);
+ document.addEventListener('dragstart',e=>{if(e.target.closest?.('.note-visual')&&!e.target.closest('.note-visuale'))e.preventDefault();},true);
  function apriDisegno(s,c){
   try{const id=c.v.src.match(/([0-9a-f-]{36})\.(?:png|svg)$/)[1],r=window.vault.disegni.leggi(s.courseId,id);if(r.error)throw Error(r.error);if(r.annotazioni)annota(s,c,r.annotazioni);else disegno(s,c);}catch(e){toast(e.message,false);}
  }
@@ -182,9 +186,9 @@
    editor=LimEditor.monta(tela,{data:{...data,scrollToContent:true},ready:()=>{applica.disabled=false;},onChange:()=>{},link:()=>{}});
   }catch(e){errore.textContent=e.message;}
  }
- document.addEventListener('click',e=>{if(ignoraClick){e.preventDefault();e.stopImmediatePropagation();return;}const el=e.target.closest?.('.note-host .note-visual img');if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}else if(!trascinamento&&(bubble||maniglia)&&!bubble?.contains(e.target)&&!maniglia?.contains(e.target))via();},true);
- document.addEventListener('dblclick',e=>{const el=e.target.closest?.('.note-host .note-visual img'),c=el&&contesto(el);if(c&&c.v.src.startsWith('_disegni/')){e.preventDefault();e.stopImmediatePropagation();apriDisegno(c.s,c);}},true);
- document.addEventListener('contextmenu',e=>{const el=e.target.closest?.('.note-host .note-visual img');if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}},true);
+ document.addEventListener('click',e=>{if(ignoraClick){e.preventDefault();e.stopImmediatePropagation();return;}const el=figuraDi(e.target);if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}else if(!trascinamento&&(bubble||maniglia)&&!bubble?.contains(e.target)&&!maniglia?.contains(e.target))via();},true);
+ document.addEventListener('dblclick',e=>{const el=figuraDi(e.target),c=el&&contesto(el);if(c&&c.v.src.startsWith('_disegni/')){e.preventDefault();e.stopImmediatePropagation();apriDisegno(c.s,c);}},true);
+ document.addEventListener('contextmenu',e=>{const el=figuraDi(e.target);if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&annullaDrag){e.preventDefault();annullaDrag();return;}if(e.key==='Escape'&&(bubble||maniglia)){e.preventDefault();e.stopImmediatePropagation();via();return;}if(e.key==='Escape'){const s=noteStatoAttivo();if(s&&noteHost(s).classList.contains('note-seleziona-figure')){e.preventDefault();e.stopImmediatePropagation();seleziona(s,false);}}},true);window.addEventListener('resize',()=>{annullaDrag?.();via();});document.addEventListener('scroll',()=>{if(!trascinamento)via();},true);
  window.AppuntiFigureUI={installa,seleziona,annota,disegno,menu,posiziona,rettangolo,chiudi:via};
 }());

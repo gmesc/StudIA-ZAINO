@@ -9,10 +9,23 @@
 .note-visuale{ flex:1; min-height:0; overflow:auto; border-top:1px solid var(--line);
   background:var(--panel); color:var(--ink); }
 .note-visuale[hidden]{ display:none; }
-/* Corpo e interlinea dell'anteprima: si scrive nello stesso aspetto in cui si legge. */
+/* Il corpo è quello del Markdown che la superficie sostituisce: segue il bottone «T» del banco
+   (`--lettura-fs`) e la scala del riquadro (`--banco-zoom`); fuori dal banco, 14px.
+   La colonna è quella del foglio A4, centrata: 170 mm di testo in corpo 12 pt fanno 40,16 em,
+   e in em la larghezza cresce e cala col corpo, così le righe e le tabelle vanno a capo
+   circa dove andranno sul foglio (la stessa misura a ogni ingrandimento). */
 .note-visuale .zv-doc{ min-height:100%; box-sizing:border-box; padding:.6rem .9rem 2rem; outline:none;
-  font-size:14px; line-height:1.55; font-family:var(--font-text),var(--emoji-font),sans-serif;
+  max-width:calc(40.16em + 1.8rem); margin-inline:auto;
+  font-size:calc(var(--lettura-fs, 14px) * var(--banco-zoom, 1)); line-height:1.55; font-family:var(--font-text),var(--emoji-font),sans-serif;
   caret-color:var(--ink); white-space:pre-wrap; word-wrap:break-word; }
+/* I titoli hanno misure del foglio dell'app (rem e vw) che il corpo qui sopra non tocca:
+   crescono e calano dello stesso fattore, come nell'anteprima, dove lo fa lo zoom del riquadro. */
+:is(#noteHost,.note-host) .note-visuale .zv-doc h1{ font-size:calc(var(--tit-1) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h2{ font-size:calc(var(--tit-2) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h3{ font-size:calc(var(--tit-3) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h4{ font-size:calc(var(--tit-4) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h5{ font-size:calc(var(--tit-5) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h6{ font-size:calc(var(--tit-6) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
 .note-visuale .zv-doc:focus-visible{ box-shadow:inset 0 0 0 2px color-mix(in srgb, var(--teal) 45%, transparent); }
 /* Il bianco voluto: le righe vuote in più fra due blocchi (`sep`) restano spazio. */
 .note-visuale .zv-doc [data-vuote]{ margin-top:calc(var(--vuote) * 1lh); }
@@ -21,7 +34,7 @@
 .note-visuale .zv-doc code{ font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:.92em;
   background:color-mix(in srgb, var(--ink) 6%, var(--panel)); padding:0 .2em; }
 .note-visuale .zv-doc pre{ margin:.7rem 0; padding:.55rem .7rem; border:1px solid var(--line); overflow-x:auto;
-  background:color-mix(in srgb, var(--ink) 4%, var(--panel)); font-size:12.5px; line-height:1.5; white-space:pre; }
+  background:color-mix(in srgb, var(--ink) 4%, var(--panel)); font-size:.9em; line-height:1.5; white-space:pre; }
 .note-visuale .zv-doc pre code{ background:none; padding:0; font-size:inherit; }
 /* Nel motore ogni voce d'elenco contiene un paragrafo: senza questo, lo stacco dei
    paragrafi apriva un'aria fra una voce e l'altra che l'anteprima non ha. */
@@ -50,6 +63,16 @@
    nell'anteprima, con un bordo tratteggiato che dice «qui non si scrive». */
 .note-visuale .zv-atomo{ margin:.5rem 0; padding:.2rem .4rem; border:1px dashed var(--line); cursor:default; }
 .note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:1px; }
+/* La figura sta nel suo blocco, nel punto del testo dove si trova, e si prende per trascinarla.
+   ⚠️ Una figura «davanti» o «dietro» al testo, nell'anteprima, ha altezza zero e il contenuto in
+   posizione assoluta, per stare sopra le righe: qui il blocco restava un filo vuoto (il riquadro
+   verde, una volta scelto) e l'immagine copriva i blocchi seguenti, che finivano sotto la foto.
+   La posizione sulla pagina vale per l'A4 e si regola là; qui la figura scorre col testo. */
+.note-visuale .zv-atomo.zv-zainoFigura{ padding:0; border:0; cursor:grab; }
+.note-visuale .zv-zainoFigura .note-visual{ height:auto; min-height:0; margin:0!important; padding:0!important; }
+.note-visuale .zv-zainoFigura .note-visual>.note-visual-contenuto{ position:relative!important; inset:auto!important; left:auto!important; top:auto!important; width:100%!important; }
+/* Con la forza della regola delle figure (#noteHost), che sull'immagine mette la croce dello spostamento sulla pagina. */
+:is(#noteHost,.note-host) .note-visuale .zv-zainoFigura img{ cursor:grab; }
 .note-visuale .zv-atomo .note-visuale-resa > :first-child{ margin-top:0; }
 .note-visuale .zv-atomo .note-visuale-resa > :last-child{ margin-bottom:0; }
 .note-visuale .zv-doc .ProseMirror-gapcursor:after{ border-top-color:var(--ink); }

@@ -197,6 +197,50 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(vest.fondo,'rgb(15, 118, 110)','l’intestazione col suo fondo');A.notEqual(vest.allinea,'center','l’intestazione non centrata');
     A(Math.abs(vest.alta-12*96/25.4)<3,'la riga alta 12 mm: '+vest.alta);A.equal(vest.destra,'right','la colonna allineata a destra');A.equal(vest.griglia,'0px','bordi a righe, non a griglia');
 
+    /* 11e. La figura nella superficie (terza prova a mano, 17 novembre): una figura «davanti» al
+       testo, fissata sulla pagina 2 dell'A4. ⚠️ Prima il suo blocco restava un filo (il «rettangolo
+       verde» una volta scelto), la foto copriva il riquadro seguente, e il gestore delle figure
+       dell'anteprima prendeva clic e trascinamento senza farne niente: la foto non si spostava. */
+    const tela=await c.val(`(()=>{const k=document.createElement('canvas');k.width=300;k.height=180;const g=k.getContext('2d');g.fillStyle='#0f766e';g.fillRect(0,0,300,180);return k.toDataURL('image/png');})()`);
+    // Il PNG di un disegno porta la scena di Excalidraw: qui un pezzo tEXt col suo tipo, prima della fine.
+    const png=Buffer.from(tela.split(',')[1],'base64'),dati=Buffer.from('Description\0application/vnd.excalidraw+json'),pezzo=Buffer.alloc(12+dati.length);
+    pezzo.writeUInt32BE(dati.length,0);pezzo.write('tEXt',4,'latin1');dati.copy(pezzo,8);pezzo.writeUInt32BE(require('node:zlib').crc32(pezzo.subarray(4,8+dati.length)),8+dati.length);
+    const src=await c.val(`(()=>{const r=window.vault.disegni.salva('biologia',{png:${q('data:image/png;base64,'+Buffer.concat([png.subarray(0,png.length-12),pezzo,png.subarray(png.length-12)]).toString('base64'))}});if(r.error)throw Error(r.error);return r.src;})()`);
+    const FIG=await c.val(`AppuntiFigure.scrivi({src:${q(src)},caption:'Foglia',percento:40,style:{align:'left',layer:'front',x:0,y:0,a4:{pagina:2,x:10,y:10,larghezza:60}}})`);
+    await apri('Visuale figura','Prima.\n\n'+FIG+'\n\n> [!nota] Nota\n> sotto la foto\n\nIn mezzo.\n\nUltimo.\n');
+    await wait('!!document.querySelector("#noteHost .zv-zainoFigura img")?.complete&&document.querySelector("#noteHost .zv-zainoFigura img").naturalWidth>0');
+    const posa=await c.val(`(()=>{const b=s=>document.querySelector('#noteHost '+s).getBoundingClientRect(),a=b('.zv-zainoFigura'),i=b('.zv-zainoFigura img'),r=b('.zv-doc .ucallout');return {atomo:[a.top,a.bottom],img:[i.top,i.bottom],riquadro:r.top,bordo:getComputedStyle(document.querySelector('#noteHost .zv-zainoFigura')).borderTopStyle};})()`);
+    A(posa.img[1]-posa.img[0]>20,'la foto si vede: '+q(posa));
+    A(posa.atomo[0]<=posa.img[0]+1&&posa.atomo[1]>=posa.img[1]-1,'la foto sta dentro il suo blocco: '+q(posa));
+    A(posa.riquadro>=posa.img[1]-1,'il riquadro seguente sta sotto la foto, non dietro: '+q(posa));A.equal(posa.bordo,'none','niente tratteggio intorno alla foto');
+    await clic(await bottone('#noteHost .zv-zainoFigura img'));await c.pausa(150);
+    A.equal(await c.val('document.querySelectorAll(".note-figure-menu,.note-figure-posizione").length'),0,'un clic sulla foto nel testo non apre i comandi della pagina');
+    A(await c.val('document.querySelector("#noteHost .zv-zainoFigura").classList.contains("ProseMirror-selectednode")'),'il clic sceglie la foto');
+    /* Il cursore altrove: la foto si prende senza sceglierla prima. ⚠️ Una foto già scelta si trascina
+       anche se il suo blocco non è trascinabile, e la prova restava verde col difetto. */
+    await clic(await punto('#noteHost','Prima.'));A(!(await c.val('document.querySelector("#noteHost .ProseMirror-selectednode")')),'la foto non è più scelta');
+    let presa;const ascolta=raw=>{const m=JSON.parse(raw);if(m.method==='Input.dragIntercepted')presa=m.params.data;};c.ws().on('message',ascolta);await c.invia('Input.setInterceptDrags',{enabled:true});
+    try{
+      const da=await bottone('#noteHost .zv-zainoFigura img'),a=await punto('#noteHost','Ultimo.');
+      await c.invia('Input.dispatchMouseEvent',{type:'mousePressed',x:da.x,y:da.y,button:'left',buttons:1,clickCount:1});
+      for(let i=1;i<=8&&!presa;i++){await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:da.x+(a.x-da.x)*i/8,y:da.y+(a.y-da.y)*i/8,button:'left',buttons:1});await c.pausa(40);}
+      for(let i=0;i<20&&!presa;i++)await c.pausa(50);A(presa,'la foto si prende per trascinarla');
+      for(const type of ['dragEnter','dragOver','drop'])await c.invia('Input.dispatchDragEvent',{type,x:a.x,y:a.y,data:presa});
+    }finally{await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',x:0,y:0,button:'left',buttons:0,clickCount:1});await c.invia('Input.setInterceptDrags',{enabled:false});c.ws().off('message',ascolta);}
+    await c.pausa(200);
+    const spostato=await c.val('NOTES.mde.value()');
+    A(spostato.indexOf('In mezzo.')<spostato.indexOf('![')&&spostato.split(FIG).length===2,'la foto lasciata in fondo ci arriva, una volta sola e intatta: '+spostato);
+    A(spostato.startsWith('Prima.\n\n> [!nota] Nota\n> sotto la foto\n\nIn mezzo.\n\n'),'e il testo prima resta: '+spostato);
+    // Il bottone «T» del banco e la colonna del foglio A4.
+    const corpo=()=>c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),p=d.querySelector('p'),r=d.getBoundingClientRect(),v=document.querySelector('#noteHost .note-visuale'),h=v.getBoundingClientRect();return {fs:parseFloat(getComputedStyle(p).fontSize),w:r.width,sx:r.left-h.left-v.clientLeft,dx:h.left+v.clientLeft+v.clientWidth-r.right};})()`);
+    const cento=await corpo();
+    await c.val("BancoPresentazione.zoom('appunti',150)");await c.pausa(100);const grande=await corpo();
+    await c.val("BancoPresentazione.zoom('appunti',75)");await c.pausa(100);const piccolo=await corpo();
+    await c.val("BancoPresentazione.zoom('appunti',100)");
+    A(Math.abs(grande.fs/cento.fs-1.5)<.02&&Math.abs(piccolo.fs/cento.fs-.75)<.02,'il bottone T ingrandisce e rimpicciolisce la superficie: '+q({cento,grande,piccolo}));
+    A(piccolo.w<=40.16*piccolo.fs+1.8*16+1,'la colonna non supera la misura del foglio A4: '+q(piccolo));
+    A(Math.abs(piccolo.sx-piccolo.dx)<2&&piccolo.sx>8,'e sta al centro del riquadro: '+q(piccolo));
+
     // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
     await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',token:{tipo:'rimando-pdf',riga:3,testo:'[p. 2](pdf:01#p=2)'},dettaglio:'rimando di prova perso'}]};}`);
     try {

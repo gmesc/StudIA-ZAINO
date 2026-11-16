@@ -122,8 +122,10 @@ function estensioni(op) {
 
   /* I blocchi atomici si vedono come li disegna l'anteprima dell'app (`resa`) e non si
      scrivono qui dentro: si spostano, si cancellano, si modificano in Markdown. */
-  const atomo = (nome, attributi) => Node.create({
-    name: nome, group: 'block', atom: true, selectable: true, draggable: false,
+  /* La figura si trascina in un altro punto del testo (lo spostamento è del suo blocco nel
+     Markdown); formule e sintassi conservata no, si spostano tagliando e incollando. */
+  const atomo = (nome, attributi, trascinabile = false) => Node.create({
+    name: nome, group: 'block', atom: true, selectable: true, draggable: trascinabile,
     addAttributes() { return attributi; },
     parseHTML() { return [{ tag: 'div[data-' + nome + ']', getAttrs: el => JSON.parse(el.getAttribute('data-' + nome) || '{}') }]; },
     renderHTML({ node }) { const { sid, sep, ...a } = node.attrs; return ['div', { ['data-' + nome]: JSON.stringify(a) }]; },
@@ -136,7 +138,7 @@ function estensioni(op) {
       };
     },
   });
-  const Figura = atomo('zainoFigura', { src: { default: '' }, didascalia: { default: '' }, percento: { default: 0 }, stile: { default: {} }, commento: { default: false }, alt: { default: '' } });
+  const Figura = atomo('zainoFigura', { src: { default: '' }, didascalia: { default: '' }, percento: { default: 0 }, stile: { default: {} }, commento: { default: false }, alt: { default: '' } }, true);
   const Opaco = atomo('zainoOpaco', { sorgente: { default: '' } });
   const FormulaBlocco = atomo('blockMath', { latex: { default: '' } });
 
