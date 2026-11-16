@@ -140,7 +140,7 @@ function lettoreAggiorna(){
   var sel=$('#'+prefisso+'Doc');
   if(sel){
     var nome=aperta ? (titoloMateriale(s.file)||s.file) : '';
-    sel.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+UiIcone.svg('chevron-down');
+    sel.innerHTML='<span class="ui-documento">'+escHtml(nome || 'Documenti')+'</span>'+'<span class="menu-chevron" aria-hidden="true"></span>';
     var dice=nome ? (nome+' — premi per cambiarlo') : 'Scegli un documento';
     sel.title=dice; sel.setAttribute('aria-label', dice);
   }
