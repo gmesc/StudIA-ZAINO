@@ -31,7 +31,7 @@
   const bt=b(nome,null,()=>{const bar=E('div',null,'tbar');bar.setAttribute('role','group');bar.setAttribute('aria-label',nome);
    for(const [v,label]of voci){const opzione=b(nome+' · '+label,null,()=>{aperto?.hidePopover();valore=v;fn(v);disegnaIcona();});opzione.innerHTML=iconaAllineamento(v,verticale);opzione.setAttribute('aria-pressed',String(v===valore));bar.append(opzione);}
    const r=bt.getBoundingClientRect(),p=aperto=popup('presenta-menu-allineamento',bar,r.left,r.bottom+4);bt.setAttribute('aria-expanded','true');p.addEventListener('toggle',e=>{if(e.newState==='closed')bt.setAttribute('aria-expanded','false');});bar.querySelector('[aria-pressed=true]')?.focus();
-  });function disegnaIcona(){bt.innerHTML=iconaAllineamento(valore,verticale);bt.append(E('span','▾'));bt.title=nome+' · '+voci.find(v=>v[0]===valore)[1];}disegnaIcona();bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-haspopup','true');box.append(bt);return box;
+  });function disegnaIcona(){bt.innerHTML=iconaAllineamento(valore,verticale);bt.title=nome+' · '+voci.find(v=>v[0]===valore)[1];}disegnaIcona();bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-haspopup','true');box.append(bt);return box;
  }
  const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
  function aggiornaPesi(select,font,peso){

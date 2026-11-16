@@ -22,13 +22,13 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   /* Il tratto: un menu a bolla con le anteprime (era una tendina di parole). ⚠️ La distanza fra i
      tratti sta sulla riga, PRIMA dello spessore, non più nella bolla; col tratto continuo è spenta:
      più chiara del 40% e non si clicca. «Colore» e non «Colore dei bordi»; tratto, distanza e
-     spessore accostati, bordo su bordo (sesta tornata, 18 novembre). */
+     spessore vicini ma MAI uno sopra l'altro (sesta e settima tornata, 18 novembre). */
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni select[aria-label="Tratto"]').length`),0,'il tratto non è più una tendina');
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .presenta-tipografia>*')].map(x=>x.firstChild.textContent)`),['Bordi','Tratto','Distanza','Spessore','Colore'],'la distanza prima dello spessore');
   const spenta=await c.val(`(()=>{const l=document.querySelector('.note-tabella-distanza'),s=getComputedStyle(l);return [l.querySelector('input').disabled,s.opacity,s.pointerEvents,l.querySelector('.note-tabella-unita').textContent];})()`);
   A.deepEqual(spenta,[true,'0.6','none','px'],'col continuo la distanza è spenta, più chiara e non cliccabile');
-  const accosto=await c.val(`(()=>{const b=s=>document.querySelector(s).getBoundingClientRect();return [b('.note-tabella-dialog [aria-label="Tratto"]').right-b('.note-tabella-distanza .note-tabella-valore').left,b('.note-tabella-distanza .note-tabella-valore').right-b('.note-tabella-spessore .note-tabella-valore').left];})()`);
-  A(accosto.every(x=>Math.abs(x-1)<=1),'tratto, distanza e spessore bordo su bordo: '+q(accosto));
+  const accosto=await c.val(`(()=>{const b=s=>document.querySelector(s).getBoundingClientRect();return [b('.note-tabella-distanza').left-b('.note-tabella-dialog [aria-label="Tratto"]').right,b('.note-tabella-spessore').left-b('.note-tabella-distanza').right];})()`);
+  A(accosto.every(x=>x>=4&&x<=8),'tratto, distanza e spessore vicini (6 px), mai uno sopra l’altro: '+q(accosto));
   await c.clicca('.note-tabella-dialog [aria-label="Tratto"]');await wait(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')`);
   const tratti=await c.val(`[...document.querySelectorAll('.note-tabella-menu-tratto [role=menuitemradio]')].map(b=>{const l=getComputedStyle(b.querySelector('.note-tabella-linea'));return b.textContent+'|'+b.getAttribute('aria-checked')+'|'+(l.borderTopStyle!=='none'?l.borderTopStyle+' '+l.borderTopWidth:l.backgroundImage.slice(0,9));})`);
   A.deepEqual(tratti,['Continuo|true|solid 2px','Tratteggiato|false|dashed 2px','Puntinato|false|dotted 2px'],'tre voci, ognuna con la sua linea allo spessore della tabella');
@@ -42,10 +42,10 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`(()=>{const i=document.querySelector('[aria-label="Distanza fra i tratti in pixel"]');i.value='5';i.dispatchEvent(new Event('input'));})()`);
   A.match(await c.val(`getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Tratto"] .note-tabella-linea')).backgroundImage`),/repeating-linear-gradient.*6px.*11px/,'il bottone mostra il tratto di 6 px a passo 11');
   // L'unità dentro il campo, subito dopo il numero; le frecce a vista, che cambiano il valore.
-  const unita=await c.val(`(()=>{const v=document.querySelector('.note-tabella-spessore .note-tabella-valore'),b=x=>x.getBoundingClientRect();return {scarto:b(v.querySelector('.note-tabella-unita')).left-b(v.querySelector('input')).right,frecce:b(v.querySelector('.note-tabella-frecce')).right-b(v).right,larghe:b(v.querySelector('.note-tabella-frecce')).width};})()`);
-  A(unita.scarto>=0&&unita.scarto<6&&Math.abs(unita.frecce)<=1.5&&unita.larghe>=16,'«px» dopo il numero, le frecce a destra: '+q(unita));
-  await c.clicca('.note-tabella-dialog [aria-label="Aumenta · Spessore"]');A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2.5','la freccia su aumenta di mezzo pixel');
-  await c.clicca('.note-tabella-dialog [aria-label="Diminuisci · Spessore"]');A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2','e quella giù lo toglie');
+  const unita=await c.val(`(()=>{const v=document.querySelector('.note-tabella-spessore'),i=v.querySelector('input'),u=v.querySelector('.note-tabella-unita').getBoundingClientRect(),r=i.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d'),st=getComputedStyle(i);c.font=st.font;const fine=r.left+parseFloat(st.paddingLeft)+parseFloat(st.borderLeftWidth)+c.measureText(i.value).width;return {scarto:u.left-fine,dentro:u.right<r.right-14,fil:i.parentElement===v,frecce:getComputedStyle(i,'::-webkit-inner-spin-button').appearance};})()`);
+  A(unita.scarto>=0&&unita.scarto<8&&unita.dentro&&unita.fil&&unita.frecce==='auto','«px» subito dopo il numero, dentro il campo, e le freccine native di «Dimensione»: '+q(unita));
+  await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').focus()`);await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowUp',code:'ArrowUp',windowsVirtualKeyCode:38});A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2.5','il campo nativo sale di mezzo pixel');
+  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowDown',code:'ArrowDown',windowsVirtualKeyCode:40});A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Spessore"]').value`),'2','e scende');
   A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Colore dei bordi"]').closest('label').firstChild.textContent`),'Colore');
   fs.writeFileSync('/private/tmp/zaino-tabella-bordi.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);
@@ -203,6 +203,30 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
      novembre: «quando sposti i campi sposta anche la scritta "Colore"»): stesso bordo sinistro, e il
      fondo dell'etichetta non oltre la cima del campo. Vale per i campi e per i gruppi coi titoletti. */
   A.deepEqual(etichette,[],'ogni etichetta sopra il suo campo, in ogni scheda');
+  /* ⚠️ Rigore visivo (prova a mano del 18 novembre, sedici ritagli): UNA forma per tipo, quella
+     dell'app, e nessun controllo sopra un altro.
+     - Campo numerico = quello di «Dimensione»: freccine NATIVE (niente frecce disegnate a mano),
+       l'unità dentro il campo.
+     - Ogni controllo che apre un menu ha il chevron delle tendine-campo dell'app (interfaccia/
+       tendine.css, `--menu-chevron`): stessa immagine, misura e distanza dal bordo di un <select>
+       FUORI dal dialogo (#lessonSelect, la topbar); nessun triangolo pieno «▾».
+     - Nessun controllo copre un altro (Peso stava sotto Dimensione, chevron coperto). */
+  const forme=[];
+  for(const sez of ['tabella','testo','bordi','colore']){
+   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(60);
+   forme.push(...await c.val(`(()=>{const sez=${q(sez)},d=document.querySelector('.note-tabella-opzioni'),err=[],nome=e=>e.getAttribute('aria-label')||e.textContent.trim().slice(0,20);
+    const chev=e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ');},RIF=chev(document.getElementById('lessonSelect'));
+    for(const i of d.querySelectorAll('input[type=number]')){const sp=getComputedStyle(i,'::-webkit-inner-spin-button').appearance;if(sp!=='auto')err.push(sez+': '+nome(i)+' senza le freccine native ('+sp+')');if(!i.parentElement.matches('.note-tabella-valore')||!i.parentElement.querySelector(':scope>.note-tabella-sovrimpresso .note-tabella-unita'))err.push(sez+': '+nome(i)+' senza l’unità nel campo');}
+    if(d.querySelector('.note-tabella-frecce'))err.push(sez+': frecce disegnate a mano');
+    for(const m of d.querySelectorAll('select,button[aria-haspopup=menu],button[aria-haspopup=true]')){if(chev(m)!==RIF)err.push(sez+': '+nome(m)+' ha un altro chevron: '+chev(m).slice(0,40));if(/[▾▼]/.test(m.textContent)||/[▾▼]/.test(getComputedStyle(m,'::after').content))err.push(sez+': '+nome(m)+' ha un triangolo pieno');}
+    const ctl=[...d.querySelectorAll('input:not([type=checkbox]),select,button')].filter(e=>e.getClientRects().length);
+    for(let i=0;i<ctl.length;i++)for(let j=i+1;j<ctl.length;j++){const a=ctl[i],b=ctl[j];if(a.contains(b)||b.contains(a))continue;const r=a.getBoundingClientRect(),t=b.getBoundingClientRect(),w=Math.min(r.right,t.right)-Math.max(r.left,t.left),h=Math.min(r.bottom,t.bottom)-Math.max(r.top,t.top);if(w>1.5&&h>1.5)err.push(sez+': '+nome(a)+' e '+nome(b)+' si sovrappongono di '+Math.round(w)+' px');}
+    return err;})()`));
+  }
+  A.deepEqual(forme,[],'una forma per tipo, quella dell’app, e niente sovrapposizioni');
+  // E quel chevron è l'icona dell'app: Lucide «chevron-down» col tratto di UiIcone, non un disegno a parte.
+  const icona=await c.val(`(()=>{const v=decodeURIComponent(getComputedStyle(document.documentElement).getPropertyValue('--menu-chevron')),u=UiIcone.svg('chevron-down');return {path:/d=['"]m6 9 6 6 6-6['"]/.test(v)&&u.includes('d="m6 9 6 6 6-6"'),tratto:(v.match(/stroke-width=['"]([\d.]+)/)||[])[1]===(u.match(/stroke-width="([\d.]+)/)||[])[1],griglia:v.includes("viewBox='0 0 24 24'")};})()`);
+  A.deepEqual(icona,{path:true,tratto:true,griglia:true},'il chevron dei menu è l’icona chevron-down di UiIcone');
   A.equal(new Set(misure.map(m=>m.split('|').slice(1).join('|'))).size,1,'il dialogo ha una misura sola: '+q(misure));
   await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));

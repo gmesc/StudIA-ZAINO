@@ -74,15 +74,15 @@
   function cambia(k,v){tab.style[k]=v;
    if(k==='size'||k==='lineHeight'){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+String(T.altezzaMinima(tab)).replace('.',',')+' mm: col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
    aggiornaCelle();ridisegnaTratto?.();}
-  /* ---- I campi con l'unità DENTRO (prova a mano del 18 novembre) -----------------------------------
-     «50 %», «5 mm», «1 px»: l'unità segue il numero nel riquadro, e a destra due frecce sempre a vista
-     (quelle del browser comparivano solo al passaggio). Il numero si allarga col suo testo
-     (`field-sizing`), l'etichetta sopra perde la parentesi. Le frecce fanno stepUp/stepDown e mandano
-     `input` e `change`, come la tastiera; da un campo vuoto («auto») partono dal minimo. */
-  function conUnita(input,unita){const box=E('span',null,'note-tabella-valore'),frecce=E('span',null,'note-tabella-frecce');
-   for(const [segno,nome,su] of [['▴','Aumenta',true],['▾','Diminuisci',false]]){const b=E('button',segno);b.type='button';b.tabIndex=-1;b.setAttribute('aria-label',nome+' · '+(input.getAttribute('aria-label')||''));b.onmousedown=e=>e.preventDefault();
-    b.onclick=e=>{e.preventDefault();if(input.disabled)return;if(input.value===''&&input.placeholder)input.value=input.min||0;else if(su)input.stepUp();else input.stepDown();input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));};frecce.append(b);}
-   box.onclick=e=>{if(!e.target.closest('button'))input.focus();};box.append(input,E('span',unita,'note-tabella-unita'),frecce);return box;}
+  /* ---- I campi con l'unità DENTRO (sesta tornata; rifatti dopo la settima prova a mano) ---------
+     Il campo è il campo numerico dell'app, quello di «Dimensione»: lo stesso <input type=number> figlio
+     diretto di .presenta-campo, con le sue freccine NATIVE (al passaggio e col fuoco, come lì). L'unità
+     è un sovrimpresso che non si clicca: una copia invisibile del numero la spinge subito dopo le cifre.
+     ⚠️ Prima: un riquadro e due frecce disegnati a mano — un secondo disegno per lo stesso gesto, e le
+     frecce sporgevano sul bottone accanto. */
+  function conUnita(lab,input,unita){const sopra=E('span',null,'note-tabella-sovrimpresso'),specchio=E('span',null,'note-tabella-specchio');sopra.setAttribute('aria-hidden','true');sopra.append(specchio,E('span',unita,'note-tabella-unita'));
+   const posa=()=>{const st=getComputedStyle(input);sopra.style.font=st.font;sopra.style.letterSpacing=st.letterSpacing;sopra.style.paddingLeft=(parseFloat(st.paddingLeft)+parseFloat(st.borderLeftWidth))+'px';sopra.style.height=input.offsetHeight+'px';specchio.textContent=input.value||input.placeholder||'';};
+   input.addEventListener('input',posa);lab.classList.add('note-tabella-valore');lab.append(input,sopra);requestAnimationFrame(posa);return lab;}
   /* Righe e colonne si aggiungono, tolgono e spostano dalla riga o colonna SCELTA nel menu
      «Tabella» (`scelta`); quella nuova, o spostata, resta scelta e diventa la cella attiva. Le
      operazioni di forma stanno nel modulo: colori, larghezze e altezze seguono righe e colonne. */
@@ -92,9 +92,9 @@
    const pieni=asse==='riga'?tab.rows[i].some(Boolean):tab.rows.some(row=>row[i]);if(pieni&&!confirm('Eliminare la '+asse+' '+(i+1)+' e il suo contenuto?'))return;
    if(!cambiaTabella(t=>asse==='riga'?T.eliminaRiga(t,i):T.eliminaColonna(t,i)))return;disegna();scegli(asse,Math.max(0,i-1));}
   function sposta(asse,da,a){if(da===a)return;if(!cambiaTabella(t=>asse==='riga'?T.spostaRiga(t,da,a):T.spostaColonna(t,da,a)))return;disegna();scegli(asse,a);griglia.querySelector('.note-tabella-pallino[data-asse="'+asse+'"][data-i="'+a+'"]')?.focus();}
-  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const [v,n]of scelte)input.append(new Option(n,v));else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome),unita?conUnita(input,unita):input);return lab;}
+  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const [v,n]of scelte)input.append(new Option(n,v));else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome));if(unita)conUnita(lab,input,unita);else lab.append(input);return lab;}
   function testo(){const tutta=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),fontId=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font||M.CARATTERI[k].nome===tab.style.font)||'zaino';
-   box.append(typo.sceltaCarattere('Font',fontId,id=>{cambia('font',M.CARATTERI[id].css);if(!PresentaTesto.pesi(id).includes(tab.style.weight))delete tab.style.weight;mostra();}),typo.sceltaPeso('Peso',fontId,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:17,min:8,max:100,classe:'presenta-dimensione'}));
+   box.append(typo.sceltaCarattere('Font',fontId,id=>{cambia('font',M.CARATTERI[id].css);if(!PresentaTesto.pesi(id).includes(tab.style.weight))delete tab.style.weight;mostra();}),typo.sceltaPeso('Peso',fontId,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:17,min:8,max:100,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');
    /* «Codice» (<>) dopo «S»: la tabella intera a spaziatura fissa. ⚠️ Il blocco «Nel testo della
       cella» (Grassetto, Corsivo, Codice sulla parte scelta del testo) è andato via (prova a mano del
@@ -158,7 +158,7 @@
       fuori misura non si ignora in silenzio (prima: `checkValidity` e via): lo dice il modello, nel
       riquadro dei messaggi, e il campo si borda di rosso finché non torna valido. */
    input.oninput=()=>{const ok=fa(input.value===''?null:+input.value);input.setAttribute('aria-invalid',String(ok===false));};
-   lab.append(E('span',nome),conUnita(input,unita==='millimetri'?'mm':'%'));return {lab,input};}
+   lab.append(E('span',nome));conUnita(lab,input,unita==='millimetri'?'mm':'%');return {lab,input};}
   function forme(){const n=tab.rows[0].length,riga=scelta?.asse==='riga'?scelta.i:r,col=scelta?.asse==='colonna'?scelta.i:c,box=E('div',null,'note-tabella-cella-attiva');
    // L'altezza parte dal minimo della tabella: una riga di testo più 1 mm sopra e 1 sotto.
    const alt=numero('Altezza','millimetri',tab.heights?.[riga],{min:T.altezzaMinima(tab),max:150,step:.5,segnaposto:'auto'},v=>{const ok=cambiaTabella(t=>T.altezzaRiga(t,riga,v));if(ok)aggiornaCelle();return ok;});
@@ -184,7 +184,7 @@
      tratti e puntini, che il continuo non ha (vuota: quella del browser). Il menu resta aperto:
      si sceglie il tratto, poi la distanza, e le anteprime cambiano mentre si scrive. */
   const TRATTI=[['solid','Continuo'],['dashed','Tratteggiato'],['dotted','Puntinato']];
-  function sceltaTratto(){const lab=E('div',null,'presenta-campo note-tabella-tratto'),bt=bottone('',()=>{
+  function sceltaTratto(){const lab=E('div',null,'presenta-campo presenta-carattere note-tabella-tratto'),bt=bottone('',()=>{
     const lista=E('div',null,'note-tabella-tratti');lista.setAttribute('role','menu');lista.setAttribute('aria-label','Tratto');
     const voci=TRATTI.map(([v,nome])=>{const b=bottone('',()=>{cambia('borderStyle',v);disegnaMenu();});b.setAttribute('role','menuitemradio');b.setAttribute('aria-label','Tratto · '+nome);b.dataset.tratto=v;b.append(E('span',null,'note-tabella-linea'),E('span',nome));return b;});
     function disegnaMenu(){const st=tab.style.borderStyle||'solid';for(const b of voci){b.setAttribute('aria-checked',String(b.dataset.tratto===st));b.firstChild.style.cssText=T.linea({...tab.style,borderStyle:b.dataset.tratto});}ridisegnaTratto?.();}
@@ -193,14 +193,14 @@
     const q=bt.getBoundingClientRect(),pop=popup('note-tabella-menu-tratto',lista,q.left,q.bottom+4);bt.setAttribute('aria-expanded','true');
     pop.addEventListener('toggle',e=>{if(e.newState==='closed'){bt.setAttribute('aria-expanded','false');if(bt.isConnected)bt.focus({preventScroll:true});}});
     lista.querySelector('[aria-checked=true]')?.focus();});
-   function disegnaBottone(){const st=tab.style.borderStyle||'solid',l=E('span',null,'note-tabella-linea');l.style.cssText=T.linea(tab.style);bt.replaceChildren(l,E('span','▾'));bt.title='Tratto · '+TRATTI.find(x=>x[0]===st)[1]+(st!=='solid'&&tab.style.borderGap?' · distanza '+tab.style.borderGap+' px':'');}
+   function disegnaBottone(){const st=tab.style.borderStyle||'solid',l=E('span',null,'note-tabella-linea');l.style.cssText=T.linea(tab.style);bt.replaceChildren(l);bt.title='Tratto · '+TRATTI.find(x=>x[0]===st)[1]+(st!=='solid'&&tab.style.borderGap?' · distanza '+tab.style.borderGap+' px':'');}
    bt.setAttribute('aria-label','Tratto');bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');disegnaBottone();ridisegnaTratto=()=>bt.isConnected&&disegnaBottone();lab.append(E('span','Tratto'),bt);return lab;}
   /* La distanza fra i tratti, sulla riga dei bordi PRIMA dello spessore (prova a mano del 18
      novembre: stava nella bolla del tratto). Col tratto continuo è spenta: più chiara del 40%, e non
      si clicca. Vuota («auto»): la distanza decisa dal browser. */
   function distanza(){const lab=E('label',null,'presenta-campo note-tabella-misura note-tabella-distanza'),input=E('input');input.type='number';input.min=1;input.max=20;input.step=1;input.placeholder='auto';input.setAttribute('aria-label','Distanza fra i tratti in pixel');input.value=tab.style.borderGap??'';
    input.oninput=()=>{const ok=input.value===''||input.checkValidity();input.setAttribute('aria-invalid',String(!ok));if(!ok){errore.textContent='La distanza fra i tratti va da 1 a 20 px.';return;}errore.textContent='';if(input.value==='')delete tab.style.borderGap;else tab.style.borderGap=+input.value;ridisegnaTratto?.();};
-   lab.append(E('span','Distanza'),conUnita(input,'px'));
+   lab.append(E('span','Distanza'));conUnita(lab,input,'px');
    const stato=()=>{const spento=(tab.style.borderStyle||'solid')==='solid';input.disabled=spento;lab.classList.toggle('disattivo',spento);lab.setAttribute('aria-disabled',String(spento));lab.title=spento?'Il tratto continuo non ha distanza':'Vuota: la distanza decisa dal browser';};stato();return {lab,stato};}
   function mostra(){opzioni.replaceChildren();ridisegnaTratto=null;for(const b of sezioni.children)b.setAttribute('aria-selected',String(b.dataset.sezione===sezione));
    if(sezione==='tabella')forme();
