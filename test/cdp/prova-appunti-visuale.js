@@ -241,6 +241,44 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A(piccolo.w<=40.16*piccolo.fs+1.8*16+1,'la colonna non supera la misura del foglio A4: '+q(piccolo));
     A(Math.abs(piccolo.sx-piccolo.dx)<2&&piccolo.sx>8,'e sta al centro del riquadro: '+q(piccolo));
 
+    /* 11f. Quarta prova a mano (17 novembre). Un clic sulla figura la sceglie e ⌘+clic apre la fonte
+       (⚠️ prima un clic la apriva subito: la figura sta in un link); il tasto destro apre il suo menu;
+       mentre si scrive niente cornice verde intorno al testo. */
+    await c.val(`window.__fonte=0;window.__spia=e=>{if(e.target.closest('.zv-zainoFigura a')){window.__fonte++;e.preventDefault();}};document.addEventListener('click',window.__spia)`);
+    try{
+      await clic(await bottone('#noteHost .zv-zainoFigura img'));await c.pausa(100);
+      A.equal(await c.val('window.__fonte'),0,'un clic sulla figura non apre la fonte');
+      A(await c.val('document.querySelector("#noteHost .zv-zainoFigura").classList.contains("ProseMirror-selectednode")'),'la sceglie');
+      const fi=await bottone('#noteHost .zv-zainoFigura img');
+      for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:fi.x,y:fi.y,button:'left',clickCount:1,modifiers:4});await c.pausa(100);
+      A.equal(await c.val('window.__fonte'),1,'⌘+clic apre la fonte');
+    }finally{await c.val('document.removeEventListener("click",window.__spia);delete window.__spia')}
+    await c.val('document.querySelectorAll(".popmenu:popover-open").forEach(p=>p.hidePopover())');
+    const figura=()=>c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.findIndex(x=>x.startsWith('![')),v=AppuntiFigure.leggi(r,i);return {caption:v.caption,percento:v.percento,style:v.style,righe:v.fine-v.da+1};})()`);
+    const destro=async()=>{const p=await bottone('#noteHost .zv-zainoFigura img');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'right',clickCount:1});await wait("!!document.querySelector('.note-visuale-figura:popover-open')");};
+    await destro();
+    A.equal(await c.val('document.querySelectorAll(".note-figure-menu").length'),1,'il tasto destro apre il menu della figura, e solo quello');
+    const voci=await c.val(`[...document.querySelectorAll('.note-visuale-figura :is(label,.note-visuale-figura-nome)')].map(x=>x.firstChild.textContent.trim())`);
+    A.deepEqual(voci,['Dimensione','Didascalia','Posizione','Allineamento'],'dimensione, didascalia, posizione e allineamento');
+    fs.writeFileSync('/private/tmp/zaino-visuale-figura.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+    const passi0=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
+    await clic(await bottone('.note-visuale-figura [aria-label^="Fra i paragrafi"]'));await c.pausa(150);
+    let fv=await figura();A.equal(fv.style.layer,'inline','«Fra i paragrafi»: la figura scorre col testo');A.equal(fv.style.a4,undefined,'e non resta fissata sulla pagina 2 dell’A4');
+    await clic(await bottone('.note-visuale-figura [data-allinea="right"]'));await c.pausa(150);
+    fv=await figura();A.equal(fv.style.align,'right','allineata a destra');
+    A.equal(await c.val('document.querySelector("#noteHost .zv-zainoFigura .note-visual").dataset.align'),'right','e la superficie la mostra a destra');
+    await c.val(`(()=>{const x=document.querySelector('.note-visuale-figura input[type=range]');x.value='60';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
+    A.equal((await figura()).percento,60,'la dimensione');
+    await c.val(`(()=>{const x=document.querySelector('.note-visuale-figura [aria-label="Didascalia della figura"]');x.value='Foglia verde';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
+    fv=await figura();A.equal(fv.caption,'Foglia verde','la didascalia');A.equal(fv.righe,2,'col suo commento zaino-figura');
+    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),passi0+4,'ogni modifica è un passo d’annulla');
+    A(await c.val('document.querySelector(".note-visuale-figura").matches(":popover-open")'),'il menu resta aperto fra una modifica e l’altra');
+    await tasto('Escape','Escape',27);A.equal(await c.val('document.querySelectorAll(".note-visuale-figura").length'),0,'Esc lo chiude');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'),'e si torna al testo');
+    await tasto('z','KeyZ',90,4);A.equal((await figura()).caption,'Foglia','⌘Z toglie la didascalia, e solo quella');
+    await clic(await punto('#noteHost','In mezzo.'));
+    A.deepEqual(await c.val(`(()=>{const s=getComputedStyle(document.querySelector('#noteHost .zv-doc'));return [s.boxShadow,s.outlineStyle];})()`),['none','none'],'mentre si scrive niente cornice intorno al testo');
+
     // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
     await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',token:{tipo:'rimando-pdf',riga:3,testo:'[p. 2](pdf:01#p=2)'},dettaglio:'rimando di prova perso'}]};}`);
     try {

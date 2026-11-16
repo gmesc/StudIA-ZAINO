@@ -22,7 +22,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
-import { EditorState, TextSelection, Selection, Plugin } from '@tiptap/pm/state';
+import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const VERSIONE = '3.32.2';
@@ -430,6 +430,26 @@ function crea(el, op) {
       if (!editor.isActive('table')) return null;
       const { node } = editor.view.domAtPos(editor.state.selection.from);
       return (node.nodeType === 1 ? node : node.parentElement)?.closest('table') || null;
+    },
+    /**
+     * La figura del blocco `dom` (l'elemento della figura nella superficie): i suoi attributi, e con
+     * `nuovi` li cambia (un passo d'annulla) e la lascia scelta. Il menu della figura (tasto destro)
+     * la governa da qui: dimensione, didascalia, posizione, allineamento. ⚠️ Una figura cambiata si
+     * scrive col suo commento `zaino-figura`: senza, didascalia e misura non si scriverebbero.
+     */
+    figura(dom, nuovi) {
+      const v = editor.view; let pos = v.posAtDOM(dom, 0), n = editor.state.doc.nodeAt(pos);
+      if (n?.type.name !== 'zainoFigura' && pos > 0) { pos--; n = editor.state.doc.nodeAt(pos); }
+      if (n?.type.name !== 'zainoFigura') return null;
+      if (nuovi) {
+        // Un passo d'annulla per modifica: due modifiche vicine nel tempo non si fondono in una.
+        const tr = closeHistory(editor.state.tr).setNodeMarkup(pos, null, { ...n.attrs, ...nuovi, commento: true });
+        v.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
+        n = editor.state.doc.nodeAt(pos);
+      } else if (!(editor.state.selection instanceof NodeSelection && editor.state.selection.from === pos)) {
+        v.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+      }
+      return { ...n.attrs };
     },
     vaiA(pos) {
       const d = editor.state.doc, p = Math.max(0, Math.min(pos, d.content.size));
