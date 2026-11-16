@@ -28,11 +28,14 @@
      centro o in basso: una <textarea> da sola non sa allinearsi in verticale, e «In basso» non si
      vedeva. Fondo e colore stanno sul riquadro E sulla casella, che cresce col suo testo. */
   const VALIGN={top:'flex-start',middle:'center',bottom:'flex-end'};
+  /* Una tabella senza un font suo usa quello dell'appunto (prova a mano del 18 novembre: prima il
+     dialogo mostrava «ZAINO», Helvetica, mentre l'anteprima ereditava il font del documento). */
+  const idNota=()=>typeof AppuntiCarattere!=='undefined'?AppuntiCarattere.id(s.cur):'zaino',fontNota=()=>M.CARATTERI[idNota()].css;
   function adatta(area){area.style.height='auto';area.style.height=area.scrollHeight+'px';}
   function aggiornaCelle(){const st=tab.style;
    for(const area of griglia.querySelectorAll('textarea')){const i=+area.dataset.riga,j=+area.dataset.colonna,box=area.parentElement,x=tab.cells?.[i]?.[j]||{},testa=!i&&tab.header;
     const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||'var(--ink)';
-    Object.assign(area.style,{fontFamily:st.code?T.MONO:st.font||M.CARATTERI.zaino.css,fontSize:(st.size||17)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
+    Object.assign(area.style,{fontFamily:st.code?T.MONO:st.font||fontNota(),fontSize:(st.size||17)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
     box.style.background=fondo;box.style.justifyContent=VALIGN[x.verticalAlign||st.verticalAlign||'top'];
     for(const [k,v] of [['attiva',i===r&&j===c],['scelta',inScelta(i,j)]]){area.classList.toggle(k,v);box.classList.toggle(k,v);}
     adatta(area);}
@@ -93,7 +96,7 @@
    if(!cambiaTabella(t=>asse==='riga'?T.eliminaRiga(t,i):T.eliminaColonna(t,i)))return;disegna();scegli(asse,Math.max(0,i-1));}
   function sposta(asse,da,a){if(da===a)return;if(!cambiaTabella(t=>asse==='riga'?T.spostaRiga(t,da,a):T.spostaColonna(t,da,a)))return;disegna();scegli(asse,a);griglia.querySelector('.note-tabella-pallino[data-asse="'+asse+'"][data-i="'+a+'"]')?.focus();}
   function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const [v,n]of scelte)input.append(new Option(n,v));else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome),unita?conUnita(input,unita):input);return lab;}
-  function testo(){const tutta=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),fontId=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font||M.CARATTERI[k].nome===tab.style.font)||'zaino';
+  function testo(){const tutta=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),fontId=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font||M.CARATTERI[k].nome===tab.style.font)||idNota();
    box.append(typo.sceltaCarattere('Font',fontId,id=>{cambia('font',M.CARATTERI[id].css);if(!PresentaTesto.pesi(id).includes(tab.style.weight))delete tab.style.weight;mostra();}),typo.sceltaPeso('Peso',fontId,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:17,min:8,max:100,classe:'presenta-dimensione'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');
    /* «Codice» (<>) dopo «S»: la tabella intera a spaziatura fissa. ⚠️ Il blocco «Nel testo della

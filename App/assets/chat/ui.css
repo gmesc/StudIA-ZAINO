@@ -267,7 +267,7 @@
 .tendina-icona .tlab { display:flex; align-items:center; }
 @container (max-width:480px) {
  .editor-toolbar .ncb-more { display:inline-flex; }
- .editor-toolbar:not(.strumenti-aperti) :is(.heading,.note-stile-testo,.note-lingua,.note-sommario,.unordered-list,.ordered-list,.ncb-callout,.ncb-emoji,.ncb-mat,.link,.code,.side-by-side,.ncb-guida,.separator) { display:none!important; }
+ .editor-toolbar:not(.strumenti-aperti) :is(.heading,.ncb-carattere,.note-stile-testo,.note-lingua,.note-sommario,.unordered-list,.ordered-list,.ncb-callout,.ncb-emoji,.ncb-mat,.link,.code,.side-by-side,.ncb-guida,.separator) { display:none!important; }
 }
 
 .zstudio .zchat-hint { font-size:max(12px,calc(var(--fs) * .75)); line-height:1.5; }

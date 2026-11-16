@@ -7,7 +7,8 @@
  'use strict';
  const MM=96/25.4,W=170*MM,H=252*MM,PASSO=210*MM,stati=new WeakMap();
  const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
- function font(){return getComputedStyle(document.body).getPropertyValue('--font-documento').trim()||'Arial, sans-serif';}
+ // Il font dell'appunto sta sul suo riquadro (appunti/carattere.js); il corpo della pagina ha l'altro.
+ function font(s){return getComputedStyle((s&&noteHost(s))||document.body).getPropertyValue('--font-documento').trim()||'Arial, sans-serif';}
  function stile(){let el=document.getElementById('noteA4Tipografia');if(!el){el=E('style');el.id='noteA4Tipografia';document.head.append(el);}el.textContent=StampaFoglio.corpo({tipo:'testo'},'.note-a4-paper');}
  function attiva(s){return noteHost(s)?.dataset.noteVista==='a4';}
  function bottone(nome,icona,fn){const b=E('button','tbtn');b.type='button';b.title=nome;b.setAttribute('aria-label',nome);if(icona)b.innerHTML=UiIcone.svg(icona);else b.textContent=nome;b.onclick=fn;return b;}
@@ -85,7 +86,7 @@
   await new Promise(requestAnimationFrame);
  }
  async function prepara(s){
-  stile();const md=s.mde.value(),titolo=s.cur?.title||s.cur?.file||'Appunto',famiglia=font(),righe=md.split('\n'),paper=E('div','note-a4-paper note-a4-measure'),content=E('div','note-a4-content'),flow=E('div','st-corpo note-a4-flow');
+  stile();const md=s.mde.value(),titolo=s.cur?.title||s.cur?.file||'Appunto',famiglia=font(s),righe=md.split('\n'),paper=E('div','note-a4-paper note-a4-measure'),content=E('div','note-a4-content'),flow=E('div','st-corpo note-a4-flow');
   paper.style.setProperty('--a4-font',famiglia);paper.style.setProperty('--font-documento',famiglia);flow.innerHTML=renderNoteMd(md,{mappa:true});content.append(flow);paper.append(content);document.body.append(paper);
   try{
    // Nessun handler di preview deve riscrivere il contenuto durante la misura.
