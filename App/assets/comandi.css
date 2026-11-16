@@ -10,6 +10,16 @@
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn) {
  background:var(--comando-bg); color:var(--ink);
 }
+/* ⚠️ I CAMPI BORDATI su cui si agisce — <select>, campi, bottoni-menu (ZainoTipografia: font,
+   allineamenti; il tratto delle tabelle) e campioni di colore — hanno UN fondo: --campo-fondo, cioè
+   --bg, come i campi di .presenta-campo e delle Impostazioni. La regola qui sopra (comandi
+   trasparenti a riposo, 0,4,0) vinceva anche sui bottoni bordati: Font, allineamenti e campioni
+   restavano trasparenti, «Peso» aveva --panel scritto a mano, e nella stessa riga convivevano due fondi
+   (settima prova a mano). Al passaggio resta il --hover dei comandi. */
+:root{--campo-fondo:var(--bg)}
+:root .presenta-campo :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea),
+:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn:not(:hover),
+:root button.zaino-colore.tbtn:not(:hover) { background-color:var(--campo-fondo); }
 :root :is(.tbtn,.mbtn,.ncbtn,.iconbtn,.paneltoggle,.chiptoggle,.tendina,.mseg button,.srcchip,.vidchip,.ttsbtn,.ratebtn,.zs-collapse):hover:not(:disabled):not([aria-disabled="true"]):not(.zchat-citation):not(.zstudio-card-open),
 :is(#noteHost,.note-host) .editor-toolbar :is(button,.notectl .ncbtn):hover:not(:disabled):not([aria-disabled="true"]) {
  background:var(--comando-hover); color:var(--comando-ink); box-shadow:none;
