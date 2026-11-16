@@ -44,7 +44,31 @@ Object.assign(casi, {
     // renderNoteMd in un ciclo senza fine. Ora diventa testo, e la resa finisce.
     const finita = await c.val(`(()=>{const t0=performance.now(),h=renderNoteMd('Testo\\n> [!nota2] Titolo\\n> corpo\\n\\n> [!] vuoto',{mappa:true});return {ms:performance.now()-t0,blocchi:(h.match(/class="mdb"/g)||[]).length};})()`);
     A(finita.blocchi >= 2 && finita.ms < 1000, 'una riga «> [!…» non riconosciuta non blocca più la resa: ' + JSON.stringify(finita));
-    console.log('✓ Resa degli appunti identica a prima su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa');
+    /* Invariante 5, sull'app viva: i blocchi `.mdb` che renderNoteMd disegna e i blocchi del
+       codec (App/assets/appunti/codec.js) non si accavallano MAI a metà — o uno sta dentro
+       l'altro, o sono separati. Così un clic sul foglio A4 trova sempre il blocco che il
+       codec riscrive. Di solito il codec è più fine (un titolo e il paragrafo sotto sono due
+       blocchi); è più grosso per le voci d'elenco (la resa ne fa una per voce) e per un
+       recinto che passa una riga vuota. */
+    const Codec = require('../../App/assets/appunti/codec.js'), R = require('../../App/assets/rimandi/sintassi.js');
+    const F = require('../../App/assets/appunti/figure.js'), T = require('../../App/assets/appunti/tabelle.js');
+    const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, inizioFigura: F.inizio, scriviFigura: F.scrivi, leggiTabella: T.leggi, scriviTabella: T.scrivi };
+    let coppie = 0;
+    for (const [k, md] of Object.entries(casi)) {
+      const blocchi = Codec.leggi(md, dip).mappa.filter(b => b.percorso.length === 1);
+      const mdb = [...rif[k].mappa.matchAll(/class="mdb" data-da="(\d+)" data-a="(\d+)"/g)].map(m => ({ da: +m[1], a: +m[2] }));
+      // Un blocco del codec che ne contiene più d'uno della resa: solo un elenco o un recinto (le eccezioni dette sopra).
+      for (const b of blocchi) {
+        const n = mdb.filter(x => b.da <= x.da && x.a <= b.a).length;
+        A(n <= 1 || /List$|^codeBlock$/.test(b.tipo), 'il blocco del codec ' + b.tipo + ':' + b.da + '-' + b.a + ' di «' + k + '» ne contiene ' + n + ' della resa');
+      }
+      for (const { da, a } of mdb) {
+        coppie++;
+        const storto = blocchi.find(b => b.da <= a && da <= b.a && !(b.da <= da && a <= b.a) && !(da <= b.da && b.a <= a));
+        A(!storto, 'blocco .mdb ' + da + '-' + a + ' di «' + k + '» accavallato a metà col blocco del codec ' + JSON.stringify(storto));
+      }
+    }
+    console.log('✓ Resa degli appunti identica a prima su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa; ' + coppie + ' blocchi .mdb mai accavallati coi blocchi del codec');
   }
   c.ws().close();
 })().catch(e => { console.error(e); c.ws()?.close(); process.exitCode = 1; });

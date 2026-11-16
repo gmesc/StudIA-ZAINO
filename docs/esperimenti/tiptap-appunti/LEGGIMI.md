@@ -8,7 +8,7 @@ mai in `node_modules` di ZAINO):
 | `verifica.cjs` | la verifica del 4 novembre: che cosa perde il Markdown standard di Tiptap ([VERIFICA-TIPTAP-APPUNTI.md](../../VERIFICA-TIPTAP-APPUNTI.md)) |
 | `demo.html` + `demo-entry.js` | il primo prototipo dell'11 novembre: due appunti, contenuti ZAINO come riquadri grigi |
 | **`editor-zaino.html`** + `editor-zaino-entry.js` + `editor-zaino.css` | **il laboratorio del 16 novembre**: come sarebbe APPUNTI con Tiptap integrato (sotto) |
-| `codec-prototipo.js` + `verifica-codec.cjs` | il codec ZAINO a segmenti usato dal laboratorio, provato sul corpus di parità senza DOM |
+| (dal 16 novembre) `App/assets/appunti/codec.js` | il codec ZAINO a segmenti **dell'app** (Ticket 1), che il laboratorio importa; la sua prova è `test/appunti-codec.js`. Il prototipo che stava qui (`codec-prototipo.js`, `verifica-codec.cjs`) è diventato quello e non c'è più |
 
 ## Aprire il laboratorio
 
@@ -23,7 +23,7 @@ Poi `http://localhost:8742/docs/esperimenti/tiptap-appunti/editor-zaino.html`. I
 perché la pagina usa font, KaTeX e moduli di `App/assets/` con percorsi relativi.
 
 ```bash
-node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza browser
+node test/appunti-codec.js   # il codec, senza browser
 ```
 
 ## Che cosa mostra
@@ -80,13 +80,17 @@ node docs/esperimenti/tiptap-appunti/verifica-codec.cjs   # il codec, senza brow
 - **Spostamento fra banchi** che conserva l'annulla (decisione dell'utente del 15 novembre).
 - **La barra di stato** dice che cosa cambierebbe nel file: «invariato, identico byte per byte»
   finché non si tocca niente; poi blocchi riscritti/intatti, righe cambiate, riferimenti ZAINO.
+  Dal 16 novembre dice anche **in che righe del file sta il cursore** (la mappa riga ↔ posizione
+  del codec, R11), **«Non si salverebbe»** se la verifica dell'app rifiuterebbe il salvataggio
+  (§8.6), e quanti blocchi si modificano **solo in sorgente** perché il codec non saprebbe
+  riscriverli senza perdite.
 
 ## Che cosa NON è
 
-Non legge né scrive il vault, non ha autosalvataggio, ortografia, nove banchi, Annota, PDF/DOCX
-né la mappa riga ↔ posizione (R11 del rapporto). L'A4 è un'anteprima a colonne in sola lettura
-con il ritorno alla Scrittura col doppio clic: è la direzione dell'A4-MVP, non l'A4 editabile.
-Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
+Non legge né scrive il vault, non ha autosalvataggio, ortografia, nove banchi, Annota, PDF/DOCX.
+L'A4 è un'anteprima a colonne in sola lettura con il ritorno alla Scrittura col doppio clic: è la
+direzione dell'A4-MVP, non l'A4 editabile. Il codec invece è quello vero dell'app (Ticket 1):
+quello che la barra di stato dice è ciò che l'app scriverebbe.
 
 ## Che cosa ha insegnato costruirlo (16 novembre)
 
@@ -115,3 +119,9 @@ Il codec è un prototipo verificato sul corpus, non il codec del Ticket 1.
   tabella si disegna dal nostro `renderHTML`.
 - **Il contrasto di PRESENTA risponde `#fbfbfa`, non `#ffffff`**, sui fondi scuri: un controllo
   sul bianco puro non scattava mai.
+- **Il bianco letto vale dov'era** (16 novembre, passando al codec dell'app): il primo blocco di un
+  file non ha bianco davanti, e un blocco nuovo inserito prima gli si incollava sulla stessa riga.
+  La verifica del salvataggio l'ha trovato rileggendo il testo scritto.
+- **Spostare un blocco cambia i vicini**: due riquadri attaccati smettono di esserlo se uno va
+  altrove. La verifica conta un blocco intatto ma spostato come una modifica, o rifiuterebbe uno
+  spostamento legittimo.

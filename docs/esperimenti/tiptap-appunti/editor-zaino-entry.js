@@ -20,7 +20,9 @@ import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection, Plugin } from '@tiptap/pm/state';
 import { DOMSerializer } from '@tiptap/pm/model';
-import Codec from './codec-prototipo.js';
+/* Il codec è quello dell'APP (Ticket 1), non più un prototipo del laboratorio: quello che si
+   vede qui è ciò che l'app scriverebbe. */
+import Codec from '../../../App/assets/appunti/codec.js';
 import Rimandi from '../../../App/assets/rimandi/sintassi.js';
 import Figure from '../../../App/assets/appunti/figure.js';
 import Tabelle from '../../../App/assets/appunti/tabelle.js';
@@ -38,7 +40,7 @@ import c05 from '../../../test/fixtures/appunti-parita/05-rimandi.md';
 import c06 from '../../../test/fixtures/appunti-parita/06-album-figure.md';
 import c07 from '../../../test/fixtures/appunti-parita/07-tabelle-formule-codice.md';
 
-const dip = { leggiRimando: Rimandi.leggi, leggiFigura: Figure.leggi, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi, scriviTabella: Tabelle.scrivi };
+const dip = { leggiRimando: Rimandi.leggi, leggiFigura: Figure.leggi, inizioFigura: Figure.inizio, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi, scriviTabella: Tabelle.scrivi };
 const $ = (s, r = document) => r.querySelector(s);
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const icona = (n, t) => Icone.svg(n, t);
@@ -917,7 +919,7 @@ function sessioneDi(id) {
       handlePaste(view, ev) { return incollaTabella(s, view, ev); },
       handleDOMEvents: { contextmenu: (view, ev) => menuCella(s, view, ev) },
     },
-    onTransaction: () => { programmaStato(s); barraTabella(s); }, onSelectionUpdate: () => { aggiornaBarra(s); bolla(s); comandoRapido(s); barraTabella(s); },
+    onTransaction: () => { programmaStato(s); barraTabella(s); }, onSelectionUpdate: () => { aggiornaBarra(s); aggiornaCursore(s); bolla(s); comandoRapido(s); barraTabella(s); },
     // Anche il fuoco ridisegna barra e maniglie: se arriva insieme alla selezione, la barra
     // l'avrebbe chiesto un istante troppo presto e sarebbe rimasta spenta.
     onFocus: () => { if (s.banco) attiva(s.banco); setTimeout(() => barraTabella(s), 0); },
@@ -1293,6 +1295,12 @@ function markdown(banco) {
 /* ---------------------------------------------------------------------------
    La barra di stato: che cosa finirebbe sul disco
    --------------------------------------------------------------------------- */
+/* La mappa riga ↔ posizione del codec (R11): dove sta il cursore nel file che si scriverebbe. */
+function aggiornaCursore(s) {
+  const el = s.banco && s.banco.stato.querySelector('.cursore'); if (!el || !s.mappa) return;
+  const b = Codec.bloccoDiPosizione(s.mappa, s.editor.state.selection.from);
+  el.textContent = b ? '↧ righe ' + (b.da + 1) + (b.a > b.da ? '–' + (b.a + 1) : '') + ' del file' : '';
+}
 function programmaStato(s) {
   clearTimeout(s.timer); s.timer = setTimeout(() => statoSessione(s), 120);
   aggiornaBarra(s);
@@ -1300,7 +1308,11 @@ function programmaStato(s) {
 function statoSessione(s) {
   const banco = s.banco; if (!banco) return;
   let u;
-  try { u = Codec.scrivi(s.editor.getJSON(), s.stato, dip); }
+  /* La verifica del salvataggio dell'app (§8.6): il testo scritto, riletto, deve dare gli stessi
+     blocchi, e ogni token ZAINO perso deve spiegarlo una modifica. I due documenti si confrontano
+     nello schema dell'editor, che aggiunge i suoi attributi di serie. */
+  const normalizza = j => { try { return s.editor.schema.nodeFromJSON(j).toJSON(); } catch (e) { return j; } };
+  try { u = Codec.scriviVerificato(s.editor.getJSON(), s.stato, dip, { normalizza }); }
   catch (e) {
     // Un documento che non si saprebbe scrivere NON si salva: lo si dice (§8.6 del piano).
     banco.stato.replaceChildren(E('span', 'pezzo attenzione', '⚠ Non si salverebbe: ' + e.message), E('span', 'pezzo destra', '↶ ' + undoDepth(s.editor.state)));
@@ -1328,6 +1340,10 @@ function statoSessione(s) {
     pezzo('riferimenti ZAINO: ' + a + ' → ' + b, b < a ? 'attenzione' : '');
   }
   for (const av of u.avvisi || []) pezzo('⚠ ' + av, 'attenzione');
+  if (!u.ok) pezzo('⚠ Non si salverebbe: ' + u.problemi[0].dettaglio.slice(0, 140), 'attenzione');
+  if (s.stato.fragili.length) pezzo(s.stato.fragili.length + (s.stato.fragili.length === 1 ? ' blocco' : ' blocchi') + ' solo in sorgente', 'attenzione');
+  s.mappa = u.mappa; pezzo('', 'cursore');
+  aggiornaCursore(s);
   pezzo('↶ ' + undoDepth(s.editor.state), 'destra');
   if (banco.vista === 'markdown' && document.activeElement?.tagName !== 'TEXTAREA') markdown(banco);
 }

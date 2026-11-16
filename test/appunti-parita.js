@@ -195,6 +195,24 @@ if (!tiptap) {
   }
 }
 
+/* 4. Il codec ZAINO (App/assets/appunti/codec.js) come secondo motore, sempre: non
+   dipende da Tiptap. Le sue attese sono VUOTE — corpo identico, nessuna perdita —
+   ed è il criterio del Ticket 1. Lo stesso verdetto del motore vero: una perdita che
+   comparisse andrebbe dichiarata, e non si dichiara. ⚠️ Il giro codec → Tiptap →
+   codec (che lo schema prodotto il motore lo accetti) richiede le estensioni ZAINO
+   del laboratorio, che vivono nel browser: si verifica là, non qui. */
+{
+  const Codec = require('../App/assets/appunti/codec.js');
+  const dipCodec = { leggiRimando: R.leggi, leggiFigura: Figure.leggi, inizioFigura: Figure.inizio, scriviFigura: Figure.scrivi, leggiTabella: Tabelle.leggi, scriviTabella: Tabelle.scrivi };
+  for (const f of fixture) {
+    const st = Codec.leggi(corpo[f], dipCodec), uscita = Codec.scrivi(st.doc, st, dipCodec).testo;
+    const v = T.verdetto(T.confronta(corpo[f], uscita, dip), { identico: true, perdite: [] });
+    check(f + ': il codec ZAINO conserva tutto (attese vuote)', v.ok, JSON.stringify({ identita: v.identitaOk, inattese: v.inattese }));
+    const seconda = Codec.leggi(uscita, dipCodec);
+    check(f + ': il codec ZAINO è stabile al secondo giro', Codec.scrivi(seconda.doc, seconda, dipCodec).testo === uscita);
+  }
+}
+
 if (args.has('--rapporto') && osservato) {
   console.log('\n## Tiptap ' + VERSIONE + ' — token per token\n');
   console.log('| fixture | corpo byte-identico | file su disco identico | stabile al 2° giro | token | conservati | persi |');
@@ -213,5 +231,5 @@ if (args.has('--rapporto') && osservato) {
 }
 
 console.log((ko ? '✗' : '✓') + ' Parità APPUNTI: ' + ok + ' controlli verdi, ' + ko + ' rossi; corpus di ' + fixture.length + ' fixture' +
-  (osservato ? ', motore Tiptap ' + VERSIONE + ' misurato' : ', motore non installato (saltato)'));
+  (osservato ? ', motore Tiptap ' + VERSIONE + ' misurato' : ', motore non installato (saltato)') + '; codec ZAINO senza perdite');
 if (ko) process.exitCode = 1;

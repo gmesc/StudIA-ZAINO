@@ -1,0 +1,213 @@
+'use strict';
+/**
+ * Il codec ZAINO a segmenti (App/assets/appunti/codec.js), senza Tiptap e senza DOM.
+ *
+ *   node test/appunti-codec.js
+ *
+ * Le domande, nell'ordine:
+ *  1. a zero modifiche il corpo esce identico, byte per byte, su tutto il corpus di
+ *     parità, senza blocchi opachi e senza perdite dichiarate?
+ *  2. riscritto TUTTO dal serializer (come se ogni blocco fosse stato toccato) il
+ *     corpo conserva i token ZAINO e si rilegge nello stesso documento?
+ *  3. ⚠️ il rosso: senza i sorgenti conservati le forme scritte a mano cambiano —
+ *     cioè è il segmento a dare l'identità, non la fortuna del serializer;
+ *  4. una modifica a UN blocco riscrive quel blocco e lascia intatti gli altri;
+ *  5. tabelle (a barre, ZAINO, versione 2) e figure attraversano il codec;
+ *  6. i blocchi del codec stanno dentro i segmenti di AppuntiSegmenti, cioè dentro
+ *     i blocchi `.mdb` di renderNoteMd (invariante 5);
+ *  7. la mappa riga ↔ posizione (R11) trova il blocco giusto nei due versi, anche
+ *     nel testo scritto dopo una modifica;
+ *  8. la verifica prima di salvare dice di sì quando una perdita la spiega una
+ *     modifica, e di no — col rosso visto — quando il testo scritto perde qualcosa.
+ */
+const fs = require('fs');
+const path = require('path');
+const assert = require('node:assert/strict');
+const C = require('../App/assets/appunti/codec.js');
+const S = require('../App/assets/appunti/segmenti.js');
+const R = require('../App/assets/rimandi/sintassi.js');
+const F = require('../App/assets/appunti/figure.js');
+const T = require('../App/assets/appunti/tabelle.js');
+const O = require('../App/assets/appunti/parita.js');
+const Appunti = require('../lib/appunti.js');
+const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, inizioFigura: F.inizio, scriviFigura: F.scrivi, leggiTabella: T.leggi, scriviTabella: T.scrivi };
+
+const DIR = path.join(__dirname, 'fixtures', 'appunti-parita');
+let ok = 0, ko = 0;
+function check(nome, cond, dettaglio) { if (cond) ok++; else { ko++; console.error('  ✗ ' + nome + (dettaglio ? '\n      ' + dettaglio : '')); } }
+const copia = x => JSON.parse(JSON.stringify(x));
+const corpi = fs.readdirSync(DIR).filter(f => f.endsWith('.md')).map(f => [f, Appunti.parse(fs.readFileSync(path.join(DIR, f), 'utf8')).body]);
+const corpo = f => corpi.find(([g]) => g === f)[1];
+const senzaSegmenti = st => ({ ...st, originali: new Map() });
+
+for (const [f, md] of corpi) {
+  // 1. Zero modifiche.
+  const st = C.leggi(md, dip), u = C.scriviVerificato(st.doc, st, dip);
+  check(f + ': a zero modifiche identico byte per byte', u.testo === md, JSON.stringify(O.primaDifferenza(md, u.testo)));
+  check(f + ': a zero modifiche nessun blocco riscritto, nessun blocco opaco per fragilità', u.riscritti === 0 && !st.fragili.length, u.riscritti + ' riscritti, fragili ' + JSON.stringify(st.fragili));
+  check(f + ': a zero modifiche la verifica dice di sì', u.ok, JSON.stringify(u.problemi));
+  const v = O.verdetto(O.confronta(md, u.testo, { leggiRimando: R.leggi }), { identico: true, perdite: [] });
+  check(f + ': nessuna perdita, e nessuna dichiarata', v.ok, JSON.stringify(v));
+
+  // 2. Tutto riscritto dal serializer.
+  const fresco = C.scriviVerificato(st.doc, senzaSegmenti(st), dip);
+  const persi = O.confronta(md, fresco.testo, { leggiRimando: R.leggi }).persi.filter(t => !['vuote', 'a-capo-semplice', 'spazi', 'nbsp'].includes(t.tipo));
+  check(f + ': riscritto tutto, nessun token ZAINO perso', !persi.length, persi.map(t => t.tipo + ': ' + JSON.stringify(t.testo)).join('\n      '));
+  check(f + ': riscritto tutto, la verifica dice di sì (rilettura uguale)', fresco.ok, JSON.stringify(fresco.problemi));
+
+  // 6. Ogni blocco del codec sta dentro UN segmento della resa, e un riquadro, una figura o
+  //    una tabella della resa sono UN blocco del codec, con le stesse righe.
+  const righe = md.split('\n'), segmenti = S.segmenta(righe, dip);
+  const dentro = st.mappa.filter(b => b.percorso.length === 1).every(b => segmenti.some(g => g.da <= b.da && b.a <= g.a));
+  check(f + ': i blocchi del codec stanno nei segmenti di renderNoteMd', dentro);
+  const speciali = segmenti.filter(g => ['callout', 'figura', 'tabella'].includes(g.tipo));
+  check(f + ': riquadri, figure e tabelle hanno le righe dei segmenti', speciali.every(g => st.mappa.some(b => b.percorso.length === 1 && b.da === g.da && b.a === g.a)));
+
+  // 7. La mappa: ogni blocco si ritrova dalla sua riga e dalla sua posizione.
+  // Dalla riga si ha il blocco più interno: una citazione con un paragrafo solo ha le sue stesse righe.
+  const stesso = (r, b) => r.percorso.join('.') === b.percorso.join('.') || (r.percorso.join('.').startsWith(b.percorso.join('.') + '.') && r.da === b.da && r.a === b.a);
+  const giusto = st.mappa.every(b => { const r = C.bloccoDiRiga(st.mappa, b.da), p = C.bloccoDiPosizione(st.mappa, b.pos); return r.esatto && stesso(r, b) && p.percorso.join('.') === b.percorso.join('.'); });
+  check(f + ': la mappa ritrova ogni blocco dalla riga e dalla posizione', giusto);
+  const ultimo = st.mappa.filter(b => b.percorso.length === 1).slice(-1)[0];
+  check(f + ': le posizioni coprono il documento', ultimo.fine === st.doc.content.reduce((s, n) => s + C.dimensione(n), 0));
+}
+
+// 3. Il rosso: le forme scritte a mano le salva solo il segmento conservato.
+{
+  const mano = 'Testo _corsivo_ e __forte__ in snake_case.\n\n* voce con asterisco\n* altra voce\n';
+  const st = C.leggi(mano, dip);
+  check('forme scritte a mano: con i segmenti identiche', C.scrivi(st.doc, st, dip).testo === mano);
+  const fresco = C.scrivi(st.doc, senzaSegmenti(st), dip).testo;
+  check('forme scritte a mano: senza segmenti NON identiche (il rosso)', fresco !== mano, JSON.stringify(fresco));
+}
+
+// 4. Una modifica mirata: il testo di UN paragrafo di 05-rimandi.
+{
+  const md = corpo('05-rimandi.md'), st = C.leggi(md, dip), doc = copia(st.doc);
+  const t = doc.content.find(n => n.type === 'paragraph').content.find(n => n.type === 'text');
+  t.text = t.text.replace('Dispensa:', 'Dispensa di biologia:');
+  const u = C.scriviVerificato(doc, st, dip), prima = md.split('\n'), dopo = u.testo.split('\n');
+  check('modifica mirata: un blocco riscritto, gli altri intatti', u.riscritti === 1 && u.intatti === doc.content.length - 1, u.riscritti + ' riscritti');
+  check('modifica mirata: cambia una riga sola', prima.filter((r, i) => r !== dopo[i]).length === 1 && prima.length === dopo.length);
+  check('modifica mirata: il rimando del paragrafo toccato resta intero', dopo[0].includes('[Dispensa, p. 7](pdf:03#p=7)') && dopo[0].includes('Dispensa di biologia:'), dopo[0]);
+  check('modifica mirata: la verifica dice di sì', u.ok, JSON.stringify(u.problemi));
+}
+
+// 5. Tabelle e figure.
+{
+  const md = corpo('07-tabelle-formule-codice.md'), st = C.leggi(md, dip), doc = copia(st.doc);
+  const [gfm, zaino] = doc.content.filter(n => n.type === 'table');
+  check('le due tabelle del corpus sono nodi modificabili', !!gfm && !!zaino && gfm.attrs.formato === 'gfm' && zaino.attrs.formato === 'zaino');
+  gfm.content[1].content[1].content[0].content = [{ type: 'text', text: 'Energia' }];
+  zaino.content[2].content[0].content[0].content = [{ type: 'text', text: 'Ciclo di Krebs' }, { type: 'hardBreak', attrs: { forma: '' } }, { type: 'text', text: 'in due righe' }];
+  const u = C.scriviVerificato(doc, st, dip), righe = u.testo.split('\n');
+  check('celle cambiate: riscritte le due tabelle e nient\'altro', u.riscritti === 2 && u.ok, u.riscritti + ' riscritti ' + JSON.stringify(u.problemi));
+  check('cella della tabella a barre: resta a barre, allineamenti compresi', u.testo.includes('| Mitocondrio | Energia | con \\| barra |') && u.testo.includes('| :--- | :---: | ---: |'));
+  const letta = T.leggi(righe, righe.indexOf('```zaino-tabella'));
+  check('cella con a capo: la zaino-tabella la conserva e AppuntiTabelle la rilegge', letta.tabella.rows[2][0] === 'Ciclo di Krebs\nin due righe' && letta.tabella.style.headerBackground === '#2a7d6f');
+}
+{
+  const md = corpo('07-tabelle-formule-codice.md'), st = C.leggi(md, dip), doc = copia(st.doc);
+  doc.content.find(n => n.type === 'table').content[1].content[1].content[0].content = [{ type: 'text', text: 'ATP' }, { type: 'hardBreak', attrs: { forma: '' } }, { type: 'text', text: 'ed energia' }];
+  const u = C.scriviVerificato(doc, st, dip), conv = T.leggi(u.testo.split('\n'), 0).tabella;
+  check('tabella a barre con una cella su due righe: diventa ZAINO e conserva gli allineamenti delle colonne', u.testo.startsWith('```zaino-tabella') && JSON.stringify(conv.aligns) === '["left","center","right"]' && u.ok);
+}
+{
+  const md = 'Prima.\n\n' + T.scrivi({ version: 2, header: true, rows: [['Organulo', 'Funzione'], ['Mitocondrio', 'ATP']], style: {}, widths: [35, 65], cells: [[null, null], [{ background: '#fde047' }, null]] }) + '\n\nDopo.\n';
+  const st = C.leggi(md, dip);
+  check('tabella v2: a zero modifiche identica, e anche riscritta da capo', C.scrivi(st.doc, st, dip).testo === md && C.scrivi(st.doc, senzaSegmenti(st), dip).testo === md);
+  const doc = copia(st.doc), tab = doc.content.find(n => n.type === 'table');
+  tab.content[1].content[1].content[0].content = [{ type: 'text', text: 'Energia' }];
+  const letta = T.leggi(C.scrivi(doc, st, dip).testo.split('\n'), 2).tabella;
+  check('tabella v2: una cella cambiata conserva larghezze e colori', letta.version === 2 && letta.rows[1][1] === 'Energia' && letta.widths[0] === 35 && letta.cells[1][0].background === '#fde047');
+  tab.content[1].content[0].attrs = {}; tab.attrs.larghezze = null;
+  const giu = T.leggi(C.scrivi(doc, st, dip).testo.split('\n'), 2).tabella;
+  check('tabella v2: tolti colori e larghezze torna versione 1', giu.version === 1 && !giu.widths && !giu.cells);
+}
+{
+  const md = corpo('06-album-figure.md'), st = C.leggi(md, dip), doc = copia(st.doc);
+  const fig = doc.content.find(n => n.type === 'zainoFigura' && n.attrs.commento);
+  fig.attrs.stile = { ...fig.attrs.stile, layer: 'back' };
+  const u = C.scriviVerificato(doc, st, dip), r = u.testo.split('\n');
+  check('figura modificata: il commento zaino-figura porta il livello nuovo', /<!-- zaino-figura \{[^}]*"layer":"back"[^]*"a4":\{"pagina":2/.test(u.testo) && u.ok);
+  check('figura modificata: AppuntiFigure la rilegge', !!F.leggi(r, r.findIndex(x => x.includes('Disegno|60%'))));
+}
+
+// 6. Confini: un recinto con una riga vuota resta UN blocco (la resa lo divide; il codec non
+//    deve, o lo romperebbe nel file); «> [!…» non valido è una citazione e non blocca.
+{
+  const md = 'Prima.\n\n```js\nconst a = 1;\n\nconst b = 2;\n```\n\n> [!nota2] Titolo\n> corpo\n> [!nota] Vero\n> dentro';
+  const st = C.leggi(md, dip), tipi = st.mappa.filter(b => b.percorso.length === 1).map(b => b.tipo + ':' + b.da + '-' + b.a);
+  check('recinto con riga vuota: un blocco solo; «> [!nota2]» citazione chiusa dal riquadro vero', JSON.stringify(tipi) === JSON.stringify(['paragraph:0-0', 'codeBlock:2-6', 'blockquote:8-9', 'zainoCallout:10-11']), JSON.stringify(tipi));
+  check('recinto con riga vuota: identico, anche riscritto da capo', C.scrivi(st.doc, st, dip).testo === md && st.doc.content[1].content[0].text === 'const a = 1;\n\nconst b = 2;');
+}
+// Il codice in linea con un apice dentro, e un link con titolo: riscritti non si rompono.
+{
+  const md = 'Codice ``a`b`` e [x](pdf:03#p=7 "titolo") qui.';
+  const st = C.leggi(md, dip), fresco = C.scriviVerificato(st.doc, senzaSegmenti(st), dip);
+  check('codice con un apice e link con titolo: riscritti si rileggono uguali', fresco.ok && fresco.testo.includes('``a`b``') && fresco.testo.includes('[x](pdf:03#p=7 "titolo")'), fresco.testo);
+}
+// ⚠️ Il rosso della fragilità: un serializer che impoverisce un blocco (qui una scriviTabella
+// che perde l'ultima riga) lo fa diventare OPACO in lettura, e il file resta identico.
+{
+  const md = corpo('07-tabelle-formule-codice.md');
+  const guasto = { ...dip, scriviTabella: t => T.scrivi({ ...t, rows: t.rows.slice(0, -1) }) };
+  const st = C.leggi(md, guasto);
+  check('serializer che perde: le tabelle zaino-tabella diventano opache e lo si dice', st.fragili.length >= 1 && st.fragili.every(x => x.tipo === 'table') && st.doc.content.some(n => n.type === 'zainoOpaco' && n.attrs.sorgente.startsWith('```zaino-tabella')), JSON.stringify(st.fragili));
+  check('serializer che perde: il file resta identico, anche riscritto da capo', C.scrivi(st.doc, senzaSegmenti(st), guasto).testo === md);
+}
+
+// 7. La mappa dopo una modifica: un paragrafo nuovo in cima sposta tutto di due righe, e la
+//    mappa del testo scritto coincide con quella che si ottiene rileggendolo.
+{
+  const md = corpo('01-callout-elenchi.md'), st = C.leggi(md, dip), doc = copia(st.doc);
+  doc.content.unshift({ type: 'paragraph', content: [{ type: 'text', text: 'Riga nuova.' }] });
+  const u = C.scriviVerificato(doc, st, dip), riletta = C.leggi(u.testo, dip).mappa;
+  const forma = m => m.map(b => b.percorso.join('.') + ':' + b.tipo + ':' + b.da + '-' + b.a + '@' + b.pos + '-' + b.fine).join(' ');
+  check('mappa dopo la modifica: uguale a quella del testo riletto', forma(u.mappa) === forma(riletta), forma(u.mappa) + '\n      ' + forma(riletta));
+  const primo = st.mappa.find(b => b.percorso.join('.') === '0'), spostato = u.mappa.find(b => b.percorso.join('.') === '1');
+  check('mappa dopo la modifica: il primo blocco di prima è due righe più giù', spostato.da === primo.da + 2 && u.ok, JSON.stringify(u.problemi));
+  // ⚠️ Il bianco del primo blocco: un blocco nuovo davanti non gli si incolla, e il secondo portato in cima non si porta il suo.
+  check('blocco nuovo in cima: separato da una riga vuota', u.testo.startsWith('Riga nuova.\n\n' + md.split('\n')[0]), JSON.stringify(u.testo.slice(0, 40)));
+  const giro = copia(st.doc); giro.content.unshift(giro.content.splice(1, 1)[0]);
+  const g = C.scriviVerificato(giro, st, dip);
+  check('blocco portato in cima: niente bianco davanti, e il primo di prima ne riceve uno', !/^\n/.test(g.testo) && g.ok && g.testo.includes('\n\n' + md.split('\n')[0]), JSON.stringify(g.testo.slice(0, 60)));
+  // Dentro un riquadro: il blocco interno si trova dalla sua riga, e il riquadro dalla testata.
+  const dentro = st.mappa.find(b => b.percorso.length === 2), padre = st.mappa.find(b => b.percorso.join('.') === String(dentro.percorso[0]));
+  check('mappa: il blocco dentro un riquadro e il riquadro dalla testata', C.bloccoDiRiga(st.mappa, dentro.da).percorso.length === 2 && C.bloccoDiRiga(st.mappa, padre.da).percorso.length === 1 && dentro.pos === padre.pos + 1);
+  // Una riga vuota fra due blocchi dà il blocco dopo, e lo dice.
+  const vuota = md.split('\n').findIndex((r, i) => i > 0 && !r.trim());
+  const b = C.bloccoDiRiga(st.mappa, vuota);
+  check('mappa: una riga vuota dà il blocco dopo, non esatto', !b.esatto && b.da > vuota);
+}
+// Le posizioni contate come ProseMirror: testo = lunghezza, foglia = 1, altro = 2 + contenuto.
+check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 4', C.dimensione({ type: 'paragraph', content: [{ type: 'text', text: 'ab' }] }) === 4 && C.dimensione({ type: 'horizontalRule' }) === 1 && C.dimensione({ type: 'zainoCallout', content: [{ type: 'paragraph' }] }) === 4);
+
+// 8. La verifica prima di salvare.
+{
+  const md = corpo('05-rimandi.md'), st = C.leggi(md, dip);
+  // Un rimando tolto dall'utente: la perdita la spiega la modifica, si salva.
+  const doc = copia(st.doc), p = doc.content.find(n => n.type === 'paragraph' && (n.content || []).some(x => (x.marks || []).some(m => m.type === 'zainoLink')));
+  p.content = p.content.filter(x => !(x.marks || []).some(m => m.type === 'zainoLink'));
+  const u = C.scriviVerificato(doc, st, dip);
+  check('verifica: un rimando tolto apposta si salva', u.ok && u.riscritti === 1, JSON.stringify(u.problemi));
+  // Paragrafi vuoti aggiunti (bianco voluto): si salva.
+  const doc2 = copia(st.doc); doc2.content.splice(1, 0, { type: 'paragraph' }, { type: 'paragraph' });
+  check('verifica: due paragrafi vuoti in mezzo si salvano', C.scriviVerificato(doc2, st, dip).ok);
+  // ⚠️ Il rosso 1: un token sparito da un blocco INTATTO (un codec che rompesse il bianco o la coda).
+  const sano = C.scrivi(st.doc, st, dip), riga = md.split('\n').find(r => /\]\((pdf|video|cap):/.test(r));
+  const rotto = { ...sano, testo: sano.testo.replace(riga, riga.replace(/\[([^\]]*)\]\([^)]*\)/, '$1')) };
+  const v1 = C.verifica(st.doc, st, rotto, dip);
+  check('verifica (rosso): un rimando perso da un blocco intatto blocca il salvataggio', !v1.ok && v1.problemi.some(x => x.tipo === 'token'), JSON.stringify(v1.problemi));
+  // ⚠️ Il rosso 2: il testo scritto non si rilegge nel documento (un serializer che perdesse il grassetto).
+  const doc3 = copia(st.doc), q = doc3.content.find(n => n.type === 'paragraph');
+  q.content = [{ type: 'text', text: 'Molto ' }, { type: 'text', text: 'importante', marks: [{ type: 'bold' }] }];
+  const u3 = C.scrivi(doc3, st, dip), v2 = C.verifica(doc3, st, { ...u3, testo: u3.testo.replace('**importante**', 'importante') }, dip);
+  check('verifica (rosso): un grassetto perso scrivendo blocca il salvataggio', C.verifica(doc3, st, u3, dip).ok && !v2.ok && v2.problemi[0].tipo === 'rilettura', JSON.stringify(v2.problemi));
+  // La normalizzazione dell'editor: chi chiama la passa, e si applica ai due lati.
+  const editor = j => ({ ...j, attrs: { ...(j.attrs || {}), textAlign: null } });
+  check('verifica: la normalizzazione dell\'editor si applica ai due lati', C.verifica(st.doc, st, sano, dip, { normalizza: editor }).ok);
+}
+
+console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
+if (ko) process.exitCode = 1;

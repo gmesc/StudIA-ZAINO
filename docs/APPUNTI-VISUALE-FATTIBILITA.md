@@ -388,3 +388,70 @@ viste.
   Nessuna istanza di Electron aperta, nessuna porta di debug usata.
 - Inventario rigenerato su `b69c5e1`: 548 occorrenze JS + 89 CSS, 116 funzioni, 15 file; 6 righe
   di commento e 8 occorrenze omonime (mappa, gesti PDF) escluse e dichiarate.
+
+## 9. Ticket 1 — stato al gate (16 novembre 2026)
+
+Il Ticket 1 è fatto nell'ordine del §7. Il punto 6 del §6, la modifica a `renderNoteMd`, l'ha
+approvato l'utente il 16 novembre, insieme al piano «oracolo, segmenti, codec, gate». **Il
+Ticket 2 (l'editor nell'app) non è cominciato.**
+
+| passo del §7 | file | stato |
+| --- | --- | --- |
+| 1. oracolo come modulo | `App/assets/appunti/parita.js` (`AppuntiParita`) | fatto; `test/parita/token.js` tolto |
+| 2. segmentazione estratta | `App/assets/appunti/segmenti.js` (`AppuntiSegmenti`) + `test/appunti-segmenti.js` | fatto |
+| 3. `renderNoteMd` legge i segmenti | `App/StudIA.html`, solo `renderNoteMd` e uno `<script>` | fatto; HTML identico a prima su 12 casi (`test/cdp/prova-appunti-resa.js`) |
+| 4. il codec | `App/assets/appunti/codec.js` (`ZainoMarkdownCodec`) + `test/appunti-codec.js` | fatto |
+| 5. il codec nella sonda | `test/appunti-parita.js`, attese vuote | fatto; il giro codec → Tiptap → codec si verifica nel laboratorio (sotto) |
+
+**Che cosa sa fare il codec** (`leggi`, `scrivi`, `verifica`, `scriviVerificato`,
+`bloccoDiRiga`, `bloccoDiPosizione`):
+
+- **A zero modifiche il corpo esce identico byte per byte** su tutto il corpus, senza blocchi
+  riscritti e **senza perdite dichiarate**. Riscritto tutto dal serializer, non perde nessun
+  token ZAINO e si rilegge nello stesso documento. Le forme scritte a mano (`_corsivo_`, `* voce`,
+  `snake_case`) le salva il sorgente conservato: senza quello cambiano (il rosso, tenuto nella
+  prova).
+- **I confini sono quelli della resa** (invariante 5): i blocchi del codec stanno dentro i
+  segmenti di `AppuntiSegmenti`. Sull'app viva, i 78 blocchi `.mdb` del corpus e dei casi limite
+  non si accavallano mai a metà con quelli del codec. Il codec è più fine dentro un «blocco» della
+  resa (un titolo e il paragrafo sotto sono due blocchi). È più grosso in due casi dichiarati:
+  - un elenco (la resa fa un blocco per voce);
+  - un recinto di codice che passa una riga vuota (la resa lo divide; il codec no, o lo
+    romperebbe nel file).
+- **La mappa riga ↔ posizione (R11)** dà, per ogni blocco e per i blocchi dentro riquadri e
+  citazioni, le righe del corpo e le posizioni di ProseMirror. Le dà in lettura, e anche nel
+  testo scritto dopo una modifica. Le posizioni le conta sul JSON con le regole di ProseMirror; nel
+  laboratorio coincidono con quelle dell'editor vero su tutti i 9 appunti (88 blocchi, 0 errori).
+  Limite: un elenco è una voce sola della mappa.
+- **Il salvataggio si rifiuta** (§8.6) quando:
+  - il testo scritto, riletto, non dà gli stessi blocchi del documento;
+  - oppure manca un token ZAINO che nessun blocco riscritto, tolto o spostato spiega.
+
+  Si salvano invece un rimando tolto apposta, i paragrafi vuoti e un riquadro spostato che smette
+  di essere attaccato all'altro. I due rifiuti sono provati rossi.
+- **Un blocco che il serializer impoverirebbe diventa opaco già in lettura** (`fragili`), così chi
+  lo modifica non perde niente senza saperlo. Sul corpus non succede mai; una `scriviTabella`
+  guasta lo fa succedere, ed è il rosso della prova.
+
+**Difetti trovati e riparati strada facendo:**
+
+- `renderNoteMd` restava in un **ciclo senza fine** su una riga «> [!…» che non è un riquadro
+  valido (`> [!nota2]`, `> [!]`). L'anteprima si bloccava, e bastava scrivere `> [!` lettera per
+  lettera con l'anteprima affiancata. Ora quella riga apre un blocco come le altre.
+- Del prototipo del laboratorio:
+  - un blocco nuovo davanti al primo del file **gli si incollava sulla stessa riga**;
+  - il codice in linea con un apice dentro si rompeva riscritto;
+  - un link con titolo (`[x](pdf:03 "t")`) diventava testo.
+
+**Verifiche al gate:** vedi il rapporto finale della sessione. In breve:
+- `npm test` verde;
+- verdi anche `prova-appunti-resa`, `-tabelle`, `-a4`, `-cursore` e `-docx` sullo zaino sintetico
+  (porta 9365).
+
+Le suite UI intere non sono state lanciate; resta rossa, già sulla baseline,
+`prova-toolbar-essenziali.js:35` (§4.4).
+
+**Fuori dal Ticket 1, per il Ticket 2:**
+- il codec non è ancora caricato in `StudIA.html`: nessuno lo usa nell'app;
+- le voci d'elenco nella mappa;
+- che cosa mostrare all'utente quando un salvataggio è rifiutato o un blocco è opaco.
