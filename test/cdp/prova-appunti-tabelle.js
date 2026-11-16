@@ -1,6 +1,9 @@
 'use strict';
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{unzipSync,strFromU8}=require('fflate'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
+// Gli allineamenti stanno tutti nella scheda Testo: il bottone del menu e poi la voce.
+async function allinea(nome,voce){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);await c.val(`document.querySelector('.note-tabella-dialog [aria-label="${nome}"]').click()`);
+ await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="${nome} · ${voce}"]')`);await c.val(`document.querySelector('.note-tabella-dialog [aria-label="${nome} · ${voce}"]').click()`);}
 async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#presentaPane')+' [aria-label='+q(nome)+']';await wait(`!!document.querySelector(${q(s)})&&!document.querySelector(${q(s)}).disabled`);await c.val(`document.querySelector(${q(s)}).scrollIntoView({block:'center'})`);await c.clicca(s);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');}
 (async()=>{
  await c.collega();await wait(`typeof AppuntiTabelleUI!=='undefined'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
@@ -9,7 +12,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   file=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Tabelle di prova'},'Prima della tabella.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);
   await wait('!!NOTES.cur&&!!NOTES.mde');
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-  const centro=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),barra:d.firstElementChild.textContent,tabs:[...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),tooltip:d.querySelector('textarea').title};})()`);A(centro.dx<2&&centro.dy<2,JSON.stringify(centro));A(centro.barra.includes('Stile')&&!centro.barra.includes('+'),'la barra: il titolo e Stile; aggiungere sta nel menu Tabella');A.deepEqual(centro.tabs,['Tabella','Testo','Bordi','Colore','Allineamenti']);A(centro.tooltip.includes('Markdown'));
+  const centro=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),barra:d.firstElementChild.textContent,tabs:[...d.querySelectorAll('[role=tab]')].map(e=>e.textContent),tooltip:d.querySelector('textarea').title};})()`);A(centro.dx<2&&centro.dy<2,JSON.stringify(centro));A(centro.barra.includes('Stile')&&!centro.barra.includes('+'),'la barra: il titolo e Stile; aggiungere sta nel menu Tabella');A.deepEqual(centro.tabs,['Tabella','Testo','Bordi','Colore'],'gli allineamenti stanno nella scheda Testo');A(centro.tooltip.includes('Markdown'));
   await c.val(`[...document.querySelectorAll('.note-tabella-bar button')].find(b=>b.textContent==='Stile').click()`);await wait(`!!document.querySelector('.note-tabella-presets:popover-open')`);
   await c.clicca('.note-tabella-presets [aria-label="Leggibile"]');
   A.equal(await c.val('document.querySelectorAll(".note-tabella-dialog").length'),1,'il campione di stile non apre un secondo editor');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click();document.querySelector('.note-tabella-dialog [aria-label="Font"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog .presenta-lista-caratteri')`);
@@ -42,14 +45,14 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();const w=document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]');w.value='30';w.dispatchEvent(new Event('input'))`);
   await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]').focus()`);await wait(`document.querySelector('.note-tabella-dialog [aria-label="Larghezza in percentuale"]').value==='70'`);
   await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);
-  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]');x.value='right';x.dispatchEvent(new Event('change'));})()`);
+  await allinea('Allineamento del testo','Destra');
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).textAlign==='right'`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').focus();const h=document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]');h.value='12';h.dispatchEvent(new Event('input'))`);
   await wait(`document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]').value==='12'`);
   A(await c.val(`document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]').parentElement.getBoundingClientRect().height>=12*96/25.4-1`),'l’altezza si vede subito nella griglia, senza premere niente');
-  await c.val(`document.querySelectorAll('.note-tabella-celle textarea')[2].focus();document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]')`);
-  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='center';x.dispatchEvent(new Event('change'));})()`);
-  await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).textAlign==='center'`);
+  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]').click()`);await allinea('Allineamento del testo','Centro');
+  await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).textAlign==='center'&&getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).textAlign==='center'`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   A.match(await c.val(`document.querySelector('.note-tabella-celle').style.gridTemplateColumns`),/30fr.*70fr/,'la griglia del dialogo mostra le proporzioni');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
@@ -61,7 +64,8 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await wait(`!!document.querySelector('#noteHost .note-tabella col')`);
   A.equal(await c.val(`document.querySelector('#noteHost .note-tabella col').style.width`),'30%');A.equal(await c.val(`document.querySelectorAll('#noteHost .note-tabella tr')[1].style.height`),'12mm','l’anteprima dà alla riga la sua altezza');
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelector('td')).backgroundColor`),'rgb(0, 0, 0)','l’anteprima mostra il colore della cella');
-  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelectorAll('td')[1]).textAlign`),'right','l’anteprima allinea la colonna');
+  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[2].querySelectorAll('td')[1]).textAlign`),'right','l’anteprima allinea la colonna');
+  A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelectorAll('td')[1]).textAlign`),'center','e la riga scelta dopo vale su tutte le sue celle');
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelector('td')).textAlign`),'center','e la cella vince sulla colonna');
   await c.val(`bancoAssegna('A','presenta')`);await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')`);await click('Documento');await click('Nuova presentazione');await wait(`document.querySelector('#uiModal[open]')`);await c.val(`document.getElementById('umInput').value='Tabella da copiare';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await click('Inserisci');await click('Aggiungi tabella');await c.clicca('.presenta-tabella-dialog [aria-label="Applica tabella"]');
@@ -119,20 +123,24 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-applica button')].map(x=>x.textContent)`),['riga','colonna','tabella'],'tre bottoni corti');
   await c.val(`${aree}[0].focus()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la intestazione"]')`);
   A.equal(await c.val(`!!document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la tabella"]')`),false,'nell’intestazione il comando dice «intestazione»');
-  // 1. Gli allineamenti in una sezione loro, con riga e colonna dalla cella attiva.
-  await c.val(`${aree}[4].focus();document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Verticale"]')`);
-  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='right';x.dispatchEvent(new Event('change'));})()`);
-  // 1. I menu sotto l'indicazione della cella attiva, non accanto.
-  const sotto=await c.val(`(()=>{const s=document.querySelector('.note-tabella-cella-attiva>strong').getBoundingClientRect(),o=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]').getBoundingClientRect();return o.top>=s.bottom;})()`);A(sotto,'Orizzontale sta sotto «Cella attiva»');
-  await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Applica a tutta la riga"]').click()`);
-  A.equal(await c.val(`getComputedStyle(${aree}[5]).textAlign`),'right','uguale a tutta la riga');
-  // 4. Le tendine alte come i campioni di colore e scritte normali.
-  const tendina=await c.val(`(()=>{const s=getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]'));return {h:s.height,t:s.textTransform,w:parseFloat(s.width)};})()`);
-  A(tendina.t==='none'&&tendina.w<250,'tendina: '+q(tendina));
+  /* 1. Gli allineamenti tutti nella scheda Testo (prova a mano del 17 novembre). Senza un numero scelto
+     valgono per TUTTA la tabella e tolgono quelli propri di colonne e celle: ⚠️ prima la tabella
+     diceva una cosa e una colonna o una cella allineata prima un'altra, e niente sembrava funzionare. */
+  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);await allinea('Allineamento del testo','Destra');
+  await c.clicca('.note-tabella-celle textarea[data-riga="2"][data-colonna="0"]');await wait(`[...document.querySelectorAll('.note-tabella-cella-attiva>strong')].some(x=>x.textContent==='Allineamento · tutta la tabella')`);
+  await allinea('Allineamento del testo','Centro');
+  A.deepEqual(await c.val(`[...${aree}].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la tabella al centro, anche la colonna e le celle allineate prima');
+  const blocchi=await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva>strong')].map(x=>x.textContent)`);
+  A.deepEqual(blocchi,['Tutta la tabella','Allineamento · tutta la tabella','Nel testo della cella'],'la scheda Testo in tre blocchi');
   fs.writeFileSync('/private/tmp/zaino-tabella-allineamenti.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  // 2 e 5. Un solo «Allinea colonna»; la nota di «Colonne uguali» sulla riga del bottone.
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Allinea colonna"]')`);
-  A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog select[aria-label^="Allinea colonna"]').length`),1,'un solo comando per allineare la colonna');
+  // 2. Gli allineamenti non stanno più altrove: niente scheda Allineamenti, niente «Allinea colonna».
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!${bott('Nuova prima')}`);
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-dialog [data-sezione]')].map(x=>x.textContent)`),['Tabella','Testo','Bordi','Colore'],'quattro schede');
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni select').length`),0,'nella scheda Tabella nessun allineamento');
+  /* ⚠️ La colonna scelta: UN riquadro sopra le sue celle, non un bordo per cella (tratti irregolari). */
+  const cornice=await c.val(`(()=>{const k=document.querySelector('.note-tabella-selezione').getBoundingClientRect(),celle=[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>x.parentElement),r=celle.map(x=>x.getBoundingClientRect());
+    return {k:[k.left,k.top,k.right,k.bottom],u:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],ombre:celle.map(x=>getComputedStyle(x).boxShadow+'|'+getComputedStyle(x).outlineStyle).filter(v=>v!=='none|none')};})()`);
+  A(cornice.k.every((v,k)=>Math.abs(v-cornice.u[k])<1.5),'il riquadro copre esattamente la colonna: '+q(cornice));A.deepEqual(cornice.ombre,[],'e le celle non disegnano un bordo loro');
   const bordi=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),x=s=>d.querySelector(s).getBoundingClientRect().left;return {titolo:x('.note-tabella-cella-attiva>strong'),campo:x('[aria-label="Altezza in millimetri"]'),titoletto:x('.note-tabella-titoletto'),bottone:x('.note-tabella-applica-bottoni .tbtn')+parseFloat(getComputedStyle(d.querySelector('.note-tabella-applica-bottoni .tbtn')).paddingLeft)};})()`);
   A(Math.max(...Object.values(bordi))-Math.min(...Object.values(bordi))<1.5,'titoli, campi, titoletto e testo dei bottoni allineati a sinistra: '+q(bordi));
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
@@ -167,19 +175,20 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A(fusa.n===1&&/span 2/.test(fusa.span),'Fondi: la riga 3 è una cella sola: '+q(fusa));
   await c.val(bott('Separa')+'.click()');A.equal(await c.val(`document.querySelectorAll('.note-tabella-celle textarea[data-riga="2"]').length`),2,'Separa: di nuovo due celle');
   // «In basso» si vede: il testo sta in fondo alla sua cella.
-  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="allineamenti"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="Verticale"]')`);
-  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Verticale"]');x.value='bottom';x.dispatchEvent(new Event('change'));})()`);
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');await allinea('Posizione nella cella','In basso');
   const basso=await c.val(`(()=>{const a=document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]'),b=a.parentElement.getBoundingClientRect(),r=a.getBoundingClientRect();return {sotto:b.bottom-r.bottom,sopra:r.top-b.top};})()`);
   A(basso.sotto<4&&basso.sopra>8,'«In basso» posa il testo in fondo alla cella: '+q(basso));
   // ⚠️ Con la colonna scelta dal suo numero l'allineamento vale SUBITO per tutta la colonna (prima solo la cella attiva).
-  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');
-  await c.val(`(()=>{const x=document.querySelector('.note-tabella-dialog [aria-label="Orizzontale"]');x.value='center';x.dispatchEvent(new Event('change'));})()`);
-  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la colonna al centro, senza «Applica a» (la colonna era a destra: un valore nuovo)');
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await allinea('Allineamento del testo','Destra');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['right'],'tutta la colonna a destra, senza «Applica a» (la tabella era al centro: un valore nuovo)');
+  A.equal(await c.val(`getComputedStyle(document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]')).textAlign`),'center','e il resto resta com’era');
+  // Toccata una cella fuori dalla colonna, il blocco torna a valere per tutta la tabella.
+  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await wait(`[...document.querySelectorAll('.note-tabella-cella-attiva>strong')].some(x=>x.textContent==='Allineamento · tutta la tabella')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(bott('Annulla')+'.click()');await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   A.equal(await c.val('NOTES.mde.value()'),primaDialogo,'Annulla non tocca il file');
-  console.log('✓ Tabelle: crea/modifica in anteprima, righe sopra/sotto, sezioni Colore e Allineamenti, senza colore, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali');
+  console.log('✓ Tabelle: crea/modifica in anteprima, righe sopra/sotto, Colore, allineamenti nella scheda Testo (tabella, riga o colonna), selezione con un riquadro solo, senza colore, copia PRESENTA con stile, incolla, riapertura e PDF/DOCX reali');
  }finally{
   await c.invia('Emulation.clearDeviceMetricsOverride',{});
   await c.val(`(()=>{if(window.__tabClip)Object.defineProperty(navigator,'clipboard',{configurable:true,value:window.__tabClip});document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());if(NOTES.mde?.isPreviewActive())NOTES.mde.togglePreview();noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);

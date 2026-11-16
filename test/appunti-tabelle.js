@@ -152,6 +152,16 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   let ac=T.coloraCelle(tre,[[1,2]],{align:'center',verticalAlign:'middle'});ac=T.allineaColonna(ac,2,'right');
   A.deepEqual(ac.aligns,[null,null,'right']);A.deepEqual(ac.cells[1][2],{verticalAlign:'middle'},'l’orizzontale della cella cede alla colonna, il verticale resta');
   A(/text-align:right/.test(T.html(ac).split('<tr>')[2].split('</td>')[2]),'e la cella si vede a destra');
+  /* ⚠️ L'allineamento di tutta la tabella toglie quelli di colonne e celle (prova a mano del 17
+     novembre: la tabella diceva «al centro» e una colonna allineata prima restava a destra). */
+  let tu=T.allineaTutta(ac,'align','center');
+  A.equal(tu.style.align,"center");A.equal(tu.aligns,undefined,'niente più allineamento di colonna');A.deepEqual(tu.cells[1][2],{verticalAlign:'middle'},'il verticale della cella resta');
+  A.deepEqual(T.allineamentoVisto(tu,1,2),{align:"center",verticalAlign:"middle"},'la cella si vede al centro');
+  tu=T.allineaTutta(tu,"verticalAlign","bottom");A.equal(tu.style.verticalAlign,"bottom");A.equal(tu.cells,undefined,'tolto l’ultimo allineamento proprio, niente celle');
+  A.deepEqual(T.allineamentoVisto(tu,1,2),{align:"center",verticalAlign:"bottom"});
+  A(/vertical-align:bottom;text-align:center/.test(T.html(tu).split('<tr>')[2]),'e la resa li mostra');
+  A.throws(()=>T.allineaTutta(tre,'align','middle'),/non valido/);A.throws(()=>T.allineaTutta(tre,'colore','left'),/non valido/);
+  A.deepEqual(T.allineamentoVisto(T.allineaColonna(tre,2,'right'),1,2).align,'right','senza una sua, la cella mostra quello della colonna');
   console.log('✓ Tabelle, correzioni del dialogo: riga e colonna dalla cella attiva, colori a tutta la tabella o all’intestazione, senza colore, allinea colonna');
   }
   /* ⚠️ Il bianco automatico non resta appiccicato (visto da ADMIN nello screenshot del dialogo:
