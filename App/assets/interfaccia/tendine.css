@@ -3,7 +3,9 @@
 :root{--menu-pad-x:8px;--menu-field-fs:14px;
  /* ⚠️ UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
     Tutto ciò che apre un menu o una tendina porta questo: l'icona Lucide «chevron-down» di UiIcone
-    (griglia 24, tratto 1,75), 12 px come nei menu delle Impostazioni, nel colore --muted del tema.
+    (griglia 24, tratto 1,75), 10 px, nel colore --muted del tema. ⚠️ 10 e non 12: l'utente l'ha
+    scelta su un confronto 8,5 / 9 / 10 / 11 / 12 px — 12 era troppo grande nella testata dei banchi, e
+    sotto i 10 il tratto (1,75 su 24) diventa leggero e nel tema scuro sbiadisce.
     Due token e nient'altro: --menu-chevron (l'immagine) e --menu-chevron-misura. L'immagine la rifà
     interfaccia/toolbar.js da UiIcone a ogni cambio di tema, perché un'immagine non sa il colore del
     testo e un <select> non ha pseudo-elementi su cui fare una maschera; quella qui sotto è solo il
@@ -12,7 +14,7 @@
     ⚠️ Prima erano quattro disegni: questo su griglia 16 grigio #6b7280 nei <select>, la maschera
     a .85em in currentColor nelle tendine, l'SVG di UiIcone dentro «Documenti», «Media», LIM e
     ortografia, e il «▾» di testo (album, PRESENTA, dialogo delle tabelle). */
- --menu-chevron-misura:12px;
+ --menu-chevron-misura:10px;
  --menu-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6069' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root :is(select,.tendina,button[aria-haspopup]:not([aria-haspopup="false"]),[role="button"][aria-haspopup]:not([aria-haspopup="false"])){padding-inline:var(--menu-pad-x)!important}
 :root select{min-width:0;text-overflow:ellipsis}
@@ -29,8 +31,8 @@
 .presenta-carattere-nome{flex:1 1 0;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .presenta-carattere>.tbtn::after{flex:0 0 auto;margin-left:4px}
 .presenta-font-opzione.tbtn,.presenta-font-esempio{font-size:var(--menu-field-fs)}
-/* I bottoni-menu portano lo STESSO chevron dei <select>, con le stesse misure: immagine, 12 px, a
- * --menu-pad-x dal bordo destro, e 23 px di spazio (8 + 12 di chevron + 3 d'aria) perché il testo
+/* I bottoni-menu portano lo STESSO chevron dei <select>, con le stesse misure: immagine, --menu-chevron-misura, a
+ * --menu-pad-x dal bordo destro, e 23 px di spazio (8 dal bordo + il chevron + l'aria) perché il testo
  * non ci passi sotto. ⚠️ 23 e non di più: è la larghezza che avevano col «▾» di testo (57 px un
  * bottone d'allineamento). La barra di PRESENTA manda in «…» ciò che non ci sta, e con 2 px in più
  * «Posizione» ci finiva dentro (misurato; prova-presenta-elementi rossa). Sono i
