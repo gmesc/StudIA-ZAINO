@@ -209,5 +209,18 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
   check('verifica: la normalizzazione dell\'editor si applica ai due lati', C.verifica(st.doc, st, sano, dip, { normalizza: editor }).ok);
 }
 
+/* Le altezze delle righe (tabelle versione 2, 17 novembre): una tabella toccata nella Scrittura
+   visuale passa dal serializer, e le altezze devono passarci con lei — o sparirebbero in silenzio. */
+{
+  const tab = T.scrivi(T.altezzaRiga({ version: 1, header: true, style: {}, rows: [['A', 'B'], ['1', '2']] }, 1, 12));
+  const st = C.leggi('Prima.\n\n' + tab + '\n', dip), n = st.doc.content[1];
+  check('altezze: il nodo tabella le porta', JSON.stringify(n.attrs.altezze) === '[null,12]', JSON.stringify(n.attrs));
+  const tutto = C.scrivi(copia(st.doc), { originali: new Map(), coda: '' }, dip).testo;
+  check('altezze: riscritta dal serializer la tabella le conserva', tutto.includes(tab), tutto);
+  const toccata = copia(st.doc); toccata.content[1].content[1].content[0].content[0].content = [{ type: 'text', text: 'uno' }];
+  const u = C.scriviVerificato(toccata, st, dip);
+  check('altezze: una cella cambiata non le perde', u.ok && T.leggi(u.testo.split('\n'), 2).tabella.heights[1] === 12, u.testo);
+}
+
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
 if (ko) process.exitCode = 1;

@@ -51,4 +51,12 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('table',[],{larghezze:[50,'x']})])}),/Larghezze/);
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('p',[],{larghezze:[100]})])}),/Larghezze/);
   console.log('✓ DOCX: larghezze delle colonne e colori per cella delle tabelle versione 2');
+  /* Le altezze delle righe (17 novembre): un'altezza MINIMA in mm diventa una riga di Word alta
+     «almeno» tanto (twip = mm × 1440 / 25,4); senza altezza la riga resta automatica. */
+  const alte=strFromU8(unzipSync(await crea({titolo:'Altezze',font:'Arial',albero:e('root',[e('table',[e('tr',[e('td',[t('a')])],{altezzaRiga:12}),e('tr',[e('td',[t('b')])])])])}))['word/document.xml']);
+  assert(/<w:trHeight w:val="680" w:hRule="atLeast"\/>/.test(alte),'12 mm → 680 twip, «almeno»');
+  assert.equal((alte.match(/<w:trHeight/g)||[]).length,1,'la riga senza altezza resta automatica');
+  assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('table',[e('tr',[],{altezzaRiga:900})])])}),/Altezza/);
+  assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('p',[],{altezzaRiga:10})])}),/Altezza/);
+  console.log('✓ DOCX: altezze minime delle righe delle tabelle');
 })().catch(e=>{console.error(e);process.exitCode=1;});

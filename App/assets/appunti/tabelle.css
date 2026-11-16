@@ -34,11 +34,9 @@
 /* Versione 2: la cella attiva si riconosce, le sue opzioni stanno in una riga a sé. */
 .note-tabella-celle textarea.attiva{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
 .note-tabella-cella-attiva{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
-.note-tabella-cella-attiva>strong{align-self:center;font-size:12px;margin-right:4px}
-.note-tabella-colonne .presenta-campo.attiva span{color:var(--teal-strong,#0f766e);font-weight:700}
+.note-tabella-cella-attiva>strong{font-size:12px}
 .note-tabella-nota{align-self:center;font-size:12px;color:var(--muted)}
-.note-tabella-allinea{margin-top:8px}
-.note-tabella-allinea select,.note-tabella-cella-attiva select{font:inherit;font-size:13px}
+.note-tabella-cella-attiva select{font:inherit;font-size:13px}
 /* Una misura sola per i controlli del dialogo: tendine, campi e bottoni stanno al token della
    barra (`--tb-h`), e ora anche i campioni di colore, che la tavolozza fissa a 32px — le tendine
    erano più alte dei campioni accanto. Il testo delle tendine è quello dei campioni: il maiuscolo
@@ -63,3 +61,25 @@
 .note-tabella-dialog>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
 /* La riga della cella attiva è ora la sola della sezione: niente filo sopra (era il separatore dai colori della tabella). */
 .note-tabella-opzioni .note-tabella-cella-attiva:first-child{margin-top:0;padding-top:0;border-top:0}
+/* La cella attiva: l'indicazione, sotto i suoi comandi, sotto «Applica a:» (seconda tornata). */
+.note-tabella-cella-attiva{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.note-tabella-applica{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.note-tabella-applica-titolo{font-size:12px;font-weight:700;margin-right:4px}
+/* Il menu «Tabella»: la miniatura a sinistra, ciò che si fa con la scelta a destra. */
+.note-tabella-menu{display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px}
+.note-tabella-mini{display:grid;gap:2px;width:min(320px,100%);flex:none;user-select:none}
+.note-tabella-mini-cella{height:18px;border:1px solid var(--line);background:var(--panel);box-sizing:border-box}
+.note-tabella-mini-cella.testa{background:var(--hover)}
+.note-tabella-mini-cella.scelta{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-2px}
+.note-tabella-mini-cella.attiva{box-shadow:inset 0 0 0 1px var(--ink)}
+/* Il pallino: un cerchio che si sceglie e si trascina; la scelta si riconosce dal pieno teal. */
+.note-tabella-pallino{justify-self:center;align-self:center;width:14px;height:14px;padding:0;border-radius:50%;border:2px solid var(--muted);background:var(--panel);cursor:grab;touch-action:none}
+.note-tabella-pallino[aria-pressed=true]{background:var(--teal-strong,#0f766e);border-color:var(--teal-strong,#0f766e)}
+.note-tabella-pallino:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:2px}
+.note-tabella-pallino.bersaglio{border-color:var(--teal-strong,#0f766e);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 35%,transparent)}
+.note-tabella-mini.trascina,.note-tabella-mini.trascina .note-tabella-pallino{cursor:grabbing}
+.note-tabella-scelta{display:flex;flex-direction:column;gap:8px;min-width:240px;flex:1}
+.note-tabella-scelta>strong,.note-tabella-tutte>strong{font-size:12px}
+.note-tabella-tutte{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.note-tabella-tutte>strong{align-self:center;margin-right:4px}
+.note-tabella-mm input{width:72px}

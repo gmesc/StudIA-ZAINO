@@ -23,6 +23,8 @@
         if(immagini>100000000||!(n.larghezza>0&&n.larghezza<=10000&&n.altezza>0&&n.altezza<=10000))throw Error('Immagine troppo grande.');
       }
       if(n.larghezze!=null&&(n.tag!=='table'||!Array.isArray(n.larghezze)||n.larghezze.length>20||!n.larghezze.every(function(x){return Number.isFinite(x)&&x>0&&x<=100;})))throw Error('Larghezze della tabella non valide.');
+      // L'altezza minima di una riga di tabella (versione 2), in mm. ⚠️ `altezzaRiga`, non `altezza`: quella è delle immagini, in pixel.
+      if(n.altezzaRiga!=null&&(n.tag!=="tr"||!Number.isFinite(n.altezzaRiga)||n.altezzaRiga<1||n.altezzaRiga>200))throw Error('Altezza della riga non valida.');
       ['riferimento','href','postilla'].forEach(function(k){if(n[k]!=null&&(typeof n[k]!=='string'||n[k].length>10000))throw Error('Riferimento non valido.');});
       n.figli.forEach(function(f){visita(f,livello+1);});
     }

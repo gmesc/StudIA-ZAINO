@@ -47,6 +47,8 @@
         if(fondo&&fondo!=='rgba(0, 0, 0, 0)')n.stile.background=colore(fondo);
       }
       if(tag==='td'||tag==='th'){n.colspan=el.colSpan;n.rowspan=el.rowSpan;}
+      // L'altezza della riga (versione 2) è scritta in mm sulla riga: per Word è un dato, come le larghezze.
+      if(tag==='tr'&&el.closest('.note-tabella')&&/^[\d.]+mm$/.test(el.style.height))n.altezzaRiga=parseFloat(el.style.height);
       if(tag==='table'&&el.matches('.note-tabella')){const w=[...el.querySelectorAll(':scope > colgroup > col')].map(c=>parseFloat(c.style.width));if(w.length&&w.every(x=>x>0))n.larghezze=w;}
       if(tag==='a'){
         n.href=el.getAttribute('href')||'';
