@@ -193,6 +193,21 @@
   n.aligns=n.aligns||Array(cols).fill(null);n.aligns[j]=valore;if(!n.aligns.some(x=>x))n.aligns=null;
   n.cells?.forEach(r=>{if(r[j]?.align){const x={...r[j]};delete x.align;r[j]=Object.keys(x).length?x:null;}});
  });}
+ /* L'allineamento di TUTTA la tabella (`align` orizzontale o `verticalAlign`). ⚠️ Toglie quello
+    proprio di colonne e celle: prima la tabella diceva «al centro» e una colonna o una cella
+    allineata prima restava dov'era, e gli allineamenti sembravano non funzionare (prova a mano
+    del 17 novembre: «vanno in conflitto»). Ciò che si sceglie dopo, per una riga o una colonna,
+    torna a valere sopra. */
+ function allineaTutta(t,chiave,valore){return forma(t,n=>{
+  if(chiave!=='align'&&chiave!=='verticalAlign')throw Error('Allineamento non valido.');
+  if(chiave==='align'&&!ORIZZ.includes(valore)||chiave==='verticalAlign'&&!VERT.includes(valore))throw Error('Allineamento non valido.');
+  n.style={...n.style,[chiave]:valore};if(chiave==='align')n.aligns=null;
+  n.cells?.forEach(r=>r.forEach((x,j)=>{if(x?.[chiave]){const y={...x};delete y[chiave];r[j]=Object.keys(y).length?y:null;}}));
+  if(n.cells&&!n.cells.some(r=>r.some(Boolean)))n.cells=null;
+ });}
+ /* Gli allineamenti che la cella MOSTRA: il suo, altrimenti quello della colonna (solo
+    orizzontale), altrimenti quello della tabella — come nella resa (`html`). */
+ function allineamentoVisto(t,i,j){const v=valida(t),x=v.cells?.[i]?.[j]||{},s=v.style||{};return {align:x.align||v.aligns?.[j]||s.align||'left',verticalAlign:x.verticalAlign||s.verticalAlign||'top'};}
  function dentro(v,i,j){if(!v.rows[i]||!Number.isInteger(j)||j<0||j>=v.rows[0].length)throw Error('Cella fuori dalla tabella.');}
  /* «Uguale a tutta la riga / colonna»: le proprietà `chiavi` della cella (i,j) si copiano a
     ogni cella della riga o della colonna, e ciò che la cella attiva NON ha si toglie anche
@@ -289,5 +304,5 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
 }));
