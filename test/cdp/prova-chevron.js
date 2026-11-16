@@ -1,0 +1,59 @@
+'use strict';
+/* UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
+   Tutto ciò che apre un menu o una tendina porta lo stesso chevron: l'icona Lucide «chevron-down» di
+   UiIcone (stesso disegno, stesso tratto), 12 px come nelle Impostazioni, nel colore --muted del tema.
+   Il disegno sta in DUE variabili di interfaccia/tendine.css — --menu-chevron (l'immagine, rifatta da
+   interfaccia/toolbar.js a ogni cambio di tema) e --menu-chevron-misura — e i posti la portano in tre
+   modi: sfondo (<select>, bottoni-menu bordati, `.apre-menu`), `.tendina::after`, e
+   `<span class="menu-chevron">` dove prima c'era un SVG o un «▾».
+   La prova percorre i posti (Impostazioni, testate e barre del banco, appunti, FONTI, MEDIA, ALBUM, LIM,
+   dialogo delle tabelle) nel tema chiaro e in quello scuro, e confronta ogni chevron col token;
+   poi cerca chevron FUORI dal token: un SVG chevron-down, un «▾», un ::after con un disegno suo. */
+const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
+async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
+const ESAME=`(()=>{
+ const root=getComputedStyle(document.documentElement),tok=root.getPropertyValue('--menu-chevron').trim(),mis=root.getPropertyValue('--menu-chevron-misura').trim(),err=[];
+ const colore=v=>{const d=document.createElement('i');d.style.color=v;document.body.append(d);const x=getComputedStyle(d).color;d.remove();return x;};
+ const svgTok=decodeURIComponent(tok.replace(/^url\\(["']?/,'').replace(/["']?\\)$/,'').replace(/^data:image\\/svg\\+xml,/,'')),u=UiIcone.svg('chevron-down');
+ if(!/d=["']m6 9 6 6 6-6["']/.test(svgTok)||!u.includes('d="m6 9 6 6 6-6"'))err.push('token: non è l’icona chevron-down di UiIcone: '+svgTok.slice(0,90));
+ if((svgTok.match(/stroke-width=["']([\\d.]+)/)||[])[1]!==(u.match(/stroke-width="([\\d.]+)/)||[])[1])err.push('token: tratto diverso da UiIcone');
+ const tratto=(svgTok.match(/stroke=["']([^"']+)["']/)||[])[1];if(colore(tratto)!==colore(root.getPropertyValue('--muted').trim()))err.push('token: colore '+tratto+' invece di --muted '+root.getPropertyValue('--muted').trim());
+ if(mis!=='12px')err.push('token: misura '+mis);
+ const norm=s=>String(s).replace(/^url\\((["']?)(.*)\\1\\)$/,'$2'),T=norm(tok),nome=e=>(e.id?'#'+e.id:'')+(e.getAttribute('aria-label')?'['+e.getAttribute('aria-label')+']':'')||e.className||e.tagName,posti={sfondo:0,after:0,span:0};
+ const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);};
+ for(const e of document.querySelectorAll('select:not([multiple])'))sfondo(e,'select '+nome(e));
+ for(const e of document.querySelectorAll(':is(.presenta-carattere,.presenta-allineamento)>button.tbtn,button.apre-menu'))sfondo(e,'bottone-menu '+nome(e));
+ for(const e of document.querySelectorAll('.tendina')){const a=getComputedStyle(e,'::after');posti.after++;if(norm(a.backgroundImage)!==T||a.maskImage!=='none'||a.width!==mis||a.height!==mis||a.content!=='""')err.push('tendina '+nome(e)+': ::after '+[a.content,a.backgroundImage.slice(0,30),a.maskImage.slice(0,30),a.width,a.height].join(' | '));}
+ for(const e of document.querySelectorAll('.menu-chevron')){const s=getComputedStyle(e),r=e.getBoundingClientRect();posti.span++;if(norm(s.backgroundImage)!==T||s.width!==mis||s.height!==mis)err.push('span '+nome(e.parentElement)+': '+[s.backgroundImage.slice(0,30),s.width,s.height].join(' | '));}
+ // Fuori dal token: nessun altro disegno per «apre un menu».
+ for(const b of document.querySelectorAll('[aria-haspopup]:not([aria-haspopup=false]):not([aria-haspopup=dialog])')){
+  if(b.querySelector('svg[data-icona="chevron-down"]'))err.push(nome(b)+': SVG chevron-down fuori dal token');
+  if(/[▾▼⌄]/.test(b.textContent))err.push(nome(b)+': triangolo di testo «'+b.textContent.trim().slice(0,20)+'»');}
+ for(const b of document.querySelectorAll('.tbtn,button,.tendina'))if(/[▾▼⌄]/.test(getComputedStyle(b,'::after').content)||/[▾▼⌄]/.test(getComputedStyle(b,'::before').content))err.push(nome(b)+': triangolo in un pseudo-elemento');
+ return {err,posti};})()`;
+(async()=>{
+ await c.collega();await wait(`typeof UiIcone!=='undefined'&&typeof AppuntiTabelleUI!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
+ const prima=await c.val(`({banco:bancoStato(),tema:document.documentElement.dataset.theme,memoria:{...localStorage}})`);let file;
+ try{
+  file=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Chevron'},'Testo.');notesReload();bancoForma('quattro');bancoAssegna('A','appunti');bancoAssegna('B','fonte');bancoAssegna('C','album');bancoAssegna('D','lim');noteOpen(r.file,NOTES);return r.file;})()`);
+  await wait('!!NOTES.cur&&!!NOTES.mde&&!!document.querySelector("#noteHost .note-lingua")');await c.pausa(400);
+  // I posti che devono esserci, ognuno col suo modo di portare il chevron.
+  const attesi=['#pdfDoc .menu-chevron','#plScegli .menu-chevron','#albumOrdine .menu-chevron','#noteHost .note-lingua .menu-chevron','.bhead .tendina','#settingsModal select'];
+  A.deepEqual(await c.val(`${q(attesi)}.filter(s=>!document.querySelector(s))`),[],'ogni posto della mappa ha il suo chevron dal token');
+  const esiti={};
+  for(const tema of ['chiaro','scuro']){
+   await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);
+   const r=await c.val(ESAME);esiti[tema]=r;
+   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
+   for(const sez of ['testo','bordi']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(80);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'dialogo '+sez+': '+x));}
+   await c.val(`document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close())`);await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
+  }
+  A.deepEqual(esiti.chiaro.err,[],'tema chiaro: un solo chevron');A.deepEqual(esiti.scuro.err,[],'tema scuro: un solo chevron');
+  A(esiti.chiaro.posti.sfondo>0&&esiti.chiaro.posti.after>0&&esiti.chiaro.posti.span>=4,'la prova ha davvero guardato i tre modi: '+q(esiti.chiaro.posti));
+  console.log('✓ Un solo chevron in tutta ZAINO, tema chiaro e scuro: '+q(esiti.chiaro.posti)+' posti, tutti dal token (icona di UiIcone, 12 px, --muted)');
+ }finally{
+  await c.val(`(()=>{document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());document.documentElement.dataset.theme=${q(prima.tema)};noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
+  if(file)require('../../lib/appunti').remove(vault,'biologia',file);
+ }
+ c.ws().close();
+})().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});
