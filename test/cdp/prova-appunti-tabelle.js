@@ -63,7 +63,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
      e larghezza di una colonna con l'altra che si adatta. Il file diventa versione 2; anteprima
      e DOCX (più sotto) devono mostrarlo. */
   await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-  await c.val(`document.querySelectorAll('.note-tabella-celle textarea')[2].focus();document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
+  /* ⚠️ Un clic vero sulla cella, poi si aspetta che sia lei l'attiva: con un `focus()` dal programma
+     subito dopo l'apertura, una corsa su quattro (18 novembre, dopo il lucchetto delle prove) il
+     dialogo vedeva ancora la prima cella, che riceve il fuoco da sé quando si apre. */
+  const seconda='.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]';
+  await c.clicca(seconda);await wait(`document.querySelector(${q(seconda)}).classList.contains('attiva')`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
   await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
   A.match(await c.val(`document.querySelector('.note-tabella-cella-attiva strong').textContent`),/riga 2, colonna 1/);
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [data-colore="#000000"]')`);
