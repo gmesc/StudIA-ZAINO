@@ -17,7 +17,7 @@
 const path = require('path');
 const fs = require('fs');
 const S = path.join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito, apriStrumento } = require(S);
+const { collega, val, pausa, partiPulito, apriStrumento, scegliFile } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -58,10 +58,13 @@ const ZAINO = 'zaino-postille';
   const fuori = fs.mkdtempSync(path.join(require('os').tmpdir(), 'studia-po-'));
   const orig = fs.readdirSync(path.join(vault, 'Fonti')).filter((f) => f.toLowerCase().endsWith('.pdf'))[0];
   fs.copyFileSync(path.join(vault, 'Fonti', orig), path.join(fuori, 'Dispensa.pdf'));
+  // ⚠️ Il file si CONSEGNA come farebbe l'utente scegliendolo (scegliFile in cdp.js): un percorso
+  // scritto qui l'app non lo importa più, e fa bene.
+  const [scelto] = await scegliFile([path.join(fuori, 'Dispensa.pdf')]);
   const entrato = await val(`(async()=>{ const r=await window.vault.fonti.importa(corsoAttivo(),
-    [${JSON.stringify(path.join(fuori, 'Dispensa.pdf'))}]);
+    [${JSON.stringify(scelto)}]);
     return (r.copiati||[]).map(function(x){ return x.nome; })[0]||''; })()`);
-  ok('il documento è entrato', '01 Dispensa.pdf', entrato);
+  ok('il documento è entrato', '0001 - Dispensa.pdf', entrato);
 
   /* Due evidenze con postilla e una senza: l'elenco deve mostrarne due. */
   await val(`(()=>{ const api=window.vault.evidenze, c=corsoAttivo();
