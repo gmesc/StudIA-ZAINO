@@ -52,7 +52,7 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   // Colori: solo fondo e testo, solo #rrggbb, nella forma della tabella.
   A.throws(()=>T.valida({...v2,cells:[[null,null]]}),/forma della tabella/);
   A.throws(()=>T.valida({...v2,cells:[[null,null],[{background:'red'},null],[null,null]]}),/#rrggbb/);
-  A.throws(()=>T.valida({...v2,cells:[[null,null],[{border:'#000000'},null],[null,null]]}),/solo fondo e testo/);
+  A.throws(()=>T.valida({...v2,cells:[[null,null],[{border:'#000000'},null],[null,null]]}),/«border» di una cella sconosciuto/);
   // La resa: colgroup in percentuale, colore della cella dopo quello dell'intestazione.
   const h=T.html(v2);
   A(h.includes('<colgroup><col style="width:30%"><col style="width:70%"></colgroup>')&&h.includes('table-layout:fixed'));
@@ -181,4 +181,25 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.ok(T.contrasto('#ffffff','#000000')>20&&Math.abs(T.contrasto('#777777','#ffffff')-4.48)<0.02,'il contrasto è quello del WCAG');
   console.log('✓ Tabelle: il testo automatico segue lo sfondo — bianco sul fondo scuro, via sul fondo chiaro o senza colore; il testo scelto resta se si legge');
   }
+}
+
+/* ---- Un campo sconosciuto si RIFIUTA, non si perde (ADMIN, 18 novembre) --------------------------
+   ⚠️ Una tabella scritta da una ZAINO più recente (per esempio con le altezze delle righe, `heights`)
+   si leggeva senza errore e alla prima riscrittura perdeva il campo che questo codice non conosce:
+   perdere in silenzio è l'unica cosa peggiore di perdere. Ora «Tabella non leggibile», col
+   sorgente a vista, e il messaggio dice quale campo e che serve una ZAINO più recente. */
+{
+  const recinto=o=>['```zaino-tabella',JSON.stringify(o),'```'];
+  const base={version:2,rows:[['A','B'],['1','2']],header:true,style:{},widths:[40,60]};
+  A.throws(()=>T.leggi(recinto({...base,heights:[null,12]})),/«heights».*ZAINO più recente/,'le altezze di una ZAINO più nuova non si buttano via in silenzio');
+  A.throws(()=>T.leggi(recinto({...base,merge:[[0,0,1,2]]})),/«merge».*ZAINO più recente/);
+  A.throws(()=>T.valida({version:1,rows:[['A']],style:{},qualcosa:1}),/«qualcosa»/,'anche nella versione 1');
+  A.throws(()=>T.valida({...base,cells:[[null,{background:'#ffffff',rowspan:2}],[null,null]]}),/«rowspan».*ZAINO più recente/,'e dentro una cella');
+  // Ciò che il codice scrive lo rilegge: nessun campo suo viene rifiutato.
+  A.deepEqual(T.leggi(T.scrivi(base).split('\n')).tabella,T.valida(base));
+  // Tutte le tabelle del corpus di parità passano ancora.
+  const fs=require('node:fs'),path=require('node:path'),dir=path.join(__dirname,'fixtures/appunti-parita');let viste=0;
+  for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.md'))){const righe=fs.readFileSync(path.join(dir,f),'utf8').split('\n');righe.forEach((l,i)=>{if(l==='```zaino-tabella'){A.ok(T.leggi(righe,i),f+':'+(i+1));viste++;}});}
+  A.ok(viste>0,'il corpus ha tabelle zaino-tabella');
+  console.log('✓ Tabelle: un campo sconosciuto (in cima o in una cella) si rifiuta col suo nome, non si perde riscrivendo; il corpus di parità passa ('+viste+' tabelle)');
 }
