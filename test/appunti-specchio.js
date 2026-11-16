@@ -102,5 +102,18 @@ for (const [f, md] of corpi) {
   check('posizione → riga: oltre la fine, l\'ultimo blocco', Sp.rigaDiPosizione(m, 9999) === 6);
 }
 
+// 6. Il rifiuto detto a parole: il blocco per nome e per le sue prime parole, niente JSON.
+{
+  const md = 'Ciao.\n\n> [!nota] Nota\n> ddfdf **forte**\n';
+  const s = Sp.crea(md, dip), doc = copia(s.stato.doc);
+  const u = Sp.scrivi(s, doc), rotta = { ...u, testo: u.testo.replace('**forte**', 'forte') };
+  const v = C.verifica(doc, s.stato, rotta, dip);
+  const frase = Sp.inParole(v.problemi);
+  check('rifiuto a parole: nomina il riquadro e le sue prime parole', !v.ok && /nel riquadro «Nota», che comincia con «ddfdf forte»/.test(frase), frase);
+  check('rifiuto a parole: nessun JSON per chi scrive', !/[{}"]/.test(frase) && !/type|attrs/.test(frase), frase);
+  const tok = Sp.inParole([{ tipo: 'token', token: { tipo: 'rimando-pdf', riga: 3, testo: '[p. 2](pdf:01#p=2)' } }]);
+  check('rifiuto a parole: un rimando perso si dice rimando, con la riga', /si perderebbe un rimando alla riga 3/.test(tok), tok);
+}
+
 console.log((ko ? '✗' : '✓') + ' Specchio della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi (differenza, zero modifiche, annulla dopo una rilettura, identità, riga ↔ posizione)');
 if (ko) process.exitCode = 1;

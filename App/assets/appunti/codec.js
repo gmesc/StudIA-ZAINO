@@ -407,6 +407,21 @@
     chiudiDa(0);
     return out;
   }
+  /* ⚠️ Gli a capo in testa e in fondo a un paragrafo (Invio con le maiuscole, o un Invio per
+     uscire da un riquadro) il Markdown non li sa scrivere: rileggendo spariscono. Sono bianco, non
+     contenuto: si tolgono scrivendo, e la verifica li tratta come forma (`contenuto`). Prima un
+     solo a capo in fondo a un riquadro rendeva l'appunto non salvabile. */
+  function senzaACapiAiBordi(content) {
+    const c = (content || []).slice();
+    while (c.length && c[0].type === 'hardBreak') c.shift();
+    while (c.length && c[c.length - 1].type === 'hardBreak') c.pop();
+    return c;
+  }
+  /* In una voce d'elenco una riga vuota chiuderebbe l'elenco (il dialetto non ha paragrafi di
+     continuazione dopo una riga vuota): due a capo di fila si scrivono come uno. */
+  function unACapo(content) {
+    return (content || []).filter((x, i, c) => !(x.type === 'hardBreak' && c[i - 1] && c[i - 1].type === 'hardBreak'));
+  }
   function prefissa(testo, prefisso, seguito) {
     return testo.split('\n').map((r, i) => (i ? seguito : prefisso) + r).join('\n');
   }
@@ -418,7 +433,7 @@
       const spunta = n.type === 'taskList' ? (item.attrs && item.attrs.checked ? '[x] ' : '[ ] ') : '';
       const rientro = ' '.repeat(segno.length + 1);
       const [primo, ...altri] = item.content || [];
-      let s = segno + ' ' + spunta + prefissa(primo ? scriviInline(primo.content) : '', '', rientro);
+      let s = segno + ' ' + spunta + prefissa(primo ? scriviInline(unACapo(senzaACapiAiBordi(primo.content))) : '', '', rientro);
       for (const f of altri) s += '\n' + prefissa(scriviBlocco(f, ctx), rientro, rientro);
       return s;
     }).join('\n');
@@ -460,8 +475,8 @@
   /* `percorso` e `riga` servono alla mappa: dove finisce il blocco nel testo scritto. */
   function scriviBlocco(n, ctx, percorso, riga) {
     switch (n.type) {
-      case 'paragraph': return scriviInline(n.content);
-      case 'heading': return '#'.repeat(n.attrs.level) + ' ' + scriviInline(n.content);
+      case 'paragraph': return scriviInline(senzaACapiAiBordi(n.content));
+      case 'heading': return '#'.repeat(n.attrs.level) + ' ' + scriviInline(senzaACapiAiBordi(n.content));
       case 'zainoCallout': {
         const testa = '> [!' + n.attrs.tipo + ']' + (n.attrs.titolo ? ' ' + n.attrs.titolo : '');
         const corpo = scriviFigli(n.content, ctx, percorso, (riga || 0) + 1);
@@ -608,10 +623,25 @@
      tabella a barre che diventa zaino-tabella è la stessa tabella; gli allineamenti
      stanno in `aligns`), i testi vicini con gli stessi segni e i paragrafi vuoti (sono
      bianco) non dicono niente di perso. */
+  /* Per la verifica un paragrafo con due a capo di fila è DUE paragrafi: nel file la riga vuota
+     li divide, ed è lo stesso stacco a schermo. Gli a capo ai bordi sono forma. */
+  function paragrafiVeri(n) {
+    if (!n || n.type !== 'paragraph' || !(n.content || []).some(x => x.type === 'hardBreak')) return [n];
+    const out = [], c = senzaACapiAiBordi(n.content);
+    let cur = [];
+    for (let i = 0; i < c.length; i++) {
+      if (c[i].type === 'hardBreak' && c[i + 1] && c[i + 1].type === 'hardBreak') {
+        while (c[i + 1] && c[i + 1].type === 'hardBreak') i++;
+        out.push({ ...n, content: cur }); cur = [];
+      } else cur.push(c[i]);
+    }
+    out.push({ ...n, content: cur });
+    return out.map(p => (p.content.length ? p : { ...p, content: undefined }));
+  }
   function contenuto(n) {
     if (Array.isArray(n)) {
       const out = [];
-      for (const x of n.map(contenuto)) {
+      for (const x of n.flatMap(paragrafiVeri).map(contenuto)) {
         if (x.type === 'paragraph' && !(x.content || []).length && out.length) continue;
         const prima = out[out.length - 1];
         if (prima && prima.type === 'text' && x.type === 'text' && JSON.stringify(prima.marks || []) === JSON.stringify(x.marks || [])) prima.text += x.text;
@@ -620,6 +650,7 @@
       return out;
     }
     const o = { ...n };
+    if (/^(listItem|taskItem)$/.test(o.type) && o.content && o.content[0] && o.content[0].type === 'paragraph') o.content = [{ ...o.content[0], content: unACapo(o.content[0].content) }, ...o.content.slice(1)];
     if (o.attrs) {
       const a = {};
       for (const [k, v] of Object.entries(o.attrs)) if (!['sid', 'sep', 'forma', 'allineamenti', 'formato'].includes(k) && v != null) a[k] = v;
@@ -655,12 +686,13 @@
     const n = Math.max(scritti.length, riletti.length);
     for (let i = 0; i < n; i++) {
       const a = scritti[i] ? JSON.stringify(scritti[i]) : '(nessun blocco)', b = riletti[i] ? JSON.stringify(riletti[i]) : '(nessun blocco)';
-      if (a !== b) { problemi.push({ tipo: 'rilettura', dettaglio: 'blocco ' + (i + 1) + ': nel documento ' + a.slice(0, 160) + ', riletto ' + b.slice(0, 160) }); break; }
+      // `blocco`: il blocco del documento, perché chi lo dice all'utente possa nominarlo a parole.
+      if (a !== b) { problemi.push({ tipo: 'rilettura', blocco: scritti[i] || riletti[i], dettaglio: 'blocco ' + (i + 1) + ': nel documento ' + a.slice(0, 160) + ', riletto ' + b.slice(0, 160) }); break; }
     }
     const fonti = [...stato.originali].filter(([sid]) => !uscita.intattiSid.has(sid) || (uscita.spostati && uscita.spostati.has(sid))).map(([, o]) => o.sorgente);
     const spiegato = t => String(t.testo).split('\n').some(r => r.trim() && fonti.some(s => s.includes(r)));
     for (const t of Parita.confronta(stato.sorgente, uscita.testo, { leggiRimando: dip.leggiRimando }).persi) {
-      if (!FORMALI.has(t.tipo) && !spiegato(t)) problemi.push({ tipo: 'token', dettaglio: t.tipo + ' alla riga ' + t.riga + ': ' + JSON.stringify(t.testo) });
+      if (!FORMALI.has(t.tipo) && !spiegato(t)) problemi.push({ tipo: 'token', token: t, dettaglio: t.tipo + ' alla riga ' + t.riga + ': ' + JSON.stringify(t.testo) });
     }
     return { ok: !problemi.length, problemi };
   }

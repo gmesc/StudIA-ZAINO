@@ -108,5 +108,21 @@ for (const [f, md] of corpi) {
   check('altezze: una cella cambiata nella superficie non le perde', u.ok && T3.leggi(u.testo.split('\n'), 0).tabella.heights[1] === 12, u.testo);
 }
 
+/* 6. ⚠️ Gli a capo (Invio con le maiuscole, o Invio per uscire da un riquadro) in testa, in fondo o
+   doppi, in ogni contenitore: l'appunto deve restare salvabile, e il file non deve perdere testo.
+   Prima un a capo in fondo a un riquadro rendeva l'appunto non salvabile (visto dall'utente). */
+{
+  const T4 = require('../App/assets/appunti/tabelle.js');
+  const casi = { paragrafo: 'Ciao.\n\nddfdf\n', riquadro: 'Ciao.\n\n> [!nota] Nota\n> ddfdf\n', citazione: 'Ciao.\n\n> ddfdf\n', elenco: 'Ciao.\n\n- ddfdf\n- altra\n', cella: 'Ciao.\n\n' + T4.scrivi({ version: 1, header: true, style: {}, rows: [['A'], ['ddfdf']] }) + '\n' };
+  const forme = { fine: c => [...c, { type: 'hardBreak' }], testa: c => [{ type: 'hardBreak' }, ...c], doppio: c => [...c, { type: 'hardBreak' }, { type: 'hardBreak' }, { type: 'text', text: 'dopo' }], 'fine doppio': c => [...c, { type: 'hardBreak' }, { type: 'hardBreak' }] };
+  const para = d => { let p = null; (function v(n) { if (p) return; if (n.type === 'paragraph' && (n.content || []).some(x => x.text === 'ddfdf')) { p = n; return; } (n.content || []).forEach(v); })(d); return p; };
+  for (const [nome, md] of Object.entries(casi)) for (const [forma, fa] of Object.entries(forme)) {
+    const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc); Sp.rifirma(s, doc);
+    const p = para(doc); p.content = fa(p.content);
+    const u = Sp.verifica(s, V.normalizza(doc), { normalizza: V.normalizza });
+    check('a capo ' + forma + ' in ' + nome + ': si salva, senza perdere testo', u.ok && u.testo.includes('ddfdf') && (forma !== 'doppio' || u.testo.includes('dopo')), JSON.stringify(u.problemi || []).slice(0, 200));
+  }
+}
+
 console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
 if (ko) process.exitCode = 1;

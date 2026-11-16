@@ -568,6 +568,32 @@ riapertura, il doppio clic sul foglio A4).
   paragrafo modificato, mai negli altri (il Ticket 1, invariato). Un ⌘Z che riporta il blocco
   com'era lo riporta byte per byte.
 
+**Difetti visti dall'utente provando a mano (17 novembre), riparati:**
+- ⚠️ **Un a capo in fondo a un riquadro rendeva l'appunto non salvabile.** Valeva in ogni
+  contenitore, anche in un paragrafo normale: il Markdown non sa scrivere un a capo in testa o in
+  fondo a un paragrafo (rileggendo sparisce), e un a capo doppio scritto lascia una riga vuota, che
+  divide il paragrafo.
+  - Ora il codec toglie scrivendo gli a capo ai bordi, che sono bianco e non contenuto, e la
+    verifica li tratta come forma.
+  - Un a capo doppio diventa due paragrafi: lo stesso stacco a schermo. In una voce d'elenco
+    diventa un a capo solo, perché lì una riga vuota chiuderebbe l'elenco.
+  - Le celle di tabella reggevano già tutto.
+  - Matrice di 20 casi in `test/appunti-visuale.js`: 15 rossi col codec di prima.
+- **Il rifiuto mostrava JSON.** Ora la barra dice in parole dove sta il problema («nel riquadro
+  «Nota», che comincia con «ddfdf»: il file non saprebbe tenere tutto ciò che vedi», oppure «si
+  perderebbe un rimando alla riga 3») e che cosa fare. Il dettaglio tecnico sta nel suggerimento
+  della barra e nella console (`AppuntiSpecchio.inParole`).
+- **Uscire da un riquadro.** Invio su una riga vuota in fondo esce già sotto (comando di base di
+  ProseMirror, ora tenuto fermo dalla prova). Mancava la strada col riquadro come ULTIMO blocco:
+  freccia giù dall'ultima riga crea il paragrafo sotto, e un clic nello spazio sotto l'ultimo
+  blocco fa lo stesso.
+- **Il menu ¶ dentro un elenco cambiava l'ultima voce**: lo faceva CodeMirror alla fine
+  dell'elenco intero, perché la mappa ha un elenco come un blocco solo. Ora, con la superficie in
+  vista, le voci del menu ¶ le fa il motore sulla selezione. Una voce che diventa titolo esce
+  dall'elenco, che si divide in due (in Markdown la stessa riga diventa «## - testo»).
+  - Limite che resta: gli altri comandi che scrivono «al cursore» passando da CodeMirror (Cita,
+    emoji, data) dentro un elenco scrivono in fondo all'elenco, non alla voce.
+
 **Difetti trovati e riparati strada facendo** (ognuno con la sua prova vista rossa):
 - **L'annulla dopo una rilettura riscriveva i blocchi di prima dal serializer.**
   - Ogni lettura dà identità nuove, e l'annulla rimette quelle vecchie.

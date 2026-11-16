@@ -144,13 +144,41 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo aperto dalla barra, il fuoco torna nel testo: '+await c.val('document.activeElement.className'));
     await wait('!NOTES.dirty');
 
+    /* 11c. I difetti visti dall'utente (17 novembre). Un appunto che finisce con un riquadro: con la
+       tastiera se ne esce (Invio su riga vuota, freccia giù), un clic sotto scrive sotto, e un a capo
+       in fondo al riquadro non rende l'appunto non salvabile. */
+    const apri=async(titolo,corpo)=>{const fx=await c.val(`(()=>{const r=notesApi().save('biologia',null,{title:${q(titolo)}},${q(corpo)});notesReload();noteOpen(r.file,NOTES);AppuntiA4.scegli(NOTES,'scrittura');return r.file;})()`);file.push(fx);await wait('!!document.querySelector("#noteHost .zv-doc")&&NOTES.cur?.file==='+q(fx));await c.pausa(150);};
+    const avviso=()=>c.val('({hidden:document.querySelector("#noteHost .note-visuale-avviso").hidden,testo:document.querySelector("#noteHost .note-visuale-avviso").textContent})');
+    await apri('Visuale riquadro','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
+    await clic(await punto('#noteHost','ddfdf'));await tasto('Enter','Enter',13,0,'\r');await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'fuori'});await c.pausa(500);
+    A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\n> [!nota] Nota\n> ddfdf\n\nfuori\n','Invio su riga vuota in fondo al riquadro esce sotto, senza lasciarla dentro');
+    A.equal((await avviso()).hidden,true,'e si salva');
+    await clic(await punto('#noteHost','ddfdf'));await tasto('Enter','Enter',13,8,'\r');await c.pausa(600);
+    A.equal((await avviso()).hidden,true,'⚠️ un a capo in fondo al riquadro non rende l’appunto non salvabile');
+    A.equal(await c.val('noteSave(false,NOTES)'),true,'il salvataggio passa');
+    await apri('Visuale freccia','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
+    await clic(await punto('#noteHost','ddfdf'));await tasto('ArrowDown','ArrowDown',40);await c.invia('Input.insertText',{text:'sotto'});await c.pausa(200);
+    A.match(await c.val('NOTES.mde.value()'),/> ddfdf\n\nsotto\n$/,'freccia giù dall’ultimo riquadro crea la riga sotto');
+    await apri('Visuale clic sotto','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
+    const giu=await c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),u=d.lastElementChild.getBoundingClientRect(),b=document.querySelector('#noteHost .note-visuale').getBoundingClientRect();return {x:u.left+40,y:Math.min(b.bottom-10,u.bottom+60)};})()`);
+    await clic(giu);await c.invia('Input.insertText',{text:'giu'});await c.pausa(200);
+    A.match(await c.val('NOTES.mde.value()'),/> ddfdf\n\ngiu\n$/,'un clic sotto l’ultimo blocco scrive sotto');
+    // Il menu ¶ su una voce d'elenco: la voce selezionata diventa titolo (esce dall'elenco), non l'ultima.
+    await apri('Visuale elenco','- uno\n- inviare via piattaforma\n- tre\n- quattro\n');
+    await clic(await punto('#noteHost','piattaforma',true),2);
+    await clic(await bottone('#noteHost .note-stile-testo'));await wait("!!document.querySelector('.note-stili-menu:popover-open')");
+    await clic(await bottone('.note-stili-menu button[data-livello="2"]'));await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'- uno\n\n## inviare via piattaforma\n\n- tre\n- quattro\n','il titolo va sulla voce selezionata, che esce dall’elenco');
+    A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc h2").length'),1,'e una sola voce diventa titolo');
+
     // 12. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta: il disco resta com'era e si dice perché.
-    await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',dettaglio:'rimando di prova perso'}]};}`);
+    await c.val(`window.__verifica=ZainoMarkdownCodec.scriviVerificato;ZainoMarkdownCodec.scriviVerificato=function(){const u=window.__verifica.apply(this,arguments);return {...u,ok:false,problemi:[{tipo:'token',token:{tipo:'rimando-pdf',riga:3,testo:'[p. 2](pdf:01#p=2)'},dettaglio:'rimando di prova perso'}]};}`);
     try {
       await clic(await punto('#noteHost2', 'Solo qui.')); await c.invia('Input.insertText', { text: ' Da non salvare.' }); await c.pausa(100);
       A.equal(await c.val('noteSave(false,noteStati()[1])'), false, 'noteSave rifiuta');
       const r = await c.val('({dirty:noteStati()[1].dirty,avviso:document.querySelector("#noteHost2 .note-visuale-avviso").textContent,hidden:document.querySelector("#noteHost2 .note-visuale-avviso").hidden})');
-      A(r.dirty && !r.hidden && r.avviso.includes('rimando di prova perso'), q(r));
+      A(r.dirty && !r.hidden && /si perderebbe un rimando alla riga 3/.test(r.avviso) && !/[{}]/.test(r.avviso), 'il rifiuto si dice a parole: '+q(r));
+      A.equal(await c.val('document.querySelector("#noteHost2 .note-visuale-avviso").title'),'rimando di prova perso','il dettaglio tecnico sta nel suggerimento');
       A.equal(disco(file[1]), 'Il secondo appunto. Solo qui.\n', 'il disco non cambia');
       A.equal(await c.val('noteFlushStato(noteStati()[1])'), false, 'e non si esce dall’appunto');
     } finally { await c.val('ZainoMarkdownCodec.scriviVerificato=window.__verifica;delete window.__verifica'); }

@@ -26,6 +26,7 @@
   'use strict';
   const CHIAVE = 'studia.appunti.visuale';
   const stati = new WeakMap(), aperti = new Set();
+  let stiliDi = null;
   const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   // I bottoni di EasyMDE che il motore sa fare da sé: la classe del bottone è il nome del comando.
   const FORMATI = ['bold', 'italic', 'heading', 'quote', 'unordered-list', 'ordered-list', 'code'];
@@ -59,7 +60,7 @@
   function specchia(c) {
     let u;
     try { u = AppuntiSpecchio.scrivi(c.sp, c.ad.json()); }
-    catch (e) { c.rifiuto = 'il documento non si sa scrivere (' + e.message + ')'; avvisa(c); return; }
+    catch (e) { c.rifiuto = 'Questa modifica non si salva: il documento non si saprebbe scrivere.'; c.dettaglio = e.message; avvisa(c); return; }
     const prima = c.cm.getValue(), d = AppuntiSpecchio.differenza(prima, u.testo);
     if (d) {
       c.applicando = true;
@@ -84,8 +85,10 @@
     if (!governa(c) && c.stantio) { c.rifiuto = null; avvisa(c); return null; }
     let u;
     try { u = AppuntiSpecchio.verifica(c.sp, c.ad.json(), { normalizza: c.ad.normalizza }); }
-    catch (e) { c.rifiuto = 'il documento non si sa scrivere (' + e.message + ')'; avvisa(c); return c.rifiuto; }
-    c.rifiuto = u.ok ? null : u.problemi.map(p => p.dettaglio).join(' · ');
+    catch (e) { c.rifiuto = 'Questa modifica non si salva: il documento non si saprebbe scrivere.'; c.dettaglio = e.message; avvisa(c); return c.rifiuto; }
+    c.rifiuto = u.ok ? null : AppuntiSpecchio.inParole(u.problemi);
+    c.dettaglio = u.ok ? '' : u.problemi.map(p => p.dettaglio).join(' · ');
+    if (!u.ok) console.warn('Scrittura visuale, salvataggio rifiutato:', c.dettaglio);
     avvisa(c);
     return c.rifiuto;
   }
@@ -93,11 +96,13 @@
     const a = c.avviso;
     if (c.rifiuto) {
       a.className = 'note-visuale-avviso rifiuto'; a.hidden = false;
-      a.textContent = '⚠ Questa modifica non si salva: perderebbe qualcosa (' + c.rifiuto.slice(0, 240) + '). Annullala con ⌘Z o correggila nella vista Markdown.';
+      // A parole, per chi scrive; il dettaglio tecnico nel suggerimento, per chi lo cerca.
+      a.textContent = '⚠ ' + c.rifiuto + ' Annullala con ⌘Z o correggila nella vista Markdown.';
+      a.title = c.dettaglio || '';
     } else if (c.fragili) {
       a.className = 'note-visuale-avviso'; a.hidden = false;
       a.textContent = c.fragili + (c.fragili === 1 ? ' blocco si modifica' : ' blocchi si modificano') + ' solo nella vista Markdown: qui si conservano così come sono.';
-    } else a.hidden = true;
+    } else { a.hidden = true; a.title = ''; }
   }
 
   /* ---- Dal testo alla superficie ------------------------------------------ */
@@ -200,6 +205,17 @@
       if (nome) { e.preventDefault(); e.stopImmediatePropagation(); c.ad.comando(nome); }
     };
     c.giu = e => { if (mostrata(c) && e.target.closest && e.target.closest('.editor-toolbar,.note-strumenti')) cursoreAlTesto(c); };
+    /* Il menu ¶ apre le sue voci fuori dal banco: si ricorda chi l'ha aperto, e le sue voci le fa
+       il motore sulla selezione (non CodeMirror alla fine del blocco: in un elenco era l'ultima voce). */
+    c.stili = e => { if (e.target.closest && e.target.closest('.note-stile-testo')) stiliDi = c; };
+    host.addEventListener('pointerdown', c.stili, true);
+    // Un clic nello spazio sotto l'ultimo blocco: lì si deve poter scrivere, anche dopo un riquadro.
+    c.sotto = e => {
+      const doc = c.el.querySelector('.zv-doc'), ultimo = doc && doc.lastElementChild;
+      if (!mostrata(c) || !ultimo || (e.target !== doc && e.target !== c.el) || e.clientY <= ultimo.getBoundingClientRect().bottom) return;
+      e.preventDefault(); c.ad.coda();
+    };
+    c.el.addEventListener('mousedown', c.sotto);
     host.addEventListener('click', c.clic, true);
     host.addEventListener('pointerdown', c.giu, true);
     // La vista: Scrittura (superficie) · Markdown (CodeMirror) · A4. Il foglio la sceglie in `data-note-vista`.
@@ -223,6 +239,8 @@
     for (const [ev, fn] of Object.entries(c.ascolta)) c.cm.off(ev, fn);
     c.cm.focus = c.focusCm;
     c.host.removeEventListener('click', c.clic, true);
+    c.host.removeEventListener('pointerdown', c.stili, true);
+    if (stiliDi === c) stiliDi = null;
     c.host.removeEventListener('pointerdown', c.giu, true);
     c.host.querySelector('.note-viste [data-note-vista="scrittura"]')?.removeEventListener('click', c.scrittura, true);
     c.osserva.disconnect();
@@ -254,7 +272,7 @@
   function rifiutaSalvataggio(s) {
     const c = stati.get(s); if (!c) return null;
     const r = verifica(c);
-    return r ? 'Appunto non salvato: la Scrittura visuale perderebbe qualcosa (' + r.slice(0, 200) + '). Annulla l’ultima modifica (⌘Z) o correggila nella vista Markdown.' : null;
+    return r ? 'Appunto non salvato. ' + r + ' Annulla l’ultima modifica (⌘Z) o correggila nella vista Markdown.' : null;
   }
   /** noteTrasferisci, PRIMA di svuotare l'origine: lo stato intero della superficie. */
   function stato(s) {
@@ -294,6 +312,15 @@
       const a = document.activeElement;
       for (const c of aperti) if (mostrata(c) && a && c.host.contains(a) && a.closest('.editor-toolbar,.note-visuale-tabella')) { c.ad.focus(); bottoneTabella(c); }
     }, 0);
+  }, true);
+
+  // Le voci del menu ¶ (anche da tastiera: il menu le «clicca»): con la superficie in vista le fa il motore.
+  document.addEventListener('click', e => {
+    const voce = e.target.closest && e.target.closest('.note-stili-menu button[data-livello]'), c = stiliDi;
+    if (!voce || !c || !stati.has(c.s) || !mostrata(c)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    voce.closest('[popover]')?.hidePopover();
+    c.ad.livello(+voce.dataset.livello);
   }, true);
 
   // La preferenza: Impostazioni › Zaino › Appunti.

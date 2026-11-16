@@ -22,7 +22,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
-import { EditorState, TextSelection, Plugin } from '@tiptap/pm/state';
+import { EditorState, TextSelection, Selection, Plugin } from '@tiptap/pm/state';
 
 const VERSIONE = '3.32.2';
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -209,6 +209,27 @@ function estensioni(op) {
       };
     },
   });
+  /* Come si esce da un riquadro o da una citazione con la tastiera (l'utente non sapeva come).
+     Invio su una riga VUOTA in fondo al riquadro esce già sotto: è il comando di base di
+     ProseMirror (liftEmptyBlock), e la prova lo tiene fermo. Mancava la strada quando il riquadro
+     è l'ULTIMO blocco: freccia giù dall'ultima riga dell'appunto, se l'ultimo blocco non è un
+     paragrafo (un riquadro, una tabella, una citazione), crea un paragrafo sotto e ci va. */
+  const Uscite = Extension.create({
+    name: 'zainoUscite', priority: 900,
+    addKeyboardShortcuts() {
+      return {
+        ArrowDown: ({ editor }) => {
+          const { state, view } = editor, { $from, empty } = state.selection, ultimo = state.doc.lastChild;
+          if (!empty || !ultimo || ultimo.type.name === 'paragraph' || !view.endOfTextblock('down')) return false;
+          if (Selection.findFrom(state.doc.resolve($from.after()), 1, true)) return false;
+          const tr = state.tr.insert(state.doc.content.size, state.schema.nodes.paragraph.create());
+          tr.setSelection(TextSelection.create(tr.doc, tr.doc.content.size - 1)).scrollIntoView();
+          view.dispatch(tr);
+          return true;
+        },
+      };
+    },
+  });
   // Le scorciatoie dell'app che valgono anche qui (⌘S, ⌘⇧C): le passa chi crea l'editor.
   const Tasti = Extension.create({
     name: 'zainoTasti',
@@ -226,7 +247,7 @@ function estensioni(op) {
        una scrittura nel dialetto ZAINO: spenti, o si perderebbero salvando. */
     StarterKit.configure({ link: false, underline: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
     TaskList, TaskItem.configure({ nested: true }),
-    TabellaZaino, TableRow, Testata, Cella, InvioInCella,
+    TabellaZaino, TableRow, Testata, Cella, InvioInCella, Uscite,
     Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
     Placeholder.configure({ placeholder: op.segnaposto || '' }),
     Tasti,
@@ -313,6 +334,25 @@ function crea(el, op) {
       return COMANDI[nome] ? COMANDI[nome](c).run() : false;
     },
     sa: nome => nome === 'heading' || !!COMANDI[nome],
+    /**
+     * Il menu ¶: 0 = testo, 1–6 = titolo, sul blocco dove sta la selezione. ⚠️ Una voce d'elenco che
+     * diventa titolo ESCE dall'elenco (che si divide in due): nel dialetto un titolo dentro una voce
+     * non si scrive. Prima lo faceva CodeMirror alla fine dell'intero elenco, cioè sull'ultima voce.
+     */
+    livello(n) {
+      const c = () => editor.chain().focus();
+      if (n) for (let k = 0; k < 8 && (editor.isActive('listItem') || editor.isActive('taskItem')); k++) {
+        if (!c().liftListItem(editor.isActive('taskItem') ? 'taskItem' : 'listItem').run()) break;
+      }
+      return (n ? c().setHeading({ level: n }) : c().setParagraph()).run();
+    },
+    /** Un clic sotto l'ultimo blocco: se non è un paragrafo se ne crea uno, e il cursore va in fondo. */
+    coda() {
+      const st = editor.state, ultimo = st.doc.lastChild;
+      const tr = ultimo && ultimo.type.name !== 'paragraph' ? st.tr.insert(st.doc.content.size, st.schema.nodes.paragraph.create()) : st.tr;
+      tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView();
+      editor.view.dispatch(tr); editor.view.focus();
+    },
     selezione: () => editor.state.selection.from,
     /** La tabella (il suo elemento a schermo) dove sta il cursore, o null. */
     tabella() {

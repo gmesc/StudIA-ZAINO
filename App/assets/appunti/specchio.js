@@ -143,5 +143,31 @@
     return v ? v.a : null;
   }
 
-  return { crea, leggi, rifirma, scrivi, verifica, differenza, posizioneDiRiga, rigaDiPosizione };
+  /* ---- Il rifiuto detto a parole -----------------------------------------
+     Chi scrive un appunto non legge JSON: il problema si dice nominando il blocco («nel riquadro
+     «Nota», che comincia con «ddfdf»») o l'elemento ZAINO perso. Il dettaglio tecnico resta a chi
+     lo cerca (il suggerimento della barra, la console). */
+  const testoDi = n => (n && n.type === 'text' ? n.text : n && n.type === 'hardBreak' ? ' ' : (n && n.content || []).map(testoDi).join(''));
+  const inizio = n => { const s = testoDi(n).replace(/\s+/g, ' ').trim(); return s.length > 40 ? s.slice(0, 40) + '…' : s; };
+  function dove(b) {
+    const a = (b && b.attrs) || {};
+    const nome = {
+      paragraph: 'nel paragrafo', heading: 'nel titolo', blockquote: 'nella citazione', codeBlock: 'nel blocco di codice',
+      bulletList: 'nell’elenco', orderedList: 'nell’elenco numerato', taskList: 'nell’elenco di cose da fare',
+      table: 'nella tabella', zainoFigura: 'nella figura', blockMath: 'nella formula', zainoOpaco: 'nel testo conservato',
+      zainoCallout: 'nel riquadro «' + (a.titolo || a.tipo || 'nota') + '»',
+    }[b && b.type] || 'in un blocco';
+    const s = inizio(b);
+    return nome + (s ? ', che comincia con «' + s + '»' : '');
+  }
+  /** I problemi della verifica in una frase per chi scrive: «Questa modifica non si salva …». */
+  function inParole(problemi) {
+    const p = (problemi || [])[0];
+    if (!p) return '';
+    if (p.tipo === 'rilettura') return 'Questa modifica non si salva ' + dove(p.blocco) + ': il file non saprebbe tenere tutto ciò che vedi.';
+    if (p.tipo === 'token' && p.token) return 'Questa modifica non si salva: si perderebbe ' + ({ rimando: 'un rimando', evidenza: 'un’evidenza', wikilink: 'un collegamento', figura: 'una figura', album: 'un’immagine' }[String(p.token.tipo).split('-')[0]] || 'un elemento ZAINO') + ' alla riga ' + p.token.riga + ' («' + String(p.token.testo).slice(0, 40) + '»).';
+    return 'Questa modifica non si salva: il documento non si saprebbe scrivere.';
+  }
+
+  return { crea, leggi, rifirma, scrivi, verifica, differenza, posizioneDiRiga, rigaDiPosizione, inParole };
 }));
