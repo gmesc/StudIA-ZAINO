@@ -54,9 +54,13 @@ pulisci() {
   fi
   rm -rf "$LAVORO"
   echo "  cartella temporanea rimossa (la tua config non è mai stata toccata)"
+  lascia_lucchetto
   exit $esito
 }
+. "$QUI/bin/lucchetto-prove.sh"
 trap pulisci EXIT INT TERM
+# Una campagna alla volta sulla macchina, qualunque porta usi: vedi bin/lucchetto-prove.sh.
+prendi_lucchetto || exit 1
 
 [ -f "$CFG_VERA" ] || { echo "✗ config non trovata: $CFG_VERA"; exit 1; }
 VERO="$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).vaultPath||'')" "$CFG_VERA")"

@@ -12,7 +12,13 @@ PID_APP=''
 # motore.pausa: true». Queste opzioni valgono solo per l'esemplare di prova.
 VISIBILE='--disable-features=CalculateNativeWinOcclusion,MacWebContentsOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding'
 # La cartella resta disponibile finché l’istanza che l’ha aperta non è uscita.
-trap 'if [ -n "$PID_APP" ]; then kill "$PID_APP" 2>/dev/null || true; wait "$PID_APP" 2>/dev/null || true; fi; rm -rf "$LAVORO"' EXIT
+. bin/lucchetto-prove.sh
+trap 'if [ -n "$PID_APP" ]; then kill "$PID_APP" 2>/dev/null || true; wait "$PID_APP" 2>/dev/null || true; fi; rm -rf "$LAVORO"; lascia_lucchetto' EXIT
+# ⚠️ Un TERM o un Ctrl-C devono passare dall'uscita ordinata qui sopra: senza questa riga il
+# segnale chiude lo script e l'app di prova resta viva sulla porta (successo il 16 novembre).
+trap 'exit 143' INT TERM
+# Prima di ogni altra cosa: se un'altra campagna è in corso, si aspetta che finisca.
+prendi_lucchetto
 if lsof -nP -iTCP:"$PORTA" -sTCP:LISTEN >/dev/null 2>&1; then echo 'Porta di prova occupata'; exit 1; fi
 mkdir -p "$LAVORO/dati" "$LAVORO/vault"
 node - "$LAVORO" <<'JS'
