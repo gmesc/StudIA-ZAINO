@@ -8,14 +8,19 @@
  * byte per byte come prima, e le versioni vecchie di ZAINO continuano a leggerla.
  * Una versione vecchia davanti a una versione 2 dice «Tabella non leggibile» e mostra
  * il sorgente: si vede, non si perde. L'alternativa — campi in più nella versione 1 —
- * li avrebbe fatti sparire in silenzio al primo «Applica» del dialogo di allora. */
+ * li avrebbe fatti sparire in silenzio al primo «Applica» del dialogo di allora.
+ *
+ * Allineamenti (versione 2): `aligns` uno per colonna (left/center/right o null = come la
+ * tabella); nelle celle anche `align` e `verticalAlign`. Precedenza: cella, poi colonna, poi
+ * tabella. È anche il posto dove finisce l'allineamento di una tabella a barre (`:---:`), che
+ * prima si perdeva passando al formato ZAINO. */
 (function(root,f){if(typeof module==='object'&&module.exports)module.exports=f();else root.AppuntiTabelle=f();}(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const COLORE=/^#[\da-f]{6}$/i;
  function valida(t){
   if(!t||![1,2].includes(t.version)||!Array.isArray(t.rows)||!t.rows.length||t.rows.length>50)throw Error('Tabella non valida (massimo 50 righe).');
-  if(t.version===1&&(t.widths!=null||t.cells!=null))throw Error('Larghezze e colori per cella richiedono la versione 2 della tabella.');
+  if(t.version===1&&(t.widths!=null||t.cells!=null||t.aligns!=null))throw Error('Larghezze, allineamenti per colonna e colori per cella richiedono la versione 2 della tabella.');
   const cols=t.rows[0].length;
   if(!cols||cols>20||!t.rows.every(r=>Array.isArray(r)&&r.length===cols&&r.every(c=>typeof c==='string'&&c.length<=10000)))throw Error('Tabella non valida (massimo 20 colonne).');
   const stile={};
@@ -34,8 +39,8 @@
    else throw Error('Stile della tabella non supportato: '+k);
   }
   const out={version:1,rows:t.rows.map(r=>r.slice()),header:t.header!==false,style:stile};
-  const widths=larghezze(t.widths,cols),cells=celleColorate(t.cells,t.rows);
-  if(widths||cells){out.version=2;if(widths)out.widths=widths;if(cells)out.cells=cells;}
+  const widths=larghezze(t.widths,cols),aligns=allineamenti(t.aligns,cols),cells=celleColorate(t.cells,t.rows);
+  if(widths||aligns||cells){out.version=2;if(widths)out.widths=widths;if(aligns)out.aligns=aligns;if(cells)out.cells=cells;}
   return out;
  }
  /* Larghezze in percentuale: una per colonna, fra 5 e 95, che sommano 100 (con lo scarto
@@ -49,6 +54,12 @@
   if(scarto)out[out.indexOf(Math.max(...out))]=Math.round((Math.max(...out)+scarto)*10)/10;
   return out;
  }
+ const ORIZZ=['left','center','right'],VERT=['top','middle','bottom'];
+ function allineamenti(a,cols){
+  if(a==null)return null;
+  if(!Array.isArray(a)||a.length!==cols||!a.every(x=>x===null||ORIZZ.includes(x)))throw Error('Allineamenti delle colonne non validi: uno per colonna, left/center/right o null.');
+  return a.some(x=>x)?a.slice():null;
+ }
  /* Colori di singole celle: stessa forma delle righe; ogni cella null o {background, color}.
     Tutte vuote vuol dire nessun colore: il campo sparisce e la tabella torna versione 1. */
  function celleColorate(c,rows){
@@ -57,8 +68,10 @@
   let qualcuna=false;
   const out=c.map(r=>r.map(x=>{
    if(x==null)return null;
-   if(typeof x!=='object'||Object.keys(x).some(k=>!['background','color'].includes(k))||Object.values(x).some(v=>!COLORE.test(v)))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
-   const y={};if(x.background)y.background=x.background.toLowerCase();if(x.color)y.color=x.color.toLowerCase();
+   if(typeof x!=='object'||Object.keys(x).some(k=>!['background','color','align','verticalAlign'].includes(k)))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
+   if(['background','color'].some(k=>x[k]!=null&&!COLORE.test(x[k])))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
+   if(x.align!=null&&!ORIZZ.includes(x.align)||x.verticalAlign!=null&&!VERT.includes(x.verticalAlign))throw Error('Allineamento di una cella non valido.');
+   const y={};if(x.background)y.background=x.background.toLowerCase();if(x.color)y.color=x.color.toLowerCase();if(x.align)y.align=x.align;if(x.verticalAlign)y.verticalAlign=x.verticalAlign;
    if(!Object.keys(y).length)return null;qualcuna=true;return y;
   }));
   return qualcuna?out:null;
@@ -67,16 +80,16 @@
     larghezze si spostano insieme, o la tabella non sarebbe più valida. Una colonna nuova
     prende la larghezza media e le altre si stringono in proporzione. */
  function forma(t,fn){
-  const v=valida(t),c=v.cells?v.cells.map(r=>r.slice()):null,w=v.widths?v.widths.slice():null;
-  const n={...v,version:2,rows:v.rows.map(r=>r.slice()),cells:c,widths:w};
-  fn(n);if(!n.cells)delete n.cells;if(!n.widths)delete n.widths;
+  const v=valida(t),c=v.cells?v.cells.map(r=>r.slice()):null,w=v.widths?v.widths.slice():null,al=v.aligns?v.aligns.slice():null;
+  const n={...v,version:2,rows:v.rows.map(r=>r.slice()),cells:c,widths:w,aligns:al};
+  fn(n);if(!n.cells)delete n.cells;if(!n.widths)delete n.widths;if(!n.aligns)delete n.aligns;
   return valida(n);
  }
  function scala(w){const s=w.reduce((a,x)=>a+x,0);return w.map(x=>x*100/s);}
  function inserisciRiga(t,i){return forma(t,n=>{if(n.rows.length>=50)throw Error('Massimo 50 righe.');n.rows.splice(i,0,n.rows[0].map(()=>''));n.cells?.splice(i,0,n.rows[0].map(()=>null));});}
  function eliminaRiga(t,i){return forma(t,n=>{if(n.rows.length<=1)throw Error('Una tabella ha almeno una riga.');n.rows.splice(i,1);n.cells?.splice(i,1);});}
- function inserisciColonna(t,j){return forma(t,n=>{if(n.rows[0].length>=20)throw Error('Massimo 20 colonne.');n.rows.forEach(r=>r.splice(j,0,''));n.cells?.forEach(r=>r.splice(j,0,null));if(n.widths){const m=100/(n.widths.length+1);n.widths=scala(n.widths).map(x=>x*(100-m)/100);n.widths.splice(j,0,m);if(n.widths.some(x=>x<5))n.widths=null;}});}
- function eliminaColonna(t,j){return forma(t,n=>{if(n.rows[0].length<=1)throw Error('Una tabella ha almeno una colonna.');n.rows.forEach(r=>r.splice(j,1));n.cells?.forEach(r=>r.splice(j,1));if(n.widths){n.widths.splice(j,1);n.widths=n.widths.length?scala(n.widths):null;if(n.widths?.some(x=>x>95))n.widths=null;}});}
+ function inserisciColonna(t,j){return forma(t,n=>{if(n.rows[0].length>=20)throw Error('Massimo 20 colonne.');n.rows.forEach(r=>r.splice(j,0,''));n.cells?.forEach(r=>r.splice(j,0,null));n.aligns?.splice(j,0,null);if(n.widths){const m=100/(n.widths.length+1);n.widths=scala(n.widths).map(x=>x*(100-m)/100);n.widths.splice(j,0,m);if(n.widths.some(x=>x<5))n.widths=null;}});}
+ function eliminaColonna(t,j){return forma(t,n=>{if(n.rows[0].length<=1)throw Error('Una tabella ha almeno una colonna.');n.rows.forEach(r=>r.splice(j,1));n.cells?.forEach(r=>r.splice(j,1));n.aligns?.splice(j,1);if(n.aligns&&!n.aligns.length)n.aligns=null;if(n.widths){n.widths.splice(j,1);n.widths=n.widths.length?scala(n.widths):null;if(n.widths?.some(x=>x>95))n.widths=null;}});}
  function scrivi(t){return '```zaino-tabella\n'+JSON.stringify(valida(t))+'\n```';}
  function leggi(lines,i=0){
   if(lines[i]==='```zaino-tabella'){
@@ -87,7 +100,9 @@
   if(!lines[i]?.includes('|')||!/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1]||''))return null;
   const rows=[celle(lines[i])];let fine=i+1;
   while(lines[fine+1]?.includes('|')&&lines[fine+1].trim()){rows.push(celle(lines[++fine]));}
-  return {tabella:valida({version:1,rows}),fine};
+  // «:---» a sinistra, «:---:» al centro, «---:» a destra: diventano gli allineamenti delle colonne.
+  const sep=celle(lines[i+1]).map(x=>/^:-+:$/.test(x)?'center':/^-+:$/.test(x)?'right':/^:-+$/.test(x)?'left':null);
+  return {tabella:valida({version:2,rows,aligns:sep.length===rows[0].length?sep:null}),fine};
  }
  function css(s){return Object.entries({color:s.color,'background-color':s.background,'font-family':s.font,'font-size':s.size?s.size+'px':null,'text-align':s.align,'font-weight':s.weight||(s.bold?'700':null),'line-height':s.lineHeight,'font-style':s.italic?'italic':null,'text-decoration':s.underline?'underline':null}).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(';');}
  function daTema(t,tema,font,headerColor){return valida({...t,style:{...t.style,font,color:tema.colore,background:tema.sfondo,headerBackground:tema.accento,headerColor,borderColor:tema.accento,borderMode:'rows',borderWidth:1}});}
@@ -96,7 +111,7 @@
   t=valida(t);const s={size:17,...t.style};
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
   const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':''):'';};
-  const righe=t.rows.map((r,i)=>'<tr>'+r.map((c,j)=>{const tag=!i&&t.header?'th':'td';return '<'+tag+' style="'+bordi(s)+'vertical-align:'+(s.verticalAlign||'top')+';text-align:'+(s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
+  const righe=t.rows.map((r,i)=>'<tr>'+r.map((c,j)=>{const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+' style="'+bordi(s)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
   // Le larghezze diventano un colgroup in percentuale: valgono nel banco stretto e sul foglio A4.
   const col=t.widths?'<colgroup>'+t.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table class="note-tabella" style="border-collapse:collapse;width:100%;'+(t.widths?'table-layout:fixed;':'')+esc(css(s))+'">'+col+(t.header?'<thead>'+righe.shift()+'</thead>':'')+'<tbody>'+righe.join('')+'</tbody></table>';
@@ -111,7 +126,7 @@
   for(const [i,j] of posizioni){
    if(!n.rows[i]||j<0||j>=n.rows[i].length)throw Error('Cella fuori dalla tabella.');
    const x={...(n.cells[i][j]||{})};
-   for(const k of ['background','color'])if(colori[k]!==undefined){if(colori[k]===null)delete x[k];else x[k]=colori[k];}
+   for(const k of ['background','color','align','verticalAlign'])if(colori[k]!==undefined){if(colori[k]===null)delete x[k];else x[k]=colori[k];}
    n.cells[i][j]=Object.keys(x).length?x:null;
   }
  });}
@@ -131,5 +146,11 @@
   n.widths=nuove;
  });}
  function colonneUguali(t){return forma(t,n=>{n.widths=null;});}
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali};
+ /* L'allineamento orizzontale di UNA colonna; null = come la tabella. */
+ function allineaColonna(t,j,valore){return forma(t,n=>{
+  const cols=n.rows[0].length;if(j<0||j>=cols)throw Error('Colonna fuori dalla tabella.');
+  if(valore!==null&&!ORIZZ.includes(valore))throw Error('Allineamento non valido.');
+  n.aligns=n.aligns||Array(cols).fill(null);n.aligns[j]=valore;if(!n.aligns.some(x=>x))n.aligns=null;
+ });}
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna};
 }));

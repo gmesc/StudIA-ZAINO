@@ -88,4 +88,24 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.throws(()=>T.impostaLarghezza({version:1,header:true,style:{},rows:[['solo']]},0,50),/una colonna sola/);
   A.equal(T.colonneUguali({...trecol,version:2,widths:[50,25,25]}).version,1,'colonne uguali: le larghezze spariscono');
   console.log('✓ Tabelle v2: colori di celle, righe e colonne; larghezza di una colonna con le altre in proporzione; colonne uguali');
+  // Allineamenti: colonna e cella (versione 2). Precedenza: cella, colonna, tabella.
+  let al=T.allineaColonna(trecol,2,'right');A.equal(al.version,2);A.deepEqual(al.aligns,[null,null,'right']);
+  al=T.coloraCelle(al,[[1,2]],{align:'center',verticalAlign:'middle'});A.deepEqual(al.cells[1][2],{align:'center',verticalAlign:'middle'});
+  const ha=T.html({...al,style:{align:'left',verticalAlign:'bottom'}});
+  A((ha.match(/text-align:right/g)||[]).length===1,'la colonna 3 a destra (cella d’intestazione)');
+  A(/vertical-align:middle;text-align:center/.test(ha),'la cella vince sulla colonna e sulla tabella');
+  A.equal(T.allineaColonna(al,2,null).aligns,undefined,'tolto l’ultimo allineamento di colonna il campo sparisce');
+  A.equal(T.coloraCelle(T.allineaColonna(al,2,null),[[1,2]],{align:null,verticalAlign:null}).version,1,'e senza altro torna versione 1');
+  A.throws(()=>T.valida({...trecol,aligns:[null,null,'right']}),/versione 2/);
+  A.throws(()=>T.valida({...trecol,version:2,aligns:['left','middle',null]}),/Allineamenti/);
+  A.throws(()=>T.valida({...trecol,version:2,cells:[[{align:'justify'},null,null],[null,null,null]]}),/Allineamento di una cella/);
+  // Le operazioni di forma portano con sé gli allineamenti di colonna.
+  al=T.inserisciColonna(T.allineaColonna(trecol,2,'right'),0);A.deepEqual(al.aligns,[null,null,null,'right']);
+  al=T.eliminaColonna(al,3);A.equal(al.aligns,undefined);
+  // ⚠️ La tabella a barre allineata: prima l’allineamento si perdeva passando al formato ZAINO.
+  const gfm=T.leggi(['| A | B | C |','| :--- | :---: | ---: |','| 1 | 2 | 3 |']).tabella;
+  A.deepEqual(gfm.aligns,['left','center','right'],'i due punti della riga di separazione diventano allineamenti');
+  const zaino=T.leggi(T.scrivi(gfm).split('\n')).tabella;A.deepEqual(zaino.aligns,['left','center','right'],'e sopravvivono alla scrittura come tabella ZAINO');
+  A.equal(T.leggi(['| A | B |','| --- | --- |','| 1 | 2 |']).tabella.version,1,'una tabella a barre senza allineamenti resta versione 1');
+  console.log('✓ Tabelle v2: allineamento per colonna e per cella, precedenze, forma e tabelle a barre allineate');
 }

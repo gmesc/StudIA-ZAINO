@@ -37,3 +37,5 @@
 .note-tabella-cella-attiva>strong{align-self:center;font-size:12px;margin-right:4px}
 .note-tabella-colonne .presenta-campo.attiva span{color:var(--teal-strong,#0f766e);font-weight:700}
 .note-tabella-nota{align-self:center;font-size:12px;color:var(--muted)}
+.note-tabella-allinea{margin-top:8px}
+.note-tabella-allinea select,.note-tabella-cella-attiva select{font:inherit;font-size:13px}
