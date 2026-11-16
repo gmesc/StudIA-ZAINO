@@ -18,3 +18,57 @@ A(T.html({...t,style:{borderMode:'grid',borderWidth:2,borderStyle:'dashed',verti
 A(!T.html({...t,style:{borderMode:'none'}}).includes('border-bottom:'));
 A.throws(()=>T.valida({...t,style:{borderWidth:-1}}));A.throws(()=>T.valida({...t,style:{lineHeight:100}}));
 console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza cambiare le celle');
+
+/* ---- Versione 2: larghezze delle colonne e colori di singole celle ---------------
+   ⚠️ La promessa che regge tutto: una tabella che NON usa le novità resta versione 1,
+   byte per byte com'era — lo dice la zaino-tabella del corpus di parità, scritta
+   prima che la versione 2 esistesse. */
+{
+  const fs=require('node:fs'),path=require('node:path');
+  const corpo=fs.readFileSync(path.join(__dirname,'fixtures/appunti-parita/07-tabelle-formule-codice.md'),'utf8').split('\n');
+  const i=corpo.indexOf('```zaino-tabella'),originale=corpo.slice(i,corpo.indexOf('```',i+1)+1).join('\n');
+  A.equal(T.scrivi(T.leggi(corpo,i).tabella),originale,'una tabella senza novità resta versione 1, identica');
+  const base={version:1,header:true,rows:[['Organulo','Funzione'],['Mitocondrio','ATP'],['Cloroplasto','Fotosintesi']],style:{}};
+  const v2={...base,version:2,widths:[30,70],cells:[[null,null],[{background:'#FDE047'},null],[null,{background:'#0f766e',color:'#ffffff'}]]};
+  const letta=T.leggi(T.scrivi(v2).split('\n')).tabella;
+  A.equal(letta.version,2);A.deepEqual(letta.widths,[30,70]);
+  A.deepEqual(letta.cells[1][0],{background:'#fde047'},'i colori si normalizzano in minuscolo');
+  A.deepEqual(T.leggi(T.scrivi(letta).split('\n')).tabella,letta,'la versione 2 rilegge sé stessa');
+  A.deepEqual(Object.keys(letta),['version','rows','header','style','widths','cells'],'ordine stabile delle chiavi: un diff leggibile');
+  // Versione 2 senza novità: torna versione 1. Celle tutte vuote: il campo sparisce.
+  A.equal(T.valida({...base,version:2}).version,1);
+  A.equal(T.valida({...base,version:2,cells:[[null,null],[{},null],[null,null]]}).version,1);
+  A.equal(T.valida({...base,version:2,widths:[50,50]}).version,2,'anche solo le larghezze fanno versione 2');
+  // Una versione 1 con le novità è ambigua: si rifiuta invece di indovinare.
+  A.throws(()=>T.valida({...base,widths:[50,50]}),/versione 2/);
+  A.throws(()=>T.valida({...base,cells:[[null,null],[null,null],[null,null]]}),/versione 2/);
+  // Larghezze: una per colonna, fra 5 e 95, somma 100 (con lo scarto di un arrotondamento).
+  A.throws(()=>T.valida({...v2,widths:[30]}),/una per colonna/);
+  A.throws(()=>T.valida({...v2,widths:[2,98]}),/fra 5% e 95%/);
+  A.throws(()=>T.valida({...v2,widths:[40,40]}),/sommare 100/);
+  A.deepEqual(T.valida({...v2,widths:[33.33,66.67]}).widths,[33.3,66.7]);
+  const tre=T.valida({version:2,header:true,rows:[['a','b','c']],style:{},widths:[33.3,33.3,33.3]}).widths;
+  A.equal(Math.round(tre.reduce((a,b)=>a+b,0)*10)/10,100,'tre terzi arrotondati tornano a sommare 100');
+  // Colori: solo fondo e testo, solo #rrggbb, nella forma della tabella.
+  A.throws(()=>T.valida({...v2,cells:[[null,null]]}),/forma della tabella/);
+  A.throws(()=>T.valida({...v2,cells:[[null,null],[{background:'red'},null],[null,null]]}),/#rrggbb/);
+  A.throws(()=>T.valida({...v2,cells:[[null,null],[{border:'#000000'},null],[null,null]]}),/solo fondo e testo/);
+  // La resa: colgroup in percentuale, colore della cella dopo quello dell'intestazione.
+  const h=T.html(v2);
+  A(h.includes('<colgroup><col style="width:30%"><col style="width:70%"></colgroup>')&&h.includes('table-layout:fixed'));
+  A(h.includes('background-color:#fde047;')&&h.includes('background-color:#0f766e;color:#ffffff;'));
+  A(!T.html(base).includes('colgroup'),'una tabella versione 1 si disegna come prima');
+  const intest=T.html({...v2,style:{headerBackground:'#2a7d6f'},cells:[[{background:'#fde047'},null],[null,null],[null,null]]});
+  A(/background-color:#2a7d6f;[^"]*background-color:#fde047;/.test(intest),'il colore della cella vince su quello dell’intestazione');
+  // Le operazioni di forma tengono insieme righe, colori e larghezze.
+  let x=T.inserisciRiga(v2,1);A.equal(x.rows.length,4);A.deepEqual(x.cells[1],[null,null]);A.deepEqual(x.cells[2][0],{background:'#fde047'});
+  x=T.eliminaRiga(v2,1);A.deepEqual(x.cells[1][1],{background:'#0f766e',color:'#ffffff'});
+  x=T.inserisciColonna(v2,1);A.equal(x.rows[0].length,3);A.equal(x.widths.length,3);A.equal(Math.round(x.widths.reduce((a,b)=>a+b,0)),100);A.equal(x.cells[2][2].background,'#0f766e');
+  x=T.eliminaColonna(v2,0);A.equal(x.rows[0].length,1);A.equal(x.widths,undefined,'una colonna sola non ha larghezze da ricordare');A.deepEqual(x.cells[2][0],{background:'#0f766e',color:'#ffffff'});
+  x=T.eliminaRiga(T.eliminaRiga(v2,2),1);A.equal(x.cells,undefined,'tolte le celle colorate il campo sparisce');A.equal(x.version,2,'restano le larghezze');
+  A.throws(()=>T.eliminaRiga({...base,rows:[['solo']]},0),/almeno una riga/);
+  // daTema e lo stile cambiano l'aspetto, non le novità.
+  const M=require('../App/assets/presentazioni/modello'),tema=Object.values(M.STILI)[0];
+  A.deepEqual(T.daTema(v2,tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento)).widths,[30,70]);
+  console.log('✓ Tabelle v2: larghezze e colori per cella, versione 1 identica quando non servono, operazioni di forma coerenti');
+}
