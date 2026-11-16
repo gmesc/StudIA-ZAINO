@@ -217,12 +217,19 @@ async function finoA(expr, quanto) {
   ok('e la pagina è la 2', 2, await val('ANTEPRIMA.page'));
 
   sezione('Lo zoom: la percentuale è quella VERA del viewer');
+  /* ⚠️ Dal 25–27 ottobre 2026 («Rende le toolbar leggere e conserva gli strumenti quando si
+     chiude un documento», 104269b, e 3d7a94d) il bottone dello zoom non SCRIVE più niente: mostra un'icona («move-horizontal», «maximize» sulla pagina intera) e la
+     percentuale sta sempre nel suggerimento (FontiZoom.comandoPdf, provata in
+     test/zoom-fonte.js). Questa prova leggeva il testo del bottone e trovava solo spazi.
+     Ora legge la percentuale dal suggerimento e il modo dall'icona; ciò che protegge è
+     rimasto lo stesso — che il numero sia la scala VERA del viewer. E senza documento i
+     comandi non spariscono più: restano al loro posto, spenti. */
   await val("pdfFindChiudi(), 1");
   /* Si parte da una scala A MANO: è lì che l'etichetta deve essere un numero.
      Adattata, il bottone mostra il segno del modo — e la percentuale passa nel
      suggerimento (sezione dopo). */
   await val("PDFJS.viewer.currentScaleValue='1.2', pdfZoomAggiorna(), 1"); await pausa(400);
-  const z0 = await val('({ scala:PDFJS.viewer.currentScale, valore:PDFJS.viewer.currentScaleValue, etichetta:document.getElementById("pdfZoomLvl").textContent })');
+  const z0 = await val('({ scala:PDFJS.viewer.currentScale, valore:PDFJS.viewer.currentScaleValue, etichetta:(document.getElementById("pdfZoomLvl").title.match(/\\d+%/)||[""])[0] })');
   console.log('   partenza: ' + JSON.stringify(z0));
   ok('la barra dello zoom è visibile con un documento aperto', false,
     await val("document.getElementById('pdfZoom').hidden"));
@@ -257,7 +264,7 @@ async function finoA(expr, quanto) {
   }
   const telaPrima = await telaFerma();
   await val('pdfZoomPasso(true), 1'); await pausa(500);
-  const zIn = await val('({ scala:PDFJS.viewer.currentScale, etichetta:document.getElementById("pdfZoomLvl").textContent })');
+  const zIn = await val('({ scala:PDFJS.viewer.currentScale, etichetta:(document.getElementById("pdfZoomLvl").title.match(/\\d+%/)||[""])[0] })');
   ok('ingrandire aumenta la scala vera', true, zIn.scala > z0.scala);
   ok('e l\'etichetta lo segue', Math.round(zIn.scala * 100) + '%', zIn.etichetta);
 
@@ -297,9 +304,9 @@ async function finoA(expr, quanto) {
   await clicca('#pdfZoomLvl'); await pausa(500);
   ok('un click sul bottone riporta alla larghezza', 'page-width',
     await val('PDFJS.viewer.currentScaleValue'));
-  const segno = await val(`({ testo:document.getElementById('pdfZoomLvl').textContent,
+  const segno = await val(`({ testo:(document.querySelector('#pdfZoomLvl svg')||{dataset:{}}).dataset.icona,
                               titolo:document.getElementById('pdfZoomLvl').title })`);
-  ok('e il bottone mostra il segno, non più una percentuale', '⟷', segno.testo);
+  ok('e il bottone mostra il segno, non più una percentuale', 'move-horizontal', segno.testo);
   ok('la percentuale però non si perde: sta nel suggerimento', true, /\d+%/.test(segno.titolo));
   ok('che dice anche che la fonte segue il riquadro', true, /segue il riquadro/.test(segno.titolo));
 
@@ -319,7 +326,7 @@ async function finoA(expr, quanto) {
   console.log('   riquadro ' + wPrima + 'px → ' + (await val(LARGO)) + 'px · scala '
     + Math.round(sPrima * 100) + '% → ' + Math.round((sStretta || sPrima) * 100) + '%');
   ok('stringendo il riquadro la scala scende da sé', true, !!sStretta && sStretta < sPrima);
-  ok('e il bottone resta sul segno', '⟷', await val("document.getElementById('pdfZoomLvl').textContent"));
+  ok('e il bottone resta sul segno', 'move-horizontal', await val("(document.querySelector('#pdfZoomLvl svg')||{dataset:{}}).dataset.icona"));
 
   /* E nell'altro verso: allargando, la fonte torna a occupare la larghezza. */
   await muoviDivisore(0.72);
@@ -340,7 +347,7 @@ async function finoA(expr, quanto) {
      quello che vuole. */
   await clicca('#pdfZoomIn'); await pausa(600);
   const aMano = await val(`({ valore:PDFJS.viewer.currentScaleValue, scala:PDFJS.viewer.currentScale,
-                              testo:document.getElementById('pdfZoomLvl').textContent })`);
+                              testo:(document.getElementById('pdfZoomLvl').title.match(/\\d+%/)||[''])[0] })`);
   ok('«+» riporta il bottone alla percentuale', Math.round(aMano.scala * 100) + '%', aMano.testo);
   ok('e il modo non è più un adattamento', false, /^page-/.test(aMano.valore));
   await muoviDivisore(0.4);
@@ -433,7 +440,7 @@ async function finoA(expr, quanto) {
   ok('la rotellata con SHIFT ingrandisce', true, scalaDopo > scalaPrima);
   console.log('   ' + Math.round(scalaPrima * 100) + '% → ' + Math.round(scalaDopo * 100) + '%');
   ok('e il bottone torna alla percentuale', Math.round(scalaDopo * 100) + '%',
-    await val("document.getElementById('pdfZoomLvl').textContent"));
+    await val("(document.getElementById('pdfZoomLvl').title.match(/\\d+%/)||[''])[0]"));
   const ritrovato = await val(RITROVA(bersaglio.i));
   ok('il pezzo di testo è ancora quello', bersaglio.testo, ritrovato && ritrovato.testo);
   const scarto = ritrovato ? Math.round(Math.hypot(ritrovato.x - bersaglio.x, ritrovato.y - bersaglio.y)) : -1;
@@ -728,17 +735,17 @@ async function finoA(expr, quanto) {
   await finoA('!!PDFJS.doc && ANTEPRIMA.page<=PDFJS.doc.numPages', 15000);
   const clamp = await val('({ pagina:ANTEPRIMA.page, tot:PDFJS.doc.numPages, barra:document.getElementById("pdfPagN").textContent })');
   ok('la pagina si stringe all\'ultima vera', 266, clamp.pagina);
-  ok('e la barra non dichiara una pagina che non esiste', 'p. 266 di 266', clamp.barra);
+  ok('e la barra non dichiara una pagina che non esiste', '266 di 266', clamp.barra);
 
   sezione('Chiudere l\'anteprima spegne i comandi, e smette di citare');
   await val('closePdf(), 1'); await pausa(400);
-  const chiusa = await val(`({ doc:!!PDFJS.doc, tipo:ANTEPRIMA.tipo, zoom:document.getElementById('pdfZoom').hidden,
-    find:document.getElementById('pdfFindBtn').hidden,
+  const chiusa = await val(`({ doc:!!PDFJS.doc, tipo:ANTEPRIMA.tipo, zoom:[...document.querySelectorAll('#pdfZoom button')].every(function(b){return b.disabled;})&&!document.getElementById('pdfZoom').hidden,
+    find:document.getElementById('pdfFindBtn').disabled&&!document.getElementById('pdfFindBtn').hidden,
     sel:document.getElementById('pdfDoc').textContent,
     selVoce:document.getElementById('pdfDoc').getAttribute('aria-label') })`);
   ok('il documento è stato liberato', false, chiusa.doc);
   ok('l\'anteprima non indica più niente', null, chiusa.tipo);
-  ok('i comandi dello zoom spariscono', true, chiusa.zoom);
+  ok('i comandi dello zoom restano al loro posto, spenti', true, chiusa.zoom);
   ok('e quello della ricerca pure', true, chiusa.find);
   /* Qui, fino al 23 agosto 2026, si controllava che «#pdfTitle» tornasse a dire
      «Fonte». Quel titolo non esiste più: in barra ripeteva il nome del documento
@@ -746,7 +753,7 @@ async function finoA(expr, quanto) {
      prendeva tutta la riga mandando i comandi a capo. La promessa non è sparita,
      ha cambiato posto: adesso è il SELETTORE l'unico che nomina il documento, e
      quindi è lui che, chiusa l'anteprima, non deve più nominarne uno. */
-  ok('il selettore non nomina più il documento chiuso', 'Documenti ▾', chiusa.sel);
+  ok('il selettore non nomina più il documento chiuso', 'Documenti', chiusa.sel.trim());
   // …e non lo nomina nemmeno a voce: il nome accessibile è vivo come l'etichetta
   ok('e nemmeno a chi ascolta lo schermo', 'Scegli il documento', chiusa.selVoce);
 

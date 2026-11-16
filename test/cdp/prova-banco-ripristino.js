@@ -54,22 +54,39 @@ async function finoA(expr, quanto) {
   /* ⚠️ La fonte dev'essere DEL CONTENITORE, non una del vault globale: il
      ripristino controlla il segno contro `corpus.list(corso)`, e una fonte che
      non è in elenco non viene riaperta — la prova sarebbe verde senza aver
-     misurato niente. Quindi la si porta dentro con lo stesso gesto dell'app
-     (`fonti.importa`), e alla fine la si rimette via. */
+     misurato niente.
+     ⚠️ Prima la si portava dentro con `fonti.importa` e un percorso scritto qui.
+     L'app ora lo rifiuta, e fa bene («Importa soltanto file selezionati o
+     trascinati nell'app», lib/sicurezza-app.js): un percorso arrivato dal
+     renderer senza un gesto dell'utente è proprio ciò che quella regola ferma.
+     Una prova non ha un dialogo da cui scegliere, quindi il documento lo si posa
+     sul disco, dentro MATERIALI/ del contenitore: ciò che qui si misura è il
+     ripristino del banco, non l'importazione. */
   sezione('Una fonte DEL contenitore: il ripristino non ne riapre altre');
-  const dentro = await val(`(async()=>{
-    const corso=corsoAttivo();
-    const gia=((await window.vault.corpus.list(corso))||[]).filter(m=>/\\.pdf$/i.test(m.name))[0];
-    if(gia) return { nome: gia.name, importata:false };
-    const r=await window.vault.fonti.importa(corso, [window.vault.vaultPath+'/Fonti/'+${JSON.stringify(PDF_SORGENTE)}]);
-    const c=(r&&r.copiati&&r.copiati[0])||null;
-    return c ? { nome:(c.nome||c.file||String(c)), importata:true } : { errore: JSON.stringify(r) };
-  })()`);
+  const elenco = `(async()=>((await window.vault.corpus.list(corsoAttivo()))||[]).filter(m=>/\\.pdf$/i.test(m.name)).map(m=>m.name))()`;
+  let dentro = null;
+  const gia = await val(elenco);
+  if (gia && gia[0]) dentro = { nome: gia[0], importata: false };
+  else {
+    /* ⚠️ Non `pdfVisibile`: quella si ferma appena il documento SI VEDE, e dalla radice del
+       vault si vede già — ma `corpus.list` elenca solo ciò che sta in MATERIALI/ del
+       contenitore, e il ripristino guarda lì. La prima versione di questa riparazione era
+       verde solo quando una prova prima aveva lasciato un PDF nel contenitore. */
+    const fs = require('fs'), path = require('path');
+    const vault = await val('window.vault.path'), corso = await val('corsoAttivo()');
+    const corsi = require(path.join(__dirname, '..', '..', 'lib', 'corsi.js'));
+    const mat = require(path.join(__dirname, '..', '..', 'lib', 'materiali.js'));
+    const dir = path.join(corsi.cartella(vault, corso), mat.CARTELLA, mat.nomeInCorso('Fonti'));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(path.join(vault, 'Fonti', PDF_SORGENTE), path.join(dir, PDF_SORGENTE));
+    const ora = await val(elenco);
+    dentro = ora && ora.includes(PDF_SORGENTE) ? { nome: PDF_SORGENTE, importata: true } : { errore: 'posato sul disco ma assente da corpus.list: ' + JSON.stringify(ora) };
+  }
   if (!dentro || !dentro.nome) {
-    console.log('  ✗ nessuna fonte nel contenitore e nessuna importabile: ' + JSON.stringify(dentro));
+    console.log('  ✗ nessuna fonte nel contenitore, e non si è riusciti a posarne una: ' + JSON.stringify(dentro));
     process.exit(1);
   }
-  console.log('   fonte: ' + dentro.nome + (dentro.importata ? ' (importata adesso)' : ' (era già lì)'));
+  console.log('   fonte: ' + dentro.nome + (dentro.importata ? ' (posata adesso)' : ' (era già lì)'));
   const F = JSON.stringify(dentro.nome);
 
   sezione('Si lascia l\'app come la lascia chi studia: fonte aperta, mappa a tutto banco');

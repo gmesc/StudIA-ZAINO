@@ -29,7 +29,14 @@ const box=()=>c.val(`AppuntiFigureUI.rettangolo(document.querySelector(${q(img)}
   await key('z',4);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),mdGrande);
   // Lo zoom e il ritorno a tutto banco non cambiano le misure fisiche.
   await c.val("bancoZoom(bancoBloccoDi('appunti'))");await c.pausa(120);await c.val("{const z=document.querySelector('#noteHost .note-a4-zoom input');z.value=125;z.dispatchEvent(new Event('change'))}");A.deepEqual((await figura()).style.a4,ingrandita.style.a4);
-  await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);await c.clicca('.note-figure-menu [data-livello=back]');await wait(pronto);A.deepEqual((await figura()).style.a4,ingrandita.style.a4,'cambiare livello conserva le dimensioni ottenute con le maniglie');
+  // ⚠️ Il cambio di zoom qui sopra fa ridisegnare il foglio A4, e il ridisegno sostituisce i nodi
+  // delle figure. Aprire il menu subito voleva dire aprirlo su un'immagine che stava per sparire:
+  // a corse alterne il clic dopo trovava «non cliccabile: .note-figure-menu [data-livello=back]»
+  // (16 novembre 2026: due cadute in cinque corse della suite intera, verde da sola). La causa è
+  // letta nel codice della prova, non misurata con una sonda. Si aspetta che il
+  // foglio sia fermo, si apre il menu, e si aspetta che la voce abbia una misura prima di cliccarla.
+  await wait(pronto);
+  await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);await wait("!!document.querySelector('.note-figure-menu [data-livello=back]')?.getClientRects().length");await c.clicca('.note-figure-menu [data-livello=back]');await wait(pronto);A.deepEqual((await figura()).style.a4,ingrandita.style.a4,'cambiare livello conserva le dimensioni ottenute con le maniglie');
   await c.val(`AppuntiFigureUI.posiziona(document.querySelector(${q(img)}))`);h=await c.val("document.querySelector('[data-ridimensiona=nw]').getBoundingClientRect().toJSON()");da={x:h.x+h.width/2,y:h.y+h.height/2};const primaEsc=await c.val('NOTES.mde.value()');
   await mouse('mousePressed',da,1);await mouse('mouseMoved',{x:da.x+30,y:da.y+20},1);await key('Escape');await mouse('mouseReleased',{x:da.x+30,y:da.y+20});await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),primaEsc,'Esc annulla il gesto senza alterare il documento');
   await c.val(`AppuntiFigureUI.posiziona(document.querySelector(${q(img)}));document.querySelector('[data-ridimensiona=se]').focus({preventScroll:true})`);await key('ArrowRight',8);await wait(pronto);A((await figura()).style.a4.larghezza>ingrandita.style.a4.larghezza,'maniglia utilizzabile da tastiera');A.equal(await c.val('document.activeElement.dataset.ridimensiona'),'se','focus conservato sulla maniglia dopo il ridisegno');await key('z',4);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),primaEsc,'Undo anche dal focus della maniglia');

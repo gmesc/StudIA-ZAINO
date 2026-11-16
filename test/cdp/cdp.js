@@ -256,5 +256,40 @@ async function cartellaMateriale(sub) {
   return dir;
 }
 
+/**
+ * Consegna all'app dei file come li consegnerebbe l'utente scegliendoli, e torna i percorsi
+ * che l'app ha accettato.
+ *
+ * ⚠️ Perché esiste. Dal novembre 2026 l'app importa SOLO file scelti o trascinati («Importa
+ * soltanto file selezionati o trascinati nell'app», lib/sicurezza-app.js): il renderer deve
+ * consegnare un `File` vero, da cui il preload ricava il percorso e chiede la concessione al
+ * processo principale (`file:selezionato`). Una stringa scritta in una prova non concede
+ * niente — ed è giusto. Qui il `File` è vero: lo mette CDP in un `<input type=file>`, che è
+ * ciò che fa il dialogo di sistema quando l'utente sceglie. Da lì in poi la strada è quella
+ * dell'app, senza scorciatoie nel main.
+ */
+async function scegliFile(percorsi, opzioni) {
+  await val(`(()=>{document.getElementById('provaSceltaFile')?.remove();const e=document.createElement('input');
+    e.type='file';e.multiple=true;e.id='provaSceltaFile';e.hidden=true;document.body.append(e);return 1;})()`);
+  const doc = await invia('DOM.getDocument', {});
+  const nodo = await invia('DOM.querySelector', { nodeId: doc.result.root.nodeId, selector: '#provaSceltaFile' });
+  const r = await invia('DOM.setFileInputFiles', { nodeId: nodo.result.nodeId, files: percorsi });
+  if (r.error) throw new Error('scegliFile: ' + JSON.stringify(r.error));
+  /* `opzioni.usa` è un'espressione che riceve `files`, i File veri: serve a chi deve consegnarli
+     a una funzione dell'app che vuole proprio dei File (un trascinamento), non dei percorsi. */
+  const usa = opzioni && opzioni.usa ? opzioni.usa : 'null';
+  const esito = await val(`(async()=>{const e=document.getElementById('provaSceltaFile');
+    const files=[...e.files], concessi=files.map(f=>window.vault.fonti.percorsoDi(f));
+    let usato=null, errore='';
+    try{ usato=await (${usa}); }catch(x){ errore=String(x&&x.message||x); }
+    e.remove(); return {concessi, usato:usato===undefined?null:usato, errore}; })()`);
+  if (esito && esito.errore) throw new Error('scegliFile: ' + esito.errore);
+  const concessi = esito && esito.concessi;
+  if (!concessi || concessi.length !== percorsi.length || concessi.some((x) => !x)) {
+    throw new Error('scegliFile: l\'app non ha concesso ' + JSON.stringify(percorsi) + ' → ' + JSON.stringify(concessi));
+  }
+  return concessi;
+}
+
 module.exports = { collega, invia, val, clicca, pausa, apriStrumento, partiPulito, partiVuoto,
-  wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, ws: () => ws };
+  wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, ws: () => ws };

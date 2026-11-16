@@ -144,8 +144,10 @@ async function finoA(expr, quanto) {
   await val('TTS.playing=true, TTS.seg=[{t:"x",range:document.createRange()}], 1');
   await val('closePdf(), 1'); await pausa(300);
   ok('non sta più leggendo', false, await val('voceInCorso()'));
-  ok('e il comando sparisce col documento', true,
-    await val("document.getElementById('pdfVoce').hidden"));
+  /* ⚠️ Non sparisce più: dal 25 ottobre 2026 (104269b, «conserva gli strumenti quando si chiude
+     un documento») i comandi restano al loro posto, spenti. Qui si controllava «hidden». */
+  ok('e il comando resta al suo posto, spento', true,
+    await val("(()=>{const b=document.getElementById('pdfVoce');return b.disabled&&!b.hidden;})()"));
 
   console.log(ko ? `\n✗ ${ko} controlli falliti` : `\n✓ tutti i controlli passati`);
   process.exit(ko ? 1 : 0);

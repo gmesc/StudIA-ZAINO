@@ -52,10 +52,16 @@ const altBottone = (sel) => val(`(()=>{const e=document.querySelector(${JSON.str
   ok('i bottoni sono alti 27', 27, await altBottone('#mChiudi'));
 
   console.log('\n== Le altre barre sono la stessa barra');
+  /* ⚠️ Due attese erano rimaste a prima della riprogettazione delle barre (fine ottobre 2026):
+     · l'album non ha più una riga di comandi a sé («.albumComandi»): la sua barra sono le
+       schede RITAGLI · IMMAGINI · VIDEO · AUDIO («.albumTabs»), che per scelta NON vanno a
+       capo — scorrono — ed è ciò che misura prova-ui-allineamenti.js («Album su una riga»);
+     · il ripasso non è più l'eccezione a 27 px: ha l'altezza del token come le altre
+       («#zstudyToolbar … min-height:var(--tb-bar-h)» in chat/ui.css). */
   for (const [nome, strumento, sel] of [
     ['fonte',         'fonte',    '#pdfPane .pdfbar'],
     ['appunti',       'appunti',  '#noteHost .editor-toolbar'],
-    ['album',         'album',    '#albumSpazio .albumComandi'],
+    ['album',         'album',    '#albumSpazio .albumTabs'],
     ['parole chiave', 'keyword',  '.kwbar'],
     ['ripasso',       'flashcard', '#zstudyToolbar'],
   ]) {
@@ -63,10 +69,10 @@ const altBottone = (sel) => val(`(()=>{const e=document.querySelector(${JSON.str
     await pausa(300);
     const b = await misura(sel);
     if (!b) { ok(nome + ': la barra c\'è', true, false); continue; }
-    ok(nome + ': altezza minima della barra', nome==='ripasso'?'27px':m.minH, b.minH);
+    ok(nome + ': altezza minima della barra', m.minH, b.minH);
     ok(nome + ': stesso fondo', m.fondo, b.fondo);
     ok(nome + ': stessa linea sotto e nessuna sopra', [m.sotto, '0px'], [b.sotto, b.sopra]);
-    ok(nome + ': va a capo come la mappa', 'wrap', b.wrap);
+    ok(nome + (nome==='album' ? ': resta su una riga, e scorre' : ': va a capo come la mappa'), nome==='album' ? 'nowrap' : 'wrap', b.wrap);
   }
 
   console.log('\n== I controlli in barra stanno tutti sulla stessa riga');

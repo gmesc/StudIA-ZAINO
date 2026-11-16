@@ -11,7 +11,7 @@
 const path = require('path');
 const fs = require('fs');
 const S = path.join(__dirname, 'cdp.js');
-const { collega, val, invia, pausa, partiPulito, apriStrumento } = require(S);
+const { collega, val, invia, pausa, partiPulito, apriStrumento, scegliFile } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -39,9 +39,12 @@ const ZAINO = 'zaino-postilla';
   const originale = fs.readdirSync(path.join(vault, 'Fonti')).filter((f) => f.toLowerCase().endsWith('.pdf'))[0];
   const sorgente = path.join(fuori, 'Dispensa.pdf');
   fs.copyFileSync(path.join(vault, 'Fonti', originale), sorgente);
+  // ⚠️ Il file si CONSEGNA come farebbe l'utente scegliendolo (scegliFile in cdp.js): un percorso
+  // scritto qui l'app non lo importa più, e fa bene.
+  const [scelto] = await scegliFile([sorgente]);
   const entrato = await val(`(async()=>{ const r=await window.vault.fonti.importa(corsoAttivo(),
-    [${JSON.stringify(sorgente)}]); return (r.copiati||[]).map(function(x){ return x.nome; })[0]||''; })()`);
-  ok('il documento è entrato nello zaino', '01 Dispensa.pdf', entrato);
+    [${JSON.stringify(scelto)}]); return (r.copiati||[]).map(function(x){ return x.nome; })[0]||''; })()`);
+  ok('il documento è entrato nello zaino', '0001 - Dispensa.pdf', entrato);
 
   await apriStrumento('fonte');
   await val(`openPdf(${JSON.stringify(entrato)}, 1, 'Dispensa'), 1`);
@@ -94,7 +97,7 @@ const ZAINO = 'zaino-postilla';
   ok('la postilla è sul disco', 'da rivedere col tutor', ev && ev.nota);
   /* ⚠️ Nello zaino l'ancora è il DOCUMENTO, non il capitolo: se qui comparisse
      un capitoloId, l'evidenza sarebbe ancorata a qualcosa che qui non esiste. */
-  ok('ancorata al documento e alla sua pagina', ['01 Dispensa.pdf', 1, false],
+  ok('ancorata al documento e alla sua pagina', ['0001 - Dispensa.pdf', 1, false],
     ev ? [ev.materiale, ev.pagina, ev.haCapitolo] : null);
 
   sezione('⚠️ E la postilla SI VEDE: è la metà che mancava');
