@@ -224,6 +224,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
     return err;})()`));
   }
   A.deepEqual(forme,[],'una forma per tipo, quella dell’app, e niente sovrapposizioni');
+  /* «Stile» nella barra apre una bolla: ha lo stesso chevron degli altri menu. E nei bottoni-menu il
+     testo non passa sotto il chevron: 28 px di spazio a destra (12 di chevron, 8 dal bordo, 8 di aria). */
+  const bottoniMenu=[];
+  for(const sez of ['tabella','testo','bordi','colore']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(60);bottoniMenu.push(...await c.val(`(()=>{const RIF=(e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ');})(document.getElementById('lessonSelect'));
+    return [...document.querySelectorAll('.note-tabella-dialog button[aria-haspopup=menu],.note-tabella-dialog button[aria-haspopup=true]')].filter(b=>b.getClientRects().length).map(b=>{const s=getComputedStyle(b);return (b.getAttribute('aria-label')||b.textContent.trim())+': '+([s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ')===RIF?'chevron':'SENZA chevron')+', '+s.paddingRight;});})()`));}
+  A.deepEqual(bottoniMenu.filter(x=>!x.endsWith(': chevron, 28px')),[],'ogni bottone-menu del dialogo, «Stile» compreso, col chevron e lo spazio per lui: '+q(bottoniMenu));
   // E quel chevron è l'icona dell'app: Lucide «chevron-down» col tratto di UiIcone, non un disegno a parte.
   const icona=await c.val(`(()=>{const v=decodeURIComponent(getComputedStyle(document.documentElement).getPropertyValue('--menu-chevron')),u=UiIcone.svg('chevron-down');return {path:/d=['"]m6 9 6 6 6-6['"]/.test(v)&&u.includes('d="m6 9 6 6 6-6"'),tratto:(v.match(/stroke-width=['"]([\d.]+)/)||[])[1]===(u.match(/stroke-width="([\d.]+)/)||[])[1],griglia:v.includes("viewBox='0 0 24 24'")};})()`);
   A.deepEqual(icona,{path:true,tratto:true,griglia:true},'il chevron dei menu è l’icona chevron-down di UiIcone');
