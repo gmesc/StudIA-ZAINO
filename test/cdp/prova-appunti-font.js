@@ -26,6 +26,11 @@ const primo=f=>f.split(',')[0].replace(/["']/g,'').trim();
   const voci=await c.val(`[...document.querySelectorAll('.note-carattere-menu [role=menuitemradio]')].map(v=>v.dataset.font+'|'+v.getAttribute('aria-checked')+'|'+(getComputedStyle(v).fontFamily.replace(/,\\s*/g,',')===PresentaModello.CARATTERI[v.dataset.font].css))`);
   A.deepEqual(voci.map(v=>v.split('|')[0]),await c.val('Object.keys(PresentaModello.CARATTERI)'),'lo stesso catalogo delle tabelle e di PRESENTA');
   A.deepEqual(voci.filter(v=>v.includes('|true|')).map(v=>v.split('|')[0]),['atkinson'],'segnato il font in uso');A(voci.every(v=>v.endsWith('|true')),'ogni voce scritta nel suo font');
+  /* ⚠️ Il menu è la lista dei font di PRESENTA e del dialogo delle tabelle (ZainoTipografia), non un
+     vestito suo: le voci hanno le sue classi, e nessun foglio di stile ha regole «note-carattere». */
+  const vestito=await c.val(`({voci:[...document.querySelectorAll('.note-carattere-menu [role=menuitemradio]')].every(v=>v.matches('.tbtn.presenta-font-opzione')&&!!v.querySelector('.presenta-font-esempio')),lista:!!document.querySelector('.note-carattere-menu.presenta-menu-caratteri>.presenta-lista-caratteri'),
+    proprie:[...document.styleSheets].flatMap(f=>{try{return [...f.cssRules];}catch(e){return [];}}).map(r=>r.selectorText||'').filter(t=>t.includes('note-carattere'))})`);
+  A.deepEqual(vestito,{voci:true,lista:true,proprie:[]},'il menu del font è il componente dell’app, senza CSS suo');
   fs.writeFileSync('/private/tmp/zaino-font-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.clicca('.note-carattere-menu [data-font="georgia"]');
   await wait(`document.getElementById('noteHost').dataset.fontAppunto==='georgia'&&!NOTES.dirty`);await wait(`!NOTES.salvataggioInCorso`);

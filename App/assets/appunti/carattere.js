@@ -38,16 +38,19 @@
  /* Il menu: i nomi scritti ognuno nel suo font, il segno su quello in uso. ⚠️ `.popmenu` resta
     display:none senza l'attributo `open`, anche aperto come popover (lezione del menu delle figure). */
  function menu(s,host,bottone,scegli){
-  aperto?.remove();const m=E('div',null,'popmenu note-carattere-menu');m.popover='auto';m.setAttribute('open','');m.setAttribute('role','menu');m.setAttribute('aria-label','Font dell’appunto');
+  /* ⚠️ Il vestito è quello della lista dei font di PRESENTA e del dialogo delle tabelle (ZainoTipografia:
+     .presenta-menu-caratteri, .presenta-lista-caratteri, .presenta-font-opzione, .presenta-font-esempio),
+     non uno suo: prima aveva classi e CSS propri che la copiavano (settima prova a mano). */
+  aperto?.remove();const m=E('div',null,'popmenu presenta-menu presenta-menu-caratteri note-carattere-menu'),lista=E('div',null,'presenta-lista-caratteri');m.popover='auto';m.setAttribute('open','');lista.setAttribute('role','menu');lista.setAttribute('aria-label','Font dell’appunto');m.append(lista);
   const ora=id(s.cur);
-  for(const c of api.catalogo()){const b=E('button',null,'tbtn note-carattere-voce');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(c.id===ora));b.dataset.font=c.id;b.style.fontFamily=c.css;
-   b.append(E('span',c.nome),E('span','La luce e le foglie · Aa 123','note-carattere-esempio'));if(c.id===PREDEFINITO)b.title='Il font dell’app, per gli appunti senza scelta';
-   b.onclick=()=>{m.hidePopover();scegli(c.id);};m.append(b);}
-  const voci=[...m.children];m.addEventListener('keydown',e=>{const i=voci.indexOf(document.activeElement),p={ArrowDown:1,ArrowUp:-1}[e.key];if(i<0||!p)return;e.preventDefault();voci[(i+p+voci.length)%voci.length].focus();});
+  for(const c of api.catalogo()){const b=E('button',null,'tbtn presenta-font-opzione');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(c.id===ora));b.dataset.font=c.id;b.style.fontFamily=c.css;
+   b.append(E('span',c.nome),E('span','La luce e le foglie · Aa 123','presenta-font-esempio'));if(c.id===PREDEFINITO)b.title='Il font dell’app, per gli appunti senza scelta';
+   b.onclick=()=>{m.hidePopover();scegli(c.id);};lista.append(b);}
+  const voci=[...lista.children];m.addEventListener('keydown',e=>{const i=voci.indexOf(document.activeElement),p={ArrowDown:1,ArrowUp:-1}[e.key];if(i<0||!p)return;e.preventDefault();voci[(i+p+voci.length)%voci.length].focus();});
   m.addEventListener('toggle',e=>{if(e.newState==='closed'){m.remove();if(aperto===m)aperto=null;bottone.setAttribute('aria-expanded','false');}});
   document.body.append(m);m.showPopover();const r=bottone.getBoundingClientRect(),q=m.getBoundingClientRect();
   m.style.left=Math.max(8,Math.min(r.left,innerWidth-q.width-8))+'px';m.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-q.height-8))+'px';
-  bottone.setAttribute('aria-expanded','true');aperto=m;(m.querySelector('[aria-checked=true]')||m.firstChild).focus();return m;}
+  bottone.setAttribute('aria-expanded','true');aperto=m;(lista.querySelector('[aria-checked=true]')||lista.firstChild).focus();return m;}
  api.applica=applica;api.menu=menu;
  return api;
 }));
