@@ -38,7 +38,8 @@
 
 .note-figure-menu{margin:0;inset:auto;border:1px solid var(--line);color:var(--ink);background:var(--panel);isolation:isolate}
 .note-figure-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px;font:var(--tb-fs)/1.4 var(--font-text)}
-.note-figure-menu [data-livello]:not([data-livello=inline]),.note-figure-head button{min-width:var(--tb-min);width:var(--tb-min);padding:0}
+/* I bottoni-icona quadrati del menu della figura: livelli, chiudi, e gli allineamenti del menu della Scrittura visuale. */
+.note-figure-menu [data-livello]:not([data-livello=inline]),.note-figure-head button,.note-figure-menu [data-allinea]{min-width:var(--tb-min);width:var(--tb-min);padding:0}
 .note-seleziona-figure :is(.note-a4-content,.editor-preview){cursor:crosshair}
 .note-figure-menu input[type=range]{width:120px;flex:none}
 .note-figure-icona-livelli{display:inline-flex;align-items:center;justify-content:center;width:24px;height:var(--tb-h)}

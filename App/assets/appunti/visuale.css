@@ -101,5 +101,4 @@
 .note-visuale-figura label input[type=text]{ flex:1; min-width:0; height:var(--tb-h); box-sizing:border-box; padding:0 8px; font:inherit; font-size:14px; }
 .note-visuale-figura .note-visuale-figura-riga{ align-items:center; padding:0 8px; }
 .note-visuale-figura .note-visuale-figura-nome{ font-size:12px; min-width:6.5em; }
-.note-visuale-figura [data-allinea]{ min-width:var(--tb-min); width:var(--tb-min); padding:0; }
 .note-visuale-figura-nota{ margin:4px 8px 0; font-size:12px; color:var(--muted); }
