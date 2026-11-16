@@ -8,7 +8,8 @@
    `<span class="menu-chevron">` dove prima c'era un SVG o un «▾».
    La prova percorre i posti (Impostazioni, testate e barre del banco, appunti, FONTI, MEDIA, ALBUM, LIM,
    dialogo delle tabelle) nel tema chiaro e in quello scuro, e confronta ogni chevron col token;
-   poi cerca chevron FUORI dal token: un SVG chevron-down, un «▾», un ::after con un disegno suo. */
+   poi cerca chevron FUORI dal token: un SVG chevron-down, un «▾», un ::after con un disegno suo; e il
+   verso opposto: nessun bottone di sola icona che apre un menu ha il chevron. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
 const ESAME=`(()=>{
@@ -30,6 +31,14 @@ const ESAME=`(()=>{
   if(b.querySelector('svg[data-icona="chevron-down"]'))err.push(nome(b)+': SVG chevron-down fuori dal token');
   if(/[▾▼⌄]/.test(b.textContent))err.push(nome(b)+': triangolo di testo «'+b.textContent.trim().slice(0,20)+'»');}
  for(const b of document.querySelectorAll('.tbtn,button,.tendina'))if(/[▾▼⌄]/.test(getComputedStyle(b,'::after').content)||/[▾▼⌄]/.test(getComputedStyle(b,'::before').content))err.push(nome(b)+': triangolo in un pseudo-elemento');
+ /* Il verso opposto (decisione dell'utente: «No, solo quelli con testo»): un bottone di SOLA ICONA che
+    apre un menu (¶, «…», le icone delle barre) NON ha il chevron. Fuori da questa regola, e detti: le
+    anteprime-campo senza parole (allineamenti, tratto) e l'ordine dell'album, il cui unico segno è il
+    chevron stesso — casi di mezzo che l'utente vede a parte. */
+ const testo=b=>[...b.childNodes].filter(n=>!(n.nodeType===1&&n.matches('svg,.menu-chevron'))).map(n=>n.textContent).join('').trim();
+ for(const b of document.querySelectorAll('button[aria-haspopup]:not([aria-haspopup=false]):not([aria-haspopup=dialog])')){
+  if(testo(b)||b.matches('.presenta-allineamento>.tbtn,.note-tabella-tratto .tbtn,#albumOrdine'))continue;
+  if(b.querySelector('.menu-chevron')||norm(getComputedStyle(b).backgroundImage)===T)err.push(nome(b)+': bottone di sola icona col chevron');}
  return {err,posti};})()`;
 (async()=>{
  await c.collega();await wait(`typeof UiIcone!=='undefined'&&typeof AppuntiTabelleUI!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
