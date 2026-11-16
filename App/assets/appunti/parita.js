@@ -1,4 +1,11 @@
-'use strict';
+/* ============================================================================
+   appunti/parita.js — l'oracolo della parità Markdown di APPUNTI
+   ============================================================================ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.AppuntiParita = factory();
+}(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
 /**
  * L'oracolo della parità Markdown di APPUNTI: quali pezzi del dialetto ZAINO
  * contiene un testo, e quali di quei pezzi un giro parse → serialize ha perso.
@@ -22,10 +29,9 @@
  * a capo, riga insecabile) il testo include i vicini: «tre righe vuote» da sole
  * si troverebbero ovunque.
  *
- * Destinazione prevista: al Ticket 1 diventa un modulo UMD in
- * `App/assets/appunti/`, perché il codec ne avrà bisogno in produzione per
- * rifiutare un salvataggio che perde qualcosa. Qui vive fra le prove perché il
- * Ticket 0A non tocca il codice dell'app.
+ * Nato fra le prove del Ticket 0A (test/parita/token.js); dal Ticket 1 è un modulo
+ * dell'app, perché il codec (appunti/codec.js) lo usa per rifiutare un salvataggio
+ * che perderebbe qualcosa (§8.6 del piano APPUNTI visuale).
  */
 
 const ID_FIGURA = /^<!-- zaino-figura (.*) -->$/;
@@ -188,4 +194,5 @@ function verdetto(osservato, attese) {
   return { ok: !inattese.length && !scadute.length && identitaOk, inattese, scadute, identitaOk };
 }
 
-module.exports = { estrai, confronta, verdetto, chiave, primaDifferenza, occorrenze };
+  return { estrai, confronta, verdetto, chiave, primaDifferenza, occorrenze };
+}));

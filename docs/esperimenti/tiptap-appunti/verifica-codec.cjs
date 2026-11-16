@@ -20,7 +20,7 @@ const R = require(path.join(radice, 'App/assets/rimandi/sintassi.js'));
 const F = require(path.join(radice, 'App/assets/appunti/figure.js'));
 const T = require(path.join(radice, 'App/assets/appunti/tabelle.js'));
 const A = require(path.join(radice, 'lib/appunti.js'));
-const O = require(path.join(radice, 'test/parita/token.js'));
+const O = require(path.join(radice, 'App/assets/appunti/parita.js'));
 const dip = { leggiRimando: R.leggi, leggiFigura: F.leggi, scriviFigura: F.scrivi, leggiTabella: T.leggi, scriviTabella: T.scrivi };
 
 const DIR = path.join(radice, 'test/fixtures/appunti-parita');

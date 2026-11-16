@@ -29,7 +29,7 @@ import Modello from '../../../App/assets/presentazioni/modello.js';
 import Icone from '../../../App/assets/interfaccia/icone.js';
 import './tavolozza-globali.js';
 import '../../../App/assets/interfaccia/palette.js';
-import Oracolo from '../../../test/parita/token.js';
+import Oracolo from '../../../App/assets/appunti/parita.js';
 import c01 from '../../../test/fixtures/appunti-parita/01-callout-elenchi.md';
 import c02 from '../../../test/fixtures/appunti-parita/02-bianchi-sintassi.md';
 import c03 from '../../../test/fixtures/appunti-parita/03-frontmatter.md';
