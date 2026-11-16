@@ -124,6 +124,29 @@
 .note-tabella-tratti>.tbtn::before{content:none}
 .note-tabella-tratti>.tbtn>.note-tabella-linea{flex:none;width:96px}
 .note-tabella-tratti>.tbtn[aria-checked=true]{background:var(--hover)}
-.note-tabella-distanza{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
-.note-tabella-distanza input{width:96px}
-.note-tabella-distanza input:disabled{opacity:.5}
+/* ---- Sesta tornata (prova a mano del 18 novembre) ---------------------------------------------
+   I campi con l'unità DENTRO: il riquadro è lo span, il numero si allarga col suo testo e l'unità lo
+   segue; a destra le due frecce, sempre a vista (quelle del browser si vedevano solo al passaggio). */
+.note-tabella-valore{display:inline-flex;align-items:center;height:var(--tb-h);box-sizing:border-box;border:1px solid var(--line);background:var(--bg);padding-left:10px;cursor:text}
+.note-tabella-valore:focus-within{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-2px}
+.note-tabella-valore:has(input[aria-invalid=true]){border-color:var(--err-ink,#b91c1c);outline-color:var(--err-ink,#b91c1c)}
+.note-tabella-dialog .note-tabella-opzioni .note-tabella-valore input{field-sizing:content;min-width:2ch;width:auto;height:100%;min-height:0;border:0;padding:0;margin:0;background:transparent;outline:none;font-size:14px;appearance:textfield}
+.note-tabella-valore input::-webkit-inner-spin-button,.note-tabella-valore input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.note-tabella-unita{flex:1;margin-left:3px;font-size:13px;color:var(--muted);white-space:nowrap}
+.note-tabella-frecce{display:flex;flex-direction:column;align-self:stretch;margin-left:6px;border-left:1px solid var(--line)}
+.note-tabella-frecce>button{flex:1;width:20px;padding:0;border:0;background:none;color:var(--ink);font-size:11px;line-height:1;cursor:pointer}
+.note-tabella-frecce>button:hover{background:var(--hover)}
+.note-tabella-frecce>button+button{border-top:1px solid var(--line)}
+.note-tabella-misura .note-tabella-valore{min-width:92px}
+/* Distanza spenta (tratto continuo): più chiara del 40%, e non si clicca. */
+.note-tabella-misura.disattivo{opacity:.6;pointer-events:none}
+/* Comandi più vicini: 6 px fra i gruppi invece di 12, e accostati — bordo su bordo — quelli che
+   lavorano insieme: font · peso · dimensione; interlinea · allineamenti; tratto · distanza · spessore. */
+.note-tabella-opzioni .note-tabella-cella-attiva>.presenta-tipografia,.note-tabella-opzioni .presenta-tipografia{gap:6px}
+.note-tabella-opzioni .presenta-tipografia>:is(.presenta-peso,.presenta-dimensione,.note-tabella-allineamenti,.note-tabella-distanza,.note-tabella-spessore){margin-left:-7px}
+.note-tabella-opzioni .note-tabella-allineamenti .note-tabella-applica-bottoni{gap:0}
+.note-tabella-opzioni .note-tabella-allineamenti .presenta-allineamento+.presenta-allineamento{margin-left:-1px}
+/* ⚠️ Le righe della griglia alte quanto dicono: nel dialogo a misura fissa la griglia è più alta del
+   suo contenuto, e senza `align-content:start` lo spazio in più si spartiva fra le righe — ogni riga
+   si allungava, e un'altezza scritta (8,5 mm, 12 mm) non si vedeva. */
+.note-tabella-celle{align-content:start}
