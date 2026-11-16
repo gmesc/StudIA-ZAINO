@@ -43,6 +43,11 @@
       if(['table','td','th'].includes(tag)&&el.closest('.note-tabella')){
         const bg=st.backgroundColor,tab=win.getComputedStyle(el.closest('table'));
         n.stile={font:st.fontFamily.split(',')[0].replace(/["']/g,''),size:parseFloat(st.fontSize),color:colore(st.color),bold:+st.fontWeight>=600,italic:st.fontStyle==='italic',underline:st.textDecorationLine.includes('underline'),align:st.textAlign,borderColor:colore(st.borderBottomColor),lineHeight:parseFloat(st.lineHeight)/parseFloat(st.fontSize),verticalAlign:st.verticalAlign,borders:Object.fromEntries(['Top','Right','Bottom','Left'].map(lato=>[lato.toLowerCase(),{width:parseFloat(st['border'+lato+'Width'])||0,style:st['border'+lato+'Style'],color:colore(st['border'+lato+'Color'])}]))};
+        /* Un bordo a distanza scelta è uno sfondo, non un bordo (AppuntiTabelle, `tratto`): il
+           calcolato dice 0. Che bordo fosse lo dice la cella: «stile spessore colore lati…». Word
+           non sa la distanza fra i tratti: resta il tratteggio o il puntinato suo. */
+        const tratto=el.dataset.tratto?.split(' ');
+        if(tratto){const [stile,w,col,...lati]=tratto;n.stile.borders=Object.fromEntries(['top','right','bottom','left'].map(l=>[l,lati.includes(l)?{width:+w,style:stile,color:col.slice(1)}:{width:0,style:'none',color:'000000'}]));n.stile.borderColor=col.slice(1);}
         const fondo=bg==='rgba(0, 0, 0, 0)'?tab.backgroundColor:bg;
         if(fondo&&fondo!=='rgba(0, 0, 0, 0)')n.stile.background=colore(fondo);
       }

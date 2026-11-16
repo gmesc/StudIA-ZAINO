@@ -17,6 +17,21 @@ for(const tema of Object.values(M.STILI)){const d=T.daTema(t,tema,M.CARATTERI[te
 A(T.html({...t,style:{borderMode:'grid',borderWidth:2,borderStyle:'dashed',verticalAlign:'middle',lineHeight:1.6,weight:500,headerColor:'#ffffff'}}).includes('border:2px dashed'));
 A(!T.html({...t,style:{borderMode:'none'}}).includes('border-bottom:'));
 A.throws(()=>T.valida({...t,style:{borderWidth:-1}}));A.throws(()=>T.valida({...t,style:{lineHeight:100}}));
+/* La distanza fra i tratti (prova a mano del 18 novembre): un bordo CSS tratteggiato non la sa,
+   la decide il browser. Con `borderGap` la linea è uno sfondo che si ripete — tratto, poi vuoto —
+   e il bordo CSS sparisce; `data-tratto` dice al DOCX che bordo era. */
+const g=T.html({...t,style:{borderMode:'rows',borderWidth:1,borderStyle:'dashed',borderGap:6,borderColor:'#aabbcc'}});
+A(g.includes('repeating-linear-gradient(90deg,#aabbcc 0 3px,transparent 3px 9px)'),'tratto di 3px, poi 6px di vuoto');
+A(!/border(-bottom)?:1px/.test(g),'nessun bordo CSS sotto lo sfondo');A(g.includes('data-tratto="dashed 1 #aabbcc bottom"'));
+const gg=T.html({...t,style:{borderMode:'grid',borderWidth:2,borderStyle:'dotted',borderGap:4}}),lati=[...gg.matchAll(/data-tratto="dotted 2 #999999 ([a-z ]+)"/g)].map(m=>m[1]);
+A.deepEqual(lati.slice(0,3),['right bottom top left','right bottom top','right bottom left'],'griglia: destra e sotto, più sopra la prima riga e a sinistra la prima colonna — nessun lato due volte');
+A(gg.includes('radial-gradient(circle closest-side,#999999 96%,transparent) left bottom/6px 2px repeat-x'),'puntini tondi, passo puntino + distanza');
+A(T.html({...t,style:{borderStyle:'solid',borderGap:6}}).includes('border-bottom:1px solid'),'il continuo non ha distanza');
+A.throws(()=>T.valida({...t,style:{borderGap:0}}));A.throws(()=>T.valida({...t,style:{borderGap:30}}));
+A(T.linea({borderStyle:'dashed',borderGap:6,borderWidth:1,borderColor:'#aabbcc'}).includes('repeating-linear-gradient'),'l’anteprima del menu usa lo stesso disegno');
+// Il codice per tutta la tabella: carattere a spaziatura fissa, e torna com'era togliendolo.
+A(T.html({...t,style:{font:'Arial',code:true}}).includes('font-family:'+T.MONO));A(!T.html({...t,style:{font:'Arial'}}).includes('monospace'));
+A.deepEqual(T.leggi(T.scrivi({...t,style:{...t.style,code:true,borderGap:5,borderStyle:'dotted'}}).split('\n')).tabella.style.borderGap,5);
 console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza cambiare le celle');
 
 /* ---- Versione 2: larghezze delle colonne e colori di singole celle ---------------

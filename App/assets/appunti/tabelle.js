@@ -41,9 +41,10 @@
    else if(k==='borderWidth'&&Number.isFinite(v)&&v>=0&&v<=6)stile[k]=v;
    else if(k==='borderMode'&&['rows','grid','none'].includes(v))stile[k]=v;
    else if(k==='borderStyle'&&['solid','dashed','dotted'].includes(v))stile[k]=v;
+   else if(k==='borderGap'&&Number.isFinite(v)&&v>=1&&v<=20)stile[k]=v;
    else if(k==='verticalAlign'&&['top','middle','bottom'].includes(v))stile[k]=v;
    else if(k==='align'&&['left','center','right'].includes(v))stile[k]=v;
-   else if(['bold','italic','underline'].includes(k)&&typeof v==='boolean')stile[k]=v;
+   else if(['bold','italic','underline','code'].includes(k)&&typeof v==='boolean')stile[k]=v;
    else throw Error('Stile della tabella non supportato: '+k);
   }
   const out={version:1,rows:t.rows.map(r=>r.slice()),header:t.header!==false,style:stile};
@@ -138,9 +139,33 @@
   const sep=celle(lines[i+1]).map(x=>/^:-+:$/.test(x)?'center':/^-+:$/.test(x)?'right':/^:-+$/.test(x)?'left':null);
   return {tabella:valida({version:2,rows,aligns:sep.length===rows[0].length?sep:null}),fine};
  }
- function css(s){return Object.entries({color:s.color,'background-color':s.background,'font-family':s.font,'font-size':s.size?s.size+'px':null,'text-align':s.align,'font-weight':s.weight||(s.bold?'700':null),'line-height':s.lineHeight,'font-style':s.italic?'italic':null,'text-decoration':s.underline?'underline':null}).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(';');}
+ // «Codice» per tutta la tabella: la stessa spaziatura fissa del codice negli appunti.
+ const MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
+ function css(s){return Object.entries({color:s.color,'background-color':s.background,'font-family':s.code?MONO:s.font,'font-size':s.size?s.size+'px':null,'text-align':s.align,'font-weight':s.weight||(s.bold?'700':null),'line-height':s.lineHeight,'font-style':s.italic?'italic':null,'text-decoration':s.underline?'underline':null}).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(';');}
  function daTema(t,tema,font,headerColor){return valida({...t,style:{...t.style,font,color:tema.colore,background:tema.sfondo,headerBackground:tema.accento,headerColor,borderColor:tema.accento,borderMode:'rows',borderWidth:1}});}
- function bordi(s){const valore=(s.borderWidth??1)+'px '+(s.borderStyle||'solid')+' '+(s.borderColor||'#999999');return 'border:0;'+(s.borderMode==='none'?'':(s.borderMode==='grid'?'border:':'border-bottom:')+valore+';');}
+ /* ---- La distanza fra i tratti (`borderGap`, prova a mano del 18 novembre) -------------------
+    ⚠️ Un bordo CSS tratteggiato o puntinato non sa la distanza fra i tratti: la decide il browser.
+    Con una distanza scelta la linea diventa uno SFONDO che si ripete (tratto, poi vuoto), un
+    livello per lato, e il bordo CSS sparisce. Lo sfondo si stampa nel PDF come i colori delle celle;
+    il DOCX, che legge i bordi calcolati, lo ritrova in `data-tratto` (export-dom.js). Il tratto è
+    lungo tre volte lo spessore, il puntino è tondo e largo quanto lo spessore. */
+ function tratto(stile,w,colore,distanza,lato){
+  const orizz=lato==='top'||lato==='bottom',lungo=stile==='dotted'?w:Math.max(2,3*w),passo=lungo+distanza,dove=lato==='right'?'right top':'left '+(lato==='bottom'?'bottom':'top');
+  if(stile==='dotted'&&w>=2)return 'radial-gradient(circle closest-side,'+colore+' 96%,transparent) '+dove+'/'+(orizz?passo+'px '+w+'px repeat-x':w+'px '+passo+'px repeat-y');
+  return 'repeating-linear-gradient('+(orizz?'90deg':'180deg')+','+colore+' 0 '+lungo+'px,transparent '+lungo+'px '+passo+'px) '+dove+'/'+(orizz?'100% '+w+'px':w+'px 100%')+' no-repeat';
+ }
+ const aDistanza=s=>s.borderMode!=='none'&&!!s.borderGap&&['dashed','dotted'].includes(s.borderStyle)&&(s.borderWidth??1)>0;
+ /* I lati di una cella (i,j): a righe solo sotto; a griglia destra e sotto, più sopra la prima riga e
+    a sinistra la prima colonna — col bordo CSS ci pensava `border-collapse`, lo sfondo no. */
+ function latiDi(s,i,j){return s.borderMode==='grid'?['right','bottom',...(i?[]:['top']),...(j?[]:['left'])]:['bottom'];}
+ function bordi(s,i=0,j=0){
+  const w=s.borderWidth??1,colore=s.borderColor||'#999999';
+  if(aDistanza(s))return 'border:0;background:'+latiDi(s,i,j).map(l=>tratto(s.borderStyle,w,colore,s.borderGap,l)).join(',')+';';
+  return 'border:0;'+(s.borderMode==='none'?'':(s.borderMode==='grid'?'border:':'border-bottom:')+w+'px '+(s.borderStyle||'solid')+' '+colore+';');
+ }
+ // L'anteprima di un tratto nel menu «Tratto» del dialogo: lo stesso disegno, su una linea sola.
+ function linea(s){const w=Math.max(1,s.borderWidth??1),st=s.borderStyle||'solid',colore=s.borderColor||'#999999';
+  return aDistanza({...s,borderWidth:w,borderMode:'rows'})?'height:'+w+'px;background:'+tratto(st,w,colore,s.borderGap,'bottom'):'height:0;border-top:'+w+'px '+st+' '+colore;}
  function html(t,inline=esc){
   t=valida(t);const s={size:17,...t.style};
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
@@ -148,7 +173,7 @@
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
   // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
   const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
-  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+' style="'+bordi(s)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
+  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+(aDistanza(s)?' data-tratto="'+s.borderStyle+' '+(s.borderWidth??1)+' '+(s.borderColor||'#999999')+' '+latiDi(s,i,j).join(' ')+'"':'')+' style="'+bordi(s,i,j)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';padding:8px;'+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
   // Le larghezze diventano un colgroup in percentuale: valgono nel banco stretto e sul foglio A4.
   const col=t.widths?'<colgroup>'+t.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table class="note-tabella" style="border-collapse:collapse;width:100%;'+(t.widths?'table-layout:fixed;':'')+esc(css(s))+'">'+col+(t.header?'<thead>'+righe.shift()+'</thead>':'')+'<tbody>'+righe.join('')+'</tbody></table>';
@@ -304,5 +329,5 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
+ return {valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
 }));

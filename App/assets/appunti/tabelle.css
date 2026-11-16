@@ -105,3 +105,25 @@
 .note-tabella-pallino:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:2px}
 .note-tabella-pallino.bersaglio{border-color:var(--teal-strong,#0f766e);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 35%,transparent)}
 .note-tabella-celle.trascina,.note-tabella-celle.trascina .note-tabella-pallino{cursor:grabbing}
+/* ---- Misura fissa (prova a mano del 18 novembre) ----------------------------------------------
+   ⚠️ Il dialogo cresceva e calava passando da una scheda all'altra, e la griglia saltava su e giù.
+   Ora l'altezza è fissa, e anche quella delle opzioni: ogni scheda sta in un blocco con UNA riga di
+   comandi (i gruppi «Applica a», «Allineamento», «Riga» sono a destra dei campi, non sotto), e la
+   griglia prende il resto. In una finestra stretta le opzioni scorrono dentro il loro spazio. */
+.note-tabella-dialog[open]{height:min(780px,92vh)}
+.note-tabella-opzioni{height:118px;max-height:none;flex:none}
+.note-tabella-celle{max-height:none;min-height:0}
+.note-tabella-opzioni .note-tabella-applica{align-self:end}
+.note-tabella-opzioni .note-tabella-allineamenti .note-tabella-applica-bottoni{gap:8px}
+.note-tabella-dialog .presenta-formati [data-formato=code]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+/* Il tratto: un bottone come le tendine accanto, con la linea disegnata al posto della parola. */
+.note-tabella-dialog .note-tabella-tratto>.tbtn{height:var(--tb-h);width:12em;justify-content:space-between;gap:12px;border:1px solid var(--line);padding-inline:12px;margin:0}
+.note-tabella-linea{display:block;flex:1;min-width:48px;box-sizing:border-box}
+.note-tabella-tratti{display:flex;flex-direction:column;gap:2px;padding:6px;min-width:220px}
+.note-tabella-tratti>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400;margin:0}
+.note-tabella-tratti>.tbtn::before{content:none}
+.note-tabella-tratti>.tbtn>.note-tabella-linea{flex:none;width:96px}
+.note-tabella-tratti>.tbtn[aria-checked=true]{background:var(--hover)}
+.note-tabella-distanza{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)}
+.note-tabella-distanza input{width:96px}
+.note-tabella-distanza input:disabled{opacity:.5}

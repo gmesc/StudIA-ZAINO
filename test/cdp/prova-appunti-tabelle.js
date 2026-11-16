@@ -19,12 +19,28 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog .presenta-font-opzione').length`),await c.val('Object.keys(PresentaModello.CARATTERI).length'));
   await c.clicca('.note-tabella-dialog [aria-label="Atkinson Hyperlegible Next"]');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();(()=>{const s=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]');s.value='grid';s.dispatchEvent(new Event('change'));const w=document.querySelector('.note-tabella-dialog [aria-label="Spessore"]');w.value=2;w.dispatchEvent(new Event('change'));})()`);
+  /* Il tratto: un menu a bolla con le anteprime e la distanza fra i tratti (prova a mano del 18
+     novembre: era una tendina di parole). Il continuo non ha distanza; il menu resta aperto. */
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni select[aria-label="Tratto"]').length`),0,'il tratto non è più una tendina');
+  await c.clicca('.note-tabella-dialog [aria-label="Tratto"]');await wait(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')`);
+  const tratti=await c.val(`[...document.querySelectorAll('.note-tabella-menu-tratto [role=menuitemradio]')].map(b=>{const l=getComputedStyle(b.querySelector('.note-tabella-linea'));return b.textContent+'|'+b.getAttribute('aria-checked')+'|'+(l.borderTopStyle!=='none'?l.borderTopStyle+' '+l.borderTopWidth:l.backgroundImage.slice(0,9));})`);
+  A.deepEqual(tratti,['Continuo|true|solid 2px','Tratteggiato|false|dashed 2px','Puntinato|false|dotted 2px'],'tre voci, ognuna con la sua linea allo spessore della tabella');
+  A(await c.val(`document.querySelector('.note-tabella-menu-tratto [aria-label="Distanza fra i tratti in pixel"]').disabled`),'il continuo non ha distanza');
+  await c.clicca('.note-tabella-menu-tratto [aria-label="Tratto · Tratteggiato"]');
+  await c.val(`(()=>{const i=document.querySelector('.note-tabella-menu-tratto [aria-label="Distanza fra i tratti in pixel"]');i.value='5';i.dispatchEvent(new Event('input'));})()`);
+  const dopo=await c.val(`({aperto:!!document.querySelector('.note-tabella-menu-tratto:popover-open'),scelto:document.querySelector('.note-tabella-menu-tratto [aria-checked=true]').textContent,anteprima:getComputedStyle(document.querySelector('.note-tabella-menu-tratto [data-tratto=dashed] .note-tabella-linea')).backgroundImage,bottone:getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Tratto"] .note-tabella-linea')).backgroundImage})`);
+  A(dopo.aperto&&dopo.scelto==='Tratteggiato','il menu resta aperto sul tratto scelto: '+q(dopo));A(/repeating-linear-gradient.*6px.*11px/.test(dopo.anteprima),'anteprima: tratto 6px, passo 11px — '+dopo.anteprima);A.equal(dopo.bottone,dopo.anteprima,'e il bottone la mostra');
+  fs.writeFileSync('/private/tmp/zaino-tabella-tratto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await wait(`!document.querySelector('.note-tabella-menu-tratto')&&!!document.querySelector('.note-tabella-dialog[open]')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);
   await c.invia('Emulation.setDeviceMetricsOverride',{width:800,height:650,deviceScaleFactor:1,mobile:false});const stretta=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog'),r=d.getBoundingClientRect();return {dx:Math.abs((r.left+r.right)/2-innerWidth/2),dy:Math.abs((r.top+r.bottom)/2-innerHeight/2),larga:d.scrollWidth>d.clientWidth,alto:r.top,basso:r.bottom<=innerHeight};})()`);A(stretta.dx<2&&stretta.dy<2&&!stretta.larga&&stretta.alto>=0&&stretta.basso,JSON.stringify(stretta));await c.invia('Emulation.clearDeviceMetricsOverride',{});
   fs.writeFileSync('/private/tmp/zaino-tabella-editor.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`(()=>{const x=document.querySelector('.note-tabella-celle textarea');x.value='Intestazione modificata';x.dispatchEvent(new Event('input'));[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Applica').click();})()`);
   A((await c.val('NOTES.mde.value()')).includes('Intestazione modificata'));
   await c.val(`if(!NOTES.mde.isPreviewActive())noteAlternaAnteprima(NOTES)`);await wait(`!!document.querySelector('#noteHost .note-tabella')`);
+  const resa=await c.val(`(()=>{const d=document.querySelector('#noteHost .note-tabella td'),st=getComputedStyle(d);return {tratto:d.dataset.tratto.replace(/#\\w{6}/,'#colore'),bordo:st.borderBottomWidth,sfondo:st.backgroundImage.includes('repeating-linear-gradient')};})()`);
+  A.deepEqual(resa,{tratto:'dashed 2 #colore right bottom left',bordo:'0px',sfondo:true},'l’anteprima disegna i tratti a distanza come sfondo');
   await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 1"]').click();[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Nuova dopo').click();[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Applica').click()`);
   await wait(`document.querySelectorAll('#noteHost .note-tabella tr').length===4`);
@@ -77,7 +93,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella')[1].querySelector('td')).textAlign`),'center');
   const exporte=await c.val('documentoAppuntoDocx(NOTES)');A(JSON.stringify(exporte).includes('123456'));
   const dest='/private/tmp/zaino-tabelle-prova.docx';fs.writeFileSync(marker,JSON.stringify({filePath:dest}));A.equal(await c.val('salvaDocx(NOTES)'),dest);
-  const zip=unzipSync(fs.readFileSync(dest)),xml=strFromU8(zip['word/document.xml']);A(xml.includes('123456'));A(xml.includes('Atkinson Hyperlegible Next'));A(xml.includes('w:sz="12"'),'bordi 2px conservati');A(xml.includes('Georgia'));A(xml.includes('<w:gridCol w:w="2891"/>')&&xml.includes('<w:gridCol w:w="6747"/>'),'colonne di Word al 30 e al 70%');A(/w:fill="000000"/.test(xml),'la cella nera arriva in Word');A(xml.includes('w:val="center"'));A(xml.includes('Terra'));A(xml.includes('<w:tbl>'));A(/<w:trHeight w:val="680" w:hRule="atLeast"\/>/.test(xml),'in Word la riga è alta almeno 12 mm');A(xml.includes('w:val="36"'),'dimensione 24px → 18pt');
+  const zip=unzipSync(fs.readFileSync(dest)),xml=strFromU8(zip['word/document.xml']);A(xml.includes('123456'));A(xml.includes('Atkinson Hyperlegible Next'));A(xml.includes('w:sz="12"'),'bordi 2px conservati');A(xml.includes('w:val="dashed"'),'il DOCX ritrova il tratteggio dei tratti a distanza');A(xml.includes('Georgia'));A(xml.includes('<w:gridCol w:w="2891"/>')&&xml.includes('<w:gridCol w:w="6747"/>'),'colonne di Word al 30 e al 70%');A(/w:fill="000000"/.test(xml),'la cella nera arriva in Word');A(xml.includes('w:val="center"'));A(xml.includes('Terra'));A(xml.includes('<w:tbl>'));A(/<w:trHeight w:val="680" w:hRule="atLeast"\/>/.test(xml),'in Word la riga è alta almeno 12 mm');A(xml.includes('w:val="36"'),'dimensione 24px → 18pt');
   fs.writeFileSync(marker,JSON.stringify({filePath:'/private/tmp/zaino-tabelle-prova.pdf'}));A.equal(await c.val(`salvaPdf('appunto',NOTES)`),'/private/tmp/zaino-tabelle-prova.pdf');
   const raw=await c.val('NOTES.mde.value()');await c.val('noteSave(false,NOTES)');await wait('!NOTES.dirty');await c.val(`noteOpen(${q(file)},NOTES)`);await wait(`NOTES.mde.value().trim()===${q(raw.trim())}`);
   /* Le correzioni chieste provando il dialogo (17 novembre), in un dialogo a parte che si chiude
@@ -127,11 +143,19 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
      valgono per TUTTA la tabella e tolgono quelli propri di colonne e celle: ⚠️ prima la tabella
      diceva una cosa e una colonna o una cella allineata prima un'altra, e niente sembrava funzionare. */
   await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);await allinea('Allineamento del testo','Destra');
-  await c.clicca('.note-tabella-celle textarea[data-riga="2"][data-colonna="0"]');await wait(`[...document.querySelectorAll('.note-tabella-cella-attiva>strong')].some(x=>x.textContent==='Allineamento · tutta la tabella')`);
+  await c.clicca('.note-tabella-celle textarea[data-riga="2"][data-colonna="0"]');await wait(`[...document.querySelectorAll('.note-tabella-titoletto')].some(x=>x.textContent==='Allineamento')`);
   await allinea('Allineamento del testo','Centro');
   A.deepEqual(await c.val(`[...${aree}].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la tabella al centro, anche la colonna e le celle allineate prima');
   const blocchi=await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva>strong')].map(x=>x.textContent)`);
-  A.deepEqual(blocchi,['Tutta la tabella','Allineamento · tutta la tabella','Nel testo della cella'],'la scheda Testo in tre blocchi');
+  A.deepEqual(blocchi,['Tutta la tabella'],'la scheda Testo in un blocco solo: niente «Nel testo della cella»');
+  /* ⚠️ L'allineamento nella STESSA riga di font e interlinea, a destra (prova a mano del 18 novembre). */
+  const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto').textContent,formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
+  A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,'Allineamento');
+  A.deepEqual(rigaTesto.formati,['G','C','S','<>'],'il codice dopo il sottolineato');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-formato=code]').click()`);
+  A.match(await c.val(`getComputedStyle(${aree}[0]).fontFamily`),/monospace/,'<> mette tutta la tabella a spaziatura fissa');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-formato=code]').click()`);A.doesNotMatch(await c.val(`getComputedStyle(${aree}[0]).fontFamily`),/monospace/,'e la toglie');
+
   fs.writeFileSync('/private/tmp/zaino-tabella-allineamenti.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   // 2. Gli allineamenti non stanno più altrove: niente scheda Allineamenti, niente «Allinea colonna».
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!${bott('Nuova prima')}`);
@@ -141,8 +165,21 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const cornice=await c.val(`(()=>{const k=document.querySelector('.note-tabella-selezione').getBoundingClientRect(),celle=[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>x.parentElement),r=celle.map(x=>x.getBoundingClientRect());
     return {k:[k.left,k.top,k.right,k.bottom],u:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],ombre:celle.map(x=>getComputedStyle(x).boxShadow+'|'+getComputedStyle(x).outlineStyle).filter(v=>v!=='none|none')};})()`);
   A(cornice.k.every((v,k)=>Math.abs(v-cornice.u[k])<1.5),'il riquadro copre esattamente la colonna: '+q(cornice));A.deepEqual(cornice.ombre,[],'e le celle non disegnano un bordo loro');
-  const bordi=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),x=s=>d.querySelector(s).getBoundingClientRect().left;return {titolo:x('.note-tabella-cella-attiva>strong'),campo:x('[aria-label="Altezza in millimetri"]'),titoletto:x('.note-tabella-titoletto'),bottone:x('.note-tabella-applica-bottoni .tbtn')+parseFloat(getComputedStyle(d.querySelector('.note-tabella-applica-bottoni .tbtn')).paddingLeft)};})()`);
-  A(Math.max(...Object.values(bordi))-Math.min(...Object.values(bordi))<1.5,'titoli, campi, titoletto e testo dei bottoni allineati a sinistra: '+q(bordi));
+  /* «Applica a» e «Colonna» a DESTRA dei campi, sulla loro riga: titoletto all'altezza delle
+     etichette, bottoni all'altezza dei campi (prova a mano del 18 novembre: stavano sotto). */
+  const riga=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),b=x=>x.getBoundingClientRect(),campo=d.querySelector('[aria-label="Altezza in millimetri"]'),etichetta=campo.previousElementSibling,gruppi=[...d.querySelectorAll('.note-tabella-applica')];
+    return {titolo:b(d.querySelector('.note-tabella-cella-attiva>strong')).left,campo:b(campo).left,etichetta:Math.round(b(etichetta).top),bassoCampo:Math.round(b(campo).bottom),gruppi:gruppi.map(g=>[g.firstChild.textContent,Math.round(b(g.firstChild).top),Math.round(b(g.querySelector('.tbtn')).bottom),b(g).left>b(campo).right])};})()`);
+  A(Math.abs(riga.titolo-riga.campo)<1.5,'titolo e campi allineati a sinistra: '+q(riga));A.deepEqual(riga.gruppi.map(g=>g[0]),['Applica a','Colonna']);
+  for(const [nome,su,giu,destra] of riga.gruppi)A(destra&&Math.abs(su-riga.etichetta)<3&&Math.abs(giu-riga.bassoCampo)<3,nome+' sulla riga dei campi: '+q(riga));
+  /* ⚠️ La misura del dialogo non cambia con la scheda né con la scelta (prova a mano del 18 novembre):
+     stesso riquadro, griglia allo stesso posto, opzioni che non scorrono a questa larghezza. */
+  const misure=[];
+  for(const sez of ['tabella','testo','bordi','colore'])for(const conScelta of [true,false]){
+   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);
+   if(!conScelta)await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');else if(!(await c.val(`!!document.querySelector('.note-tabella-pallino[aria-pressed="true"]')`)))await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');
+   misure.push(await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog').getBoundingClientRect(),o=document.querySelector('.note-tabella-opzioni');return ${q(sez+(conScelta?'+scelta':''))}+'|'+Math.round(d.top)+'|'+Math.round(d.height)+'|'+Math.round(document.querySelector('.note-tabella-celle').getBoundingClientRect().top)+'|'+(o.scrollHeight>o.clientHeight+1?'scorre '+o.scrollHeight+'>'+o.clientHeight:'');})()`));}
+  A.equal(new Set(misure.map(m=>m.split('|').slice(1).join('|'))).size,1,'il dialogo ha una misura sola: '+q(misure));
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-colonne.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
   const alte=await c.val(`[document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').getBoundingClientRect().height,(()=>{document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();const h=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]').getBoundingClientRect().height;document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click();return h;})()]`);
@@ -183,7 +220,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['right'],'tutta la colonna a destra, senza «Applica a» (la tabella era al centro: un valore nuovo)');
   A.equal(await c.val(`getComputedStyle(document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]')).textAlign`),'center','e il resto resta com’era');
   // Toccata una cella fuori dalla colonna, il blocco torna a valere per tutta la tabella.
-  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await wait(`[...document.querySelectorAll('.note-tabella-cella-attiva>strong')].some(x=>x.textContent==='Allineamento · tutta la tabella')`);
+  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await wait(`[...document.querySelectorAll('.note-tabella-titoletto')].some(x=>x.textContent==='Allineamento')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
   fs.writeFileSync('/private/tmp/zaino-tabella-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val(bott('Annulla')+'.click()');await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
