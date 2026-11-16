@@ -38,7 +38,20 @@ async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;
  await c.val(`NOTES.mde.codemirror.replaceRange('Da cestinare. ',{line:0,ch:0});window.__rimozione=noteSave(true,NOTES);true`);
  assert(await c.val(`window.vault.notes.remove('biologia',${q(creati[0])})`));await c.pausa(1200);assert(!fs.existsSync(path.join(d,creati[0])));
  await c.val('noteSvuota(NOTES)');creati.shift();
- console.log('✓ testo e frame durante disco lento; ultimo testo al cambio, rinomina, reload e rimozione ordinata');
+ /* ⚠️ L'intestazione che ZAINO non conosce (tag di Obsidian, una chiave futura) resta, anche dal
+    salvataggio dell'app (renderer → note:salva → saveAsync); un'intestazione illeggibile non si
+    riscrive, e l'appunto resta da salvare (ADMIN, 18 novembre). */
+ const pt=path.join(d,creati[0]),estranee='tags: [biologia, esame]\nchiave-futura: "x"\n';
+ fs.writeFileSync(pt,fs.readFileSync(pt,'utf8').replace('\n---\n\n','\n'+estranee+'---\n\n'));
+ await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.replaceRange('Con i tag. ',{line:0,ch:0});window.__tag=null;noteSave(true,NOTES).then(r=>__tag=r);true`);
+ await aspetta('window.__tag!==null');assert.equal(await c.val('__tag'),true);
+ const conTag=fs.readFileSync(pt,'utf8');assert(conTag.includes('\n'+estranee+'---\n\nCon i tag. '),'l’app salva e i tag restano: '+q(conTag.slice(0,300)));
+ const rotto=conTag.replace('\n'+estranee,'\n'+estranee+'riga che non è una chiave\n');fs.writeFileSync(pt,rotto);
+ await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.replaceRange('Non salvato. ',{line:0,ch:0});window.__rotto=null;noteSave(true,NOTES).then(r=>__rotto=r);true`);
+ await aspetta('window.__rotto!==null');assert.equal(await c.val('__rotto'),false,'il salvataggio si rifiuta');assert.equal(fs.readFileSync(pt,'utf8'),rotto,'e il file non si tocca');
+ assert(await c.val('NOTES.dirty'),'l’appunto resta da salvare');
+ await c.val('NOTES.mde.codemirror.undo();NOTES.dirty=false;noteSvuota(NOTES)');
+ console.log('✓ testo e frame durante disco lento; ultimo testo al cambio, rinomina, reload e rimozione ordinata; l’intestazione che ZAINO non conosce resta, quella illeggibile non si riscrive');
 })().then(async()=>{
  fs.rmSync(marker,{force:true});
  for(const f of creati)await c.val(`window.vault.notes.remove('biologia',${q(f)})`);

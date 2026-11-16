@@ -45,6 +45,9 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),'risposte-ai-')),z='biologia';
  const other=A.save(root,z,null,{title:'Concorrenza'},'Modifica esterna.');
  assert.throws(()=>R.salva(root,z,session.id,msg.id,{file:other.file,expectedBody:'Versione vecchia.'}),/cambiato/);
  assert.throws(()=>R.salva(root,z,session.id,msg.id,{file:'../fuori.md',expectedBody:''}),/non valido/);
+ // ⚠️ Aggiungere una risposta a un appunto non toglie le chiavi dell'intestazione che ZAINO non conosce (tag di Obsidian).
+ const conTag=A.save(root,z,null,{title:'Con tag'},'Mio testo.'),pt=path.join(root,'Zaini',z,'APPUNTI',conTag.file);fs.writeFileSync(pt,fs.readFileSync(pt,'utf8').replace('\n---\n\n','\ntags: [biologia, esame]\n---\n\n'));
+ R.salva(root,z,session.id,msg.id,{file:conTag.file,expectedBody:'Mio testo.'});assert(fs.readFileSync(pt,'utf8').includes('\ntags: [biologia, esame]\n---\n\nMio testo.'),'la risposta AI conserva i tag');
  C.elimina(root,z,session.id);assert(fs.readFileSync(p,'utf8').includes('Il passaggio originale.'));
  console.log('risposte-ai: copia indipendente, riferimenti, doppio invio, concorrenza e testo sicuro OK');
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>fs.rmSync(root,{recursive:true,force:true}));
