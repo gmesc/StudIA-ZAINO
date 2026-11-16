@@ -569,7 +569,7 @@
   #searchInput,.set-body input[type=text],.keyrow input,.vaultrow input[type=text],.vaultrow .vr-path{
     height:var(--ctl-h); box-sizing:border-box; }
   .vaultrow .vr-path{ display:flex; align-items:center; }
-  select{ background:var(--panel); border:1px solid var(--line); border-radius:0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; padding:0 .6rem; }
+  select{ border:1px solid var(--line); border-radius:0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; padding:0 .6rem; }
   .iconbtn{ background:var(--panel); border:1px solid var(--line); border-radius:0; cursor:pointer; min-width:40px;
     padding:0 .5rem; display:inline-flex; align-items:center; justify-content:center; font-size:15px; font-weight:700; color:var(--ink); transition:box-shadow var(--speed),background var(--speed); }
   .iconbtn:hover{ background:var(--hover); box-shadow:var(--sh-3d); }
@@ -1581,7 +1581,7 @@
      che con l'imbottitura fa esattamente la larghezza del caso peggiore. */
   :is(#pdfPane,#pdfPane2,.fonte-extra,#citazioneDialog) .pdfzoom :is(#pdfZoomLvl,#pdf2ZoomLvl,.fonte-zoom-livello,#citazioneZoomLvl){ width:auto; padding:0 .4rem; font-size:11px; font-weight:700;
     font-variant-numeric:tabular-nums; min-width:calc(5.5ch + .8rem); }
-  #searchInput{ height:var(--ctl-h); width:min(420px,80vw); background:var(--panel); color:var(--ink);
+  #searchInput{ height:var(--ctl-h); width:min(420px,80vw); color:var(--ink);
     border:1px solid var(--line); border-radius:0; padding:0 .6rem; font-size:12px; font-family:inherit; }
   #searchInput:focus{ outline:2px solid var(--primary); outline-offset:-2px; }
   /* ⚠️ Sopra i pannellini (310) e non sotto: i risultati si posano SOTTO il
@@ -2080,7 +2080,7 @@
      dall'SVG — là dentro `touch-action:none` e il `wheel` con `preventDefault`
      le impedirebbero di comportarsi come un campo di testo, e l'esportazione in
      PDF non porterebbe comunque un `foreignObject`. */
-  .mcampo{ position:absolute; z-index:5; border:2px solid var(--teal-strong); background:var(--panel);
+  .mcampo{ position:absolute; z-index:5; border:2px solid var(--teal-strong);
     color:var(--ink); font-family:inherit; font-size:12px; padding:0 .35rem; text-align:center; }
   .mcampo:focus{ outline:none; box-shadow:var(--sh-3d); }
   /* La porta da cui si tira un arco. Nel registro «Mie» resta **sempre
@@ -2180,7 +2180,7 @@
   #uiModal[open]{ display:flex; }
   #uiModal .um-card{ background:var(--panel); border:1px solid var(--line); box-shadow:var(--sh-3d); padding:1.1rem 1.2rem; width:min(420px,92vw); }
   #uiModal h3{ font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:0 0 .7rem; }
-  #uiModal input, #uiModal select{ width:100%; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:.55rem .6rem; font-size:14px; }
+  #uiModal input, #uiModal select{ width:100%; border:1px solid var(--line); color:var(--ink); padding:.55rem .6rem; font-size:14px; }
   /* il campo in più (oggi: da quale documento nasce un appunto dello zaino) */
   #uiModal #umExtra{ margin-top:.8rem; }
   #uiModal #umExtra[hidden]{ display:none; }
@@ -2219,7 +2219,7 @@
   .stratinota{ font-size:11px; line-height:1.45; color:var(--muted);
     padding:.45rem .6rem; border-top:1px solid var(--line); }
   #emojiPop{ width:min(320px,92vw); padding:.5rem; }
-  #emojiPop input{ width:100%; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:.4rem .5rem; font-size:13px; margin-bottom:.4rem; }
+  #emojiPop input{ width:100%; border:1px solid var(--line); color:var(--ink); padding:.4rem .5rem; font-size:13px; margin-bottom:.4rem; }
   #emojiGrid{ display:grid; grid-template-columns:repeat(8,1fr); gap:2px; max-height:300px; overflow:auto; }
   #emojiGrid button{ border:0; background:transparent; cursor:pointer; font-size:20px; line-height:1; padding:.25rem 0;
     font-family:var(--emoji-font),sans-serif; }
@@ -2431,9 +2431,9 @@
     padding:.35rem .6rem; font-size:12px; cursor:pointer; background:var(--panel); }
   .chipset label:hover{ background:var(--hover); }
   .chipset input{ accent-color:var(--teal-strong); }
-  .set-body textarea{ width:100%; border:1px solid var(--line); background:var(--bg); color:var(--ink);
+  .set-body textarea{ width:100%; border:1px solid var(--line); color:var(--ink);
     padding:.55rem .6rem; font-size:13px; font-family:var(--font-text),var(--emoji-font),sans-serif; line-height:1.5; resize:vertical; }
-  .set-body input[type=text]{ border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:.5rem .6rem; font-size:13px; }
+  .set-body input[type=text]{ border:1px solid var(--line); color:var(--ink); padding:.5rem .6rem; font-size:13px; }
   /* ===== Onboarding profilo (primo avvio) ===== */
   #profiloSetup{ position:fixed; inset:0; z-index:210; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.4); padding:2rem; }
   #profiloSetup[hidden]{ display:none!important; }
@@ -2465,7 +2465,7 @@
   .pa-cmd{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
   .pa-key{ display:flex; flex-direction:column; gap:.3rem; font-size:11px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); margin:.9rem 0 0; }
-  .pa-key input{ border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:.5rem .6rem;
+  .pa-key input{ border:1px solid var(--line); color:var(--ink); padding:.5rem .6rem;
     font-size:13px; text-transform:none; letter-spacing:0; font-weight:400; font-family:var(--font-mono),monospace; }
   .pa-elenco{ font-size:12px; color:var(--muted); line-height:1.7; margin:0 0 .8rem; }
   .pa-foot{ border-bottom:0; border-top:1px solid var(--line); }
@@ -2479,7 +2479,7 @@
   .wz-body h3{ font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); margin:0 0 .5rem; }
   .wz-body p{ font-size:13px; color:var(--muted); line-height:1.55; margin:.2rem 0 1rem; }
   .wz-body label.f{ display:flex; flex-direction:column; gap:.25rem; font-size:11px; text-transform:uppercase; letter-spacing:.1em; font-weight:700; color:var(--muted); margin-bottom:.8rem; }
-  .wz-body input[type=text], .wz-body input[type=number], .wz-body select, .wz-body textarea{ border:1px solid var(--line); background:var(--bg); color:var(--ink);
+  .wz-body input[type=text], .wz-body input[type=number], .wz-body select, .wz-body textarea{ border:1px solid var(--line); color:var(--ink);
     padding:.55rem .6rem; font-size:14px; font-family:var(--font-text),var(--emoji-font),sans-serif; text-transform:none; letter-spacing:0; font-weight:400; }
   /* le leve di forma del passo «Opzioni»: menu corti, in griglia, tutti alla stessa altezza */
   .wz-leve{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.5rem .8rem; margin:.2rem 0 1rem; }
@@ -2546,7 +2546,7 @@
   .pdfpag :is(#pdfPagIn,#pdf2PagIn,.fonte-pagina-input,#citazionePaginaIn)[hidden]{ display:none; }
   /* selettore dei materiali da citare */
   #matPop{ width:min(460px,94vw); padding:.5rem; }
-  #matPop input{ width:100%; border:1px solid var(--line); background:var(--bg); color:var(--ink); padding:.4rem .5rem; font-size:13px; margin-bottom:.4rem; }
+  #matPop input{ width:100%; border:1px solid var(--line); color:var(--ink); padding:.4rem .5rem; font-size:13px; margin-bottom:.4rem; }
   #matLista{ max-height:300px; overflow:auto; display:flex; flex-direction:column; gap:1px; }
   .mat-voce{ display:flex; align-items:baseline; gap:.5rem; width:100%; text-align:left; border:0; background:transparent;
     cursor:pointer; font-family:inherit; font-size:12px; color:var(--ink); padding:.35rem .45rem; }
@@ -2764,7 +2764,7 @@
   .keyrow .kr-dot{ width:9px; height:9px; border-radius:50%; background:var(--line); flex:0 0 auto; }
   .keyrow.set .kr-dot{ background:var(--teal-strong); }
   .keyrow .kr-name{ flex:0 0 84px; font-size:13px; font-weight:700; }
-  .keyrow input{ flex:1; min-width:0; font:inherit; font-size:13px; padding:.45rem .6rem; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+  .keyrow input{ flex:1; min-width:0; font:inherit; font-size:13px; padding:.45rem .6rem; border:1px solid var(--line); color:var(--ink); }
   .keyrow input:focus{ outline:2px solid var(--focus); outline-offset:-1px; }
   .keyrow .kr-hint{ flex:0 0 auto; min-width:56px; font-size:11px; color:var(--muted); }
   /* ⚠️ Qui c'erano `.keyrow button`, `.kr-save` e `.kr-clear`: tre regole per i
@@ -2944,7 +2944,7 @@
   .cmp-chip.manca .n{ background:#b91c1c; }
   .cmp-field{ display:flex; align-items:center; gap:.4rem; font-size:10px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); white-space:nowrap; }
-  .cmp-field input{ width:62px; height:32px; border:1px solid var(--line); background:var(--panel);
+  .cmp-field input{ width:62px; height:32px; border:1px solid var(--line);
     color:var(--ink); padding:0 .4rem; font-size:13px; font-family:var(--font-text),sans-serif; text-align:center; }
   .cmp-summary{ display:flex; flex-wrap:wrap; gap:1.3rem; align-items:center; padding:.6rem 1.1rem;
     border-bottom:1px solid var(--line-weak); background:var(--panel); font-size:13px; flex:0 0 auto; }
@@ -2985,7 +2985,7 @@
   .cmp-cmd:hover:not(:disabled){ background:var(--hover); box-shadow:var(--sh-3d); }
   .cmp-cmd:disabled{ opacity:.35; cursor:default; }
   .cmp-rigacmd{ display:flex; gap:.35rem; align-items:center; margin-top:.45rem; }
-  .cmp-rigacmd input{ width:66px; height:30px; border:1px solid var(--line); background:var(--panel); color:var(--ink);
+  .cmp-rigacmd input{ width:66px; height:30px; border:1px solid var(--line); color:var(--ink);
     padding:0 .4rem; font-size:12px; text-align:center; font-family:var(--font-text),sans-serif; }
   .cmp-rigacmd .tbtn{ --tb-pad-x:.6rem; --tb-h:26px; --tb-min:26px; }
   .cmp-piste{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:.6rem; }
@@ -3126,7 +3126,7 @@
   #albumSpazio .alcard{font-family:inherit;color:var(--ink);text-align:left;cursor:pointer;}
   .albumAudio{display:grid;place-items:center;font-size:calc(var(--album-immagine) * .5);color:var(--teal-strong);}
   #albumCercaPop{width:min(440px,92vw);padding:0;}
-  #albumCercaInput{box-sizing:border-box;width:100%;padding:.65rem;border:0;border-bottom:1px solid var(--line);font:inherit;background:var(--panel);color:var(--ink);}
+  #albumCercaInput{box-sizing:border-box;width:100%;padding:.65rem;border:0;border-bottom:1px solid var(--line);font:inherit;color:var(--ink);}
   #albumCercaRisultati{max-height:50vh;overflow:auto;}
   .zs-media-tipo{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.4rem .6rem;background:transparent;}
 

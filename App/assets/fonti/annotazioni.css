@@ -33,5 +33,5 @@
 .pdf-postit-editor{width:360px;max-width:calc(100vw - 32px);padding:16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--sh-3d);font-family:var(--font-text)}
 .pdf-postit-editor::backdrop{background:rgb(0 0 0 / .25)}
 .pdf-postit-editor>strong{font-size:var(--tbig-fs,14px)}
-.pdf-postit-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:160px;margin-block:12px;resize:vertical;padding:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:16px/1.5 var(--font-text)}
+.pdf-postit-editor textarea{display:block;box-sizing:border-box;width:100%;min-height:160px;margin-block:12px;resize:vertical;padding:8px;border:1px solid var(--line);color:var(--ink);font:16px/1.5 var(--font-text)}
 .pdf-postit-editor>.tbar{justify-content:flex-end;padding:0}
