@@ -38,14 +38,30 @@ async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;
  await c.val(`NOTES.mde.codemirror.replaceRange('Da cestinare. ',{line:0,ch:0});window.__rimozione=noteSave(true,NOTES);true`);
  assert(await c.val(`window.vault.notes.remove('biologia',${q(creati[0])})`));await c.pausa(1200);assert(!fs.existsSync(path.join(d,creati[0])));
  await c.val('noteSvuota(NOTES)');creati.shift();
- /* ⚠️ L'intestazione che ZAINO non conosce (tag di Obsidian, una chiave futura) resta, anche dal
-    salvataggio dell'app (renderer → note:salva → saveAsync); un'intestazione illeggibile non si
-    riscrive, e l'appunto resta da salvare (ADMIN, 18 novembre). */
- const pt=path.join(d,creati[0]),estranee='tags: [biologia, esame]\nchiave-futura: "x"\n';
- fs.writeFileSync(pt,fs.readFileSync(pt,'utf8').replace('\n---\n\n','\n'+estranee+'---\n\n'));
- await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.replaceRange('Con i tag. ',{line:0,ch:0});window.__tag=null;noteSave(true,NOTES).then(r=>__tag=r);true`);
- await aspetta('window.__tag!==null');assert.equal(await c.val('__tag'),true);
- const conTag=fs.readFileSync(pt,'utf8');assert(conTag.includes('\n'+estranee+'---\n\nCon i tag. '),'l’app salva e i tag restano: '+q(conTag.slice(0,300)));
+ /* ⚠️ L'intestazione che ZAINO non conosce (tag di Obsidian, una chiave futura) resta, da OGNI
+    salvataggio dell'app: l'autosalvataggio dopo la scrittura, ⌘S nella Scrittura in Markdown, «Salva»
+    dal foglio A4 (renderer → note:salva → saveAsync). Si provano tutti e tre e poi si confronta: su
+    main, prima della correzione, il messaggio dice quali perdono (ADMIN, 18 novembre). Poi: un
+    intestazione illeggibile non si riscrive, e l'appunto resta da salvare. */
+ fs.rmSync(marker,{force:true});
+ const pt=path.join(d,creati[0]),estranee='tags: [biologia, esame]\naliases: ["Appunto mio"]\nchiave-futura: "x"\nriassunto: |\n  Due righe\n  di riassunto.\n';
+ const esiti={},scriviConTag=async corpo=>{await c.val('noteSvuota(NOTES)');await c.pausa(100);fs.writeFileSync(pt,'---\ntitle: "Asincrono due"\ncreato: "2026-11-18T09:00:00.000Z"\nmodificato: "2026-11-18T09:00:00.000Z"\n'+estranee+'---\n\n'+corpo+'\n');};
+ const suDisco=async testo=>{for(let k=0;k<100&&!fs.readFileSync(pt,'utf8').includes(testo);k++)await c.pausa(100);const t=fs.readFileSync(pt,'utf8');return t.includes(testo)?(t.includes('\n'+estranee+'---\n\n')?'tag conservati':'TAG PERSI'):'non salvato';};
+ const apri=`notesReload();noteOpen(${q(creati[0])},NOTES);AppuntiA4.scegli(NOTES,'scrittura');NOTES.mde.codemirror.focus();NOTES.mde.codemirror.setCursor({line:0,ch:0});`;
+ // Si cerca solo il testo battuto: dove cade il cursore lo decide la riapertura.
+ // 1. Autosalvataggio: si scrive e basta, il timer (1,8 s) salva da sé.
+ await scriviConTag('Base uno.');await c.val(apri);await c.pausa(150);await c.invia('Input.insertText',{text:'Autosalvato. '});
+ esiti.autosalvataggio=await suDisco('Autosalvato.');
+ // 2. ⌘S nella Scrittura in Markdown: il timer si ferma, salva solo il tasto.
+ await scriviConTag('Base due.');await c.val(apri);await c.pausa(150);await c.invia('Input.insertText',{text:'Comando S. '});await c.val('clearTimeout(NOTES.timer);NOTES.timer=null');
+ await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'s',code:'KeyS',modifiers:4,windowsVirtualKeyCode:83});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'s',code:'KeyS',modifiers:4,windowsVirtualKeyCode:83});
+ esiti.comandoS=await suDisco('Comando S.');
+ // 3. «Salva» dal foglio A4: il testo cambiato in scrittura, poi il foglio, poi il bottone.
+ await scriviConTag('Base tre.');await c.val(apri);await c.pausa(150);await c.invia('Input.insertText',{text:'Dal foglio. '});await c.val(`clearTimeout(NOTES.timer);NOTES.timer=null;AppuntiA4.scegli(NOTES,'a4')`);
+ await aspetta(`AppuntiA4.attiva(NOTES)&&!!document.querySelector('#noteHost .note-a4-paper')`);await c.clicca('#noteSave');
+ esiti.foglioA4=await suDisco('Dal foglio.');await c.val(`AppuntiA4.scegli(NOTES,'scrittura')`);
+ assert.deepEqual(esiti,{autosalvataggio:'tag conservati',comandoS:'tag conservati',foglioA4:'tag conservati'},'ogni salvataggio dell’app conserva l’intestazione: '+q(esiti));
+ const conTag=fs.readFileSync(pt,'utf8');
  const rotto=conTag.replace('\n'+estranee,'\n'+estranee+'riga che non è una chiave\n');fs.writeFileSync(pt,rotto);
  await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.replaceRange('Non salvato. ',{line:0,ch:0});window.__rotto=null;noteSave(true,NOTES).then(r=>__rotto=r);true`);
  await aspetta('window.__rotto!==null');assert.equal(await c.val('__rotto'),false,'il salvataggio si rifiuta');assert.equal(fs.readFileSync(pt,'utf8'),rotto,'e il file non si tocca');
