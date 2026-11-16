@@ -1,7 +1,8 @@
 'use strict';
 /* UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
    Tutto ciò che apre un menu o una tendina porta lo stesso chevron: l'icona Lucide «chevron-down» di
-   UiIcone (stesso disegno, stesso tratto), 12 px come nelle Impostazioni, nel colore --muted del tema.
+   UiIcone (stesso disegno, stesso tratto), 10 px (scelta dell'utente sul confronto 8,5–12: 12 era troppo
+   grande nella testata dei banchi), nel colore --muted del tema.
    Il disegno sta in DUE variabili di interfaccia/tendine.css — --menu-chevron (l'immagine, rifatta da
    interfaccia/toolbar.js a ogni cambio di tema) e --menu-chevron-misura — e i posti la portano in tre
    modi: sfondo (<select>, bottoni-menu bordati, `.apre-menu`), `.tendina::after`, e
@@ -19,7 +20,7 @@ const ESAME=`(()=>{
  if(!/d=["']m6 9 6 6 6-6["']/.test(svgTok)||!u.includes('d="m6 9 6 6 6-6"'))err.push('token: non è l’icona chevron-down di UiIcone: '+svgTok.slice(0,90));
  if((svgTok.match(/stroke-width=["']([\\d.]+)/)||[])[1]!==(u.match(/stroke-width="([\\d.]+)/)||[])[1])err.push('token: tratto diverso da UiIcone');
  const tratto=(svgTok.match(/stroke=["']([^"']+)["']/)||[])[1];if(colore(tratto)!==colore(root.getPropertyValue('--muted').trim()))err.push('token: colore '+tratto+' invece di --muted '+root.getPropertyValue('--muted').trim());
- if(mis!=='12px')err.push('token: misura '+mis);
+ if(mis!=='10px')err.push('token: misura '+mis);
  const norm=s=>String(s).replace(/^url\\((["']?)(.*)\\1\\)$/,'$2'),T=norm(tok),nome=e=>(e.id?'#'+e.id:'')+(e.getAttribute('aria-label')?'['+e.getAttribute('aria-label')+']':'')||e.className||e.tagName,posti={sfondo:0,after:0,span:0};
  const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);};
  for(const e of document.querySelectorAll('select:not([multiple])'))sfondo(e,'select '+nome(e));
@@ -59,7 +60,7 @@ const ESAME=`(()=>{
   }
   A.deepEqual(esiti.chiaro.err,[],'tema chiaro: un solo chevron');A.deepEqual(esiti.scuro.err,[],'tema scuro: un solo chevron');
   A(esiti.chiaro.posti.sfondo>0&&esiti.chiaro.posti.after>0&&esiti.chiaro.posti.span>=4,'la prova ha davvero guardato i tre modi: '+q(esiti.chiaro.posti));
-  console.log('✓ Un solo chevron in tutta ZAINO, tema chiaro e scuro: '+q(esiti.chiaro.posti)+' posti, tutti dal token (icona di UiIcone, 12 px, --muted)');
+  console.log('✓ Un solo chevron in tutta ZAINO, tema chiaro e scuro: '+q(esiti.chiaro.posti)+' posti, tutti dal token (icona di UiIcone, 10 px, --muted)');
  }finally{
   await c.val(`(()=>{document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());document.documentElement.dataset.theme=${q(prima.tema)};noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);
