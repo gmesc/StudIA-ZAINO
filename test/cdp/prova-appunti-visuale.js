@@ -129,7 +129,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await clic(await bottone('#noteHost .note-visuale-tabella'));await wait("!!document.querySelector('.note-tabella-dialog[open]')");
     A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea')].map(x=>x.value)`),['Organulo','Funzione','Ribosoma','Proteine\ne enzimi'],'si apre la tabella del cursore');
     const passiTab=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
-    await c.val(`(()=>{const b=t=>[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===t);document.querySelectorAll('.note-tabella-celle textarea')[2].focus();b('+ Riga sotto').click();b('Applica').click();})()`);
+    await c.val(`(()=>{const b=t=>[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===t);document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]').click();b('Nuova dopo').click();b('Applica').click();})()`);
     await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(150);
     A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc table tr").length'),3,'Applica arriva nella superficie');
     A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo si torna a scrivere nel testo, non sul bottone');
