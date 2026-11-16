@@ -11,8 +11,9 @@
    esportato (StudIA.html, documentoAppuntoDocx). Una tabella senza un font suo usa questo.
    ⚠️ Un id che questo codice non conosce (un font di una ZAINO più recente) si mostra col font
    predefinito ma NON si cancella: resta in `s.cur.font` e si riscrive com'era.
-   ⚠️ Una ZAINO precedente non conosce la chiave: al primo salvataggio la toglie, e l'appunto torna
-   al font di quella versione. Il testo non si tocca. */
+   ⚠️ Una ZAINO precedente non conosce la chiave. Dalla versione che conserva le chiavi sconosciute
+   dell'intestazione (lib/appunti.js, `estranee`, main ea545e3) la lascia com'è; una ancora prima la
+   toglie al primo salvataggio, e l'appunto torna al suo font. Il testo non si tocca mai. */
 (function(root,f){if(typeof module==='object'&&module.exports)module.exports=f(require('../presentazioni/modello'));else root.AppuntiCarattere=f(root.PresentaModello);}(typeof globalThis!=='undefined'?globalThis:this,function(M){
  'use strict';
  const PREDEFINITO='atkinson',GENERICHE=/^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/i;
