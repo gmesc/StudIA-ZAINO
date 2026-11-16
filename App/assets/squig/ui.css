@@ -14,7 +14,7 @@
 .squig-anteprima{height:200px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:6px;margin:12px 0}
 .squig-campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .squig-campi label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}.squig-campi input,.squig-campi select{width:100%;box-sizing:border-box;min-width:0}.squig-campi input[type=checkbox]{width:auto;align-self:start}
-.squig-dialog input,.squig-dialog select,.squig-dialog textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px;min-width:0;max-width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal}
+.squig-dialog input,.squig-dialog select,.squig-dialog textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;padding:6px;min-width:0;max-width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal}
 .squig-dialog :is(input,select,button):focus-visible{outline:2px solid var(--accent,#0f766e);outline-offset:2px}
 .squig-errore:empty{display:none}.squig-errore{color:var(--danger,#b42318)}
 @media(max-width:760px){.squig-corpo{grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:12px}.squig-griglia{grid-template-columns:repeat(2,minmax(0,1fr))}.squig-campi{grid-template-columns:1fr}}
