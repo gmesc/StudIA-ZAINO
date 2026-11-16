@@ -32,7 +32,15 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
   const compatta=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/zaino-toolbar-quaderno.png',Buffer.from(compatta.result.data,'base64'));
   await c.val(`BANCO.stato.col=${q(layout)};bancoDisegna()`);
   assert(await c.val(`['.bold','.italic','.quote','.unordered-list','.ordered-list','.link','.code','.preview','.ncb-undo','.ncb-redo','.ncb-callout','.ncb-emoji','.ncb-guida','.ncb-cita','.ncb-mat'].every(sel=>{const b=document.querySelector('#noteHost .editor-toolbar '+sel);return b?.querySelector('svg.ui-icon')&&b.title;})`),'Appunti: tutti i simboli sono SVG con tooltip');
-  assert(await c.val("document.querySelector('#noteHost .note-stile-testo').options.length===8"),'Titoli: testo e tutti i sei livelli disponibili');
+  // ⚠️ Gli stili del paragrafo non sono più una tendina (un select): dal 12 novembre 2026 sono il
+  // bottone ¶ con un menu (appunti/strumenti-ui.js). Questa riga cercava le «options» su un bottone
+  // e moriva qui, lasciando non eseguiti tutti i controlli sotto. Il menu in sé lo misura
+  // prova-appunti-stili-callout.js; qui resta ciò che riguarda la toolbar: ¶ è un comando con
+  // icona e tooltip come gli altri, e offre il testo e i sei livelli.
+  assert(await c.val("(()=>{const b=document.querySelector('#noteHost .editor-toolbar .note-stile-testo');return b?.tagName==='BUTTON'&&!!b.querySelector('svg.ui-icon')&&!!b.title&&b.getAttribute('aria-haspopup')==='menu';})()"),'Stili: ¶ è un bottone con icona, tooltip e menu');
+  await c.clicca('#noteHost .note-stile-testo');await wait("!!document.querySelector('.note-stili-menu:popover-open')");
+  assert.deepEqual(await c.val("[...document.querySelectorAll('.note-stili-menu:popover-open [data-livello]')].map(b=>b.dataset.livello)"),['0','1','2','3','4','5','6'],'Stili: testo e tutti i sei livelli disponibili');
+  await c.val("document.querySelector('.note-stili-menu:popover-open').hidePopover()");await wait("!document.querySelector('.note-stili-menu:popover-open')");
   assert(await c.val(`(()=>{const b=document.querySelector('#noteHost .editor-toolbar .bold');return b.title.startsWith('Grassetto (')&&b.getAttribute('aria-label')===b.title;})()`),'tooltip e nome accessibile in italiano, con scorciatoia');
   assert(await c.val(`!!document.querySelector('#menuBtn img.oi') && !!document.querySelector('#creditsBtn .btn-emoji') && !!document.querySelector('#modoBtn img.oi')`),'fantasma, mago e marchio conservati');
   assert(await c.val(`[...document.querySelectorAll('#zainoNav [data-znav="organizza"]')].every(b=>b.querySelector('svg.ui-icon')&&b.title)`),'sidebar: SVG con tooltip');
@@ -98,7 +106,8 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
    assert.equal(await c.val(`getComputedStyle(document.querySelector('[data-album-tab][aria-pressed="true"]')).boxShadow`),'none');
    assert.notEqual(await c.val(`getComputedStyle(document.querySelector('[data-album-tab][aria-pressed="true"]')).backgroundColor`),'rgba(0, 0, 0, 0)');
    const b=await c.val(`(()=>{const r=document.getElementById('mNuova').getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2};})()`);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',...b});await c.pausa(250);
-   assert(await c.val(`(()=>{const p=document.createElement('span');p.style.background='var(--comando-hover)';document.body.append(p);const ok=getComputedStyle(p).backgroundColor===getComputedStyle(document.getElementById('mNuova')).backgroundColor;p.remove();return ok;})()`));
+   const hover=await c.val(`(()=>{const p=document.createElement('span');p.style.background='var(--comando-hover)';document.body.append(p);const out={atteso:getComputedStyle(p).backgroundColor,avuto:getComputedStyle(document.getElementById('mNuova')).backgroundColor,sotto:document.elementFromPoint(${b.x},${b.y})?.id||document.elementFromPoint(${b.x},${b.y})?.className,hover:document.getElementById('mNuova').matches(':hover')};p.remove();return out;})()`);
+   assert.equal(hover.avuto,hover.atteso,'hover di «Nuova mappa» in '+tema+': '+JSON.stringify(hover));
   }
   await c.val(`document.documentElement.dataset.theme='chiaro'`);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});await c.pausa(250);
   const shot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/zaino-toolbar-essenziali.png',Buffer.from(shot.result.data,'base64'));
