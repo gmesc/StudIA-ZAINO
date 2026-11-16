@@ -28,7 +28,9 @@
       if(el.nodeType!==1)return null;
       const tag=el.tagName.toLowerCase(),cl=el.classList,st=win.getComputedStyle(el);
       if(cl.contains('figmanca'))throw Error(el.textContent||'Immagine non disponibile.');
-      if(['script','style'].includes(tag))return null;
+      // Le larghezze (tabelle versione 2) sono un DATO della tabella, non elementi da esportare:
+      // il contratto del DOCX non conosce colgroup e col, e li rifiuterebbe.
+      if(['script','style','colgroup','col'].includes(tag))return null;
       let n={tag:tag,figli:[]};
       if(cl.contains('ucallout')){n.tag='callout';n.colore=colore(st.borderLeftColor);}
       if(cl.contains('uc-head')){n.tag='p';n.testata=true;n.colore=colore(st.color);}
@@ -45,6 +47,7 @@
         if(fondo&&fondo!=='rgba(0, 0, 0, 0)')n.stile.background=colore(fondo);
       }
       if(tag==='td'||tag==='th'){n.colspan=el.colSpan;n.rowspan=el.rowSpan;}
+      if(tag==='table'&&el.matches('.note-tabella')){const w=[...el.querySelectorAll(':scope > colgroup > col')].map(c=>parseFloat(c.style.width));if(w.length&&w.every(x=>x>0))n.larghezze=w;}
       if(tag==='a'){
         n.href=el.getAttribute('href')||'';
         const rif=opt.riferimento&&opt.riferimento(el);

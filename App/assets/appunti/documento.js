@@ -22,6 +22,7 @@
         immagini+=n.dati.length+(n.vettore?JSON.stringify(n.vettore).length:0);
         if(immagini>100000000||!(n.larghezza>0&&n.larghezza<=10000&&n.altezza>0&&n.altezza<=10000))throw Error('Immagine troppo grande.');
       }
+      if(n.larghezze!=null&&(n.tag!=='table'||!Array.isArray(n.larghezze)||n.larghezze.length>20||!n.larghezze.every(function(x){return Number.isFinite(x)&&x>0&&x<=100;})))throw Error('Larghezze della tabella non valide.');
       ['riferimento','href','postilla'].forEach(function(k){if(n[k]!=null&&(typeof n[k]!=='string'||n[k].length>10000))throw Error('Riferimento non valido.');});
       n.figli.forEach(function(f){visita(f,livello+1);});
     }
