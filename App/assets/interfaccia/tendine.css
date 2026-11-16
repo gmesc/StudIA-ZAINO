@@ -24,10 +24,13 @@
 .presenta-carattere>.tbtn::after{flex:0 0 auto;margin-left:4px}
 .presenta-font-opzione.tbtn,.presenta-font-esempio{font-size:var(--menu-field-fs)}
 /* I bottoni-menu portano lo STESSO chevron dei <select>, con le stesse misure: immagine, 12 px, a
- * --menu-pad-x dal bordo destro, e 28 px di spazio perché il testo non ci passi sotto. Sono i
+ * --menu-pad-x dal bordo destro, e 23 px di spazio (8 + 12 di chevron + 3 d'aria) perché il testo
+ * non ci passi sotto. ⚠️ 23 e non di più: è la larghezza che avevano col «▾» di testo (57 px un
+ * bottone d'allineamento). La barra di PRESENTA manda in «…» ciò che non ci sta, e con 2 px in più
+ * «Posizione» ci finiva dentro (misurato; prova-presenta-elementi rossa). Sono i
  * bottoni-menu di ZainoTipografia (font, allineamenti) e ogni bottone-parola che apre una bolla
  * (`.apre-menu`, per esempio «Stile» nel dialogo delle tabelle).
  * ⚠️ `button.tbtn[aria-haspopup]` nel selettore non è un caso: la regola del rientro qui sopra
  * (`[role=button][aria-haspopup]`, !important) è più specifica di una classe sola, e riportava lo
  * spazio a 8 px — il testo lungo («Atkinson Hyperlegible Next») finiva sotto il chevron. */
-:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:28px!important}
+:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:12px 12px!important;padding-inline-end:23px!important}
