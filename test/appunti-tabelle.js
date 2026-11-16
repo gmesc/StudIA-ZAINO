@@ -154,4 +154,31 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A(/text-align:right/.test(T.html(ac).split('<tr>')[2].split('</td>')[2]),'e la cella si vede a destra');
   console.log('✓ Tabelle, correzioni del dialogo: riga e colonna dalla cella attiva, colori a tutta la tabella o all’intestazione, senza colore, allinea colonna');
   }
+  /* ⚠️ Il bianco automatico non resta appiccicato (visto da ADMIN nello screenshot del dialogo:
+     Sfondo amber-50, Testo white). La regola: dopo ogni cambio di sfondo il testo della cella deve
+     reggere il contrasto 4,5:1 con lo sfondo che la cella mostra; se il testo proprio non lo regge
+     si toglie, e se nemmeno quello ereditato lo regge si scrive bianco o quasi nero. */
+  {
+  const base={version:1,header:true,style:{},rows:[['A','B'],['1','2'],['3','4']]};
+  let s=T.sfondoCelle(base,[[1,0]],'#000000');
+  A.deepEqual(s.cells[1][0],{background:'#000000',color:'#ffffff'},'su un fondo scuro il testo diventa bianco da solo');
+  s=T.sfondoCelle(s,[[1,0]],'#fffbeb');
+  A.deepEqual(s.cells[1][0],{background:'#fffbeb'},'su un fondo chiaro il bianco automatico se ne va: torna il testo ereditato');
+  s=T.sfondoCelle(T.sfondoCelle(base,[[1,0]],'#000000'),[[1,0]],null);
+  A.equal(s.version,1,'«Senza colore» toglie anche il bianco: la cella torna a niente');
+  // Il testo scelto dall'utente resta, se si legge ancora.
+  let r=T.coloraCelle(base,[[1,0]],{color:'#dc2626'});r=T.sfondoCelle(r,[[1,0]],'#fffbeb');
+  A.equal(r.cells[1][0].color,'#dc2626','un testo rosso su un fondo chiaro resta');
+  r=T.sfondoCelle(r,[[1,0]],'#7f1d1d');A.equal(r.cells[1][0].color,'#ffffff','rosso su rosso scuro non si legge: diventa bianco');
+  // L'ereditato conta: una tabella col testo bianco su un fondo chiaro di cella prende il quasi nero.
+  const chiara={...base,style:{color:'#ffffff',background:'#0f766e'}};
+  A.deepEqual(T.sfondoCelle(chiara,[[1,1]],'#fef9c3').cells[1][1],{background:'#fef9c3',color:'#171717'},'testo ereditato bianco su fondo chiaro: quasi nero');
+  A.deepEqual(T.sfondoCelle(chiara,[[1,1]],'#115e59').cells[1][1],{background:'#115e59'},'testo ereditato bianco su fondo scuro: si legge, nessun testo proprio');
+    // Anche le estensioni portano una coppia leggibile: la cella attiva l'ha già.
+  let e=T.sfondoCelle(base,[[1,0]],'#000000');e=T.sfondoCelle(e,[[1,0]],'#fffbeb');
+  const riga=T.estendiCella(e,1,0,'riga',['background','color']);A(riga.cells[1].every(x=>x.background==='#fffbeb'&&!x.color),'uguale a tutta la riga: niente bianco su chiaro');
+  const tutta=T.coloriATutta(e,1,0);A.equal(tutta.style.color,undefined,'uguale a tutta la tabella: niente bianco su chiaro');
+  A.ok(T.contrasto('#ffffff','#000000')>20&&Math.abs(T.contrasto('#777777','#ffffff')-4.48)<0.02,'il contrasto è quello del WCAG');
+  console.log('✓ Tabelle: il testo automatico segue lo sfondo — bianco sul fondo scuro, via sul fondo chiaro o senza colore; il testo scelto resta se si legge');
+  }
 }

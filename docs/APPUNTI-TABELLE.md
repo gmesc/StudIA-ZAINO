@@ -44,9 +44,13 @@ cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineam
   una tabella tutta di un colore resta versione 1.
 - **Senza colore:** il colore si toglie col primo campione della tavolozza, un riquadro bianco con
   la diagonale rossa (non più col bottone «Togli colore»).
-- **Fondo scuro:** su un fondo scuro il testo diventa il bianco della tavolozza Tailwind
-  (`#ffffff`) da solo, se non se n'è scelto uno. «Scuro» lo decide `PresentaModello.contrasto`,
-  ma il suo `#fbfbfa` non è un colore della tavolozza e si sarebbe letto «≈ zinc-50».
+- **Il testo segue lo sfondo** (`AppuntiTabelle.sfondoCelle`, dal 17 novembre): dopo ogni cambio di
+  sfondo il testo che la cella mostra deve reggere il contrasto 4,5:1 (WCAG AA) con lo sfondo che
+  mostra. Il testo scelto a mano resta, se si legge ancora; se non si legge si toglie e torna
+  quello ereditato; se nemmeno quello si legge si scrive il bianco (`#ffffff`) o il quasi nero
+  (`#171717`) della tavolozza, quello che contrasta di più. ⚠️ Prima il bianco messo da solo su un
+  fondo scuro restava anche sul fondo chiaro o «senza colore» scelto dopo: testo invisibile.
+  «Uguale a…» copia la coppia della cella attiva, che è già leggibile.
 - **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, più **Uguale a tutta la
   riga** e **Uguale a tutta la colonna**.
 - **Colonne:**
