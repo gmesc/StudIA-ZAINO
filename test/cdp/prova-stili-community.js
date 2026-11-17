@@ -49,7 +49,7 @@ async function scegli(file){
   await click('#mVista');await clicVero('document.querySelector("#mAspetto details > button")');await flusso('bosco','mappa');assert.equal(await c.val('MAPPA.vista.aspetto.raggio'),12);
   await c.val('mappaAnnulla()');assert.notEqual(await c.val('MAPPA.vista.aspetto.raggio'),12);await c.val('mappaRipeti();mappaFlush()');
   assert.equal(require('../../lib/mappe').apri(vault,'biologia',mappa).mappa.vista.aspetto.carta,'#F4F7F0');
-  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=Documento]');await click('[aria-label="Nuova presentazione"]');
+  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=Documento]');await click('[aria-label="Nuova"]');
   await wait('!!document.querySelector("#uiModal[open]")');await c.val("document.querySelector('#umInput').value='Stili';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await click('#presentaPane [data-oggetto-id="@stile"]');await click('.presenta-stili-controlli [aria-label="Stili della community…"]');await flusso('ardesia','slide');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#172A2A');
