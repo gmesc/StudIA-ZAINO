@@ -57,14 +57,22 @@ const OPZIONI=(radice,drawably)=>`(async()=>{
  if(el.clientWidth>300)err.push('la colonna della galleria è larga '+el.clientWidth+' px (al più 300)');if(r(an).width<600)err.push('l’anteprima è larga solo '+Math.round(r(an).width)+' px');
  // 4. Titoli corti.
  for(const vecchio of testi.filter(x=>/del componente|Colore del|Colore della|del tratto|Nuovo tratto/i.test(x)))err.push('titolo lungo rimasto: «'+vecchio+'»');
- const attesi=${drawably}?['Larghezza','Altezza','Testo','Variante','Tratto e testo','Contorno','Carta','Spessore','Irregolarità']:['Larghezza','Altezza'];
+ const attesi=${drawably}?['Larghezza','Altezza','Variante','Tratto e testo','Contorno','Carta','Spessore','Irregolarità']:['Larghezza','Altezza'];
  for(const n of attesi)if(!testi.includes(n))err.push('manca il titolo «'+n+'»: '+JSON.stringify(testi));
  // 5. Righe: stessa riga = stesso bordo alto dei CAMPI (e stesso basso).
  const campo=n=>[...d.querySelectorAll('.squig-campi label')].find(l=>l.firstElementChild.textContent.trim()===n);
  const campi=l=>l?(l.querySelector('input,select,button,.tbtn')||l):null;
  const riga=(...nn)=>{const t=nn.map(n=>{const l=campi(campo(n));return l?Math.round(r(l).bottom):null;});if(t.includes(null)||new Set(t).size!==1)err.push('«'+nn.join('», «')+'» non stanno sulla stessa riga: '+JSON.stringify(t));};
  try{riga('Larghezza','Altezza');
- if(${drawably}){riga('Tratto e testo','Contorno','Carta');
+ if(${drawably}){riga('Tratto e testo','Contorno','Variante','Carta');
+  // La variante sta DOPO «Contorno» e prima di «Carta»; il testo è la prima riga, senza titolo, con un segnaposto grigio.
+  const x=n=>r(campo(n)).left;if(!(x('Tratto e testo')<x('Contorno')&&x('Contorno')<x('Variante')&&x('Variante')<x('Carta')))err.push('ordine dei campi colore: '+['Tratto e testo','Contorno','Variante','Carta'].map(x).map(Math.round));
+  const ti=d.querySelector('.squig-campi [aria-label="Testo"]');
+  if(!ti)err.push('manca il campo Testo');else{if(ti.placeholder!=='Scrivi il tuo testo')err.push('segnaposto del testo: «'+ti.placeholder+'»');if(ti.parentElement.querySelector(':scope > span'))err.push('il campo Testo ha ancora il titolo');
+   if(testi.includes('Testo'))err.push('«Testo» è ancora fra i titoli dei campi');
+   const ph=getComputedStyle(ti,'::placeholder').color,ink=getComputedStyle(ti).color;if(ph===ink)err.push('il segnaposto non è grigio: '+ph);
+   if(r(ti).width<r(d.querySelector('.squig-campi')).width*.9)err.push('il campo Testo non occupa tutta la riga: '+Math.round(r(ti).width)+' px');
+   if(r(ti).bottom>r(campi(campo('Larghezza'))).top)err.push('il Testo non è sopra le misure: è la prima riga');}
   // Prima riga: Larghezza, Altezza, Spessore, Irregolarità e il bottone «Ridisegna», che è di SOLA ICONA (freccia circolare).
   riga('Larghezza','Altezza','Spessore','Irregolarità');
   const rd=d.querySelector('.squig-ridisegna button'),sp=r(campi(campo('Spessore')));
