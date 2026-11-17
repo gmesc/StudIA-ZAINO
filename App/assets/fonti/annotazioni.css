@@ -3,7 +3,8 @@
 .pdf-segni-bar>.tbtn{flex:none;width:var(--tb-min);min-width:var(--tb-min);padding:0}
 .pdf-segni-bar>.tbsep{flex:none;margin-inline:2px}
 .pdf-segni-bar output{flex:none;width:8px;height:8px;margin-inline:8px;overflow:hidden;font-size:0;border-radius:50%;background:var(--muted);color:var(--muted)}
-.pdf-segni-bar [data-errore=true]{background:var(--danger)}
+/* «Non salvato»: il rosso degli errori del tema. --danger non è mai esistito e il pallino restava senza fondo. */
+.pdf-segni-bar [data-errore=true]{background:var(--err)}
 .pdf-segni{position:absolute;inset:0;width:100%;height:100%;z-index:6;overflow:hidden;pointer-events:none}
 .pdf-segni[data-edit=true]{pointer-events:auto;touch-action:none;cursor:crosshair}
 .pdf-segni[data-tool=seleziona]{cursor:default}

@@ -16,6 +16,14 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await click('#pdfPane [data-pdf-annota]');await click('#pdfPane [data-tool="freccia"]');
   const layer='#pdfFrame .page[data-page-number="1"] > .pdf-segni';
   await traccia(layer,[.15,.2],[.5,.3]);await salvato(1);let r=await doc();assert.equal(r.segni[0].tipo,'freccia');const iniziale=r.segni[0];
+  /* Il pallino dello stato dice «Non salvato» col rosso degli errori (--err), chiaro e scuro: prima usava
+     --danger, mai definito, e a salvataggio fallito restava senza fondo, cioè un errore taciuto. */
+  for(const tema of ['chiaro','scuro']){
+   const pallino=await c.val(`(async()=>{document.documentElement.dataset.theme=${JSON.stringify(tema)};const o=document.querySelector('#pdfPane .pdf-segni-bar output'),f=()=>getComputedStyle(o).backgroundColor,riposo=f(),p=document.createElement('i');p.style.background='var(--err)';o.parentElement.append(p);const rosso=getComputedStyle(p).backgroundColor;p.remove();
+    o.dataset.errore='true';const errore=f();o.dataset.errore='false';return {diverso:errore!==riposo,rosso:errore===rosso,errore,riposo};})()`);
+   assert.deepEqual([pallino.diverso,pallino.rosso],[true,true],'il pallino «Non salvato» è rosso ('+tema+'): '+JSON.stringify(pallino));
+  }
+  await c.val(`document.documentElement.dataset.theme='chiaro'`);
   // Sposta prendendo il tratto a un quarto: al centro ora vive la maniglia di curvatura.
   await traccia(layer,[.2375,.225],[.3375,.275]);await salvato(1);r=await doc();assert.notDeepEqual(r.segni[0].punti,iniziale.punti,'il drag sposta il segno');
   const man=await c.val(`(()=>{const e=document.querySelector(${q(layer+' [data-maniglia="1"]')}),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
