@@ -33,7 +33,7 @@
    window.ZainoTuningAmbiente={sfondo:s=>{ZainoSfondi.esigi(s);mappaAnnullabile();MAPPA.vista.aspetto={...MAPPA.vista.aspetto,sfondo:'personale',sfondoPersonale:M.copia(s)};mappaSincronizzaComandi();adatta();cambiata();},leggi:async()=>conMetadati(S.mappa(MAPPA.vista)),get demo(){return grafo;}};
   }else{
    document.body.dataset.demo=p.tipo;
-   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/tipografia.js'])await script(f);
+   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/menu-bolla.js','assets/interfaccia/tipografia.js'])await script(f);
    let documento=D.presentazione(p);window.zainoAttivo=()=> 'tuning-demo';window.bancoVisibile=k=>k==='presenta';window.bancoMostra=()=>{};
    window.ZainoTuningDemo={tipo:p.tipo,cambiata};
    window.vault={presentazioni:{async comando(o){

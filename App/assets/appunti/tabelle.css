@@ -119,8 +119,8 @@
 .note-tabella-linea{display:block;flex:1;min-width:48px;box-sizing:border-box}
 /* La linea del tratto si ferma prima del chevron (12 px a 8 px dal bordo): non ci passa sotto. */
 .note-tabella-tratto>.tbtn>.note-tabella-linea{margin-right:16px}
-.note-tabella-tratti{display:flex;flex-direction:column;gap:2px;padding:6px;min-width:220px}
-.note-tabella-tratti>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400;margin:0}
+/* La lista e le sue voci sono quelle del menu a bolla (interfaccia/tendine.css): qui resta ciò che è solo del tratto. */
+.note-tabella-tratti{min-width:220px}
 .note-tabella-tratti>.tbtn>.note-tabella-linea{flex:none;width:96px}
 /* ---- I campi con l'unità dentro (sesta tornata, rifatti dopo la settima) ------------------------
    Il campo è quello di «Dimensione», con le sue freccine NATIVE; l'unità è un sovrimpresso che non si

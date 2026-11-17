@@ -46,3 +46,13 @@
  * e lo span che sta dove prima c'era un SVG o un «▾» («Documenti», «Media», album, LIM, ortografia). */
 :root .tendina::after{content:"";flex:none;width:var(--menu-chevron-misura);height:var(--menu-chevron-misura);background:var(--menu-chevron) center/contain no-repeat;mask:none}
 .menu-chevron{display:inline-block;flex:none;width:var(--menu-chevron-misura);height:var(--menu-chevron-misura);background:var(--menu-chevron) center/contain no-repeat;vertical-align:middle}
+
+/* ---- Il menu a bolla (interfaccia/menu-bolla.js): l'elenco che ogni tendina apre al posto di quello nativo.
+ * Niente disegno nuovo: la bolla è `.popmenu.presenta-menu`, come quelle del font e del tratto; la voce
+ * scelta ha fondo verde e spunta dalla regola di comandi.css (role="menuitemradio"); la voce spenta è
+ * il `.tbtn[aria-disabled]` di sempre. La lista e le voci di parole sono quelle che il TRATTO delle
+ * tabelle aveva per sé (tabelle.css): la regola è stata portata qui e ora la condividono, invece di
+ * averne una copia a testa. */
+.menu-bolla{box-sizing:border-box;overflow:auto}
+:is(.menu-bolla-voci,.note-tabella-tratti){display:flex;flex-direction:column;gap:2px;padding:6px}
+:is(.menu-bolla-voci,.note-tabella-tratti)>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:var(--menu-field-fs);font-weight:400;margin:0}
