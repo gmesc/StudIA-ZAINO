@@ -23,7 +23,7 @@ La libreria raccoglie questi elementi:
 
 ## Crea una slide con un elemento Drawably
 
-1. Apri una presentazione e scegli **Inserisci → Componenti Drawably…**.
+1. Apri una presentazione e scegli **Inserisci → Da Drawably**.
 2. Cerca un elemento in italiano o in inglese oppure filtra per gruppo: **Controlli**, **Decorazioni**, **Compositi**. Osserva l’anteprima.
 3. Regola i campi disponibili per quel componente: testo, descrizione o autore, varianti, stato, colori del tratto e del testo, riempimento, carta, dimensioni, spessore e irregolarità. **Nuovo tratto** genera un’altra passata a mano. Le varianti dei pulsanti sono **Contorno**, **Pieno**, **Scarabocchio**.
 4. Premi **Inserisci componente** e posizionalo nella slide con i normali controlli del foglio.
