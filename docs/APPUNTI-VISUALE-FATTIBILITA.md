@@ -667,3 +667,31 @@ poi Impostazioni › Zaino › «Scrittura visuale (in prova)»):
 6. Scrivi con accenti (à, è, ò) e con la tastiera delle emoji; incolla un testo copiato da una
    pagina web.
 7. Spegni la preferenza a metà lavoro: torna l'editor di prima con il testo di adesso?
+
+## 11. La prova a mano dell'utente (18 novembre 2026) e che cosa manca per `main`
+
+Sul ramo portato sopra `main` `b40ad43` (fusione `8668879`), preferenza accesa.
+
+**Funzionano:** accenti; incolla di testo da una pagina web; ⌘Z e ⌘⇧Z; ⌘J (foglio A4 e
+ritorno); due banchi; la formattazione Markdown resta nel file com'era.
+
+**Non funzionano:**
+- **Lo strumento Disegna, «molto male»:** sia l'area di disegno sia il disegno sul foglio. Da
+  chiarire con l'utente che cosa succede, e se anche a preferenza spenta.
+- **L'elenco numerato «funziona male»** nella superficie (da chiarire che cosa); e nella vista
+  ANTEPRIMA il piede degli «1» è ancora tagliato dal margine.
+- **⇧⌘H non fa niente.** È «Titoletto più grande» della tabella dei tasti (`TASTI` in
+  `App/StudIA.html`), una scorciatoia di EasyMDE: con la superficie, CodeMirror è nascosto e i
+  suoi tasti non arrivano. Nella superficie mancano per la stessa ragione anche ⌘H, ⌘K, ⌘L, ⌘⌥L
+  e ⌘' (lo StarterKit di Tiptap ha i suoi, diversi: ⌘⇧7, ⌘⇧8, ⌘⇧B). Le scorciatoie della tabella
+  vanno date alla superficie, con gli stessi tasti.
+
+**Requisito dell'utente per portarla su `main`:** restano tutte, anche con la superficie:
+1. l'ortografia locale (oggi `spellcheck=false`);
+2. i comandi rapidi `/data` e `/memo`;
+3. il menu della selezione (Appunta, Keyword);
+4. ⌘+clic che apre la fonte;
+5. F9, testo e anteprima affiancati.
+
+Il ramo quindi **non è pronto per `main`**: la preferenza è spenta di serie e l'app senza di essa
+è quella di prima, ma l'utente non la vuole fusa con questi buchi.
