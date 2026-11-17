@@ -5,9 +5,9 @@
    apra la bolla dell'app e non l'elenco del sistema, che la bolla sia quella di sempre (fondo verde e
    spunta, nei due temi), che tastiera e fuoco facciano ciò che faceva il select, e che la scelta
    arrivi a chi ascolta il `change` una volta sola.
-   La superficie è il dialogo delle tabelle di APPUNTI, la prima migrata: Peso, Interlinea, Bordi.
-   In coda, il conto delle tendine ancora native in tutta l'app: è il numero che la migrazione porta
-   a zero, una superficie per commit. */
+   La superficie guardata a fondo è il dialogo delle tabelle di APPUNTI (Peso, Interlinea, Bordi);
+   in coda il conto di tutta la pagina — nessuna tendina nativa, salvo le dichiarate — e una
+   tendina di barra. Le altre superfici le percorre prova-menu-bolla-app.js. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s,che){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+(che||s));}
 const D='.note-tabella-dialog',BOLLA=D+' .menu-bolla:popover-open',sel=nome=>D+' select[aria-label='+q(nome)+']';
@@ -104,13 +104,21 @@ async function chiusa(){await wait(`!document.querySelector(${q(D+' .menu-bolla'
   A.deepEqual(await c.val(`[!!document.querySelector(${q(D+' .menu-bolla')}),document.querySelector(${q(sel('Bordi'))}).matches(':open')]`),[false,false],'un select spento non apre né la bolla né l’elenco nativo');
   await c.val(`document.querySelector(${q(sel('Bordi'))}).disabled=false`);
 
-  // ---- Il conto: nel dialogo nessuna tendina nativa; nell'app, quante ne restano -----------------
-  const conto=await c.val(`(()=>{const tutte=[...document.querySelectorAll('select')].filter(s=>!s.multiple&&s.size<=1),native=tutte.filter(s=>!ZainoMenu.tendina(s));
-   const nel=[];for(const z of ['tabella','testo','bordi','colore']){document.querySelector(${q(D)}+' [data-sezione="'+z+'"]').click();nel.push(...[...document.querySelectorAll(${q(D+' select')})].filter(s=>!ZainoMenu.tendina(s)).map(s=>z+': '+s.getAttribute('aria-label')));}
-   return {tutte:tutte.length,native:native.length,nelDialogo:nel};})()`);
-  A.deepEqual(conto.nelDialogo,[],'nel dialogo delle tabelle nessuna tendina apre più l’elenco nativo');
-  console.log('✓ Menu a bolla nel dialogo delle tabelle: clic vero, tastiera, fuoco, verde e spunta nei due temi, pesi dei font, valore non più disponibile');
-  console.log('  tendine ancora native nel resto dell’app (con la pagina com’è ora): '+conto.native+' su '+conto.tutte);
+  // ---- Il conto: nessuna tendina dell'app apre più l'elenco nativo ------------------------------
+  /* Ogni <select> a tendina della pagina, visibile o no, passa dal menu a bolla; restano fuori solo
+     quelli che lo DICHIARANO con data-menu-nativo, e l'elenco atteso sta scritto qui: oggi nessuno
+     (la finestra di proiezione è un'altra pagina, e il suo select è dichiarato là). */
+  const conto=await c.val(`(()=>{const tutte=[...document.querySelectorAll('select')].filter(s=>!s.multiple&&s.size<=1);
+   return {tutte:tutte.length,native:tutte.filter(s=>!ZainoMenu.tendina(s)).map(s=>s.id||s.getAttribute('aria-label')||s.className),dichiarate:[...document.querySelectorAll('select[data-menu-nativo]')].map(s=>s.id||s.getAttribute('aria-label'))};})()`);
+  A(conto.tutte>40,'la prova ha davvero contato le tendine: '+conto.tutte);
+  A.deepEqual(conto.native,[],'nessuna tendina apre più l’elenco nativo');A.deepEqual(conto.dichiarate,[],'nessuna eccezione dichiarata in questa pagina');
+  // Fuori dal dialogo, su una tendina di barra (il select trasparente dentro .tendina): stesso gesto, stessa bolla.
+  await c.val(`document.querySelectorAll(${q(D)}).forEach(d=>d.close())`);await wait(`!document.querySelector(${q(D+'[open]')})`);
+  await c.clicca('.blocco:not([hidden]) .bhead .tendina select.bsel');await wait(`!!document.querySelector('body > .menu-bolla:popover-open')`,'la bolla della testata del banco');
+  const testata=await c.val(`(()=>{const s=document.querySelector('.blocco:not([hidden]) .bhead select.bsel'),b=document.querySelector('.menu-bolla:popover-open');return {nativo:s.matches(':open'),voci:b.querySelectorAll('[role=menuitemradio]').length,opzioni:[...s.options].filter(o=>!o.hidden).length,scelta:b.querySelector('[aria-checked=true]')?.textContent===s.selectedOptions[0]?.textContent};})()`);
+  A.deepEqual(testata,{nativo:false,voci:testata.opzioni,opzioni:testata.opzioni,scelta:true},'testata del banco: la bolla con le voci del select');A(testata.voci>3);
+  await tasto('Escape');await wait(`!document.querySelector('.menu-bolla')`);
+  console.log('✓ Menu a bolla: clic vero, tastiera, fuoco, verde e spunta nei due temi, pesi dei font, valore non più disponibile; '+conto.tutte+' tendine nella pagina, nessuna nativa');
  }finally{
   await c.val(`(()=>{document.querySelectorAll(':popover-open').forEach(p=>{try{p.hidePopover();}catch(e){}});document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close());delete window.__cambi;noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);

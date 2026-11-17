@@ -107,12 +107,11 @@
  if(typeof document==='undefined')return api;
 
  /* ---- Il cablaggio ---------------------------------------------------------------------------
-    ⚠️ LA MIGRAZIONE: `DOVE` elenca le superfici i cui select aprono già la bolla. Si allarga una
-    superficie per commit, guardandola; quando tutta l'app è passata diventa «select» e basta.
-    Un select che deve restare nativo lo dichiara con `data-menu-nativo` e una riga di perché. */
- const DOVE=['.note-tabella-dialog'];
+    Vale per OGNI <select> a tendina dell'app (non `multiple`, non a elenco): nessuna superficie
+    deve chiamare niente. Un select che deve restare nativo lo dichiara con `data-menu-nativo` e una
+    riga di perché. */
  const E=(tag,testo,classe)=>{const e=document.createElement(tag);if(testo)e.textContent=testo;if(classe)e.className=classe;return e;};
- const tendina=s=>s instanceof HTMLSelectElement&&!s.multiple&&s.size<=1&&!s.hasAttribute('data-menu-nativo')&&DOVE.some(d=>s.closest(d));
+ const tendina=s=>s instanceof HTMLSelectElement&&!s.multiple&&s.size<=1&&!s.hasAttribute('data-menu-nativo');
  const nome=s=>s.getAttribute('aria-label')||s.labels?.[0]?.textContent.trim()||s.title||'Scelta';
  function grezze(s){return [...s.options].map(o=>({valore:o.value,testo:o.label||o.textContent,nascosta:o.hidden,spenta:o.disabled||!!o.parentElement.disabled,scelta:o.selected,
   gruppo:o.parentElement instanceof HTMLOptGroupElement?o.parentElement.label:'',stile:o.getAttribute('style')||''}));}
@@ -132,7 +131,8 @@
   const bolla=E('div',null,'popmenu presenta-menu menu-bolla'),lista=E('div',null,'menu-bolla-voci');bolla.popover='auto';lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome(s));
   let gruppo='';
   const bottoni=voci.map((voce,k)=>{
-   if(voce.gruppo&&voce.gruppo!==gruppo){const t=E('div',voce.gruppo,'menu-bolla-gruppo');t.setAttribute('role','presentation');lista.append(t);}gruppo=voce.gruppo||'';
+   /* Il titolo di un gruppo (<optgroup>) è la testatina dei menu contestuali dell'app, `.ctx-head`. */
+   if(voce.gruppo&&voce.gruppo!==gruppo){const t=E('div',voce.gruppo,'ctx-head');t.setAttribute('role','presentation');lista.append(t);}gruppo=voce.gruppo||'';
    const b=E('button',null,'tbtn');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(k===scelta));b.dataset.valore=voce.valore;
    if(voce.spenta)b.setAttribute('aria-disabled','true');
    /* Lo stile scritto sull'opzione (il peso nel suo peso, un font nel suo disegno) l'elenco nativo
@@ -140,29 +140,25 @@
    const testo=E('span',voce.testo);if(voce.stile)testo.style.cssText=voce.stile;b.append(testo);
    b.onclick=()=>scegli(s,voce);lista.append(b);return b;});
   bolla.append(lista);
-  /* ⚠️ Dentro un <dialog> modale la bolla deve stare NEL dialogo: fuori sarebbe inerte, cioè visibile
-     e sorda ai clic. */
-  (s.closest('dialog')||document.body).append(bolla);
+  /* ⚠️ Dove si appende. Dentro un <dialog> modale la bolla deve stare NEL dialogo: fuori sarebbe
+     inerte, cioè visibile e sorda ai clic. Dentro un popover (le bolle e i pannelli di PRESENTA)
+     deve stare NEL popover: un popover «auto» chiude gli altri che non lo contengono, e la bolla di
+     scrittura di PRESENTA si toglie a ogni pressione fuori da sé. */
+  const radice=s.closest('dialog,[popover]');(radice||document.body).append(bolla);
   const a=s.getBoundingClientRect();bolla.style.minWidth=Math.ceil(a.width)+'px';bolla.showPopover();
   const q=bolla.getBoundingClientRect(),p=posto(a,{width:q.width,height:q.height},{width:innerWidth,height:innerHeight});
   Object.assign(bolla.style,{left:p.left+'px',top:p.top+'px',maxHeight:p.maxHeight+'px'});
-  const stato={i:scelta,battuto:null},fuoco=k=>{if(k==null||k<0)return;stato.i=k;bottoni[k].focus({preventScroll:true});bottoni[k].scrollIntoView({block:'nearest'});};
-  lista.addEventListener('keydown',e=>{
-   if(e.key==='Tab'){e.preventDefault();chiudi();return;}
-   const k=passo(voci,bottoni.indexOf(document.activeElement),e.key);
-   if(k!=null){e.preventDefault();fuoco(k);return;}
-   if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const r=digita(voci,bottoni.indexOf(document.activeElement),stato.battuto,e.key,e.timeStamp);stato.battuto=r.stato;e.preventDefault();fuoco(r.i);}
-  });
-  const mia=aperta={bolla,per:s},radice=s.closest('dialog')||document,etichetta=s.getAttribute('aria-label');s.setAttribute('aria-expanded','true');
+  const fuoco=k=>{if(k==null||k<0)return;bottoni[k].focus({preventScroll:true});bottoni[k].scrollIntoView({block:'nearest'});};
+  const mia=aperta={bolla,per:s,voci,bottoni,fuoco,battuto:null},etichetta=s.getAttribute('aria-label');s.setAttribute('aria-expanded','true');
   bolla.addEventListener('toggle',e=>{if(e.newState!=='closed')return;
    /* Il fuoco torna al campo, ma solo se era rimasto nella bolla: chi ha chiuso cliccando un altro
       campo deve restare lì. */
    const dentro=bolla.contains(document.activeElement)||document.activeElement===document.body||!document.activeElement;
    bolla.remove();s.removeAttribute('aria-expanded');if(aperta===mia)aperta=null;
-   /* ⚠️ Chi ascolta il `change` può aver RIFATTO il pannello (il dialogo delle tabelle ridisegna la
-      scheda a ogni scelta): il select di prima non c'è più, e il fuoco cadrebbe nel vuoto. Lo prende
-      il suo erede, cioè il select con lo stesso nome nello stesso posto. */
-   const erede=s.isConnected?s:etichetta&&[...radice.querySelectorAll('select')].find(x=>x.getAttribute('aria-label')===etichetta);
+   /* ⚠️ Chi ascolta il `change` può aver RIFATTO il pannello (il dialogo delle tabelle e PRESENTA
+      ridisegnano i campi a ogni scelta): il select di prima non c'è più, e il fuoco cadrebbe nel
+      vuoto. Lo prende il suo erede, cioè il select con lo stesso nome nello stesso posto. */
+   const erede=s.isConnected?s:etichetta&&[...(radice?.isConnected?radice:document).querySelectorAll('select')].find(x=>x.getAttribute('aria-label')===etichetta);
    if(dentro&&erede&&!erede.disabled)erede.focus({preventScroll:true});});
   fuoco(scelta>=0?scelta:passo(voci,-1,'ArrowDown'));
  }
@@ -182,12 +178,23 @@
   if(eraAperta){chiudi();return;}
   apri(s);
  },true);
- /* Da tastiera, i tasti che aprivano l'elenco nativo aprono la bolla. Le lettere restano al select:
-    da chiuso sceglie già da sé la voce con quell'iniziale, senza aprire niente. */
- document.addEventListener('keydown',e=>{
-  const s=e.target;if(!(s instanceof HTMLSelectElement)||!tendina(s)||e.ctrlKey||e.metaKey)return;
-  if(!['ArrowDown','ArrowUp',' ','Enter','F4'].includes(e.key))return;
-  e.preventDefault();apri(s);
+ /* La tastiera, in cattura sulla FINESTRA: prima di ogni scorciatoia dell'app.
+    Sul campo, i tasti che aprivano l'elenco nativo aprono la bolla; le lettere restano al select, che
+    da chiuso sceglie già da sé la voce con quell'iniziale.
+    ⚠️ Dentro la bolla i tasti si fermano QUI. Le scorciatoie dell'app risparmiano chi scrive in un
+    <select> (cinque guardie le esentano per nome), ma a bolla aperta il fuoco sta su una voce, che
+    select non è: senza questo, le frecce avrebbero spostato anche l'oggetto scelto in PRESENTA e una
+    lettera avrebbe fatto partire un comando. Invio, Spazio ed Esc non hanno bisogno di arrivare a
+    nessuno: premere un bottone e chiudere un popover sono azioni del browser. */
+ window.addEventListener('keydown',e=>{
+  const s=e.target;
+  if(s instanceof HTMLSelectElement){if(!tendina(s)||e.ctrlKey||e.metaKey||!['ArrowDown','ArrowUp',' ','Enter','F4'].includes(e.key))return;e.preventDefault();e.stopPropagation();apri(s);return;}
+  if(!aperta||!(s instanceof Element)||!aperta.bolla.contains(s))return;
+  e.stopPropagation();const {voci,bottoni,fuoco}=aperta,qui=bottoni.indexOf(document.activeElement);
+  if(e.key==='Tab'){e.preventDefault();chiudi();return;}
+  const k=passo(voci,qui,e.key);if(k!=null){e.preventDefault();fuoco(k);return;}
+  if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const r=digita(voci,qui,aperta.battuto,e.key,e.timeStamp);aperta.battuto=r.stato;e.preventDefault();fuoco(r.i);}
  },true);
- return Object.assign(api,{apri,chiudi,tendina,DOVE});
+ for(const tipo of ['keyup','keypress'])window.addEventListener(tipo,e=>{if(aperta&&e.target instanceof Element&&aperta.bolla.contains(e.target)&&e.key!=='Enter'&&e.key!==' ')e.stopPropagation();},true);
+ return Object.assign(api,{apri,chiudi,tendina});
 });
