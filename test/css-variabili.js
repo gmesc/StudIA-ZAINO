@@ -18,12 +18,11 @@ const APP = path.join(__dirname, '..', 'App');
 // Librerie di terzi: le loro variabili sono affare loro.
 const TERZI = /(^|\/)(pdfjs|vendor)(\/|$)|\.min\.css$/;
 /* Usi indefiniti noti, fuori dal ramo del font: aspettano una scelta di token, non una riparazione
-   a caso (manca un rosso nel tema, e una famiglia monospaziata). Si tolgono da qui quando la scelta
+   a caso (l'accento del tuning e una famiglia monospaziata). Si tolgono da qui quando la scelta
    è fatta; una voce nuova fa diventare rossa la prova. */
 const NOTI = new Set([
   '--accent assets/interfaccia/tuning.css',
   '--accent assets/interfaccia/tuning-ambiente.css',
-  '--danger assets/fonti/annotazioni.css',
   '--font-mono StudIA.html',
 ]);
 
