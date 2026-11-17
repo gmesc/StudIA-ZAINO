@@ -467,7 +467,7 @@
   const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((min(800px,90vh) - 120px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
   const ascolta=e=>{if(e.source===anteprima.contentWindow&&e.data?.tipo==='presenta-caricato')anteprima.contentWindow.postMessage({presenta:canaleProva,tipo:'quadro',documento:r.documento,posizione:coordinate()},'*');};window.addEventListener('message',ascolta);
   const annulla=b('Annulla proposta','x',()=>dialog.close()),applica=b('Applica disposizione','check',()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();});
-  bar.append(E('strong','Sistema la slide'),E('span',null,'tbspazio'),annulla,applica);
+  annulla.classList.add('zaino-annulla');bar.append(E('strong','Sistema la slide'),E('span',null,'tbspazio'),annulla,applica);
   dialog.setAttribute('aria-label','Sistema la slide');dialog.append(bar,anteprima);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
  function bloccoCampi(block,destinazione,inizio=null){

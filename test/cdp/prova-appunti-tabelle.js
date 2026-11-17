@@ -58,7 +58,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const resa=await c.val(`(()=>{const d=document.querySelector('#noteHost .note-tabella td'),st=getComputedStyle(d);return {tratto:d.dataset.tratto.replace(/#\\w{6}/,'#colore'),bordo:st.borderBottomWidth,sfondo:st.backgroundImage.includes('repeating-linear-gradient')};})()`);
   A.deepEqual(resa,{tratto:'dashed 2 #colore right bottom left',bordo:'0px',sfondo:true},'l’anteprima disegna i tratti a distanza come sfondo');
   await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 1"]').click();[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Nuova dopo').click();document.querySelector('.note-tabella-dialog .note-tabella-bar [aria-label="Applica"]').click()`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click();document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 1"]').click();document.querySelector('.note-tabella-dialog .note-tabella-attorno [data-dove="dopo"]').click();document.querySelector('.note-tabella-dialog .note-tabella-bar [aria-label="Applica"]').click()`);
   await wait(`document.querySelectorAll('#noteHost .note-tabella tr').length===4`);
   /* Versione 2 dal dialogo: colore della cella attiva dalla tavolozza, copiato a tutta la riga,
      e larghezza di una colonna con l'altra che si adatta. Il file diventa versione 2; anteprima
@@ -71,16 +71,16 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca(seconda);await wait(`document.querySelector(${q(seconda)}).classList.contains('attiva')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);
   await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
-  // Nella scheda Colore nessun titoletto: dove agiscono i colori lo dice «Applica a» (la cella scelta).
-  A.equal(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Applica a"] svg').dataset.ambito`),'cella');
+  // Nella scheda Colore nessun titoletto: i colori valgono per la scelta (qui la cella col contorno).
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog .note-tabella-cella.attiva').length`),1);
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog [data-colore="#000000"]')`);
   await c.val(`document.querySelector('.note-tabella-dialog [data-colore="#000000"]').click()`);
   await wait(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).backgroundColor==='rgb(0, 0, 0)'`);
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[2]).color`),'rgb(255, 255, 255)','su un fondo scuro il testo diventa il bianco della tavolozza, da solo');
   A.match(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').textContent`),/white|Bianco/i,'il testo automatico ha un nome della tavolozza, non «≈ zinc-50»');
-  /* «Applica a · Riga» sceglie la riga della cella (era il bottone «riga», che copiava i colori della cella): il
-     nero dato di nuovo vale per tutte le sue celle. */
-  await c.clicca('.note-tabella-dialog [aria-label="Applica a"]');await wait(`!!document.querySelector('.presenta-menu-allineamento:popover-open')`);await c.clicca('.presenta-menu-allineamento [aria-label="Applica a · Riga"]');
+  /* Il pallino della riga la sceglie (prima c'era «Applica a · riga», che copiava i colori della cella): il nero
+     dato di nuovo vale per tutte le sue celle. */
+  await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');
   /* ⚠️ Il nero si prende DALLA TAVOLOZZA: ora anche il campione «Sfondo della cella» porta data-colore="#000000". */
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog .zaino-palette [data-colore="#000000"]')`);await c.val(`document.querySelector('.note-tabella-dialog .zaino-palette [data-colore="#000000"]').click()`);
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('.note-tabella-celle textarea')[3]).backgroundColor`),'rgb(0, 0, 0)','tutta la riga: '+await c.val(`JSON.stringify({pallini:[...document.querySelectorAll('.note-tabella-pallino[aria-pressed=true]')].map(p=>p.getAttribute('aria-label')),ambito:document.querySelector('.note-tabella-dialog [aria-label="Applica a"] svg')?.dataset.ambito,fondi:[...document.querySelectorAll('.note-tabella-celle textarea')].map(a=>getComputedStyle(a).backgroundColor)})`));
@@ -129,12 +129,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const primaDialogo=await c.val('NOTES.mde.value()');
   await c.val(`document.querySelector('#noteHost .note-tabella td').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
   const bott=n=>`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===${q(n)}||!x.textContent.trim()&&x.getAttribute('aria-label')===${q(n)})`,aree=`document.querySelectorAll('.note-tabella-celle textarea')`;
-  // 3. «Nuova prima» sulla riga scelta mette la riga nuova SOPRA, e la riga nuova diventa attiva.
+  // 3. Il «+» sopra la riga scelta mette la riga nuova SOPRA, e la riga nuova resta scelta.
   /* ⚠️ Un clic vero, non .focus(): se la finestra di prova non ha il fuoco (un'altra campagna
      l'ha appena chiusa), .focus() non manda l'evento e la cella attiva resta quella di prima. */
   await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="0"]');
   const prima3=await c.val(`(()=>{const a=${aree};return {n:a.length,v:a[2].value,attiva:document.activeElement===a[2]};})()`);A(prima3.attiva,'il clic attiva la terza casella');
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');await c.val(bott('Nuova prima')+'.click()');
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');await c.clicca('.note-tabella-dialog .note-tabella-attorno [data-dove="prima"]');
   const dopo3=await c.val(`(()=>{const a=${aree};return {n:a.length,attiva:[...document.querySelectorAll('.note-tabella-pallino[aria-pressed=true]')].map(p=>p.getAttribute('aria-label')).join(),vuota:a[2].value,giu:a[4].value};})()`);
   // La riga nuova resta SCELTA col suo pallino (dal 17 novembre la cella attiva è solo quella scelta con un clic).
   A.deepEqual(dopo3,{n:prima3.n+2,attiva:'Riga 2',vuota:'',giu:prima3.v},'riga sopra: '+q(dopo3));
@@ -161,9 +161,9 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await wait(`getComputedStyle(${aree}[4]).backgroundColor!=='rgb(0, 0, 0)'`);
   A.notEqual(await testoCella(),'#ffffff','su un fondo chiaro il bianco automatico se ne va');
   A.notEqual(await c.val(`getComputedStyle(${aree}[4]).color`),'rgb(255, 255, 255)','e la casella non scrive bianco su chiaro');
-  /* 7. «Applica a» nella scheda Colore: il titoletto e UN bottone col quadrato in quattro quarti al posto dei
-     bottoni «riga», «colonna», «tabella» (richiesta dell'utente del 17 novembre 2026). */
-  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-applica')].map(g=>[g.querySelector('.note-tabella-titoletto').textContent,[...g.querySelectorAll('button')].map(b=>b.getAttribute('aria-label')+' '+(b.querySelector('svg')?.dataset.ambito||'')+' '+b.textContent.trim())])`),[['Applica a',['Applica a cella ']]],'un bottone solo, a icona, che dice «cella»');
+  /* 7. Nella scheda Colore niente «Applica a» (richiesta dell'utente del 17 novembre 2026, sera: i pallini e la
+     scelta delle celle bastano). */
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni .note-tabella-applica').length`),0,'nessun «Applica a»');
   /* 1. Gli allineamenti tutti nella scheda Testo (prova a mano del 17 novembre). Senza un numero scelto
      valgono per TUTTA la tabella e tolgono quelli propri di colonne e celle: ⚠️ prima la tabella
      diceva una cosa e una colonna o una cella allineata prima un'altra, e niente sembrava funzionare. */
@@ -179,7 +179,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
      tabella» e via il font della cella). Ciò che questa riga proteggeva resta: niente «Nel testo della cella»,
      e un solo giro di Grassetto/Corsivo/Sottolineato/Codice. */
   A.deepEqual(blocchi,[],'la scheda Testo: nessun titoletto');
-  A.deepEqual(await c.val(`(()=>{const b=[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva')];return [b.length,document.querySelectorAll('.note-tabella-opzioni [data-formato]').length,[...b[0].querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent)];})()`),[1,4,['Font','Peso','Dimensione','Interlinea','Allineamento','Applica a']],'un blocco solo, i formati una volta, e «Applica a» in fondo');
+  A.deepEqual(await c.val(`(()=>{const b=[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva')];return [b.length,document.querySelectorAll('.note-tabella-opzioni [data-formato]').length,[...b[0].querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent)];})()`),[1,4,['Font','Peso','Dimensione','Interlinea','Allineamento']],'un blocco solo, i formati una volta, niente «Applica a»');
   /* ⚠️ L'allineamento nella STESSA riga di font e interlinea, a destra (prova a mano del 18 novembre). */
   const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto').textContent,formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
   A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,'Allineamento');
@@ -190,18 +190,19 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
 
   fs.writeFileSync('/private/tmp/zaino-tabella-allineamenti.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   // 2. Gli allineamenti non stanno più altrove: niente scheda Allineamenti, niente «Allinea colonna».
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!${bott('Nuova prima')}`);
+  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await wait(`!!document.querySelector('.note-tabella-attorno [data-dove="prima"]')`);
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-dialog [data-sezione]')].map(x=>x.textContent)`),['Tabella','Testo','Bordi','Colore'],'quattro schede');
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni select').length`),0,'nella scheda Tabella nessun allineamento');
   /* ⚠️ La colonna scelta: UN riquadro sopra le sue celle, non un bordo per cella (tratti irregolari). */
   const cornice=await c.val(`(()=>{const k=document.querySelector('.note-tabella-selezione').getBoundingClientRect(),celle=[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>x.parentElement),r=celle.map(x=>x.getBoundingClientRect());
     return {k:[k.left,k.top,k.right,k.bottom],u:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],ombre:celle.map(x=>getComputedStyle(x).boxShadow+'|'+getComputedStyle(x).outlineStyle).filter(v=>v!=='none|none')};})()`);
   A(cornice.k.every((v,k)=>Math.abs(v-cornice.u[k])<1.5),'il riquadro copre esattamente la colonna: '+q(cornice));A.deepEqual(cornice.ombre,[],'e le celle non disegnano un bordo loro');
-  /* «Applica a» e «Colonna» a DESTRA dei campi, sulla loro riga: titoletto all'altezza delle
-     etichette, bottoni all'altezza dei campi (prova a mano del 18 novembre: stavano sotto). */
+  /* «Colonna» (Fondi) a DESTRA dei campi, sulla loro riga: titoletto all'altezza delle etichette, bottone
+     all'altezza dei campi (prova a mano del 18 novembre: stavano sotto). Niente titoletto della cella attiva e
+     niente «Applica a · tutte le righe / tutte le colonne» (17 novembre 2026, sera). */
   const riga=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),b=x=>x.getBoundingClientRect(),campo=d.querySelector('[aria-label="Altezza in millimetri"]').closest('.note-tabella-valore'),etichetta=campo.closest('label').firstChild,gruppi=[...d.querySelectorAll('.note-tabella-applica')];
-    return {titolo:b(d.querySelector('.note-tabella-cella-attiva>strong')).left,campo:b(campo).left,etichetta:Math.round(b(etichetta).top),bassoCampo:Math.round(b(campo).bottom),gruppi:gruppi.map(g=>[g.firstChild.textContent,Math.round(b(g.firstChild).top),Math.round(b(g.querySelector('.tbtn')).bottom),b(g).left>b(campo).right])};})()`);
-  A(Math.abs(riga.titolo-riga.campo)<1.5,'titolo e campi allineati a sinistra: '+q(riga));A.deepEqual(riga.gruppi.map(g=>g[0]),['Applica a','Colonna']);
+    return {titolo:d.querySelectorAll('.note-tabella-cella-attiva>strong').length,campo:b(campo).left,etichetta:Math.round(b(etichetta).top),bassoCampo:Math.round(b(campo).bottom),gruppi:gruppi.map(g=>[g.firstChild.textContent,Math.round(b(g.firstChild).top),Math.round(b(g.querySelector('.tbtn')).bottom),b(g).left>b(campo).right])};})()`);
+  A.equal(riga.titolo,0,'nessun titoletto della scelta: '+q(riga));A.deepEqual(riga.gruppi.map(g=>g[0]),['Colonna']);
   for(const [nome,su,giu,destra] of riga.gruppi)A(destra&&Math.abs(su-riga.etichetta)<3&&Math.abs(giu-riga.bassoCampo)<3,nome+' sulla riga dei campi: '+q(riga));
   /* ⚠️ La misura del dialogo non cambia con la scheda né con la scelta (prova a mano del 18 novembre):
      stesso riquadro, griglia allo stesso posto, opzioni che non scorrono a questa larghezza. */

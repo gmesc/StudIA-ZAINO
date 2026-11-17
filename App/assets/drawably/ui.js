@@ -12,13 +12,14 @@
   let config=disegno?.drawably?S.esigi(disegno.drawably):S.nuova(),risultato=null;
   const b=(nome,fn)=>{const e=E('button',nome,'tbtn');e.type='button';e.onclick=fn;return e;};
   const salva=icona(disegno?'Aggiorna componente':'Inserisci componente','check',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
-  bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),icona('Annulla','x',()=>dialog.close()),salva);
+  // Annulla col rosso al passaggio (.zaino-annulla, appunti/tabelle.css): la stessa regola di tutte le finestre grandi.
+  const annulla=icona('Annulla','x',()=>dialog.close());annulla.classList.add('zaino-annulla');bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),annulla,salva);
   const ricerca=E('input'),gruppo=E('select');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
   function campo(nome,valore,fn,{tipo='text',opzioni,min,max,step,unita,segnaposto,largo}={}){
    const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='textarea'?'textarea':'input');input.setAttribute('aria-label',nome);if(segnaposto)input.placeholder=segnaposto;
    if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{if(tipo!=='textarea')input.type=tipo;if(['text','textarea'].includes(tipo))input.maxLength=2000;if(tipo==='number')input.step=step||'any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
-   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};if(largo)label.classList.add('squig-campo-largo');if(!segnaposto)label.append(titolo);if(unita)conUnita(label,input,unita);else label.append(input);return label;
+   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};if(largo)label.classList.add('squig-campo-largo');if(!segnaposto)label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==='number')requestAnimationFrame(()=>ZainoCampi.taglia(input));}return label;
   }
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'drawably-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){

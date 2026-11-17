@@ -26,18 +26,12 @@
   });
   bt.dataset.valore=valore;bt.replaceChildren(E('span',scelto.nome,'presenta-carattere-nome'));bt.title=scelto.nome;bt.style.fontFamily=scelto.css;bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');box.append(label,bt);return box;
  }
- /* Il bottone-menu bordato con un'ICONA per anteprima: il bottone mostra l'icona della scelta, il menu è
-    una barra di sole icone (aria-pressed). Lo usano gli allineamenti e, nel dialogo delle tabelle, «Applica
-    a» (le icone a quattro quarti di AppuntiTabelleScelta). `voci` = [[valore, nome]]; `icona(v)` = l'SVG. */
- function sceltaIcone(nome,valore,voci,icona,fn){
-  const box=E('div',null,'presenta-campo presenta-allineamento');
-  const bt=b(nome,null,()=>{const bar=E('div',null,'tbar');bar.setAttribute('role','group');bar.setAttribute('aria-label',nome);
-   for(const [v,label]of voci){const opzione=b(nome+' · '+label,null,()=>{aperto?.hidePopover();valore=v;fn(v);disegnaIcona();});opzione.innerHTML=icona(v);opzione.setAttribute('aria-pressed',String(v===valore));bar.append(opzione);}
-   const r=bt.getBoundingClientRect(),p=aperto=popup('presenta-menu-allineamento',bar,r.left,r.bottom+4);bt.setAttribute('aria-expanded','true');p.addEventListener('toggle',e=>{if(e.newState==='closed')bt.setAttribute('aria-expanded','false');});bar.querySelector('[aria-pressed=true]')?.focus();
-  });function disegnaIcona(){bt.innerHTML=icona(valore);bt.title=nome+' · '+voci.find(v=>v[0]===valore)[1];}disegnaIcona();bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-haspopup','true');box.append(bt);return box;
- }
  function sceltaAllineamento(nome,valore,verticale,fn){
-  return sceltaIcone(nome,valore,verticale?[['start','In alto'],['center','Al centro'],['end','In basso']]:[['left','Sinistra'],['center','Centro'],['right','Destra']],v=>iconaAllineamento(v,verticale),fn);
+  const box=E('div',null,'presenta-campo presenta-allineamento'),voci=verticale?[['start','In alto'],['center','Al centro'],['end','In basso']]:[['left','Sinistra'],['center','Centro'],['right','Destra']];
+  const bt=b(nome,null,()=>{const bar=E('div',null,'tbar');bar.setAttribute('role','group');bar.setAttribute('aria-label',nome);
+   for(const [v,label]of voci){const opzione=b(nome+' · '+label,null,()=>{aperto?.hidePopover();valore=v;fn(v);disegnaIcona();});opzione.innerHTML=iconaAllineamento(v,verticale);opzione.setAttribute('aria-pressed',String(v===valore));bar.append(opzione);}
+   const r=bt.getBoundingClientRect(),p=aperto=popup('presenta-menu-allineamento',bar,r.left,r.bottom+4);bt.setAttribute('aria-expanded','true');p.addEventListener('toggle',e=>{if(e.newState==='closed')bt.setAttribute('aria-expanded','false');});bar.querySelector('[aria-pressed=true]')?.focus();
+  });function disegnaIcona(){bt.innerHTML=iconaAllineamento(valore,verticale);bt.title=nome+' · '+voci.find(v=>v[0]===valore)[1];}disegnaIcona();bt.setAttribute('aria-expanded','false');bt.setAttribute('aria-haspopup','true');box.append(bt);return box;
  }
  const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
  /* I pesi sono quelli che i disegni del font includono (PresentaTesto.pesi); se quello in uso non è
@@ -50,7 +44,7 @@
  }
  function sceltaPeso(nome,font,peso,fn){const box=campo(nome,peso,v=>{if(v)fn(Number(v));},{opzioni:[]});box.classList.add('presenta-peso');box.querySelector('select').addEventListener('change',e=>{e.target.title=e.target.selectedOptions[0]?.textContent||'';});aggiornaPesi(box.querySelector('select'),font,peso);return box;}
 
- return {sceltaCarattere,sceltaPeso,sceltaAllineamento,sceltaIcone,aggiornaPesi,nomePeso};
+ return {sceltaCarattere,sceltaPeso,sceltaAllineamento,aggiornaPesi,nomePeso};
  }
  window.ZainoTipografia={crea,iconaAllineamento};
 }());

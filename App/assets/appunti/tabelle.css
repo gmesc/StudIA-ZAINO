@@ -22,6 +22,8 @@
    copia sua, con il fondo --bg: da riassorbire. */
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog){position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden;isolation:isolate}
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog)[open]{display:flex;flex-direction:column;gap:12px}
+/* Il titolo un poco più in alto (17 novembre 2026, sera): 14 px di margine sopra invece di 20. */
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){padding-top:14px}
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog)::backdrop{background:rgb(0 0 0 / .35)}
 :is(.note-tabella-dialog,.zaino-modale)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
 /* La barra del titolo è quella di Squig e Drawably: la barra dell'app (filetto sotto, titolo, comandi) con 8 px fra i pezzi. */
@@ -95,7 +97,9 @@
 .note-tabella-nota{margin:0}
 /* La griglia delle celle: le celle vicine come nella tabella, i numeri nei pallini sopra le colonne
    e a sinistra delle righe, centrati sulla loro riga o colonna. */
-.note-tabella-dialog{--tab-pallino:32px}
+/* --tab-margine: la prima riga e la prima colonna della griglia hanno anche lo spazio dei segni + e × (sopra le
+   colonne, a sinistra delle righe), così la griglia non salta quando compaiono. */
+.note-tabella-dialog{--tab-pallino:32px;--tab-mini:calc(24px * .65);--tab-margine:calc(var(--tab-pallino) + var(--tab-mini) + 4px)}
 .note-tabella-celle{gap:0;align-items:stretch;user-select:none}
 /* La cella è il riquadro (bordo, fondo, posizione verticale); la casella dentro cresce col testo. */
 .note-tabella-cella{display:flex;flex-direction:column;justify-content:flex-start;margin:0 -1px -1px 0;border:1px solid var(--line);background:var(--bg);position:relative;cursor:text;min-width:0}
@@ -142,7 +146,6 @@
    clicca e che una copia invisibile del numero spinge subito dopo le cifre (tabelle-ui.js, `conUnita`).
    ⚠️ Prima: un riquadro e due frecce disegnati a mano, cioè un secondo disegno per lo stesso gesto. */
 .note-tabella-valore{position:relative}
-.note-tabella-opzioni .note-tabella-valore>input[type=number]{width:96px}
 .note-tabella-opzioni .presenta-tipografia>.presenta-dimensione{width:auto}
 .note-tabella-sovrimpresso{position:absolute;left:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;pointer-events:none;white-space:pre}
 .note-tabella-specchio{visibility:hidden}
@@ -172,3 +175,25 @@
    (quelli restano fra le schede, nella seconda barra). */
 :is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn::before{content:none}
 :is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn{margin-left:0}
+/* ---- I pallini lasciano lo spazio ai segni + e × (17 novembre 2026, sera) ------------------------------------
+   Quelli delle colonne stanno in basso nella prima riga, quelli delle righe a destra nella prima colonna: sopra e
+   a sinistra resta il posto del «×». */
+.note-tabella-pallino[data-asse=colonna]{align-self:end}
+.note-tabella-pallino[data-asse=riga]{justify-self:end}
+.note-tabella-pallino[data-asse=tabella]{align-self:end;justify-self:end}
+/* L'involucro occupa il posto del pallino scelto e non prende i clic: li prendono i segni. Il centro del pallino
+   sta a 16 px dal bordo (12 di raggio e 4 di margine). */
+.note-tabella-attorno{position:relative;pointer-events:none;z-index:3;align-self:stretch;justify-self:stretch}
+.note-tabella-segno{position:absolute;pointer-events:auto;box-sizing:border-box;width:var(--tab-mini);height:var(--tab-mini);padding:0;margin:0;border-radius:50%;border:1px solid var(--comando-segno);background:transparent;color:var(--comando-segno);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.note-tabella-segno .ui-icon{width:10px;height:10px;stroke-width:2.25}
+.note-tabella-segno[data-segno=aggiungi]:hover{background:var(--comando-aggiungi-bg);color:var(--comando-aggiungi-ink);border-color:var(--comando-aggiungi-ink)}
+.note-tabella-segno[data-segno=togli]:hover{background:var(--comando-togli-bg);color:var(--comando-togli-ink);border-color:var(--comando-togli-ink)}
+.note-tabella-segno:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:1px}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=prima]{left:calc(50% - 16px - var(--tab-mini));bottom:calc(16px - var(--tab-mini) / 2)}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=dopo]{left:calc(50% + 16px);bottom:calc(16px - var(--tab-mini) / 2)}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=fuori]{left:calc(50% - var(--tab-mini) / 2);bottom:32px}
+.note-tabella-attorno[data-asse=riga]>[data-dove=prima]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% - 16px - var(--tab-mini))}
+.note-tabella-attorno[data-asse=riga]>[data-dove=dopo]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% + 16px)}
+.note-tabella-attorno[data-asse=riga]>[data-dove=fuori]{right:32px;top:calc(50% - var(--tab-mini) / 2)}
+/* Il bottone del font, nella scheda Testo, largo quanto il nome più lungo (ZainoCampi.adattaMenu) e non 200 px fissi. */
+.note-tabella-opzioni .presenta-tipografia>.presenta-carattere{width:auto}

@@ -89,13 +89,14 @@ const OPZIONI=(radice,drawably)=>`(async()=>{
  }
  }catch(e){err.push('la struttura delle opzioni non è quella attesa: '+e.message);}
  return err;})()`;
-// Il verde al passaggio dei due comandi, col mouse vero.
+/* Al passaggio, col mouse vero: «Inserisci componente» il verde dei comandi, «Annulla» il rosso di chi toglie
+   (--comando-togli-bg / --comando-togli-ink, richiesta dell'utente del 17 novembre 2026, sera). */
 async function verdeAlPassaggio(radice){const out=[];
  for(const nome of ['Annulla','Inserisci componente']){
   const sel=radice+'[open] > .tbar [aria-label='+q(nome)+']';if(!await c.val(`!!document.querySelector(${q(sel)})`)){out.push('«'+nome+'» non c’è fra i comandi in alto');continue;}const p=await c.val(`(()=>{const r=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
   await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',...p});await c.pausa(450);
-  const x=await c.val(`(()=>{const b=document.querySelector(${q(sel)}),s=getComputedStyle(b),t=(v,pr)=>{const i=document.createElement('i');i.style[pr]=v;document.body.append(i);const o=getComputedStyle(i)[pr==='color'?'color':'backgroundColor'];i.remove();return o;};return {ok:s.backgroundColor===t('var(--comando-hover)','background')&&s.color===t('var(--comando-ink)','color'),bg:s.backgroundColor,col:s.color};})()`);
-  if(!x.ok)out.push('«'+nome+'» al passaggio non è verde: '+x.bg+' / '+x.col);}
+  const x=await c.val(`(()=>{const b=document.querySelector(${q(sel)}),s=getComputedStyle(b),t=(v,pr)=>{const i=document.createElement('i');i.style[pr]=v;document.body.append(i);const o=getComputedStyle(i)[pr==='color'?'color':'backgroundColor'];i.remove();return o;};const [sf,si]=${q(nome)}==='Annulla'?['var(--comando-togli-bg)','var(--comando-togli-ink)']:['var(--comando-hover)','var(--comando-ink)'];return {ok:s.backgroundColor===t(sf,'background')&&s.color===t(si,'color'),bg:s.backgroundColor,col:s.color};})()`);
+  if(!x.ok)out.push('«'+nome+'» al passaggio non ha il suo colore ('+(nome==='Annulla'?'rosso':'verde')+'): '+x.bg+' / '+x.col);}
  await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:3,y:3});return out;}
 const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[open]'),a=d.querySelector('.squig-anteprima'),pr=d.querySelector('.squig-proprieta'),err=[];
  const sv=a.querySelector('svg'),ar=a.getBoundingClientRect();if(!sv)return ['nessun disegno in anteprima'];const r=sv.getBoundingClientRect();

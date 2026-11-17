@@ -1,5 +1,5 @@
 'use strict';
-// La scelta nel dialogo delle tabelle e l'icona di «Applica a» (App/assets/appunti/tabelle-scelta.js),
+// La scelta nel dialogo delle tabelle (App/assets/appunti/tabelle-scelta.js),
 // più il font della scelta nel modello (AppuntiTabelle.fontCelle). Richiesta dell'utente del 17 novembre 2026.
 const A=require('node:assert/strict'),S=require('../App/assets/appunti/tabelle-scelta.js'),T=require('../App/assets/appunti/tabelle.js');
 
@@ -34,31 +34,30 @@ A.deepEqual(S.posizioni(rows,{asse:'tabella'}),[[0,0],[0,1],[0,2],[1,0],[1,1],[1
 A.deepEqual(S.posizioni(rows,null),S.posizioni(rows,{asse:'tabella'}),'senza scelta: tutta la tabella');
 A.equal(S.tutta(null),true);A.equal(S.tutta({asse:'tabella'}),true);A.equal(S.tutta({asse:'riga',i:0}),false);
 
-// ---- «Applica a»: l'ambito e ritorno ----------------------------------------------------------------
-A.deepEqual(S.AMBITI,['cella','riga','colonna','tabella']);
-A.equal(S.ambito(null),'tabella');A.equal(S.ambito({asse:'colonna',i:0}),'colonna');A.equal(S.ambito({asse:'cella',i:0,j:0}),'cella');
-A.deepEqual(S.daAmbito('cella',1,2),{asse:'cella',i:1,j:2});A.deepEqual(S.daAmbito('riga',1,2),{asse:'riga',i:1});
-A.deepEqual(S.daAmbito('colonna',1,2),{asse:'colonna',i:2});A.deepEqual(S.daAmbito('tabella',1,2),{asse:'tabella'});
-for(const a of S.AMBITI)A.equal(S.ambito(S.daAmbito(a,1,2)),a,'andata e ritorno: '+a);
+// ---- Più celle: il tasto della selezione multipla e Maiuscolo ---------------------------------------------
+A.equal(S.multiplo({metaKey:true,ctrlKey:false},true),true,'su macOS: ⌘');A.equal(S.multiplo({metaKey:false,ctrlKey:true},true),false,'su macOS Ctrl non conta (è il clic destro)');
+A.equal(S.multiplo({metaKey:false,ctrlKey:true},false),true,'su Windows e Linux: Ctrl');A.equal(S.multiplo({metaKey:true,ctrlKey:false},false),false);
+let m=S.aggiungi(rows,S.cella(0,0),1,2);A.deepEqual(m,{asse:'celle',celle:[[0,0],[1,2]]},'una seconda cella: la scelta diventa di più celle');
+A.deepEqual(S.posizioni(rows,m),[[0,0],[1,2]]);A.equal(S.contiene(m,1,2),true);A.equal(S.contiene(m,0,1),false);
+m=S.aggiungi(rows,m,0,1);A.deepEqual(S.scelte(m),[[0,0],[1,2],[0,1]]);
+m=S.aggiungi(rows,m,1,2);A.deepEqual(S.scelte(m),[[0,0],[0,1]],'di nuovo la stessa cella: esce dalla scelta');
+m=S.aggiungi(rows,S.aggiungi(rows,m,0,1),0,0);A.equal(m,null,'tolta l’ultima: niente scelto');
+A.deepEqual(S.aggiungi(rows,null,1,1),S.cella(1,1),'dal niente: una cella');
+A.deepEqual(S.aggiungi(rows,S.aggiungi(rows,S.cella(1,1),0,0),1,1),S.cella(0,0),'tolta una delle due: resta una cella sola');
+A.deepEqual(S.scelte(S.aggiungi(rows,{asse:'riga',i:1},0,0)),[[1,0],[1,1],[1,2],[0,0]],'da una riga: le sue celle, più quella nuova');
+A.deepEqual(S.scelte(S.aggiungi(rows,{asse:'riga',i:1},1,1)),[[1,0],[1,2]],'una cella della riga scelta: esce');
+A.deepEqual(S.intervallo([0,0],[1,1]),{asse:'celle',celle:[[0,0],[0,1],[1,0],[1,1]]},'Maiuscolo: il rettangolo');
+A.deepEqual(S.intervallo([1,2],[0,1]),{asse:'celle',celle:[[0,1],[0,2],[1,1],[1,2]]},'anche all’indietro');
+A.deepEqual(S.intervallo([1,1],[1,1]),S.cella(1,1),'il rettangolo di una cella è una cella');
+A.equal(S.acceso(m,'riga',0),false);A.equal(S.tutta({asse:'celle',celle:[[0,0],[1,1]]}),false);
+A.deepEqual(S.esc({scelta:{asse:'celle',celle:[[0,0],[1,1]]},modifica:null}),{scelta:null,modifica:null,consumato:true});
 
-// ---- L'icona: quarti pieni e mediane chiare ---------------------------------------------------------
-A.deepEqual(S.quarti('cella'),[true,false,false,false],'cella: il quarto in alto a sinistra');
-A.deepEqual(S.quarti('riga'),[true,true,false,false],'riga: i due in alto');
-A.deepEqual(S.quarti('colonna'),[true,false,true,false],'colonna: i due a sinistra');
-A.deepEqual(S.quarti('tabella'),[true,true,true,true],'tabella: tutti e quattro');
-A.deepEqual(S.mediane('cella'),{alto:false,basso:false,sinistra:false,destra:false},'un quarto solo: nessuna mediana chiara');
-A.deepEqual(S.mediane('riga'),{alto:true,basso:false,sinistra:false,destra:false},'riga: chiara solo fra i due quarti in alto');
-A.deepEqual(S.mediane('colonna'),{alto:false,basso:false,sinistra:true,destra:false},'colonna: chiara solo fra i due quarti a sinistra');
-A.deepEqual(S.mediane('tabella'),{alto:true,basso:true,sinistra:true,destra:true},'tabella: tutte chiare');
-for(const a of S.AMBITI){const svg=S.icona(a),pieni=(svg.match(/fill="currentColor"[^>]*/)?[1]:[]).length;
- A.match(svg,/^<svg class="ui-icon" viewBox="0 0 24 24"[^>]*stroke-width="1.75"/,'la griglia e il tratto di UiIcone: '+a);
- A.equal((svg.match(/<path d="([^"]*)" fill="currentColor"/)[1].match(/M/g)||[]).length,S.quarti(a).filter(Boolean).length,'tanti quarti pieni quanti dice l’ambito: '+a);
- const chiare=svg.match(/<path d="([^"]*)" stroke="var\(--panel,#fff\)"/),scure=svg.match(/<path d="([^"]*)" data-mediana="scura"/);
- A.equal(chiare?chiare[1].match(/M/g).length:0,Object.values(S.mediane(a)).filter(Boolean).length,'mediane chiare: '+a);
- A.equal(scure?scure[1].match(/M/g).length:0,Object.values(S.mediane(a)).filter(x=>!x).length,'mediane scure: '+a);
- A(svg.indexOf('data-mediana="chiara"')<0||svg.indexOf('data-mediana="scura"')<0||svg.indexOf('data-mediana="chiara"')<svg.indexOf('data-mediana="scura"'),'le scure dopo le chiare: al centro vincono');
- A(pieni>=0);}
-A.throws(()=>S.icona('diagonale'),/Ambito sconosciuto/);
+// ---- Le righe e le colonne che una scelta copre (le misure della scheda Tabella) ---------------------------
+A.deepEqual([S.righeDi(rows,S.cella(1,2)),S.colonneDi(rows,S.cella(1,2))],[[1],[2]],'una cella: la sua riga e la sua colonna');
+A.deepEqual([S.righeDi(rows,{asse:'colonna',i:1}),S.colonneDi(rows,{asse:'colonna',i:1})],[[0,1],[1]],'una colonna copre TUTTE le righe: l’altezza va a tutta la tabella');
+A.deepEqual([S.righeDi(rows,{asse:'riga',i:0}),S.colonneDi(rows,{asse:'riga',i:0})],[[0],[0,1,2]],'una riga copre tutte le colonne: la larghezza non si sceglie');
+A.deepEqual([S.righeDi(rows,null),S.colonneDi(rows,{asse:'tabella'})],[[0,1],[0,1,2]]);
+A.deepEqual([S.righeDi(rows,{asse:'celle',celle:[[1,2],[0,2],[1,0]]}),S.colonneDi(rows,{asse:'celle',celle:[[1,2],[0,2]]})],[[0,1],[2]],'più celle: le loro righe e colonne, in ordine e senza doppioni');
 
 // ---- Il font della scelta (AppuntiTabelle.fontCelle) ------------------------------------------------
 const base={version:1,rows:[['A','B'],['1','2']],header:true,style:{font:'Georgia, serif'}};
@@ -88,4 +87,4 @@ const sparse=T.coloraZona(t3,null,[[1,1]],'background','#fde047');A.deepEqual(sp
 const rigaCorpo=T.coloraZona(t3,null,S.posizioni(t3.rows,{asse:'riga',i:2}),'color','#1e3a8a');A.deepEqual(rigaCorpo.cells[2],[{color:'#1e3a8a'},{color:'#1e3a8a'}],'una riga del corpo: nelle sue celle');
 A.throws(()=>T.coloraZona({...t3,header:false},'intestazione',null,'color','#000000'),/intestazione/);
 A.throws(()=>T.coloraZona(t3,'tutta',null,'font','x'),/Colore sconosciuto/);
-console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc a strati, Applica a in quattro quarti, font e colori della scelta OK');
+console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc a strati, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta OK');

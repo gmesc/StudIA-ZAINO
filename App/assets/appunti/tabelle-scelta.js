@@ -1,12 +1,14 @@
 /* La SCELTA nel dialogo delle tabelle (APPUNTI e PRESENTA): che cosa è scelto, che cosa la cambia, su
- * quali celle agiscono i comandi, e l'icona di «Applica a». Richiesta dell'utente del 17 novembre 2026:
- * un pallino nell'angolo per tutta la tabella, il secondo clic su un pallino spegne la scelta, un clic
- * su una cella la sceglie e il DOPPIO clic la apre per scrivere (Esc o un clic fuori ne escono), e il
- * font segue la scelta fatta coi pallini o con una cella.
+ * quali celle, righe e colonne agiscono i comandi. Richieste dell'utente del 17 novembre 2026: un pallino
+ * nell'angolo per tutta la tabella, il secondo clic su un pallino spegne la scelta, un clic su una cella la
+ * sceglie e il DOPPIO clic la apre per scrivere (Esc o un clic fuori ne escono), il font segue la scelta;
+ * poi (sera) la scelta di PIÙ celle col tasto della selezione multipla — ⌘ su macOS, Ctrl su Windows e
+ * Linux — e le misure della scheda Tabella che seguono la scelta.
  *
  * La scelta è uno di:
  *   null                      niente di scelto: i comandi valgono per tutta la tabella
  *   {asse:'cella',i,j}        una cella
+ *   {asse:'celle',celle}      più celle ([[i,j],…], almeno due, nell'ordine in cui sono state scelte)
  *   {asse:'riga',i}           una riga (il suo pallino)
  *   {asse:'colonna',i}        una colonna (il suo pallino)
  *   {asse:'tabella'}          tutta la tabella (il pallino dell'angolo)
@@ -16,8 +18,6 @@
  * Il modulo non legge il DOM né la tabella intera: riceve le righe (`rows`) quando gli servono. */
 (function(root,f){if(typeof module==='object'&&module.exports)module.exports=f();else root.AppuntiTabelleScelta=f();}(typeof self!=='undefined'?self:this,function(){
  'use strict';
- const AMBITI=Object.freeze(['cella','riga','colonna','tabella']);
- const NOMI=Object.freeze({cella:'Cella',riga:'Riga',colonna:'Colonna',tabella:'Tutta la tabella'});
  const stessa=(a,b)=>!!a&&!!b&&a.asse===b.asse&&a.i===b.i&&a.j===b.j;
  /* Il clic su un pallino: lo sceglie; se era già lui, la scelta si spegne. */
  function pallino(scelta,asse,i){
@@ -28,24 +28,41 @@
  /* Il pallino acceso (aria-pressed). */
  const acceso=(scelta,asse,i)=>!!scelta&&scelta.asse===asse&&(asse==='tabella'||scelta.i===i);
  const tutta=scelta=>!scelta||scelta.asse==='tabella';
- /* L'ambito che «Applica a» mostra: senza scelta è tutta la tabella. */
- const ambito=scelta=>scelta?scelta.asse:'tabella';
- /* «Applica a» → la scelta, a partire dalla cella attiva (r, c): l'ultima toccata. */
- function daAmbito(a,r,c){
-  if(a==='cella')return cella(r,c);if(a==='riga')return {asse:'riga',i:r};if(a==='colonna')return {asse:'colonna',i:c};if(a==='tabella')return {asse:'tabella'};
-  throw Error('Ambito sconosciuto: '+a);
+ /* Le celle scelte UNA PER UNA (una cella o più): quelle che hanno il contorno. */
+ function scelte(scelta){if(!scelta)return [];if(scelta.asse==='cella')return [[scelta.i,scelta.j]];if(scelta.asse==='celle')return scelta.celle;return [];}
+ const contiene=(scelta,i,j)=>scelte(scelta).some(([a,b])=>a===i&&b===j);
+ /* Il tasto della selezione multipla: ⌘ su macOS, Ctrl su Windows e Linux. Chi chiama passa se è su un Mac
+    (TastiNomi.suMac): qui non si indovina la piattaforma. */
+ const multiplo=(e,mac)=>!!(mac?e.metaKey:e.ctrlKey);
+ /* Il clic col tasto della selezione multipla: la cella entra nella scelta, o ne esce se c'era già. Da una
+    riga, una colonna o tutta la tabella si parte dalle loro celle. Una cella sola torna «cella», nessuna
+    cella torna «niente». */
+ function aggiungi(rows,scelta,i,j){
+  let celle=scelta&&scelta.asse!=='cella'&&scelta.asse!=='celle'?posizioni(rows,scelta):scelte(scelta).slice();
+  celle=contiene({asse:'celle',celle},i,j)?celle.filter(([a,b])=>a!==i||b!==j):[...celle,[i,j]];
+  return celle.length>1?{asse:'celle',celle}:celle.length?cella(...celle[0]):null;
+ }
+ /* Maiuscolo e clic: il rettangolo dalla cella di partenza (l'ultima toccata) a quella toccata. */
+ function intervallo([i0,j0],[i1,j1]){
+  const celle=[];for(let i=Math.min(i0,i1);i<=Math.max(i0,i1);i++)for(let j=Math.min(j0,j1);j<=Math.max(j0,j1);j++)celle.push([i,j]);
+  return celle.length>1?{asse:'celle',celle}:cella(i1,j1);
  }
  /* Le celle su cui agisce un comando. Tutta la tabella = tutte; chi può scrivere lo stile della tabella
-    invece delle celle (il font, gli allineamenti) guarda prima `tutta`. */
+    invece delle celle (il font, i colori) guarda prima `tutta`. */
  function posizioni(rows,scelta){
   if(!Array.isArray(rows)||!rows.length)throw Error('Tabella senza righe.');
   const m=rows[0].length;
   if(tutta(scelta))return rows.flatMap((_,i)=>Array.from({length:m},(_,j)=>[i,j]));
-  if(scelta.asse==='cella')return [[scelta.i,scelta.j]];
+  if(scelta.asse==='cella'||scelta.asse==='celle')return scelte(scelta);
   if(scelta.asse==='riga')return Array.from({length:m},(_,j)=>[scelta.i,j]);
   if(scelta.asse==='colonna')return rows.map((_,i)=>[i,scelta.i]);
   throw Error('Scelta sconosciuta: '+scelta.asse);
  }
+ /* Le RIGHE e le COLONNE che una scelta copre, in ordine e senza doppioni: l'altezza della scheda Tabella
+    vale per le sue righe (una colonna le copre tutte), la larghezza per le sue colonne. */
+ const unici=v=>[...new Set(v)].sort((a,b)=>a-b);
+ const righeDi=(rows,scelta)=>unici(posizioni(rows,scelta).map(([i])=>i));
+ const colonneDi=(rows,scelta)=>unici(posizioni(rows,scelta).map(([,j])=>j));
  /* Esc, dal più vicino al più lontano: chi scrive in una cella smette di scrivere (la cella resta
     scelta); poi la scelta si spegne; solo quando non c'è niente da togliere Esc chiude il dialogo
     (`consumato:false`). */
@@ -59,26 +76,5 @@
  /* Il doppio clic (o Invio sulla cella scelta): la cella si apre per scrivere. */
  const apri=(i,j)=>({scelta:cella(i,j),modifica:{i,j}});
  const scrive=(stato,i,j)=>!!stato?.modifica&&stato.modifica.i===i&&stato.modifica.j===j;
- /* ---- L'icona di «Applica a»: un quadrato in quattro quarti ------------------------------------
-    Cella = il quarto in alto a sinistra; riga = i due in alto; colonna = i due a sinistra; tabella =
-    tutti. Sulla griglia delle icone di UiIcone (24, tratto 1,75), come le icone degli allineamenti di
-    ZainoTipografia. Fra due quarti pieni vicini la mediana è CHIARA (il fondo del pannello), così i
-    quarti restano leggibili; fra un quarto pieno e uno vuoto, o fra due vuoti, è del colore del segno. */
- const QUARTI=Object.freeze({cella:[1,0,0,0],riga:[1,1,0,0],colonna:[1,0,1,0],tabella:[1,1,1,1]});
- function quarti(a){const q=QUARTI[a];if(!q)throw Error('Ambito sconosciuto: '+a);return q.map(Boolean);}
- /* Le quattro mezze mediane, ognuna fra due quarti: [alto-sinistra, alto-destra, basso-sinistra, basso-destra]. */
- function mediane(a){const [as,ad,bs,bd]=quarti(a);return {alto:as&&ad,basso:bs&&bd,sinistra:as&&bs,destra:ad&&bd};}
- const FORME=['M3 12V5a2 2 0 0 1 2-2h7v9z','M12 3h7a2 2 0 0 1 2 2v7h-9z','M3 12h9v9H5a2 2 0 0 1-2-2z','M12 12h9v7a2 2 0 0 1-2 2h-7z'];
- // Le chiare si fermano prima del bordo (non lo intaccano); le scure si disegnano dopo e vincono al centro.
- const SEGMENTI={alto:['M12 3.9V12','M12 3v9'],basso:['M12 12v8.1','M12 12v9'],sinistra:['M3.9 12H12','M3 12h9'],destra:['M12 12h8.1','M12 12h9']};
- function icona(a){
-  const q=quarti(a),m=mediane(a),chiare=[],scure=[];
-  for(const k of Object.keys(SEGMENTI))(m[k]?chiare:scure).push(SEGMENTI[k][m[k]?0:1]);
-  return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-ambito="'+a+'">'
-   +'<path d="'+FORME.filter((_,k)=>q[k]).join('')+'" fill="currentColor" stroke="none"/>'
-   +(chiare.length?'<path d="'+chiare.join('')+'" stroke="var(--panel,#fff)" stroke-linecap="butt" data-mediana="chiara"/>':'')
-   +(scure.length?'<path d="'+scure.join('')+'" data-mediana="scura"/>':'')
-   +'<rect x="3" y="3" width="18" height="18" rx="2"/></svg>';
- }
- return {AMBITI,NOMI,pallino,cella,acceso,tutta,ambito,daAmbito,posizioni,esc,tocca,apri,scrive,quarti,mediane,icona};
+ return {pallino,cella,acceso,tutta,scelte,contiene,multiplo,aggiungi,intervallo,posizioni,righeDi,colonneDi,esc,tocca,apri,scrive};
 }));
