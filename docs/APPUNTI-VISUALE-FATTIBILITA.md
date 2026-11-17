@@ -694,8 +694,13 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
   `App/assets/lettura/capitolo.js` riconosce una voce con `NUM=/^\s*\d+[.)]\s+/` e butta il
   rientro, quindi un elenco è sempre di un livello solo. È così anche su `main` (stessa riga),
   con l'editor di prima: lì però un sottolivello lo si scrive solo a mano, nella superficie basta
-  Tab. Nel foglio A4 il «10.» esce dal bordo a sinistra: i segni hanno 2em di spazio, e due cifre
-  non ci stanno.
+  Tab. Nel foglio A4 dalla decima voce l'«1» del numero era tagliato: il foglio prende gli elenchi
+  dallo stile di stampa (`App/assets/stampa/foglio.js`, 1.4em di rientro) e taglia ciò che esce.
+  **Riparato il 18 novembre:** `mdToHtml` apre un elenco dentro la voce quando il rientro cresce
+  (`test/appunti-md.js`, 6 rossi visti), e nella stampa un numerato ha 2em di rientro, un
+  sottolivello niente margine in più (`prova-appunti-a4.js`: livelli e «11.» nel rientro, misurato
+  con le cifre a larghezza fissa dei numeri; rossi visti uno per volta). Vale anche per il PDF e per i
+  capitoli generati.
 - **Il cursore non sempre compare** quando si comincia una frase o un paragrafo nuovo. Da
   riprodurre: serve sapere dove (sotto l'ultimo blocco, dopo una figura, fra due riquadri…).
 - **Disegno libero nel foglio A4:** «sposta tutto il testo». Da riprodurre, e da vedere se

@@ -202,5 +202,31 @@ contiene('l\'alt è scritto bene', 'alt="Sole &amp; Luna"', conImg);
 contiene('e la didascalia sotto la figura pure',
   '<span class="figcap">Sole &amp; Luna</span>', conImg);
 
+/* ⚠️ GLI ELENCHI HANNO LIVELLI. Misurato il 18 novembre 2026 dall'utente: nella
+   Scrittura visuale un elenco numerato con i sottolivelli (Tab) si vedeva giusto, e
+   chiuso il blocco, in anteprima e sul foglio A4, le voci uscivano tutte allo stesso
+   livello e numerate di fila. Il file era giusto: il rientro lo buttava il renderore.
+   Il rientro è quello che scrive il codec della superficie (la larghezza del segno:
+   «1. » → 3 spazi, «- » → 2) e quello che si scrive a mano (2 o 4 spazi). */
+console.log('— Elenchi a più livelli —');
+check('numerato con un sottolivello',
+  '<ol><li>a<ol><li>a1</li><li>a2</li></ol></li><li>b</li></ol>',
+  appunto('1. a\n   1. a1\n   2. a2\n2. b'));
+check('tre livelli, e si risale di due in un colpo',
+  '<ol><li>a<ol><li>b<ol><li>c</li></ol></li></ol></li><li>d</li></ol>',
+  appunto('1. a\n   1. b\n      1. c\n2. d'));
+check('puntato dentro numerato, a mano con due spazi',
+  '<ol><li>a<ul><li>x</li></ul></li><li>b</li></ol>',
+  appunto('1. a\n  - x\n2. b'));
+check('il sottolivello numerato tiene il suo inizio',
+  '<ol><li>a<ol start="3"><li>c</li></ol></li></ol>',
+  appunto('1. a\n   3. c'));
+check('un elenco piatto resta identico a prima',
+  '<ol><li>a</li><li>b</li></ol>', appunto('1. a\n2. b'));
+check('puntato e numerato allo stesso livello restano due elenchi',
+  '<ul><li>a</li></ul>\n<ol><li>b</li></ol>', appunto('- a\n1. b'));
+check('anche nei capitoli generati',
+  '<ul><li>a<ul><li>b</li></ul></li></ul>', capitolo('- a\n  - b'));
+
 console.log('\n' + (ko ? '✗ ' + ko + ' controlli falliti' : '✓ tutto a posto') + ' (' + (ok + ko) + ' controlli)');
 process.exit(ko ? 1 : 0);

@@ -597,18 +597,45 @@
       var CIT=/^\s*>(?!\s*\[!)/;
       var tipoDi=function(l){ return PUNTO.test(l) ? 'ul' : (NUM.test(l) ? 'ol' :
         (TIT.test(l) ? 'h' : ((aCapo && CIT.test(l)) ? 'q' : 'testo'))); };
+      /* ⚠️ GLI ELENCHI HANNO LIVELLI, e il livello è il RIENTRO. Prima il rientro si
+         buttava (`^\s*`): un sottolivello scritto nel file — Tab nella Scrittura
+         visuale, che scrive la larghezza del segno, o due/quattro spazi a mano —
+         usciva in anteprima e sul foglio A4 allo stesso livello del padre, e la
+         numerazione andava di fila (misurato dall'utente il 18 novembre 2026). Qui
+         una voce più rientrata di quella sopra apre un elenco DENTRO la sua voce;
+         una meno rientrata chiude i livelli finché ne trova uno che non la supera.
+         Puntato e numerato allo stesso livello restano due elenchi, come prima.
+         Restituisce un pezzo per ogni elenco di primo livello: è la forma di
+         prima, e un elenco piatto esce identico byte per byte. */
+      var elenchi=function(righe){
+        var pezzi=[], h='', pila=[];
+        var rientro=function(l){ return /^\s*/.exec(l.replace(/\t/g,'    '))[0].length; };
+        var apri=function(t, l){
+          var n=t==='ol' ? parseInt(/^\s*(\d+)/.exec(l)[1],10) : 1;
+          return '<'+t+(t==='ol' && n!==1 ? ' start="'+n+'"' : '')+'>';
+        };
+        var chiudiUno=function(){ h+='</li></'+pila.pop().t+'>'; if(!pila.length){ pezzi.push(h); h=''; } };
+        righe.forEach(function(l){
+          var t=PUNTO.test(l) ? 'ul' : 'ol', r=rientro(l), cima=pila[pila.length-1];
+          if(cima && r>cima.r){ h+=apri(t, l); pila.push({ t:t, r:r }); }
+          else {
+            while(pila.length>1 && r<pila[pila.length-1].r) chiudiUno();
+            cima=pila[pila.length-1];
+            if(cima && cima.t===t) h+='</li>';
+            else { if(cima) chiudiUno(); h+=apri(t, l); pila.push({ t:t, r:r }); }
+          }
+          h+='<li>'+_mdInline(orli(l.replace(t==='ul' ? PUNTO : NUM,'')), nota);
+        });
+        while(pila.length) chiudiUno();
+        return pezzi;
+      };
       if(lines.some(function(l){ return l.trim() && tipoDi(l)!=='testo'; })){
         var gruppo=[], tipo=null;
         var chiudi=function(){
           if(!gruppo.length) return;
           if(tipo==='testo'){ var t=unisci(gruppo); if(t) out.push('<p>'+t+'</p>'); }
-          else if(tipo==='ul'){
-            out.push('<ul>'+gruppo.map(function(l){ return '<li>'+_mdInline(orli(l.replace(PUNTO,'')), nota)+'</li>'; }).join('')+'</ul>');
-          } else if(tipo==='ol'){
-            var inizio=parseInt((/^\s*(\d+)/.exec(gruppo[0])||[0,1])[1],10)||1;
-            out.push('<ol'+(inizio!==1?' start="'+inizio+'"':'')+'>'+
-              gruppo.map(function(l){ return '<li>'+_mdInline(orli(l.replace(NUM,'')), nota)+'</li>'; }).join('')+'</ol>');
-          } else if(tipo==='q'){
+          else if(tipo==='elenco'){ elenchi(gruppo).forEach(function(p){ out.push(p); }); }
+          else if(tipo==='q'){
             /* Dentro la citazione si torna da capo con la funzione intera invece
                di unire le righe a mano: là dentro ci possono stare un elenco, un
                titoletto o una seconda citazione, e riconoscerli una seconda volta
@@ -637,8 +664,8 @@
         };
         lines.forEach(function(l){
           if(!l.trim() && tipo!=='testo'){ return; }        // righe vuote fra le voci: ignorate
-          var t=tipoDi(l);
-          if(tipo && (t!==tipo || t==='h')) chiudi();        // un titolo non si fonde mai col precedente…
+          var t=tipoDi(l); if(t==='ul' || t==='ol') t='elenco';  // i livelli li separa `elenchi`
+          if(tipo && (t!==tipo || t==='h')) chiudi();       // un titolo non si fonde mai col precedente…
           tipo=t; gruppo.push(l);
           if(t==='h') chiudi();                              // …né col successivo: si chiude appena letto
         });
