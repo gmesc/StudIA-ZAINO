@@ -686,6 +686,21 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
   e ⌘' (lo StarterKit di Tiptap ha i suoi, diversi: ⌘⇧7, ⌘⇧8, ⌘⇧B). Le scorciatoie della tabella
   vanno date alla superficie, con gli stessi tasti.
 
+**Che cosa ha descritto poi l'utente, e che cosa si è trovato:**
+- **Elenco numerato.** Nella superficie i sottolivelli si vedono giusti; chiuso il blocco (anteprima,
+  foglio A4) le voci escono tutte allo stesso livello, numerate di fila (1–12). La superficie
+  scrive bene: il codec mette i sottolivelli rientrati della larghezza del segno («1. » → 3
+  spazi), come vuole il Markdown. Chi li perde è la resa: `mdToHtml` in
+  `App/assets/lettura/capitolo.js` riconosce una voce con `NUM=/^\s*\d+[.)]\s+/` e butta il
+  rientro, quindi un elenco è sempre di un livello solo. È così anche su `main` (stessa riga),
+  con l'editor di prima: lì però un sottolivello lo si scrive solo a mano, nella superficie basta
+  Tab. Nel foglio A4 il «10.» esce dal bordo a sinistra: i segni hanno 2em di spazio, e due cifre
+  non ci stanno.
+- **Il cursore non sempre compare** quando si comincia una frase o un paragrafo nuovo. Da
+  riprodurre: serve sapere dove (sotto l'ultimo blocco, dopo una figura, fra due riquadri…).
+- **Disegno libero nel foglio A4:** «sposta tutto il testo». Da riprodurre, e da vedere se
+  succede anche a preferenza spenta (il disegno sul foglio è di `main`, non della superficie).
+
 **Requisito dell'utente per portarla su `main`:** restano tutte, anche con la superficie:
 1. l'ortografia locale (oggi `spellcheck=false`);
 2. i comandi rapidi `/data` e `/memo`;
