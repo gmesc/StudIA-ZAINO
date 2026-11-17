@@ -302,10 +302,10 @@
   sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
   dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  /* Esc (AppuntiTabelleScelta.esc): chi scrive in una cella smette; nient'altro — la scelta resta e il dialogo
-     NON si chiude, mai (17 novembre 2026, tarda sera: un Esc di troppo chiudeva il dialogo e si perdevano le
-     modifiche). Un menu o una tavolozza aperti se lo prendono loro. ⚠️ Il `cancel` del dialogo si ferma
-     sempre: anche un Esc che arrivasse lì non chiude. */
+  /* Esc (AppuntiTabelleScelta.esc): chi scrive in una cella smette; poi Esc spegne la scelta di celle, righe o colonne
+     (18 novembre 2026). Il dialogo NON si chiude mai con Esc (17 novembre, tarda sera: un Esc di troppo lo chiudeva e
+     si perdevano le modifiche). Un menu o una tavolozza aperti se lo prendono loro. ⚠️ Il `cancel` del dialogo si
+     ferma sempre: anche un Esc che arrivasse lì non chiude. */
   dialog.addEventListener('keydown',e=>{if(e.key!=='Escape'||dialog.querySelector(':popover-open'))return;const st=SC.esc({scelta,modifica});if(!st.consumato)return;
    e.preventDefault();e.stopPropagation();scelta=st.scelta;modifica=st.modifica;aggiornaCelle();mostra();},true);
   dialog.addEventListener('cancel',e=>e.preventDefault());

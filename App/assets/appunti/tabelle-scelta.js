@@ -63,12 +63,11 @@
  const unici=v=>[...new Set(v)].sort((a,b)=>a-b);
  const righeDi=(rows,scelta)=>unici(posizioni(rows,scelta).map(([i])=>i));
  const colonneDi=(rows,scelta)=>unici(posizioni(rows,scelta).map(([,j])=>j));
- /* Esc: chi scrive in una cella smette di scrivere, e la cella resta scelta. Nient'altro: Esc NON spegne la
-    scelta e NON chiude il dialogo (richiesta dell'utente del 17 novembre 2026, tarda sera: chi preme Esc per
-    spegnere la scelta rischiava, premendolo una volta di troppo, di chiudere il dialogo e perdere le
-    modifiche). La scelta si spegne col secondo clic sul pallino; il dialogo si chiude con Annulla o Applica.
-    `consumato` è sempre vero: il tasto non passa al dialogo. */
- function esc({scelta=null,modifica=null}={}){return {scelta,modifica:null,consumato:true};}
+ /* Esc, dal più vicino al più lontano: chi scrive in una cella smette di scrivere (la cella resta scelta); poi Esc
+    spegne la scelta di celle, righe o colonne (richiesta dell'utente del 18 novembre 2026). Il dialogo invece Esc NON
+    lo chiude mai (17 novembre, tarda sera: un Esc di troppo lo chiudeva e si perdevano le modifiche): quando non c'è
+    più niente da spegnere, Esc non fa niente. `consumato` è sempre vero: il tasto non passa al dialogo. */
+ function esc({scelta=null,modifica=null}={}){if(modifica)return {scelta,modifica:null,consumato:true};return {scelta:null,modifica:null,consumato:true};}
  /* Una cella toccata (clic, Tab): la sceglie. Se un'altra era aperta per scrivere, si chiude. */
  function tocca(stato,i,j){const m=stato?.modifica;return {scelta:cella(i,j),modifica:m&&m.i===i&&m.j===j?m:null};}
  /* Il doppio clic (o Invio sulla cella scelta): la cella si apre per scrivere. */

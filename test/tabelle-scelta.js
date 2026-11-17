@@ -22,7 +22,7 @@ A.deepEqual(S.tocca(S.apri(1,0),2,1),{scelta:{asse:'cella',i:2,j:1},modifica:nul
 A.deepEqual(S.tocca(S.apri(1,0),1,0),S.apri(1,0),'toccare la cella aperta la lascia aperta');
 A.equal(S.scrive(S.apri(1,0),1,0),true);A.equal(S.scrive(S.apri(1,0),0,0),false);A.equal(S.scrive({scelta:null,modifica:null},1,0),false);
 A.deepEqual(S.esc(S.apri(1,0)),{scelta:{asse:'cella',i:1,j:0},modifica:null,consumato:true},'Esc mentre si scrive: si smette di scrivere, la cella resta scelta');
-A.deepEqual(S.esc({scelta:{asse:'riga',i:2},modifica:null}),{scelta:{asse:'riga',i:2},modifica:null,consumato:true},'Esc con una scelta: la scelta RESTA (17 novembre, tarda sera)');
+A.deepEqual(S.esc({scelta:{asse:'riga',i:2},modifica:null}),{scelta:null,modifica:null,consumato:true},'Esc con una scelta: la scelta si spegne (18 novembre)');
 A.deepEqual(S.esc({scelta:null,modifica:null}),{scelta:null,modifica:null,consumato:true},'Esc senza niente: il dialogo NON si chiude');
 
 // ---- Le celle su cui agiscono i comandi ------------------------------------------------------------
@@ -50,7 +50,8 @@ A.deepEqual(S.intervallo([0,0],[1,1]),{asse:'celle',celle:[[0,0],[0,1],[1,0],[1,
 A.deepEqual(S.intervallo([1,2],[0,1]),{asse:'celle',celle:[[0,1],[0,2],[1,1],[1,2]]},'anche all’indietro');
 A.deepEqual(S.intervallo([1,1],[1,1]),S.cella(1,1),'il rettangolo di una cella è una cella');
 A.equal(S.acceso(m,'riga',0),false);A.equal(S.tutta({asse:'celle',celle:[[0,0],[1,1]]}),false);
-A.deepEqual(S.esc({scelta:{asse:'celle',celle:[[0,0],[1,1]]},modifica:null}),{scelta:{asse:'celle',celle:[[0,0],[1,1]]},modifica:null,consumato:true},'Esc non spegne nemmeno più celle');
+A.deepEqual(S.esc({scelta:{asse:'celle',celle:[[0,0],[1,1]]},modifica:null}),{scelta:null,modifica:null,consumato:true},'Esc spegne anche più celle');
+A.deepEqual(S.esc({scelta:{asse:'tabella'},modifica:null}),{scelta:null,modifica:null,consumato:true},'e tutta la tabella');
 
 // ---- Le righe e le colonne che una scelta copre (le misure della scheda Tabella) ---------------------------
 A.deepEqual([S.righeDi(rows,S.cella(1,2)),S.colonneDi(rows,S.cella(1,2))],[[1],[2]],'una cella: la sua riga e la sua colonna');
@@ -87,4 +88,4 @@ const sparse=T.coloraZona(t3,null,[[1,1]],'background','#fde047');A.deepEqual(sp
 const rigaCorpo=T.coloraZona(t3,null,S.posizioni(t3.rows,{asse:'riga',i:2}),'color','#1e3a8a');A.deepEqual(rigaCorpo.cells[2],[{color:'#1e3a8a'},{color:'#1e3a8a'}],'una riga del corpo: nelle sue celle');
 A.throws(()=>T.coloraZona({...t3,header:false},'intestazione',null,'color','#000000'),/intestazione/);
 A.throws(()=>T.coloraZona(t3,'tutta',null,'font','x'),/Colore sconosciuto/);
-console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc che non spegne e non chiude, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta OK');
+console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc che spegne la scelta e non chiude, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta OK');

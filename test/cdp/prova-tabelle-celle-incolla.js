@@ -54,7 +54,9 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const punto=sel=>c.val(`(()=>{const e=document.querySelector(${q(sel)});e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};})()`);
   const doppio=async sel=>{const p=await punto(sel);for(const n of [1,2])for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'left',clickCount:n});};
   const conTasto=async(sel,modifiers)=>{const p=await punto(sel);for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'left',clickCount:1,modifiers});};
-  const sopra=async sel=>{const p=await punto(sel);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});await c.pausa(450);};
+  /* ⚠️ Prima fuori, poi sopra: un mouseMoved sul punto dove il puntatore sta già può non accendere il passaggio (visto il 18
+     novembre su «Annulla», appena aperto il dialogo). */
+  const sopra=async sel=>{const p=await punto(sel);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await c.pausa(60);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});await c.pausa(450);};
   // Annulla al passaggio: il rosso di chi toglie (red-100 / red-700), non il verde dei comandi.
   await sopra(D+' .note-tabella-bar [aria-label="Annulla"]');
   A.deepEqual(await c.val(`(()=>{const s=getComputedStyle(document.querySelector(${q(D+' .note-tabella-bar [aria-label="Annulla"]')}));return [s.backgroundColor,s.color];})()`),['rgb(254, 226, 226)','rgb(185, 28, 28)'],'Annulla al passaggio: fondo red-100, segno red-700');
@@ -65,10 +67,12 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Il doppio clic la APRE: ora si scrive.
   await doppio(C11);A.deepEqual((await c.val(STATO)).aperte,['Riga 1 · Colonna 1'],'il doppio clic apre la cella');
   await c.invia('Input.insertText',{text:'!'});A.equal(await valore(C11),'Colonna 1!','aperta, la cella prende ciò che si scrive (il cursore in fondo)');
-  /* Esc: si smette di scrivere e la cella resta scelta. E basta: altri Esc non spengono la scelta e non chiudono il
-     dialogo (17 novembre 2026, tarda sera: un Esc di troppo chiudeva il dialogo e si perdevano le modifiche). */
+  /* Esc: si smette di scrivere e la cella resta scelta; un altro Esc spegne la scelta (18 novembre 2026); altri ancora non
+     fanno niente: il dialogo con Esc non si chiude mai (17 novembre, tarda sera: un Esc di troppo lo chiudeva e si
+     perdevano le modifiche). */
   await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),{...VUOTO,scelte:['Riga 1 · Colonna 1']},'Esc: si smette di scrivere, la cella resta scelta');
-  for(let k=0;k<3;k++)await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),{...VUOTO,scelte:['Riga 1 · Colonna 1']},'altri tre Esc: la scelta resta e il dialogo resta aperto');
+  await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'Esc di nuovo: la scelta si spegne');
+  for(let k=0;k<3;k++)await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'altri tre Esc: niente, e il dialogo resta aperto');
   // La scelta si spegne coi pallini: quello dell'angolo la prende e il secondo clic la spegne.
   const ANGOLO=D+' .note-tabella-pallino[data-asse="tabella"]',spegni=async()=>{await c.clicca(ANGOLO);await c.clicca(ANGOLO);};
   await spegni();A.deepEqual(await c.val(STATO),VUOTO,'due clic sul pallino dell’angolo: niente scelto');
@@ -88,7 +92,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await conTasto(D+' [aria-label="Riga 3 · Colonna 2"]',MULTI);A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1'],'di nuovo sulla stessa cella: esce');
   await c.clicca(C11);await conTasto(D+' [aria-label="Riga 2 · Colonna 2"]',MAIUSCOLO);
   A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1','Riga 1 · Colonna 2','Riga 2 · Colonna 1','Riga 2 · Colonna 2'],'Maiuscolo-clic: il rettangolo');
-  await tasto('Escape','Escape',27);A.equal((await c.val(STATO)).scelte.length,4,'Esc non spegne la scelta di più celle');await spegni();
+  await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'Esc spegne la scelta di più celle');
   /* ⌘-clic nella parte VUOTA della cella, sotto il testo: anche lì la cella entra nella scelta al primo colpo (prova a
      mano: prima prendeva solo la casella di testo, e il clic lì sotto accendeva un bordo grigio senza scegliere). */
   await c.clicca(C11);const sotto=await c.val(`(()=>{const b=document.querySelector(${q(D+' [aria-label="Riga 3 · Colonna 2"]')}).parentElement.getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.bottom-4)};})()`);
@@ -105,6 +109,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const R3=D+' .note-tabella-pallino[data-asse="riga"][data-i="2"]';
   await c.clicca(R3);A.deepEqual(await c.val(STATO),{...VUOTO,pallini:['Riga 3'],segni:['Nuova riga sopra','Nuova riga sotto','Elimina la riga 3'],cornice:true},'il pallino sceglie la riga');
   await c.clicca(R3);A.deepEqual(await c.val(STATO),VUOTO,'il secondo clic sullo stesso pallino spegne la scelta');
+  await c.clicca(R3);await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'anche Esc spegne la riga scelta (e i suoi segni)');
   await c.clicca(R3);await scegliFont('Courier');A.deepEqual(await fontCelle('Courier'),[false,false,false,false,true,true],'con la riga scelta, il font va a tutte le sue celle');
   // Il pallino dell'angolo: tutta la tabella, con la cornice intorno a tutte le celle; al secondo clic si spegne.
   await c.clicca(ANGOLO);A.deepEqual(await c.val(STATO),{...VUOTO,pallini:['Tutta la tabella'],cornice:true},'il pallino dell’angolo sceglie tutta la tabella');
@@ -224,7 +229,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const mia=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='table'),f=PresentaModello.sfondoSlide(ZainoPresenta.documento,ZainoPresenta.documento.stacks[0].slides[0]).background||'#ffffff';return AppuntiTabelle.scrivi(AppuntiTabelle.daPresenta({...b,style:{...b.style,color:b.style?.color||PresentaModello.contrasto(f)}},ZainoPresenta.documento.settings,f,PresentaModello.CARATTERI[b.style?.fontFamily||ZainoPresenta.documento.settings.fontFamily||'zaino'].css));})()`);
   A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,mia)),true);await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.filter(b=>b.type==='table').length===2`,'l’oggetto copiato in PRESENTA incollato');
   t=await tabelle();A.equal(t[1].style.fontSize,12,'è l’oggetto di PRESENTA, col suo stile, non una conversione dagli appunti');A.notEqual((await toast())?.[0],'Tabella incollata dagli appunti.');
-  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che non spegne e non chiude, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
+  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che spegne la scelta e non chiude mai, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
  }finally{
   fw?.close();
   /* ⚠️ La presentazione della prova si CHIUDE e si TOGLIE: lasciata nello zaino, la prova di PRESENTA che gira
