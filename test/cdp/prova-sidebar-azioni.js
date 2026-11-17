@@ -1,9 +1,9 @@
 'use strict';
 /* I COMANDI DELLA TESTATA DELLA SIDEBAR (A–Z, matita, «+», «×») — decisione dell'utente, 17 novembre
    2026: «grigio chiari come i chevron; al passaggio verdi (il colore dell'hover degli altri bottoni
-   di ZAINO); nel tema scuro devono restare visibili».
-   A riposo hanno il colore di --muted (lo stesso grigio dei chevron dei menu e del conteggio «2»
-   della testata); al passaggio il fondo --comando-hover e il segno --comando-ink, cioè quello di
+   di ZAINO); nel tema scuro devono restare visibili», e poi «un grigio più chiaro di quello attuale».
+   A riposo hanno --znav-azione: nel tema chiaro il --muted dei chevron schiarito (>= 3:1 sul fondo), nel
+   tema scuro --muted com'è, già chiaro; al passaggio il fondo --comando-hover e il segno --comando-ink, cioè quello di
    `.tbtn:hover`: i token di comandi.css, non un verde nuovo. Premuto (la matita in «organizza») e
    col fuoco da tastiera il segno resta verde.
    Il tema scuro si misura nei quattro stati — riposo, passaggio, spento, fuoco — col CONTRASTO del segno
@@ -17,7 +17,7 @@ const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
 const stabile=()=>wait('!ZNAV.carico && !ZNAV.salva');
 const MISURA=`(()=>{
- const rgb=s=>(s.match(/[\\d.]+/g)||[]).map(Number),lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(r)+.7152*f(g)+.0722*f(b);};
+ const rgb=s=>{const n=(s.match(/[\\d.]+/g)||[]).map(Number);return /^color\\(srgb/.test(s)?n.map((v,i)=>i<3?v*255:v):n;},lum=([r,g,b])=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);};return .2126*f(r)+.7152*f(g)+.0722*f(b);};
  const mescola=(fg,bg,a)=>fg.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));
  const contrasto=(x,y)=>{const a=lum(x),b=lum(y);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
  const tinta=v=>{const d=document.createElement('i');d.style.cssText='color:'+v;document.body.append(d);const x=getComputedStyle(d).color;d.remove();return x;};
@@ -28,7 +28,7 @@ async function leggi(sel,tema){
    fondo=el=>{for(let e=el;e;e=e.parentElement){const v=getComputedStyle(e).backgroundColor;if(T.rgb(v).length&&(T.rgb(v)[3]===undefined||T.rgb(v)[3]>0))return v;}return 'rgb(255,255,255)';},
    testa=b.closest('.zs-tit,.zs-gruppo-testa'),f=T.rgb(fondo(b)),col=T.rgb(s.color),op=+s.opacity,vis=T.mescola(col,f,op);
   return {colore:s.color,sfondo:s.backgroundColor,opacita:op,fondo:fondo(b),contrasto:+T.contrasto(vis,T.rgb(s.backgroundColor)[3]===0?f:T.rgb(s.backgroundColor)).toFixed(2),
-   muted:T.tinta(T.tok('--muted')),ink:T.tinta(T.tok('--comando-ink')),hover:T.tinta(T.tok('--comando-hover')),
+   muted:T.tinta(T.tok('--muted')),azione:(()=>{const d=document.createElement('i');d.style.color='var(--znav-azione)';document.getElementById('zainoNav').append(d);const x=getComputedStyle(d).color;d.remove();return x;})(),ink:T.tinta(T.tok('--comando-ink')),hover:T.tinta(T.tok('--comando-hover')),
    conteggio:testa.querySelector('.zs-n')?getComputedStyle(testa.querySelector('.zs-n')).color:null,
    fuoco:b.matches(':focus-visible')};})()`);
 }
@@ -61,8 +61,11 @@ async function via(){await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved'
    for(const [n,s] of Object.entries(comandi)){
     const r=await leggi(s,tema);e[n]=r;
     if(n==='organizza'){A.equal(r.colore,r.ink,tema+': la matita premuta (modalità organizza) resta nel verde dei comandi accesi');continue;}
-    A.equal(r.colore,r.muted,tema+': «'+n+'» a riposo ha il grigio del chevron (--muted)');
-    A.equal(r.colore,r.conteggio,tema+': «'+n+'» a riposo è dello stesso grigio del conteggio della testata');
+    A.equal(r.colore,r.azione,tema+': «'+n+'» a riposo ha il grigio dei comandi della testata (--znav-azione)');
+    // Chiaro: più chiaro del --muted dei chevron (richiesta dell'utente); scuro: lo stesso --muted, già chiaro.
+    const lum=v=>{const k=/^color\(srgb/.test(v)?255:1,[r_,g,b]=(v.match(/[\d.]+/g)||[]).map(x=>Number(x)*k),f=x=>{x/=255;return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4);};return .2126*f(r_)+.7152*f(g)+.0722*f(b);};
+    if(tema==='chiaro')A(lum(r.colore)>lum(r.muted)+.03,tema+': «'+n+'» a riposo è più chiaro del --muted ('+r.colore+' contro '+r.muted+')');
+    else A.equal(r.colore,r.muted,tema+': «'+n+'» a riposo resta --muted nel tema scuro');
     A(r.contrasto>=3,tema+': «'+n+'» a riposo si legge, contrasto '+r.contrasto+':1');
    }
    // AL PASSAGGIO: stesso hover di .tbtn:hover (--comando-hover, --comando-ink), cinque su cinque.
@@ -77,7 +80,7 @@ async function via(){await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved'
    // SPENTO: il bottone resta nel disegno del gruppo (grigio), con la sua opacità; si dichiara quanto si vede.
    await c.val(`document.querySelector(${q(comandi.ordina)}).disabled=true`);await c.pausa(120);
    const sp=await leggi(comandi.ordina,tema);e.spento=sp;
-   A.equal(sp.colore,sp.muted,tema+': da spento il segno resta del grigio del gruppo');
+   A.equal(sp.colore,sp.azione,tema+': da spento il segno resta del grigio del gruppo');
    A(sp.contrasto>=1.5,tema+': da spento si vede ancora (contrasto '+sp.contrasto+':1, opacità '+sp.opacita+')');
    await c.val(`document.querySelector(${q(comandi.ordina)}).disabled=false`);
    // FUOCO DA TASTIERA: il segno è verde e il bottone ha l'anello.

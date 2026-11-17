@@ -68,7 +68,7 @@ async function hover(sel){await c.val(`document.querySelector(${q(sel)}).scrollI
   }
   for(const tema of ['chiaro','scuro']){
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});await c.pausa(300);
-   assert(await c.val(`(()=>{const e=document.createElement('span');e.style.background='transparent';e.style.color='var(--teal-strong)';document.body.append(e);const t=getComputedStyle(e),verde=t.color,b=getComputedStyle(document.querySelector('#zschedeBack')),s=getComputedStyle(document.querySelector('#zainoNav [data-znav="ordina"]')),ok=b.backgroundColor===t.backgroundColor;e.style.color='var(--muted)';const m=getComputedStyle(e).color,ok2=ok&&s.color===m&&verde!==m;e.remove();return ok2;})()`));
+   assert(await c.val(`(()=>{const e=document.createElement('span');e.style.background='transparent';e.style.color='var(--teal-strong)';document.body.append(e);const t=getComputedStyle(e),verde=t.color,b=getComputedStyle(document.querySelector('#zschedeBack')),s=getComputedStyle(document.querySelector('#zainoNav [data-znav="ordina"]')),ok=b.backgroundColor===t.backgroundColor;document.querySelector('#zainoNav').append(e);e.style.color='var(--znav-azione)';const m=getComputedStyle(e).color,ok2=ok&&s.color===m&&verde!==m;e.remove();return ok2;})()`));
    await hover('#zragSearchButton');assert(await c.val(`(()=>{const e=document.createElement('button');e.className='tbtn acc';e.style.background='var(--comando-hover)';document.body.append(e);const a=getComputedStyle(e),b=getComputedStyle(document.getElementById('zragSearchButton')),ok=a.backgroundColor===b.backgroundColor&&a.color===b.color;e.remove();return ok;})()`));
   }
  }finally{
