@@ -34,10 +34,19 @@ const MISURA=radice=>`(()=>{
   const t=[...s.childNodes].find(x=>x.nodeType===3&&x.textContent.trim());if(t){const g=document.createRange();g.selectNodeContents(t);const tr=g.getBoundingClientRect();if(!dentro(tr,r,1))err.push('il nome di «'+n+'» è tagliato: '+[tr.left,tr.top,tr.right,tr.bottom].map(Math.round)+' contro '+[r.left,r.top,r.right,r.bottom].map(Math.round));}
  }
  const righe=tops.every((t,i)=>!i||t>tops[i-1]+1);
- return {err,schede:sc.length,colonne:colonne.size,righe,miniatura:sc.length?Math.round(sc[0].querySelector('.squig-miniatura').getBoundingClientRect().height):0,scheda:sc.length?Math.round(sc[0].getBoundingClientRect().height):0,elenco:Math.round(el.clientWidth)};})()`;
+ return {err,schede:sc.length,colonne:colonne.size,righe,miniatura:sc.length?Math.round(sc[0].querySelector('.squig-miniatura').getBoundingClientRect().height):0,miniaturaL:sc.length?Math.round(sc[0].querySelector('.squig-miniatura').getBoundingClientRect().width):0,scheda:sc.length?Math.round(sc[0].getBoundingClientRect().height):0,elenco:Math.round(el.clientWidth)};})()`;
+// L'anteprima grande, nell'area delle impostazioni: per OGNI componente del catalogo il disegno sta dentro la sua
+// finestra (200 px) e non scende sui campi. Prima Card (Squig) era un SVG di 369 px dentro 200: usciva dal riquadro.
+const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[open]'),a=d.querySelector('.squig-anteprima'),pr=d.querySelector('.squig-proprieta'),err=[];
+ const sv=a.querySelector('svg'),ar=a.getBoundingClientRect();if(!sv)return ['nessun disegno in anteprima'];const r=sv.getBoundingClientRect();
+ if(r.left<ar.left-.6||r.right>ar.right+.6||r.top<ar.top-.6||r.bottom>ar.bottom+.6)err.push('il disegno ('+[r.left,r.top,r.right,r.bottom].map(Math.round)+') esce dal riquadro ('+[ar.left,ar.top,ar.right,ar.bottom].map(Math.round)+')');
+ if(a.scrollHeight>a.clientHeight+1||a.scrollWidth>a.clientWidth+1)err.push('il contenuto del riquadro è più grande di lui: '+a.scrollWidth+'×'+a.scrollHeight+' su '+a.clientWidth+'×'+a.clientHeight);
+ if(r.width<40||r.height<20)err.push('il disegno è minuscolo: '+Math.round(r.width)+'×'+Math.round(r.height));
+ const h=d.querySelector('.squig-campi').getBoundingClientRect();if(r.bottom>h.top+.6&&h.height>0&&getComputedStyle(d.querySelector('.squig-corpo')).display==='grid')err.push('il disegno scende sui campi');
+ return err;})()`;
 (async()=>{
  await c.collega();await aspetta('!!window.ZainoSquigUI&&!!window.ZainoDrawablyUI');A((await c.val('vault.path')).includes('studia-zaino-prova-'));await c.partiPulito();
- const esiti=[];
+ const esiti=[],anteprime=[];
  try{
   for(const f of FINESTRE){
    for(const larghezza of LARGHEZZE){
@@ -49,13 +58,21 @@ const MISURA=radice=>`(()=>{
      await c.val(`(()=>{const i=document.querySelector(${q(f.radice+' input[type=search]')});i.value=${q(cerca)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`);await fotogramma();
      const r=await c.val(MISURA(f.radice));esiti.push({finestra:f.nome,larghezza,caso,...r});
     }
+    // Ogni componente, uno dopo l'altro: la scelta ridisegna l'anteprima.
+    await c.val(`(()=>{const i=document.querySelector(${q(f.radice+' input[type=search]')});i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));})()`);await fotogramma();
+    const quanti=await c.val(`document.querySelectorAll(${q(f.radice+'[open] .squig-scelta')}).length`);
+    for(let n=0;n<quanti;n++){
+     const nome=await c.val(`(()=>{const b=document.querySelectorAll(${q(f.radice+'[open] .squig-scelta')})[${n}];b.click();return b.textContent.trim().slice(0,30);})()`);await fotogramma();
+     for(const x of await c.val(ANTEPRIMA(f.radice)))anteprime.push(f.nome+' · '+larghezza+' px · anteprima di «'+nome+'»: '+x);
+    }
     await c.val(`document.querySelector(${q(f.radice+'[open] .tbar button')}).click();0`);await aspetta(`!document.querySelector(${q(f.radice+'[open]')})`);
    }
   }
+  A.deepEqual(anteprime,[],'l’anteprima resta nel suo riquadro:\n  '+anteprime.slice(0,12).join('\n  '));
   const difetti=esiti.flatMap(e=>e.err.map(x=>e.finestra+' · '+e.larghezza+' px · '+e.caso+': '+x));
   console.log(esiti.map(e=>[e.finestra,e.larghezza,e.caso.split(':')[0],e.schede+' schede',e.colonne+' colonne','scheda '+e.scheda,'miniatura '+e.miniatura,'elenco '+e.elenco].join(' | ')).join('\n'));
   A.deepEqual(difetti,[],'niente esce dalla sua sezione:\n  '+difetti.slice(0,12).join('\n  '));
-  for(const e of esiti){A.equal(e.colonne,1,e.finestra+' · '+e.larghezza+' px · '+e.caso+': una sola colonna');A(e.righe,e.finestra+' · '+e.larghezza+' px: ogni scheda sta sotto la precedente');A(e.miniatura>=110,e.finestra+' · '+e.larghezza+' px: l’anteprima ha spazio (altezza '+e.miniatura+' px, prima 78)');}
+  for(const e of esiti){A.equal(e.colonne,1,e.finestra+' · '+e.larghezza+' px · '+e.caso+': una sola colonna');A(e.righe,e.finestra+' · '+e.larghezza+' px: ogni scheda sta sotto la precedente');A(e.scheda<=130,e.finestra+' · '+e.larghezza+' px: la scheda è compatta (altezza '+e.scheda+' px)');A(e.miniatura>=84&&e.miniaturaL>=90,e.finestra+' · '+e.larghezza+' px: l’anteprima di scheda ha spazio ('+e.miniaturaL+'×'+e.miniatura+' px, prima 78 di altezza)');}
   console.log('✓ Squig e Drawably: galleria in una colonna, anteprime larghe e dentro la loro sezione a '+LARGHEZZE.join(', ')+' px');
  }finally{
   await c.invia('Emulation.clearDeviceMetricsOverride',{});await c.val(`document.querySelectorAll('.squig-dialog[open]').forEach(d=>d.close())`);
