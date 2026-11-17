@@ -23,18 +23,18 @@
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'drawably-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){
    const d=S.catalogo.find(d=>d.kind===config.componente),k=config.componente;campi.replaceChildren();destra.querySelector('h3').textContent=d.name;
-   campi.append(riga(...[['larghezza','Larghezza'],['altezza','Altezza']].map(([chiave,nome])=>campo(nome,config[chiave],v=>{config[chiave]=v;disegna();},{tipo:'number',min:32,max:2000,unita:'px'}))));
    const p=config.proprieta,prop=(nome,chiave,opzioni={})=>campo(nome,p[chiave],v=>{p[chiave]=v;disegna();},opzioni);
+   // Prima riga: Larghezza, Altezza, Spessore, Irregolarità e «Ridisegna» (solo icona: freccia circolare, come «Ripeti video di sfondo» altrove).
+   const ridisegna=icona('Ridisegna','refresh-cw',()=>{config.seme=config.seme%2147483647+1;disegna();}),box=E('div',undefined,'presenta-campo squig-ridisegna');box.append(E('span','\u00a0'),ridisegna);
+   campi.append(riga(...[['larghezza','Larghezza'],['altezza','Altezza']].map(([chiave,nome])=>campo(nome,config[chiave],v=>{config[chiave]=v;disegna();},{tipo:'number',min:32,max:2000,unita:'px'})),prop('Spessore','spessore',{tipo:'number',min:.5,max:8,step:.5,unita:'px'}),prop('Irregolarità','ruvidita',{tipo:'number',min:0,max:2,step:.1}),box));
    if(k!=='divider')campi.append(prop(['tabs','pager'].includes(k)?'Voci separate da |':'Testo','testo',{tipo:['list','steps','textarea','quote','card','alert'].includes(k)?'textarea':'text'}));
    if(['card','alert','quote'].includes(k))campi.append(prop(k==='quote'?'Autore':'Descrizione','secondario',{tipo:'textarea'}));
    if(['button','badge','kbd','chip'].includes(k))campi.append(prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]}));
    if(['checkbox','radio','toggle','chip','tabs','pager'].includes(k))campi.append(prop(['tabs','pager'].includes(k)?'Seconda voce attiva':'Selezionato','attivo',{tipo:'checkbox'}));
-   // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga; poi spessore, irregolarità e «Ridisegna».
+   // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga (la prima riga, con le misure, il tratto e «Ridisegna», sta più su).
    // ⚠️ «Contorno» è il nome scelto dall'utente per il colore che il catalogo chiama «riempimento» (proprieta.fondo).
    // ⚠️ La palette non offre «Senza colore»: il catalogo accetta solo esadecimali (esigi/disegno rifiutano «none»).
-   campi.append(riga(...[['colore','Tratto e testo'],['fondo','Contorno'],['carta','Carta']].map(([chiave,nome])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();}))));
-   const ridisegna=b('Ridisegna',()=>{config.seme=config.seme%2147483647+1;disegna();}),box=E('div',undefined,'presenta-campo');box.append(E('span','\u00a0'),ridisegna);ridisegna.classList.add('squig-ridisegna');
-   campi.append(riga(prop('Spessore','spessore',{tipo:'number',min:.5,max:8,step:.5,unita:'px'}),prop('Irregolarità','ruvidita',{tipo:'number',min:0,max:2,step:.1}),box));disegna();
+   campi.append(riga(...[['colore','Tratto e testo'],['fondo','Contorno'],['carta','Carta']].map(([chiave,nome])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();}))));disegna();
   }
   function elenco(){
    griglia.replaceChildren();const q=ricerca.value.trim().toLowerCase(),defs=S.catalogo.filter(d=>(!gruppo.value||d.group===gruppo.value)&&[d.name,d.kind,d.group].join(' ').toLowerCase().includes(q));

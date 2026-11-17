@@ -29,7 +29,7 @@
 .squig-campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 /* Le opzioni brevi stanno su una riga sola (Larghezza e Altezza; Tratto e testo, Contorno, Carta; Spessore, Irregolarità, Ridisegna); a finestra stretta vanno a capo. */
 .squig-riga{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.squig-riga>*{flex:1 1 96px;min-width:0}
-.squig-ridisegna{width:100%;border:1px solid var(--line)}
+.squig-riga>.squig-ridisegna{flex:0 0 auto}.squig-ridisegna>.tbtn{border:1px solid var(--line);width:var(--tb-h)}
 .squig-campi label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}.squig-campi input,.squig-campi select{width:100%;box-sizing:border-box;min-width:0}.squig-campi input[type=checkbox]{width:auto;align-self:start}
 .squig-dialog input,.squig-dialog select,.squig-dialog textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;padding:6px;min-width:0;max-width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal}
 /* Le etichette dei campi sono quelle di .presenta-campo (12px, 600): i valori restano a 400. */

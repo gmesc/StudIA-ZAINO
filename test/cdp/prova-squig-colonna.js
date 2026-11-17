@@ -65,8 +65,10 @@ const OPZIONI=(radice,drawably)=>`(async()=>{
  const riga=(...nn)=>{const t=nn.map(n=>{const l=campi(campo(n));return l?Math.round(r(l).bottom):null;});if(t.includes(null)||new Set(t).size!==1)err.push('«'+nn.join('», «')+'» non stanno sulla stessa riga: '+JSON.stringify(t));};
  try{riga('Larghezza','Altezza');
  if(${drawably}){riga('Tratto e testo','Contorno','Carta');
-  const sp=r(campi(campo('Spessore'))),ir=r(campi(campo('Irregolarità'))),rd=d.querySelector('.squig-ridisegna');
-  if(!rd||rd.textContent.trim()!=='Ridisegna')err.push('manca il bottone «Ridisegna»');else if(Math.abs(r(rd).bottom-sp.bottom)>1||Math.abs(sp.bottom-ir.bottom)>1)err.push('Spessore, Irregolarità e Ridisegna non stanno sulla stessa riga');
+  // Prima riga: Larghezza, Altezza, Spessore, Irregolarità e il bottone «Ridisegna», che è di SOLA ICONA (freccia circolare).
+  riga('Larghezza','Altezza','Spessore','Irregolarità');
+  const rd=d.querySelector('.squig-ridisegna button'),sp=r(campi(campo('Spessore')));
+  if(!rd)err.push('manca il bottone «Ridisegna»');else{if(rd.getAttribute('aria-label')!=='Ridisegna'||rd.title!=='Ridisegna')err.push('nome di «Ridisegna»: '+rd.getAttribute('aria-label')+' / '+rd.title);if(rd.textContent.trim())err.push('«Ridisegna» ha ancora testo: '+rd.textContent.trim());if(!rd.querySelector('svg[data-icona="refresh-cw"]'))err.push('«Ridisegna» non ha la freccia circolare');if(Math.abs(r(rd).bottom-sp.bottom)>1)err.push('«Ridisegna» non sta sulla riga di Spessore');}
   if(d.querySelectorAll('input[type=color]').length)err.push('c’è ancora il selettore colore del browser');
   // 6. Unità dentro i campi: px su Larghezza, Altezza e Spessore, niente su Irregolarità.
   const un=n=>campo(n)?.querySelector('.note-tabella-unita')?.textContent;
