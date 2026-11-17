@@ -523,6 +523,12 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`document.querySelector(${q(TD+' [data-sezione="testo"]')}).click()`);await c.clicca(TD+' [data-formato="bold"]');
   await c.clicca(TD+' .note-tabella-pallino[data-asse="riga"][data-i="1"]');await c.val(`document.querySelector(${q(TD+' [data-sezione="tabella"]')}).click()`);
   await c.val(`[...document.querySelectorAll(${q(TD+' .note-tabella-opzioni .tbtn')})].find(b=>b.textContent==='Nuova dopo').click()`);
+  /* L'altezza della riga scelta: in una slide il campo è in PIXEL del foglio (negli appunti in millimetri),
+     e ciò che si scrive è ciò che la slide disegna. La conversione è provata in Node; qui il cablaggio. */
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(TD)}),e=d.querySelector('[aria-label="Altezza in pixel"]');return {campo:!!e,millimetri:!!d.querySelector('[aria-label="Altezza in millimetri"]'),unita:e?.closest('label').querySelector('.note-tabella-unita').textContent,passo:e?.step,minimo:+e?.min>20,massimo:e?.max};})()`),{campo:true,millimetri:false,unita:'px',passo:'1',minimo:true,massimo:'566'},'in PRESENTA l’altezza si scrive in pixel');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Altezza in pixel"]')});e.value='10';e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  assert.match(await c.val(`document.querySelector(${q(TD+' output')}).textContent`),/^Altezza troppo bassa: almeno \d+ px,/,'un’altezza troppo bassa si dice in pixel, non in millimetri');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Altezza in pixel"]')});e.value='80';e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   // Un'impostazione che prima PRESENTA non conservava: i bordi a griglia e un colore di cella.
   await c.val(`(()=>{const d=document.querySelector(${q(TD)});d.querySelector('[data-sezione="bordi"]').click();const e=d.querySelector('select[aria-label="Bordi"]');e.value='grid';e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   for(const tema of ['scuro','chiaro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(500);fs.writeFileSync('/private/tmp/zaino-menu-bolla/presenta/'+tema+'-editor-tabella.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
@@ -532,20 +538,21 @@ async function riordinaMiniature(da,a,dentro=false){
   assert.deepEqual(bloccoTabella,{righe:3,colonne:2,bold:true,box:bloccoTabella.box},'celle, riga nuova e grassetto arrivano al blocco');
   /* La parte ricca sta nel campo «tabella», la presentazione passa in versione 2, e la slide la disegna:
      ogni cella ha il bordo a destra, che col solo filetto sotto le righe non c'era. */
-  assert.deepEqual(await c.val(`(()=>{const d=ZainoPresenta.documento,b=d.stacks.flatMap(s=>s.slides).flatMap(s=>s.blocks).find(b=>b.type==='table'&&b.table[0][0]==='Organismo');return {versione:d.schemaVersion,tabella:b.tabella};})()`),{versione:2,tabella:{version:2,style:{borderMode:'grid'}}},'i bordi a griglia arrivano al blocco e portano la presentazione in versione 2');
+  assert.deepEqual(await c.val(`(()=>{const d=ZainoPresenta.documento,b=d.stacks.flatMap(s=>s.slides).flatMap(s=>s.blocks).find(b=>b.type==='table'&&b.table[0][0]==='Organismo');return {versione:d.schemaVersion,tabella:b.tabella};})()`),{versione:2,tabella:{version:2,style:{borderMode:'grid'},heights:[null,null,21.17]}},'bordi a griglia e altezza della riga arrivano al blocco e portano la presentazione in versione 2');
   await frameWait(`(()=>{const c=document.querySelector('.presenta-slide table td');return !!c&&getComputedStyle(c).borderRightStyle==='solid'&&parseFloat(getComputedStyle(c).borderRightWidth)>0;})()`);
+  assert.equal(await frameVal(`Math.round(document.querySelectorAll('.presenta-slide table tr')[2].offsetHeight)`),80,'scritti 80 px, la riga sulla slide è alta 80 px');
   /* ⚠️ Tutto ciò che si è fatto nel dialogo è UN passo: un solo Annulla riporta la slide a prima. */
   await click('Annulla nella presentazione');assert.equal(await c.val('JSON.stringify(ZainoPresenta.documento.stacks)'),primaTabella,'un solo Annulla toglie testo, riga, grassetto e bordi insieme');
   assert.equal(await c.val('ZainoPresenta.documento.schemaVersion'),1,'tolta la tabella ricca, la presentazione torna versione 1');
   await click('Ripeti nella presentazione');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');assert.equal(await c.val('ZainoPresenta.documento.schemaVersion'),2);
   /* Il disco: salvata e riletta, la tabella ricca torna indietro (le liste bianche mangiano i campi nuovi). */
   await c.val('ZainoPresenta.flush()');{const sulDisco=require('../../lib/presentazioni').leggi(await c.val('vault.path'),'biologia',await c.val('ZainoPresenta.documento.id')),b=sulDisco.stacks.flatMap(p=>p.slides).flatMap(x=>x.blocks).find(b=>b.type==='table'&&b.tabella);
-   assert.deepEqual({versione:sulDisco.schemaVersion,tabella:b?.tabella},{versione:2,tabella:{version:2,style:{borderMode:'grid'}}},'dal disco torna la tabella ricca');}
+   assert.deepEqual({versione:sulDisco.schemaVersion,tabella:b?.tabella},{versione:2,tabella:{version:2,style:{borderMode:'grid'},heights:[null,null,21.17]}},'dal disco torna la tabella ricca');}
   await click('Tabella');
   assert(await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Modifica celle"]'),a=e.getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.parentElement.classList.contains('presenta-tipografia')&&a.width<180&&(b.width===0||Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1);})()`),'Modifica celle compatto nella riga del font');
   const layoutTabella=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta");document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-tabella-compatta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Modifica celle');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-piede .tbtn:not(.acc)');
+  await click('Modifica celle');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-pallino[data-asse="riga"][data-i="2"]');assert.equal(await c.val(`(()=>{document.querySelector('.presenta-tabella-dialog [data-sezione="tabella"]').click();return document.querySelector('.presenta-tabella-dialog [aria-label="Altezza in pixel"]').value;})()`),'80','scritto 80, riaperto, si legge 80');await c.clicca('.presenta-tabella-dialog .note-tabella-piede .tbtn:not(.acc)');
   await c.val(`BANCO.stato=${q(layoutTabella)};bancoSalva();bancoDisegna()`);
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   // La disposizione cambia; il DOM dell'editor e la bozza restano gli stessi.

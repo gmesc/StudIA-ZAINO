@@ -226,7 +226,10 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.equal(T.scrivi(T.altezzaRiga(T.altezzaRiga(base,1,12),1,null)),T.scrivi(base),'e si scrive identica, byte per byte');
   A.deepEqual(T.altezzaRighe(base,10).heights,[10,10,10],'uguale per tutte');
   A.equal(T.altezzaRighe(T.altezzaRighe(base,10),null).heights,undefined,'tutte automatiche');
-  A.equal(T.altezzaRiga(base,0,9.26).heights[0],9.5,'mezzo millimetro di precisione');
+  /* Il mezzo millimetro è del CAMPO degli appunti (la misura che l'editor riceve), non più del formato:
+     il formato conserva al centesimo, perché in una slide la stessa altezza si scrive in pixel. */
+  A.equal(T.MISURA_MM.conserva(9.26),9.5,'negli appunti: mezzo millimetro di precisione');A.equal(T.altezzaRiga(base,0,T.MISURA_MM.conserva(9.26)).heights[0],9.5);
+  A.equal(T.altezzaRiga(base,0,9.26).heights[0],9.26,'il formato conserva al centesimo');A.equal(T.altezzaRiga(base,0,9.2649).heights[0],9.26);
   /* ⚠️ L'altezza minima (prova a mano del 18 novembre): una riga di testo — dimensione × interlinea —
      più 1 mm sopra e 1 sotto, perché il filo della griglia non tocchi le lettere. Prima il limite
      era 5 mm fisso, e sotto i 10 mm l'anteprima non cambiava: la cella teneva 8 px sopra e sotto. */

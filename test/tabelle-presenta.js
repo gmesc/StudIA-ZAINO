@@ -146,4 +146,39 @@ const modifica=(d,cambia)=>{const b=blocco(d),t=T.daBlocco(b,M.CARATTERI);cambia
  const s=documento({table:[['a']]});blocco(s).tabella={version:2,inventato:true};s.schemaVersion=2;A.equal(V(s).ok,false,'lo schema rifiuta un campo inventato dentro «tabella»');
  A.throws(()=>T.daBlocco({type:'text'},M.CARATTERI),/non è una tabella/);A.throws(()=>T.delBlocco({table:[['a']],tabella:{version:2,rows:[['a']]}}),/Le celle stanno in «table»/);
 }
-console.log('✓ Tabelle in PRESENTA: 20×10 identica (blocco, versione, disegno), 9 voci di testo nello stile del blocco, 16 impostazioni nella tabella ricca conservate e disegnate, versione 2 solo quando serve, campi sconosciuti rifiutati');
+// ---- 5. L'altezza delle righe: in una slide si scrive in pixel, e non deriva --------------------
+{
+ /* Decisione dell'utente («No, cambia unità»): in PRESENTA il campo dell'altezza mostra i pixel del foglio,
+    quelli di «Dimensione»; negli appunti resta in millimetri. Il valore conservato è sempre in mm, e la
+    conversione è quella del CSS: ciò che si scrive è ciò che la slide disegna. */
+ const PX=T.MISURA_PX,MM=T.MISURA_MM,base=documento({table:[['a','b'],['c','d'],['e','f']],style:{fontSize:20}}),fitta=documento({table:[['a','b'],['c','d'],['e','f']],style:{fontSize:12,lineHeight:1}});
+ A.deepEqual([PX.unita,PX.nome,PX.passo,MM.unita,MM.nome,MM.passo],['px','pixel',1,'mm','millimetri',.5]);
+ /* Scrivo 40, riapro, leggo 40 — e così ogni intero dal minimo di una tabella fitta (corpo 12, interlinea 1:
+    una riga di testo più il margine) al massimo del formato (150 mm). */
+ const minimo=PX.minimo(T.altezzaMinima(T.daBlocco(blocco(fitta),M.CARATTERI))),massimo=PX.massimo(150);A.deepEqual([PX.minimo(5),minimo,massimo],[19,21,566]);
+ for(let px=minimo;px<=massimo;px++){
+  const d=modifica(fitta,t=>Object.assign(t,T.altezzaRiga(t,1,PX.conserva(px)))),mm=blocco(d).tabella.heights[1];
+  A.equal(PX.mostra(T.daBlocco(blocco(d),M.CARATTERI).heights[1]),px,px+' px: riaperta, si legge lo stesso numero');
+  A(Math.abs(mm*96/25.4-px)<0.02,px+' px: la slide disegna '+mm+' mm, cioè '+(mm*96/25.4)+' px');
+  if(px===40){A.equal(mm,10.58);A.match(tabella(d),/<tr style="height:10\.58mm">/);
+   // Risalvata dieci volte senza toccarla, non si sposta di un centesimo.
+   let x=d;for(let i=0;i<10;i++)x=salva(x,T.aBlocco(T.daBlocco(blocco(x),M.CARATTERI),blocco(x),M.CARATTERI));A.equal(blocco(x).tabella.heights[1],10.58);}
+ }
+ // Negli appunti il campo resta a mezzi millimetri, e un'altezza di prima resta scritta uguale.
+ for(const mm of [5,9.5,12,150])A.equal(MM.mostra(MM.conserva(mm)),mm);A.equal(MM.conserva(9.26),9.5);A.equal(MM.minimo(9.5),9.5);
+ A.equal(T.valida({version:2,rows:[['a']],heights:[12.5]}).heights[0],12.5);
+ // Ciò che non va si dice nell'unità di chi scrive: pixel in una slide, millimetri negli appunti.
+ const t=T.daBlocco(blocco(base),M.CARATTERI);
+ A.equal(T.altezzaRifiutata(t,null,PX),null);A.equal(T.altezzaRifiutata(t,60,PX),null);
+ A.match(T.altezzaRifiutata(t,10,PX),/^Altezza troppo bassa: almeno \d+ px, /);A.match(T.altezzaRifiutata(t,900,PX),/al massimo 566 px/);
+ A.match(T.altezzaRifiutata(t,3,MM),/almeno [\d,]+ mm/);A.match(T.altezzaRifiutata(t,200,MM),/al massimo 150 mm/);A.doesNotMatch(T.altezzaRifiutata(t,10,PX),/mm/);
+ // Il minimo segue il corpo del testo: senza un corpo suo la tabella prende quello che le passa chi apre.
+ const nuda=T.daBlocco(blocco(documento({table:[['a']]})),M.CARATTERI),mA=+/almeno (\d+) px/.exec(T.altezzaRifiutata(nuda,1,PX,17))[1],mB=+/almeno (\d+) px/.exec(T.altezzaRifiutata(nuda,1,PX,32))[1];A(mB>mA,'col corpo di una slide (32) il minimo è più alto che col 17 degli appunti: '+mA+' → '+mB);
+ // Il minimo mostrato è accettato dal modello: nessun valore «giusto» che poi viene rifiutato.
+ const min=+/almeno (\d+) px/.exec(T.altezzaRifiutata(t,1,PX,20))[1];A.equal(T.altezzaRifiutata(t,min,PX,20),null);T.altezzaRiga(t,0,PX.conserva(min));
+ /* Una tabella copiata da una slide negli appunti porta la STESSA altezza, in millimetri: 40 px del foglio
+    della slide sono 10,58 mm sul foglio degli appunti (la lunghezza è quella, la proporzione col foglio no:
+    lo dice la consegna). Il verso opposto, da un appunto a una slide, oggi non esiste. */
+ const copiata=T.daPresenta(blocco(modifica(base,x=>Object.assign(x,T.altezzaRiga(x,1,PX.conserva(40))))),{},'#ffffff','Arial');A.deepEqual(copiata.heights,[null,10.58,null]);A.equal(MM.mostra(copiata.heights[1]),10.58);
+}
+console.log('✓ Tabelle in PRESENTA: 20×10 identica (blocco, versione, disegno), 9 voci di testo nello stile del blocco, 16 impostazioni nella tabella ricca conservate e disegnate, versione 2 solo quando serve, campi sconosciuti rifiutati, altezze in pixel senza deriva per ogni intero da 21 a 566');

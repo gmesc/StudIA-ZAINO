@@ -25,8 +25,10 @@
     che non fa niente; l'elenco di PRESENTA sta in AppuntiTabelle.SUPPORTO_PRESENTA, misurato).
     Stile e layout sono gli stessi nelle due modalità, perché il codice è lo stesso. */
  function editor(o){
-  o={supporta:{},limiti:{},fontBase:()=>'zaino',valido:()=>true,dimensione:{base:17,min:8,max:100},nome:'Modifica tabella',...o};
-  let tab=o.tabella;const sa=k=>o.supporta[k]!==false;
+  o={supporta:{},limiti:{},fontBase:()=>'zaino',valido:()=>true,dimensione:{base:17,min:8,max:100},altezza:T.MISURA_MM,nome:'Modifica tabella',...o};
+  /* `o.altezza` è la MISURA con cui si mostra l'altezza delle righe (AppuntiTabelle.MISURA_MM o MISURA_PX):
+     il valore conservato resta in mm, cambia l'unità che si legge e si scrive. */
+  let tab=o.tabella;const sa=k=>o.supporta[k]!==false,A=o.altezza,virgola=x=>String(x).replace('.',',');
   const dialog=E('dialog',null,'note-tabella-dialog tbar-ctl'+(o.classe?' '+o.classe:'')),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
   const M=PresentaModello,aiuto='Puoi usare la formattazione Markdown nelle celle. Il numero di una riga o di una colonna la sceglie tutta.';
   let r=0,c=0,attivo,sezione='tabella',aperto,scelta=null;
@@ -88,7 +90,7 @@
      si alza al suo minimo (AppuntiTabelle.alzaAltezze) e il dialogo dice quale (prova a mano del 18
      novembre: prima l'anteprima restava com'era e il testo toccava il filo della griglia). */
   function cambia(k,v){tab.style[k]=v;
-   if((k==='size'||k==='lineHeight')&&tab.heights){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+String(T.altezzaMinima(tab)).replace('.',',')+' mm: col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
+   if((k==='size'||k==='lineHeight')&&tab.heights){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+virgola(A.minimo(T.altezzaMinima(tab)))+' '+A.unita+': col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
    aggiornaCelle();ridisegnaTratto?.();}
   /* ---- I campi con l'unità DENTRO (sesta tornata; rifatti dopo la settima prova a mano) ---------
      Il campo è il campo numerico dell'app, quello di «Dimensione»: lo stesso <input type=number> figlio
@@ -180,19 +182,21 @@
      colonna della cella attiva (o della scelta), e la griglia le mostra subito; «Applica a» le porta
      a tutte le righe e a tutte le colonne. Con una riga o colonna scelta, nello stesso blocco:
      nuova prima, nuova dopo, elimina, fondi o separa (l'allineamento sta nella scheda Testo). */
-  function numero(nome,unita,valore,{min,max,step,segnaposto},fa){const lab=E('label',null,'presenta-campo note-tabella-misura'),input=E('input');input.type='number';input.min=min;input.max=max;input.step=step;if(segnaposto)input.placeholder=segnaposto;input.value=valore??'';input.setAttribute('aria-label',nome+' in '+unita);
+  function numero(nome,unita,sigla,valore,{min,max,step,segnaposto},fa){const lab=E('label',null,'presenta-campo note-tabella-misura'),input=E('input');input.type='number';input.min=min;input.max=max;input.step=step;if(segnaposto)input.placeholder=segnaposto;input.value=valore??'';input.setAttribute('aria-label',nome+' in '+unita);
    /* Dal vivo, senza ridisegnare la scheda: il campo non perde il fuoco mentre si scrive. ⚠️ Un valore
       fuori misura non si ignora in silenzio (prima: `checkValidity` e via): lo dice il modello, nel
       riquadro dei messaggi, e il campo si borda di rosso finché non torna valido. */
    input.oninput=()=>{const ok=fa(input.value===''?null:+input.value);input.setAttribute('aria-invalid',String(ok===false));};
-   lab.append(E('span',nome));conUnita(lab,input,unita==='millimetri'?'mm':'%');return {lab,input};}
+   lab.append(E('span',nome));conUnita(lab,input,sigla);return {lab,input};}
   function forme(){const n=tab.rows[0].length,riga=scelta?.asse==='riga'?scelta.i:r,col=scelta?.asse==='colonna'?scelta.i:c,box=E('div',null,'note-tabella-cella-attiva');
    // L'altezza parte dal minimo della tabella: una riga di testo più 1 mm sopra e 1 sotto.
-   const alt=numero('Altezza','millimetri',tab.heights?.[riga],{min:T.altezzaMinima(tab),max:150,step:.5,segnaposto:'auto'},v=>{const ok=cambiaTabella(t=>T.altezzaRiga(t,riga,v));if(ok)aggiornaCelle();return ok;});
-   const larg=numero('Larghezza','percentuale',Math.round(tab.widths?.[col]??100/n),{min:5,max:95,step:1},v=>{if(v==null)return true;const ok=cambiaTabella(t=>T.impostaLarghezza(t,col,v));if(ok)disegna();return ok;});
+   /* ⚠️ Ciò che non va si dice nell'unità del campo (AppuntiTabelle.altezzaRifiutata), prima di chiedere al
+      modello, che parla sempre in millimetri. */
+   const alt=numero('Altezza',A.nome,A.unita,tab.heights?.[riga]==null?null:A.mostra(tab.heights[riga]),{min:A.minimo(T.altezzaMinima({...tab,style:{size:o.dimensione.base,...tab.style}})),max:A.massimo(150),step:A.passo,segnaposto:'auto'},v=>{const no=T.altezzaRifiutata(tab,v,A,o.dimensione.base);if(no){errore.textContent=no;return false;}const ok=cambiaTabella(t=>T.altezzaRiga(t,riga,v==null?null:A.conserva(v)));if(ok)aggiornaCelle();return ok;});
+   const larg=numero('Larghezza','percentuale','%',Math.round(tab.widths?.[col]??100/n),{min:5,max:95,step:1},v=>{if(v==null)return true;const ok=cambiaTabella(t=>T.impostaLarghezza(t,col,v));if(ok)disegna();return ok;});
    if(n<2){larg.input.disabled=true;larg.lab.title='Con una colonna sola la larghezza è tutta la tabella.';}
    const campi=E('div',null,'presenta-tipografia');if(sa('misure'))campi.append(alt.lab,larg.lab);
-   const righe=bottone('tutte le righe',()=>{const v=alt.input.value===''?null:+alt.input.value;rifai(t=>T.altezzaRighe(t,v));}),colonne=bottone('tutte le colonne',()=>{if(cambiaTabella(t=>T.colonneUguali(t))){disegna();mostra();}});
+   const righe=bottone('tutte le righe',()=>{const v=alt.input.value===''?null:+alt.input.value,no=T.altezzaRifiutata(tab,v,A,o.dimensione.base);if(no){errore.textContent=no;return;}rifai(t=>T.altezzaRighe(t,v==null?null:A.conserva(v)));}),colonne=bottone('tutte le colonne',()=>{if(cambiaTabella(t=>T.colonneUguali(t))){disegna();mostra();}});
    righe.title='L’altezza scritta a tutte le righe (vuota: automatiche)';colonne.title='Colonne tutte uguali';righe.setAttribute('aria-label','Applica a tutte le righe');colonne.setAttribute('aria-label','Applica a tutte le colonne');colonne.disabled=n<2;
    if(sa('misure'))campi.append(applicaA(righe,colonne));box.append(dove(),campi);
    const u=T.unioneDi(tab,r,c);

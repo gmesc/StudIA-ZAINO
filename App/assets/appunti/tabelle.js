@@ -80,7 +80,7 @@
  }
  /* Altezze delle righe in mm, al mezzo millimetro; tutte automatiche (null) = nessun campo. */
  const ALTEZZA={min:5,max:150};
- function altezza(x){if(!Number.isFinite(x)||x<ALTEZZA.min||x>ALTEZZA.max)throw Error('Altezza di una riga non valida: fra 5 e 150 mm.');return Math.round(x*2)/2;}
+ function altezza(x){if(!Number.isFinite(x)||x<ALTEZZA.min||x>ALTEZZA.max)throw Error('Altezza di una riga non valida: fra 5 e 150 mm.');return Math.round(x*100)/100;}
  /* ---- L'altezza minima di una riga (prova a mano del 18 novembre) ------------------------------
     Una riga di testo — dimensione × interlinea, in mm — più 1 mm sopra e 1 sotto, al mezzo
     millimetro: il filo della griglia non tocca le lettere. Con l'interlinea 1 è proprio «il font
@@ -387,6 +387,29 @@
     test/tabelle-presenta.js tiene ferme le due cose: ciò che esiste resta identico, e ogni
     impostazione dell'editor cambia davvero l'HTML della slide.
     `SUPPORTO_PRESENTA` è ciò che l'editor NON deve mostrare in PRESENTA: oggi niente. */
+ /* ---- L'unità dell'altezza delle righe: la passa chi apre l'editor ---------------------------
+    L'altezza è CONSERVATA in millimetri, l'unità del foglio degli appunti. In una slide il millimetro
+    non è una misura che si vede: lì si ragiona nei pixel del foglio, quelli di «Dimensione» (decisione
+    dell'utente del 17 novembre 2026: «No, cambia unità»). La conversione è quella del CSS, 1 px = 25,4/96
+    mm, quindi il valore conservato è ESATTAMENTE l'altezza che la slide disegna: nessuna seconda unità
+    nel formato, solo un altro modo di mostrarla. L'editor non sa chi lo apre: riceve una MISURA.
+    ⚠️ Per questo il FORMATO conserva al centesimo di millimetro (`altezza()`), e il mezzo millimetro —
+    che prima era del formato — è della MISURA degli appunti: col mezzo millimetro nel formato (1,9 px)
+    chi in una slide scriveva «41 px» ritrovava 42 alla riapertura. Negli appunti non cambia niente: il
+    campo scrive sempre a mezzi millimetri, e le altezze di prima restano scritte uguali. */
+ /* `minimo` e `massimo` arrotondano VERSO L'INTERNO: il più piccolo e il più grande valore che, scritti
+    nel campo, il formato accetta (567 px sarebbero 150,02 mm: il massimo è 566). */
+ const MISURA_MM=Object.freeze({unita:'mm',nome:'millimetri',passo:.5,mostra:mm=>mm,conserva:v=>Math.round(v*2)/2,minimo:mm=>mm,massimo:mm=>mm});
+ const MISURA_PX=Object.freeze({unita:'px',nome:'pixel',passo:1,mostra:mm=>Math.round(mm/PX_MM),conserva:px=>Math.round(px*PX_MM*100)/100,minimo:mm=>Math.ceil(mm/PX_MM-1e-9),massimo:mm=>Math.floor(mm/PX_MM+1e-9)});
+ /* Che cosa dire a un'altezza che non va, NELL'UNITÀ di chi la scrive; null se va. `corpo` è il corpo
+    del testo quando la tabella non ne ha uno suo (17 negli appunti, quello della slide in PRESENTA). */
+ function altezzaRifiutata(t,valore,m=MISURA_MM,corpo=17){
+  if(valore==null)return null;
+  const min=m.minimo(altezzaMinima({...t,style:{size:corpo,...(t.style||{})}})),max=m.massimo(ALTEZZA.max);
+  if(!Number.isFinite(valore)||valore>max)return 'Altezza di una riga non valida: al massimo '+virgola(max)+' '+m.unita+'.';
+  if(valore<min)return 'Altezza troppo bassa: almeno '+virgola(min)+' '+m.unita+', cioè una riga di testo più il margine sopra e sotto.';
+  return null;
+ }
  const SUPPORTO_PRESENTA=Object.freeze({});
  const LIMITI_PRESENTA=Object.freeze({righe:20,colonne:10,cella:2000,dove:'in PRESENTA'});
  // Le voci di testo: stanno nello stile del blocco, e l'editor le legge e le scrive lì.
@@ -442,5 +465,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata};
 }));
