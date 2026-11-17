@@ -15,7 +15,7 @@
  // Anche le preferenze recenti del simulatore restano in memoria.
  const dati={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>dati[k]??null,setItem:(k,v)=>{dati[k]=String(v);},removeItem:k=>delete dati[k]}});
  async function script(src){await new Promise((resolve,reject)=>{const s=E('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Impossibile caricare '+src));document.head.append(s);});}
- const comuni=['assets/interfaccia/icone.js','assets/interfaccia/menu-bolla.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
+ const comuni=['assets/interfaccia/icone.js','assets/interfaccia/menu-bolla.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/appunti/tabelle.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
  try{
   for(const f of comuni)await script(f);
   const M=PresentaModello,S=ZainoStili,D=ZainoTuningDemoModello;

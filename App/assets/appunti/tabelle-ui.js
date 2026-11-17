@@ -88,7 +88,7 @@
      si alza al suo minimo (AppuntiTabelle.alzaAltezze) e il dialogo dice quale (prova a mano del 18
      novembre: prima l'anteprima restava com'era e il testo toccava il filo della griglia). */
   function cambia(k,v){tab.style[k]=v;
-   if(k==='size'||k==='lineHeight'){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+String(T.altezzaMinima(tab)).replace('.',',')+' mm: col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
+   if((k==='size'||k==='lineHeight')&&tab.heights){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+String(T.altezzaMinima(tab)).replace('.',',')+' mm: col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
    aggiornaCelle();ridisegnaTratto?.();}
   /* ---- I campi con l'unità DENTRO (sesta tornata; rifatti dopo la settima prova a mano) ---------
      Il campo è il campo numerico dell'app, quello di «Dimensione»: lo stesso <input type=number> figlio

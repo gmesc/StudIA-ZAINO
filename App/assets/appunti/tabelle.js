@@ -44,7 +44,9 @@
   for(const [k,v] of Object.entries(t.style||{})){
    if(['color','background','borderColor','headerBackground','headerColor'].includes(k)&&/^#[\da-f]{6}$/i.test(v))stile[k]=v;
    else if(k==='font'&&typeof v==='string'&&/^[\w ,"'-]{1,150}$/.test(v))stile[k]=v;
-   else if(k==='size'&&Number.isFinite(v)&&v>=8&&v<=100)stile[k]=v;
+   /* ⚠️ Fino a 160 e non 100: il corpo del testo in una slide di PRESENTA arriva lì, e l'editor comune
+      (righe, colonne, unioni) passa di qui a ogni gesto. Negli appunti il campo «Dimensione» si ferma a 100. */
+   else if(k==='size'&&Number.isFinite(v)&&v>=8&&v<=160)stile[k]=v;
    else if(k==='weight'&&[200,300,400,500,600,700,800,900].includes(v))stile[k]=v;
    else if(k==='lineHeight'&&Number.isFinite(v)&&v>=1&&v<=2)stile[k]=v;
    else if(k==='borderWidth'&&Number.isFinite(v)&&v>=0&&v<=6)stile[k]=v;
@@ -193,20 +195,31 @@
  // L'anteprima di un tratto nel menu «Tratto» del dialogo: lo stesso disegno, su una linea sola.
  function linea(s){const w=Math.max(1,s.borderWidth??1),st=s.borderStyle||'solid',colore=s.borderColor||'#999999';
   return aDistanza({...s,borderWidth:w,borderMode:'rows'})?'height:'+w+'px;background:'+tratto(st,w,colore,s.borderGap,'bottom'):'height:0;border-top:'+w+'px '+st+' '+colore;}
- function html(t,inline=esc){
-  t=valida(t);const s={size:17,...t.style};
+ /* `eredita` è il modo delle SLIDE di PRESENTA (reveal-adapter.js): la tabella sta dentro un blocco che
+    ha già font, corpo, colore e allineamento suoi, e ciò che la tabella non dice lo prende da lì. Quindi
+    niente corpo di 17 px messo d'ufficio, niente allineamenti scritti quando nessuno li ha scelti, il
+    filetto nel colore del testo della slide (`--muted`) finché non se ne sceglie uno, e gli a capo
+    lasciati a chi disegna il testo della cella. Senza `eredita` l'uscita è quella di sempre, byte per
+    byte: gli appunti non se ne accorgono. */
+ function html(t,inline=esc,{eredita=false}={}){
+  t=valida(t);const s=eredita?{...t.style}:{size:17,...t.style};
+  if(eredita&&!s.borderColor)s.borderColor='var(--muted)';
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
   const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':''):'';};
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
   // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
   const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
-  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+(aDistanza(s)?' data-tratto="'+s.borderStyle+' '+(s.borderWidth??1)+' '+(s.borderColor||'#999999')+' '+latiDi(s,i,j).join(' ')+'"':'')+' style="'+bordi(s,i,j)+'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';'+(t.heights?.[i]?'padding:1mm 8px;':'padding:8px;')+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+inline(c).replace(/\n/g,'<br>')+'</'+tag+'>';}).join('')+'</tr>');
+  const righe=t.rows.map((r,i)=>(t.heights?.[i]?'<tr style="height:'+t.heights[i]+'mm">':'<tr>')+r.map((c,j)=>{if(coperta(i,j))return '';const tag=!i&&t.header?'th':'td',x=t.cells?.[i]?.[j]||{};return '<'+tag+campata(i,j)+(aDistanza(s)?' data-tratto="'+s.borderStyle+' '+(s.borderWidth??1)+' '+(s.borderColor||'#999999')+' '+latiDi(s,i,j).join(' ')+'"':'')+' style="'+bordi(s,i,j)+(eredita&&!(x.verticalAlign||s.verticalAlign)?'':'vertical-align:'+(x.verticalAlign||s.verticalAlign||'top')+';')+(eredita&&!(x.align||t.aligns?.[j]||s.align)?'':'text-align:'+(x.align||t.aligns?.[j]||s.align||'left')+';')+(t.heights?.[i]?'padding:1mm 8px;':'padding:8px;')+(!i&&t.header&&s.headerBackground?'background-color:'+s.headerBackground+';':'')+(!i&&t.header&&s.headerColor?'color:'+s.headerColor+';':'')+cella(i,j)+'">'+(eredita?inline(c):inline(c).replace(/\n/g,'<br>'))+'</'+tag+'>';}).join('')+'</tr>');
   // Le larghezze diventano un colgroup in percentuale: valgono nel banco stretto e sul foglio A4.
   const col=t.widths?'<colgroup>'+t.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup>':'';
   return '<table class="note-tabella" style="border-collapse:collapse;width:100%;'+(t.widths?'table-layout:fixed;':'')+esc(css(s))+'">'+col+(t.header?'<thead>'+righe.shift()+'</thead>':'')+'<tbody>'+righe.join('')+'</tbody></table>';
  }
+ /* Una tabella di PRESENTA copiata negli appunti: porta con sé anche bordi, colori di cella, larghezze
+    e celle unite, se la slide li ha (`delBlocco`); ciò che la slide prendeva dal suo foglio — font,
+    corpo, colori del testo e dello sfondo — si scrive, perché negli appunti il foglio è un altro. */
  function daPresenta(b,settings={},sfondo='#ffffff',font='Arial'){
-  const s=b.style||{};return valida({version:1,rows:b.table,header:true,style:{font,size:s.fontSize||32,color:s.color||(/^#(?:0f|1e)/i.test(sfondo)?'#ffffff':'#111111'),borderColor:/^#(?:0f|1e)/i.test(sfondo)?'#ffffff':'#555555',background:sfondo,align:s.align||'left',bold:s.bold===true||s.fontWeight>=600,italic:!!s.italic,underline:!!s.underline}});
+  const s=b.style||{},scuro=/^#(?:0f|1e)/i.test(sfondo),t=delBlocco(b);
+  return valida({...t,version:2,style:{font,size:Math.min(s.fontSize||32,100),color:s.color||(scuro?'#ffffff':'#111111'),borderColor:scuro?'#ffffff':'#555555',background:sfondo,align:s.align||'left',bold:s.bold===true||s.fontWeight>=600,italic:!!s.italic,underline:!!s.underline,...t.style}});
  }
  /* Colore di alcune celle: `colori` = {background, color}, null per togliere. Si può chiedere
     solo il fondo o solo il testo (l'altro resta com'era) passando undefined. */
@@ -356,48 +369,61 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- /* ---- Lo stesso editor in PRESENTA: che cosa una slide sa conservare ------------------------
-    L'editor delle tabelle è UNO (tabelle-ui.js) e si fa passare che cosa la destinazione sa
-    tenere: un comando che la destinazione non rende non si mostra. Qui sta l'elenco per PRESENTA,
-    MISURATO sul suo modello e sul suo disegno (modello.js: un blocco `table` è il testo delle
-    celle più lo stile comune dei blocchi; reveal-adapter.js: prima riga sempre <th>, un filetto
-    sotto ogni riga; deck.css). test/tabelle-presenta.js tiene ferma ogni riga: ciò che è «sì» cambia
-    davvero l'HTML della slide, ciò che è «no» non ha dove essere scritto.
-    `false` = PRESENTA non lo conserva; ciò che manca dall'elenco vale per tutti. */
- const SUPPORTO_PRESENTA=Object.freeze({stile:false,intestazione:false,misure:false,unioni:false,codice:false,verticale:false,allineamentoCelle:false,bordi:false,coloreCelle:false,coloreTesto:true});
+ /* ---- Lo stesso editor in PRESENTA: una slide conserva TUTTA la tabella --------------------
+    Decisione dell'utente del 17 novembre 2026 («estendi anche a PRESENTA l'editor delle tabelle di
+    APPUNTI»): il blocco `table` di una slide conserva la tabella nel formato degli appunti, e la slide
+    la disegna con `html` qui sopra — un disegno solo per editor, anteprima, player, proiezione ed
+    esportazione, invece di dieci regole da tenere uguali a mano.
+    Dove sta che cosa, nel blocco:
+    - `table`: il testo delle celle, com'è sempre stato;
+    - `style` (lo stile comune dei blocchi): font, corpo, peso, G/C/S, interlinea, allineamento e colore
+      del testo — una casa sola, quella che già usano i comandi di PRESENTA nel pannello del blocco;
+    - `tabella`: tutto il resto (intestazione sì/no, bordi, sfondi, posizione nella cella, Codice,
+      larghezze, altezze, celle unite, colori e allineamenti delle singole celle), SOLO se serve.
+    ⚠️ «Solo se serve» è la stessa forma della versione 2 delle tabelle degli appunti: una tabella che
+    non usa niente di nuovo resta scritta com'era, byte per byte, e la presentazione resta versione 1;
+    la prima tabella ricca porta la presentazione in versione 2, che una ZAINO di prima RIFIUTA
+    dicendolo («Versione del documento non supportata») invece di perdere i campi alla prima riscrittura.
+    test/tabelle-presenta.js tiene ferme le due cose: ciò che esiste resta identico, e ogni
+    impostazione dell'editor cambia davvero l'HTML della slide.
+    `SUPPORTO_PRESENTA` è ciò che l'editor NON deve mostrare in PRESENTA: oggi niente. */
+ const SUPPORTO_PRESENTA=Object.freeze({});
  const LIMITI_PRESENTA=Object.freeze({righe:20,colonne:10,cella:2000,dove:'in PRESENTA'});
- /* Le voci dello stile di un blocco che l'editor tocca, e come si chiamano nella tabella. Tutto il
-    resto dello stile del blocco (riquadro, aspetto, posizione verticale, griglia) non passa
-    dall'editor e torna com'era. */
+ // Le voci di testo: stanno nello stile del blocco, e l'editor le legge e le scrive lì.
  const VOCI_PRESENTA=[['fontFamily','font'],['fontSize','size'],['fontWeight','weight'],['bold','bold'],['italic','italic'],['underline','underline'],['lineHeight','lineHeight'],['align','align'],['color','color']];
+ // Le voci di stile che sono della tabella e basta: stanno in `tabella.style`.
+ const STILE_TABELLA=['background','headerBackground','headerColor','borderMode','borderStyle','borderWidth','borderColor','borderGap','code','verticalAlign'];
+ const PARTI=['widths','heights','aligns','cells','merge'];
  const cssDi=(caratteri,id)=>{if(!Object.hasOwn(caratteri,id))throw Error('Carattere non disponibile.');return caratteri[id].css;};
- /* Il blocco di una slide → la tabella che l'editor sa modificare. `caratteri` è il catalogo dei
-    font (PresentaModello.CARATTERI): in PRESENTA il font è un nome di catalogo, negli appunti CSS. */
- function daBlocco(b,caratteri){
+ /* La tabella di un blocco SENZA le voci di testo: è ciò che la slide disegna (il testo lo veste il
+    blocco) e ciò che il modello di PRESENTA convalida. `tabella` non ripete le celle: stanno in `table`.
+    ⚠️ Una voce di testo dentro `tabella.style` è un errore, non un doppione tollerato: due case per lo
+    stesso valore divergono al primo ritocco. */
+ function delBlocco(b){
   if(!b||!Array.isArray(b.table))throw Error('Il blocco non è una tabella.');
-  const s=b.style||{},stile={};
-  for(const [da,a] of VOCI_PRESENTA){if(s[da]===undefined||s[da]===null)continue;if(da==='fontFamily')stile.font=cssDi(caratteri,s.fontFamily);else if(typeof s[da]==='boolean'){if(s[da])stile[a]=true;}else stile[a]=s[da];}
-  return {version:1,rows:b.table.map(r=>r.slice()),header:true,style:stile};
+  const r=b.tabella;
+  if(r!==undefined){
+   if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Tabella della slide non valida.');
+   const k=Object.keys(r).find(k=>k==='rows'||!CAMPI.includes(k));if(k)throw k==='rows'?Error('Le celle stanno in «table», non in «tabella».'):sconosciuto('della tabella',k);
+   const v=Object.keys(r.style||{}).find(k=>!STILE_TABELLA.includes(k));if(v)throw Error('Stile della tabella non supportato in una slide: '+v+' (il testo si veste dal blocco).');
+  }
+  return valida({...(r||{}),version:2,rows:b.table,header:r?.header!==false,style:{...(r?.style||{})}});
  }
- /* Che cosa c'è in una tabella che PRESENTA non saprebbe conservare: nomi da dire a schermo. Con i
-    comandi nascosti dall'editor l'elenco è vuoto; se non lo è, si dichiara invece di perdere. */
- function nonConservato(t){
-  const st=t.style||{},out=[];
-  if(t.header===false)out.push('la tabella senza intestazione');
-  if(t.widths)out.push('le larghezze delle colonne');if(t.heights)out.push('le altezze delle righe');if(t.merge)out.push('le celle unite');
-  if(t.aligns?.some(Boolean))out.push('gli allineamenti delle colonne');
-  if(t.cells?.some(r=>r?.some(Boolean)))out.push('i colori e gli allineamenti delle singole celle');
-  if(st.background||st.headerBackground||st.headerColor)out.push('gli sfondi');
-  if(st.borderMode||st.borderStyle||st.borderWidth!==undefined||st.borderColor||st.borderGap!==undefined)out.push('i bordi');
-  if(st.code)out.push('il carattere a spaziatura fissa');if(st.verticalAlign)out.push('la posizione nella cella');
-  return out;
+ /* Il blocco di una slide → la tabella che l'editor sa modificare: quella del blocco, più le voci di
+    testo prese dal suo stile. `caratteri` è il catalogo dei font (PresentaModello.CARATTERI): in
+    PRESENTA il font è un nome di catalogo, negli appunti CSS. ⚠️ Non passa da `valida`: il corpo del
+    testo in una slide arriva a 160 px, negli appunti a 100. */
+ function daBlocco(b,caratteri){
+  const t=delBlocco(b),s=b.style||{};
+  for(const [da,a] of VOCI_PRESENTA){if(s[da]===undefined||s[da]===null)continue;if(da==='fontFamily')t.style.font=cssDi(caratteri,s.fontFamily);else if(typeof s[da]==='boolean'){if(s[da])t.style[a]=true;}else t.style[a]=s[da];}
+  return t;
  }
- /* La tabella dell'editor → ciò che cambia nel blocco: {table, style}. ⚠️ Una voce che l'editor non
-    ha toccato torna ESATTAMENTE com'era nel blocco (anche un `bold:false` scritto, che per la slide
-    non è lo stesso di «non scritto»): si confronta con ciò che `daBlocco` aveva dato, e si riscrive
-    solo ciò che è cambiato. Così una presentazione che esiste, aperta e richiusa, resta identica. */
+ /* La tabella dell'editor → il blocco NUOVO, intero. ⚠️ Una voce di testo che l'editor non ha toccato
+    torna ESATTAMENTE com'era (anche un `bold:false` scritto, che per la slide non è lo stesso di «non
+    scritto»): si confronta con ciò che `daBlocco` aveva dato e si riscrive solo ciò che è cambiato. E
+    `tabella` c'è solo se serve: un blocco che non usa niente di nuovo torna identico, senza il campo.
+    Torna il blocco intero e non una toppa perché una toppa non sa TOGLIERE `tabella`. */
  function aBlocco(t,b,caratteri){
-  const persi=nonConservato(t);if(persi.length)throw Error('PRESENTA non conserva '+persi.join(', ')+'.');
   const prima=daBlocco(b,caratteri).style,ora=t.style||{},stile={...(b.style||{})},uguale=(x,y)=>x===y||x===undefined&&y===false||x===false&&y===undefined;
   for(const [da,a] of VOCI_PRESENTA){
    if(uguale(prima[a],ora[a]))continue;
@@ -405,9 +431,16 @@
    else if(da==='fontFamily'){const id=Object.keys(caratteri).find(k=>caratteri[k].css===ora.font);if(!id)throw Error('Carattere non disponibile.');stile.fontFamily=id;}
    else stile[da]=ora[a];
   }
-  const patch={table:t.rows.map(r=>r.map(c=>String(c)))};
-  if(Object.keys(stile).length||b.style)patch.style=stile;
-  return patch;
+  const testo=VOCI_PRESENTA.map(v=>v[1]),v=valida({...t,version:2,style:Object.fromEntries(Object.entries(ora).filter(([k])=>!testo.includes(k)))}),ricca={};
+  if(!v.header)ricca.header=false;
+  /* Un «false» nello stile della tabella vuol dire «non c'è»: non si scrive, o basterebbe accendere e
+     rispegnere «Codice» per portare la presentazione in versione 2 senza motivo. */
+  const st=Object.fromEntries(Object.entries(v.style).filter(([,x])=>x!==false));if(Object.keys(st).length)ricca.style=st;
+  for(const k of PARTI)if(v[k])ricca[k]=v[k];
+  const n={...b,table:v.rows.map(r=>r.slice())};
+  if(Object.keys(stile).length||b.style)n.style=stile;
+  if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
+  return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,nonConservato};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA};
 }));

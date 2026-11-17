@@ -638,18 +638,19 @@
   const ascolta=e=>{if(e.source!==preview.contentWindow)return;if(e.data?.tipo==='presenta-caricato')invia({tipo:'quadro',documento:r.documento,posizione:{...p,fragmentIndex:-1},provaAnimazioni:true});if(e.data?.presenta!==canaleProva)return;if(e.data.tipo==='pronto'){dialog.dataset.pronto='true';controlli.forEach(b=>b.disabled=false);statoProva.textContent='Usa Avanti e Indietro per provare i clic.';}if(e.data.tipo==='errore')statoProva.textContent=e.data.error;};window.addEventListener('message',ascolta);dialog.append(bar,preview);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
 
- /* L'editor delle tabelle è quello di APPUNTI (appunti/tabelle-ui.js), lo STESSO dialogo: PRESENTA gli
-    passa il blocco, che cosa una slide sa conservare (AppuntiTabelle.SUPPORTO_PRESENTA, misurato: ciò
-    che non rende non si mostra) e come si salva. ⚠️ Un solo `cambiaBlocco` con celle e stile insieme:
-    la modifica resta UN passo di annulla/ripeti, come col dialogo di prima. Ciò che l'editor non tocca
-    (riquadro, aspetto) torna com'era: lo garantisce `aBlocco`, provato in test/tabelle-presenta.js. */
+ /* L'editor delle tabelle è quello di APPUNTI (appunti/tabelle-ui.js), lo STESSO dialogo con TUTTE le sue
+    impostazioni: il blocco conserva la tabella nel formato degli appunti (AppuntiTabelle.daBlocco /
+    aBlocco) e la slide la disegna con lo stesso modulo. ⚠️ Una sola operazione `blocco` con celle, stile
+    e tabella insieme: la modifica resta UN passo di annulla/ripeti. Si passa il blocco INTERO e non una
+    toppa a `cambiaBlocco`, perché una toppa non sa togliere il campo `tabella` quando non serve più.
+    Ciò che l'editor non tocca (riquadro, aspetto) torna com'era: test/tabelle-presenta.js. */
  function modificaTabella(id){
   if(typeof AppuntiTabelleUI==='undefined')throw Error('Le tabelle si modificano dall’editor di PRESENTA nell’app.');
   const T=AppuntiTabelle,documentoId=D.documento.id,sid=posizione().slide.id,blocco=posizione().slide.blocks.find(b=>b.id===id),fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff';
   AppuntiTabelleUI.editor({tabella:T.daBlocco(blocco,M.CARATTERI),nome:'Modifica tabella nella slide',classe:'presenta-tabella-dialog',supporta:T.SUPPORTO_PRESENTA,limiti:T.LIMITI_PRESENTA,
    fontBase:()=>blocco.style?.fontFamily||D.documento.settings.fontFamily||'zaino',dimensione:{base:32,min:12,max:160},fondo,colore:M.contrasto(fondo),
    valido:()=>D.documento?.id===documentoId&&posizione()?.slide.id===sid,
-   applica:t=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');cambiaBlocco(id,T.aBlocco(t,blocco,M.CARATTERI));campiSlide();}});
+   applica:t=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');op({tipo:'blocco',blockId:id,block:T.aBlocco(t,blocco,M.CARATTERI)});campiSlide();}});
  }
  async function frammentoMedia(id){
   fineScrittura();const d=D.documento,s=posizione().slide,block=s.blocks.find(b=>b.id===id),z=corso,r=await call({azione:'vista',documento:d});if(corso!==z||D.documento?.id!==d.id)return;

@@ -1,5 +1,5 @@
 /* Resa comune di slide e note. Il Markdown passa da un albero di token consentiti. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('marked'),require('katex'),require('./modello'),require('./testo'),require('./animazioni'),require('./fonti'),require('../../../lib/validate').validatePresentazione,require('../squig/tratti'));else root.PresentaReveal=factory(root.marked,root.katex,root.PresentaModello,root.PresentaTesto,root.PresentaAnimazioni,root.PresentaFonti,undefined,root.ZainoSquigTratti);})(typeof window==='undefined'?this:window,function(marked,katex,M,T,A,F,valida,Q){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('marked'),require('katex'),require('./modello'),require('./testo'),require('./animazioni'),require('./fonti'),require('../../../lib/validate').validatePresentazione,require('../squig/tratti'),require('../appunti/tabelle'));else root.PresentaReveal=factory(root.marked,root.katex,root.PresentaModello,root.PresentaTesto,root.PresentaAnimazioni,root.PresentaFonti,undefined,root.ZainoSquigTratti,root.AppuntiTabelle);})(typeof window==='undefined'?this:window,function(marked,katex,M,T,A,F,valida,Q,Tb){
  'use strict';
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const parser=new marked.Marked({gfm:true,breaks:false});
@@ -90,7 +90,10 @@
    else if(b.type==='title')contenuto='<h2>'+testo(b,true)+'</h2>';
    else if(b.type==='text')contenuto=origini.get(b.id)==='pdf'?'<span class="presenta-link-fonte" role="link" tabindex="0" aria-haspopup="dialog" data-apri-fonte title="Apri fonte">'+testo(b,true)+'</span>':testo(b);
    else if(b.type==='shape'){const figura={rectangle:'<rect x="2" y="2" width="96" height="96"/>',ellipse:'<ellipse cx="50" cy="50" rx="48" ry="48"/>',arrow:'<path d="M2 35H60V10L98 50L60 90V65H2Z"/>'}[b.shape];contenuto='<svg class="presenta-forma" role="img" aria-label="'+({rectangle:'Rettangolo',ellipse:'Ellisse',arrow:'Freccia'})[b.shape]+'" viewBox="0 0 100 100" preserveAspectRatio="none" fill="currentColor">'+figura+'</svg>';}
-   else if(b.type==='table')contenuto='<table>'+b.table.map((r,i)=>'<tr>'+r.map(c=>'<'+(i?'td':'th')+'>'+markdown(c,errors,b.id,true)+'</'+(i?'td':'th')+'>').join('')+'</tr>').join('')+'</table>';
+   /* La tabella la disegna il modulo delle tabelle degli appunti, in modo «eredita»: lo STESSO disegno
+      per anteprima, player, proiezione ed esportazione (tutti passano da qui), e per le tabelle di prima
+      come per quelle ricche. Il testo di ogni cella resta del motore di PRESENTA (formule, link). */
+   else if(b.type==='table')contenuto=Tb.html(Tb.delBlocco(b),c=>markdown(c,errors,b.id,true),{eredita:true});
    else if(b.type==='math')contenuto=formula(b.latex,b.display,errors,b.id);
    else if(b.type==='list')contenuto='<ul>'+b.items.map(i=>'<li>'+fragments(testo(i),i.id,s)+'</li>').join('')+'</ul>';
    else{

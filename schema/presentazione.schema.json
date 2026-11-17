@@ -5,7 +5,10 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "id": {
       "type": "string",
@@ -932,6 +935,39 @@
                           1.2,
                           1.3
                         ]
+                      },
+                      "tabella": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "version"
+                        ],
+                        "properties": {
+                          "version": {
+                            "const": 2
+                          },
+                          "header": {
+                            "type": "boolean"
+                          },
+                          "style": {
+                            "type": "object"
+                          },
+                          "widths": {
+                            "type": "array"
+                          },
+                          "heights": {
+                            "type": "array"
+                          },
+                          "aligns": {
+                            "type": "array"
+                          },
+                          "cells": {
+                            "type": "array"
+                          },
+                          "merge": {
+                            "type": "array"
+                          }
+                        }
                       }
                     },
                     "required": [
