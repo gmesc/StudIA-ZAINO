@@ -12,6 +12,14 @@ async function scegli(id){await c.clicca('#noteHost .note-lingua');await c.clicc
   await c.clicca('#noteHost .note-lingua');
   A.deepEqual(await c.val("[...document.querySelectorAll('.note-dizionari-menu button')].slice(-2).map(b=>b.dataset.dizionariAzione)"),['scarica','abbina']);
   A.deepEqual(await c.sceltaVisibile('.note-dizionari-menu:popover-open'),{chiaro:true,scuro:true},'lingua: la voce scelta ha il fondo e la spunta dei menu, chiaro e scuro');
+  /* Una colonna sola (scelta dell'utente, «Come stili»): il testo comincia nello stesso punto in tutte le
+     voci, lingue e azioni, e l'icona delle azioni sta dove sta la spunta, alla sua misura e centrata. */
+  const colonna=await c.val(`(()=>{const m=document.querySelector('.note-dizionari-menu:popover-open'),voci=[...m.querySelectorAll('button')].filter(b=>b.getClientRects().length);
+   const testo=e=>{const t=document.createTreeWalker(e,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.textContent.trim()?1:3}).nextNode(),g=document.createRange();g.selectNodeContents(t);return Math.round((g.getClientRects()[0].left-e.getBoundingClientRect().left)*10)/10;};
+   const s=m.querySelector('[aria-checked=true]'),b=getComputedStyle(s,'::before'),spunta={x:parseFloat(getComputedStyle(s).borderLeftWidth)+parseFloat(b.left),w:parseFloat(b.width)};
+   return {testi:[...new Set(voci.map(testo))],spunta,icone:[...m.querySelectorAll('[data-dizionari-azione]')].map(a=>{const i=a.querySelector('.ui-icon').getBoundingClientRect(),q=a.getBoundingClientRect();return {x:Math.round((i.left-q.left)*10)/10,w:Math.round(i.width*10)/10,centrata:Math.abs(i.top+i.height/2-q.top-q.height/2)<=0.5};})};})()`);
+  A.equal(colonna.testi.length,1,'lingua: il testo comincia nello stesso punto in tutte le voci, lingue e azioni: '+JSON.stringify(colonna));
+  A.deepEqual(colonna.icone,colonna.icone.map(()=>({x:colonna.spunta.x,w:colonna.spunta.w,centrata:true})),'le icone delle azioni stanno dove sta la spunta, alla sua misura: '+JSON.stringify(colonna));
   fs.writeFileSync('/private/tmp/zaino-dizionari-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.clicca('[data-dizionari-azione=scarica]');await wait("document.querySelectorAll('[data-dizionario-scarica]').length===3");
   if(process.env.STUDIA_DIZIONARI_RETE==='1'){

@@ -9,6 +9,12 @@
 .note-dizionari-menu,.note-dizionari-dialog{font-family:var(--font-text),var(--emoji-font),sans-serif;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:8px;box-shadow:var(--sh-3d)}
 .note-dizionari-menu{position:fixed;inset:auto;margin:0;max-height:70vh;overflow:auto;min-width:220px}
 .note-dizionari-menu .tbtn{display:flex;width:100%;justify-content:flex-start;gap:8px;font:inherit;text-transform:none;letter-spacing:normal;padding:8px;height:auto}
+/* Le due azioni (Scarica, Abbina) stanno nella colonna delle lingue (scelta dell'utente, «Come stili»):
+   l'icona dove sta la spunta, alla sua misura e centrata, e il testo dove comincia quello delle lingue.
+   I numeri sono i token della scelta in comandi.css: qui non si ripetono. Solo in questo menu: le altre
+   .tbtn con icona dell'app hanno la loro colonna (in em) e non si toccano. */
+.note-dizionari-menu .tbtn[data-dizionari-azione]{position:relative;padding-left:var(--scelta-testo)}
+.note-dizionari-menu .tbtn[data-dizionari-azione]>.ui-icon{position:absolute;left:var(--scelta-spunta-x);top:50%;width:var(--scelta-spunta);height:var(--scelta-spunta);margin:calc(var(--scelta-spunta) / -2) 0 0}
 .note-dizionari-menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .note-dizionari-dialog{width:min(560px,90vw);max-height:80vh;overflow:auto}.note-dizionari-dialog h3{flex:1;margin:0;font:inherit;font-weight:600}.note-dizionari-dialog .tbar{gap:8px}.note-dizionari-dialog select{padding:6px;border:1px solid var(--line)}
 .note-dizionario-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.note-dizionari-dialog::backdrop{background:rgb(0 0 0 / .25)}
