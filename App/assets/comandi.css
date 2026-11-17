@@ -104,8 +104,11 @@
 }
 :root #helpPop .hp-no li::before { mask-image:var(--icon-x); }
 
-/* La scelta nei menu usa lo stesso verde dei comandi accesi, senza un visto. */
-:root :is(.popmenu,[popover],[role="menu"]) :is([role="menuitemradio"][aria-checked="true"],[role="option"][aria-selected="true"]){background:var(--comando-selezionato-bg);color:var(--comando-ink)}
+/* La scelta nei menu usa lo stesso verde dei comandi accesi, senza un visto.
+ * ⚠️ Deve pesare più delle voci a riposo: la regola dei comandi trasparenti pesa (0,4,1), perché
+ * `.mseg button` porta il suo elemento dentro :is(), e le voci dei menu del font sono `.tbtn`.
+ * Senza i due :not() la scelta pesava (0,4,0) e perdeva: la voce in uso era uguale alle altre. */
+:root :is(.popmenu,[popover],[role="menu"]) :is([role="menuitemradio"][aria-checked="true"],[role="option"][aria-selected="true"]):not(.zchat-citation):not(.zstudio-card-open){background:var(--comando-selezionato-bg);color:var(--comando-ink)}
 :root :is(.popmenu,[popover],[role="menu"]) [role="menuitemradio"]::before{content:none;display:none}
 
 /* Opzioni e schede delle impostazioni conservano la scala del loro contesto. */

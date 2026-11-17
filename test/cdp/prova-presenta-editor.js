@@ -85,6 +85,7 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(await c.val('(()=>{const p=document.querySelector(".presenta-tipografia-popup"),r=p.getBoundingClientRect();return p.matches(":popover-open")&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})()'),'bubble dentro la finestra');
   fs.writeFileSync('/private/tmp/presenta-overflow-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await click('Carattere');await wait('!!document.querySelector(".presenta-menu-caratteri:popover-open")');
+  assert.deepEqual(await c.sceltaVisibile('.presenta-menu-caratteri:popover-open'),{chiaro:true,scuro:true},'PRESENTA: la voce del font in uso si vede, chiaro e scuro');
   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   assert(await c.val('document.querySelector(".presenta-tipografia-popup").matches(":popover-open")'),'Escape chiude prima il menu figlio');
   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
