@@ -65,9 +65,14 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Il doppio clic la APRE: ora si scrive.
   await doppio(C11);A.deepEqual((await c.val(STATO)).aperte,['Riga 1 · Colonna 1'],'il doppio clic apre la cella');
   await c.invia('Input.insertText',{text:'!'});A.equal(await valore(C11),'Colonna 1!','aperta, la cella prende ciò che si scrive (il cursore in fondo)');
-  // Esc a strati: prima si smette di scrivere (la cella resta scelta), poi la scelta si spegne; il dialogo resta aperto.
+  /* Esc: si smette di scrivere e la cella resta scelta. E basta: altri Esc non spengono la scelta e non chiudono il
+     dialogo (17 novembre 2026, tarda sera: un Esc di troppo chiudeva il dialogo e si perdevano le modifiche). */
   await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),{...VUOTO,scelte:['Riga 1 · Colonna 1']},'Esc: si smette di scrivere, la cella resta scelta');
-  await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'Esc di nuovo: la scelta si spegne, il dialogo resta');
+  for(let k=0;k<3;k++)await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),{...VUOTO,scelte:['Riga 1 · Colonna 1']},'altri tre Esc: la scelta resta e il dialogo resta aperto');
+  // La scelta si spegne coi pallini: quello dell'angolo la prende e il secondo clic la spegne.
+  const ANGOLO=D+' .note-tabella-pallino[data-asse="tabella"]',spegni=async()=>{await c.clicca(ANGOLO);await c.clicca(ANGOLO);};
+  await spegni();A.deepEqual(await c.val(STATO),VUOTO,'due clic sul pallino dell’angolo: niente scelto');
+  await c.val(`document.querySelector(${q(C11)}).focus()`);
   // Da tastiera: Tab porta alla cella dopo e la SCEGLIE (col mouse sceglie il clic; il fuoco rimesso da un menu non sceglie niente).
   await tasto('Tab','Tab',9);A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 2'],'Tab porta alla cella dopo e la sceglie');
   /* Un clic FUORI dalla cella aperta la richiude (qui sul titolo del dialogo). ⚠️ Non sull'etichetta «Prima riga
@@ -83,7 +88,13 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await conTasto(D+' [aria-label="Riga 3 · Colonna 2"]',MULTI);A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1'],'di nuovo sulla stessa cella: esce');
   await c.clicca(C11);await conTasto(D+' [aria-label="Riga 2 · Colonna 2"]',MAIUSCOLO);
   A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1','Riga 1 · Colonna 2','Riga 2 · Colonna 1','Riga 2 · Colonna 2'],'Maiuscolo-clic: il rettangolo');
-  await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'Esc spegne anche la scelta di più celle');
+  await tasto('Escape','Escape',27);A.equal((await c.val(STATO)).scelte.length,4,'Esc non spegne la scelta di più celle');await spegni();
+  /* ⌘-clic nella parte VUOTA della cella, sotto il testo: anche lì la cella entra nella scelta al primo colpo (prova a
+     mano: prima prendeva solo la casella di testo, e il clic lì sotto accendeva un bordo grigio senza scegliere). */
+  await c.clicca(C11);const sotto=await c.val(`(()=>{const b=document.querySelector(${q(D+' [aria-label="Riga 3 · Colonna 2"]')}).parentElement.getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.bottom-4)};})()`);
+  A.equal(await c.val(`document.elementFromPoint(${sotto.x},${sotto.y}).classList.contains('note-tabella-cella')`),true,'il punto è nella cella, sotto la casella di testo');
+  for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:sotto.x,y:sotto.y,button:'left',clickCount:1,modifiers:MULTI});
+  A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1','Riga 3 · Colonna 2'],'⌘-clic sotto il testo: la cella entra al primo colpo');await spegni();
   // Il font segue la SCELTA: con la cella scelta, solo quella cella.
   const scegliFont=async nome=>{await c.clicca(D+' [aria-label="Font"]');await wait(`!!document.querySelector(${q(D+' .presenta-lista-caratteri')})`);await c.val(`document.querySelector(${q(D+' .presenta-lista-caratteri [aria-label='+JSON.stringify(nome)+']')}).scrollIntoView({block:'center'})`);await c.clicca(D+' .presenta-lista-caratteri [aria-label='+q(nome)+']');await wait(`!document.querySelector(${q(D+' .presenta-lista-caratteri')})`);};
   const fontCelle=(f='Georgia')=>c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-celle textarea')})].map(a=>new RegExp(${q(f)}).test(a.style.fontFamily))`);
@@ -96,7 +107,6 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.clicca(R3);A.deepEqual(await c.val(STATO),VUOTO,'il secondo clic sullo stesso pallino spegne la scelta');
   await c.clicca(R3);await scegliFont('Courier');A.deepEqual(await fontCelle('Courier'),[false,false,false,false,true,true],'con la riga scelta, il font va a tutte le sue celle');
   // Il pallino dell'angolo: tutta la tabella, con la cornice intorno a tutte le celle; al secondo clic si spegne.
-  const ANGOLO=D+' .note-tabella-pallino[data-asse="tabella"]';
   await c.clicca(ANGOLO);A.deepEqual(await c.val(STATO),{...VUOTO,pallini:['Tutta la tabella'],cornice:true},'il pallino dell’angolo sceglie tutta la tabella');
   A.equal(await c.val(`(()=>{const g=document.querySelector(${q(D+' .note-tabella-celle')}),k=g.querySelector('.note-tabella-selezione').getBoundingClientRect(),a=[...g.querySelectorAll('.note-tabella-cella')].map(e=>e.getBoundingClientRect());return Math.max(Math.abs(k.left-Math.min(...a.map(r=>r.left))),Math.abs(k.top-Math.min(...a.map(r=>r.top))),Math.abs(k.right-Math.max(...a.map(r=>r.right))),Math.abs(k.bottom-Math.max(...a.map(r=>r.bottom))))<=1.5;})()`),true,'la cornice gira intorno a tutte le celle');
   await c.clicca(ANGOLO);A.deepEqual((await c.val(STATO)).pallini,[],'e al secondo clic si spegne');
@@ -111,8 +121,8 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   for(const tema of ['chiaro','scuro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(150);
    await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await c.pausa(450);
    A.equal(await COLORI(D+' .note-tabella-segno[data-dove="dopo"]'),'rgba(0, 0, 0, 0) | rgb(209, 213, 219) | rgb(209, 213, 219)',tema+': a riposo gray-300 su fondo trasparente');
-   await sopra(D+' .note-tabella-segno[data-dove="dopo"]');A.equal(await COLORI(D+' .note-tabella-segno[data-dove="dopo"]'),'rgb(209, 250, 229) | rgb(4, 120, 87) | rgb(4, 120, 87)',tema+': il + al passaggio emerald-100 / emerald-700');
-   await sopra(D+' .note-tabella-segno[data-dove="fuori"]');A.equal(await COLORI(D+' .note-tabella-segno[data-dove="fuori"]'),'rgb(254, 226, 226) | rgb(185, 28, 28) | rgb(185, 28, 28)',tema+': il × al passaggio red-100 / red-700');}
+   await sopra(D+' .note-tabella-segno[data-dove="dopo"]');A.equal(await COLORI(D+' .note-tabella-segno[data-dove="dopo"]'),'rgb(209, 250, 229) | rgb(4, 120, 87) | rgba(0, 0, 0, 0)',tema+': il + al passaggio emerald-100 / emerald-700, senza bordo');
+   await sopra(D+' .note-tabella-segno[data-dove="fuori"]');A.equal(await COLORI(D+' .note-tabella-segno[data-dove="fuori"]'),'rgb(254, 226, 226) | rgb(185, 28, 28) | rgba(0, 0, 0, 0)',tema+': il × al passaggio red-100 / red-700, senza bordo');}
   await c.val(`document.documentElement.dataset.theme='chiaro'`);
   // Il + a destra aggiunge una colonna dopo la 2, che resta scelta; il × la toglie (è vuota: niente conferma).
   await c.clicca(D+' .note-tabella-segno[data-dove="dopo"]');A.deepEqual([(await c.val(STATO)).pallini,await c.val(`document.querySelectorAll(${q(D+' .note-tabella-pallino[data-asse="colonna"]')}).length`)],[['Colonna 3'],3],'+ a destra: una colonna nuova dopo, scelta');
@@ -133,7 +143,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const sola=await alte();A(Math.abs(sola[1]-venti)<=2&&sola[0]<venti-10&&sola[2]<venti-10,'una cella: 20 mm alla sua riga sola: '+q(sola));
   A.equal((await c.val(MISURE)).larghezza,true,'una cella: la larghezza della sua colonna');await altezza('');
   await conTasto(D+' [aria-label="Riga 3 · Colonna 2"]',MULTI);A.equal((await c.val(MISURE)).larghezza,false,'più celle in colonne diverse: larghezza spenta');
-  await tasto('Escape','Escape',27);
+  await spegni();
   /* I campi tarati sul contenuto: Spessore e Distanza larghi quanto il numero più lungo («5,5», «20» o «auto») più
      l'unità e le freccine, non più 96 px fissi. */
   await c.val(`document.querySelector(${q(D+' [data-sezione="bordi"]')}).click()`);await c.pausa(200);
@@ -157,14 +167,15 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.val(`AppuntiA4.scegli(NOTES,'scrittura')`);await wait(`!AppuntiA4.attiva(NOTES)`);
   const copiata=sorgente.slice(sorgente.indexOf('```zaino-tabella'),sorgente.indexOf('```',sorgente.indexOf('```zaino-tabella')+3)+3);A.match(copiata,/^```zaino-tabella\n\{.*\}\n```$/s);
   /* Una tabella NUOVA ha il font dell'appunto (richiesta dell'utente): in un appunto in Georgia il dialogo mostra
-     Georgia e le celle sono in Georgia, e la tabella scritta non ne ha uno suo (lo eredita). Esc, con niente
-     di scelto, chiude il dialogo senza scrivere niente. */
+     Georgia e le celle sono in Georgia, e la tabella scritta non ne ha uno suo (lo eredita). Esc, anche con niente
+     di scelto, non chiude il dialogo; Annulla sì, senza scrivere niente. */
   await c.val(`(async()=>{await noteFlush?.();noteMolla();})()`).catch(()=>{});
   file2=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Appunto in Georgia',font:'georgia'},'Testo.');notesReload();noteOpen(r.file,NOTES);return r.file;})()`);
   await wait(`!!NOTES.cur&&NOTES.cur.file===${q(file2)}&&!!NOTES.mde`);const primaDi=await c.val('NOTES.mde.codemirror.getValue()');
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);
   A.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(D)});return [d.querySelector('[aria-label="Font"]').title,[...d.querySelectorAll('.note-tabella-celle textarea')].every(a=>/Georgia/.test(getComputedStyle(a).fontFamily))];})()`),['Georgia',true],'una tabella nuova ha il font dell’appunto');
-  await tasto('Escape','Escape',27);await wait(`!document.querySelector(${q(D)})`,'Esc senza scelta chiude il dialogo');A.equal(await c.val('NOTES.mde.codemirror.getValue()'),primaDi,'chiuso con Esc, l’appunto non cambia');
+  await tasto('Escape','Escape',27);await c.pausa(300);A.equal(await c.val(`!!document.querySelector(${q(D+'[open]')})`),true,'Esc senza niente di scelto NON chiude il dialogo');
+  await c.clicca(D+' .note-tabella-bar [aria-label="Annulla"]');await wait(`!document.querySelector(${q(D)})`,'Annulla chiude il dialogo');A.equal(await c.val('NOTES.mde.codemirror.getValue()'),primaDi,'chiuso con Annulla, l’appunto non cambia');
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
   A.doesNotMatch(await c.val('NOTES.mde.codemirror.getValue()'),/"font"/,'applicata senza toccare il font, la tabella non ne scrive uno: eredita quello dell’appunto');
   await c.val('void ZainoSquigUI.apri()');await wait(`!!document.querySelector('.squig-dialog[open] .squig-scelta')`,'la finestra Squig');
@@ -213,7 +224,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const mia=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='table'),f=PresentaModello.sfondoSlide(ZainoPresenta.documento,ZainoPresenta.documento.stacks[0].slides[0]).background||'#ffffff';return AppuntiTabelle.scrivi(AppuntiTabelle.daPresenta({...b,style:{...b.style,color:b.style?.color||PresentaModello.contrasto(f)}},ZainoPresenta.documento.settings,f,PresentaModello.CARATTERI[b.style?.fontFamily||ZainoPresenta.documento.settings.fontFamily||'zaino'].css));})()`);
   A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,mia)),true);await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.filter(b=>b.type==='table').length===2`,'l’oggetto copiato in PRESENTA incollato');
   t=await tabelle();A.equal(t[1].style.fontSize,12,'è l’oggetto di PRESENTA, col suo stile, non una conversione dagli appunti');A.notEqual((await toast())?.[0],'Tabella incollata dagli appunti.');
-  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc a strati, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
+  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che non spegne e non chiude, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
  }finally{
   fw?.close();
   /* ⚠️ La presentazione della prova si CHIUDE e si TOGLIE: lasciata nello zaino, la prova di PRESENTA che gira

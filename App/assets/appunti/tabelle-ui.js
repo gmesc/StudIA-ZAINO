@@ -34,7 +34,7 @@
   /* `scelta` e `modifica`: che cosa è scelto e quale cella è aperta per scrivere (AppuntiTabelleScelta, provato
      in Node). r, c = l'ultima cella toccata: da lì partono «Applica a» e le misure della scheda Tabella. */
   const SC=AppuntiTabelleScelta;
-  let r=0,c=0,attivo,sezione='tabella',aperto,scelta=null,modifica=null,escPreso=false,tastiera=false;
+  let r=0,c=0,attivo,sezione='tabella',aperto,scelta=null,modifica=null,tastiera=false;
   const mac=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator);
   function popup(classe,contenuto,x,y){aperto?.remove();const pop=E('div',null,'popmenu presenta-menu '+classe);pop.popover='auto';pop.append(contenuto);dialog.append(pop);pop.showPopover();const b=pop.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(x,innerWidth-b.width-8))+'px';pop.style.top=Math.max(8,Math.min(y,innerHeight-b.height-8))+'px';pop.addEventListener('toggle',e=>{if(e.newState==='closed')pop.remove();});aperto=pop;return pop;}
   const typo=ZainoTipografia.crea({popup,contesto:()=>()=>dialog.open});
@@ -122,13 +122,16 @@
        macOS, Ctrl su Windows e Linux (TastiNomi.suMac) — una cella entra nella scelta o ne esce; con Maiuscolo
        si sceglie il rettangolo dall'ultima cella toccata. */
     area.onfocus=()=>{if(tastiera)tocca();};
-    area.onpointerdown=e=>{if(e.button!==0||SC.scrive({scelta,modifica},i,j))return;
+    /* ⚠️ Il pointerdown sta sulla CELLA intera, non sulla sola casella: la casella è alta quanto il suo testo, e un
+       clic nella parte vuota sotto (anche un ⌘-clic) dava il fuoco alla casella senza sceglierla — il «bordo
+       grigio» e il ⌘-clic che non prendeva al primo colpo (prova a mano del 17 novembre 2026, tarda sera). */
+    box.onpointerdown=e=>{if(e.button!==0||SC.scrive({scelta,modifica},i,j))return;
      if(e.shiftKey||SC.multiplo(e,mac)){e.preventDefault();modifica=null;scelta=e.shiftKey?SC.intervallo([r,c],[i,j]):SC.aggiungi(tab.rows,scelta,i,j);if(!e.shiftKey){r=i;c=j;}aggiornaCelle();mostra();return;}
      tocca();};
     area.ondblclick=e=>{if(SC.scrive({scelta,modifica},i,j))return;e.preventDefault();apri();};
     area.onkeydown=e=>{if((e.key==='Enter'||e.key==='F2')&&!SC.scrive({scelta,modifica},i,j)){e.preventDefault();apri();}};
     area.onblur=()=>{if(SC.scrive({scelta,modifica},i,j)){modifica=null;aggiornaCelle();}};
-    box.onclick=e=>{if(e.target===box)area.focus();};box.ondblclick=e=>{if(e.target===box)apri();};box.append(area);griglia.append(box);});});
+    box.onclick=e=>{if(e.target===box&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey)area.focus();};box.ondblclick=e=>{if(e.target===box)apri();};box.append(area);griglia.append(box);});});
    aggiornaCelle();attivo=griglia.querySelector('textarea[data-riga="'+r+'"][data-colonna="'+c+'"]');}
   let ridisegnaTratto=null;
   /* ⚠️ Un testo più grande (dimensione o interlinea) può non stare più in una riga alta a mano: la riga
@@ -299,12 +302,13 @@
   sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
   dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore);dialog.addEventListener('close',()=>dialog.remove(),{once:true});
-  /* Esc a strati (AppuntiTabelleScelta.esc): chi scrive in una cella smette, poi la scelta si spegne, e solo
-     quando non c'è niente da togliere Esc chiude il dialogo. Un menu o una tavolozza aperti se lo prendono
-     loro. ⚠️ Il `cancel` del dialogo arriva DOPO il keydown: lo si ferma con la stessa decisione. */
+  /* Esc (AppuntiTabelleScelta.esc): chi scrive in una cella smette; nient'altro — la scelta resta e il dialogo
+     NON si chiude, mai (17 novembre 2026, tarda sera: un Esc di troppo chiudeva il dialogo e si perdevano le
+     modifiche). Un menu o una tavolozza aperti se lo prendono loro. ⚠️ Il `cancel` del dialogo si ferma
+     sempre: anche un Esc che arrivasse lì non chiude. */
   dialog.addEventListener('keydown',e=>{if(e.key!=='Escape'||dialog.querySelector(':popover-open'))return;const st=SC.esc({scelta,modifica});if(!st.consumato)return;
-   e.preventDefault();e.stopPropagation();escPreso=true;setTimeout(()=>{escPreso=false;});scelta=st.scelta;modifica=st.modifica;aggiornaCelle();mostra();},true);
-  dialog.addEventListener('cancel',e=>{if(escPreso)e.preventDefault();});
+   e.preventDefault();e.stopPropagation();scelta=st.scelta;modifica=st.modifica;aggiornaCelle();mostra();},true);
+  dialog.addEventListener('cancel',e=>e.preventDefault());
   /* Un clic fuori dalla cella aperta la richiude anche quando la finestra non ha il fuoco del sistema: lì il
      `blur` della casella non arriva (document.hasFocus() falso), e la cella restava aperta. */
   // Solo Tab porta il fuoco su una casella per sceglierla: Invio o Spazio in un menu che si chiude non contano.

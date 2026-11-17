@@ -15,7 +15,7 @@ async function seleziona(testo,da,a){await c.val(`(()=>{const cm=NOTES.mde.codem
 async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");await c.clicca('.note-elenchi-menu:popover-open [data-valore='+q(valoreVoce)+']');await c.pausa(200);}
 (async()=>{
  await c.collega();await wait("typeof AppuntiStrumenti!=='undefined'&&typeof AppuntiElenchi!=='undefined'&&zainoAttivo()==='biologia'");await c.partiPulito();
- const prima=await c.val('({tema:document.documentElement.dataset.theme,memoria:{...localStorage}})'),vault=await c.val('vault.path');A(vault.includes('studia-zaino-prova-'));let file;
+ const prima=await c.val('({tema:document.documentElement.dataset.theme,memoria:{...localStorage}})'),vault=await c.val('vault.path');A(vault.includes('studia-zaino-prova-'));let file,file2;
  try{
   file=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Elenchi '+Date.now()},'uno\\ndue');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(n.file,NOTES);return n.file;})()`);
   await wait("!!document.querySelector('#noteHost .note-elenchi')&&NOTES.mde&&NOTES.cur");await c.pausa(300);
@@ -66,11 +66,29 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n  2. erewrwer\n    3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
   A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
   const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
-  console.log('✓ Elenchi: un bottone, segno pallino/trattino, numerato e toglie, Indice con l’icona numerata, livelli del pallino e numeri composti');
+  /* Sul FOGLIO A4 i numeri degli elenchi e il primo carattere di un paragrafo non si tagliano (prova a mano del 17 novembre
+     2026: «il piede dei numeri 1 ... perde un pezzo, come se venisse croppato dal margine sinistro della pagina»). L'area
+     di testo taglia sopra, sotto e a destra, e a sinistra lascia il margine della pagina (appunti/a4.css): si misura
+     l'inchiostro di ogni numero (Courier, fino a «100.») contro il bordo sinistro di ciò che si vede. ⚠️ Il font del numero
+     si compone dalle proprietà singole: lo shorthand `font` di uno pseudo-elemento torna vuoto, e misurava col font di
+     riserva (la prima versione di questo controllo era verde anche sul CSS che tagliava). */
+  await c.val('noteMolla()');
+  file2=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Elenchi A4 '+Date.now(),font:'courier'},${q('1 litro, x 1\n\n1. Primo\n2. Secondo\n   1. Sotto\n\n98. Novantotto\n99. Novantanove\n100. Cento')});notesReload();noteOpen(n.file,NOTES);return n.file;})()`);
+  await wait(`!!NOTES.cur&&NOTES.cur.file===${q(file2)}&&!!NOTES.mde`);await c.val(`AppuntiA4.scegli(NOTES,'a4')`);
+  await wait(`!!document.querySelector('#noteHost .note-a4-paper .note-a4-flow li')`);await c.val('document.fonts.ready');await c.pausa(400);
+  const a4=await c.val(`(()=>{const area=document.querySelector('#noteHost .note-a4-paper .note-a4-content'),ar=area.getBoundingClientRect(),scala=ar.width/area.offsetWidth,st=getComputedStyle(area),m=/inset\\(0px 0px 0px -([\\d.]+)px\\)/.exec(st.clipPath),visibile=ar.left-(m?+m[1]:0)*scala,tela=document.createElement('canvas').getContext('2d'),out=[];
+   for(const li of area.querySelectorAll('li')){const s=getComputedStyle(li,'::before'),n=[...li.parentElement.children].indexOf(li)+(+(getComputedStyle(li.parentElement).getPropertyValue('--inizio'))||1),testo=li.parentElement.parentElement.closest('li')?'1.1':n+'.';tela.font=[s.fontStyle,s.fontWeight,s.fontSize,s.fontFamily].join(' ');const t=tela.measureText(testo),lr=li.getBoundingClientRect();out.push(Math.round((lr.left-(parseFloat(s.marginRight)+t.width+t.actualBoundingBoxLeft)*scala-visibile)*10)/10);}
+   const p=area.querySelector('p'),r=document.createRange(),tn=[...p.childNodes].find(x=>x.nodeType===3);r.setStart(tn,0);r.setEnd(tn,1);{const ps=getComputedStyle(p);tela.font=[ps.fontStyle,ps.fontWeight,ps.fontSize,ps.fontFamily].join(' ');}const k=tela.measureText('1');
+   return {overflow:st.overflow,clip:st.clipPath,numeri:out,uno:Math.round((r.getBoundingClientRect().left-k.actualBoundingBoxLeft*scala-visibile)*10)/10};})()`);
+A(a4.numeri.length===6&&a4.numeri.every(x=>x>=0),'sul foglio A4 i numeri degli elenchi non si tagliano a sinistra: '+q(a4));
+  A(a4.uno>=0,'e nemmeno il primo carattere di un paragrafo: '+q(a4));
+  await c.val(`AppuntiA4.scegli(NOTES,'scrittura')`);
+  console.log('✓ Elenchi: un bottone, segno pallino/trattino, numerato e toglie, Indice con l’icona numerata, livelli del pallino e numeri composti; sul foglio A4 numeri e primo carattere interi');
  }finally{
   await c.val(`(()=>{document.querySelectorAll('.note-elenchi-menu:popover-open').forEach(p=>p.hidePopover());document.documentElement.dataset.theme=${q(prima.tema)};localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);})()`);
   await c.val('noteMolla()');// ⚠️ prima si chiude l'appunto: aperto, l'autosalvataggio rimetterebbe il file appena tolto
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);
+  if(file2)require('../../lib/appunti').remove(vault,'biologia',file2);
  }
  c.ws().close();
 })().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});

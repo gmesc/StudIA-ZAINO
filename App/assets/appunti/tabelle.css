@@ -22,8 +22,8 @@
    copia sua, con il fondo --bg: da riassorbire. */
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog){position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden;isolation:isolate}
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog)[open]{display:flex;flex-direction:column;gap:12px}
-/* Il titolo un poco più in alto (17 novembre 2026, sera): 14 px di margine sopra invece di 20. */
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){padding-top:14px}
+/* Il titolo più in alto (17 novembre 2026: sera 14 px, tarda sera 6): poco spazio vuoto sopra il titolo e le icone. */
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){padding-top:6px}
 :is(.note-tabella-dialog,.zaino-modale,.squig-dialog)::backdrop{background:rgb(0 0 0 / .35)}
 :is(.note-tabella-dialog,.zaino-modale)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
 /* La barra del titolo è quella di Squig e Drawably: la barra dell'app (filetto sotto, titolo, comandi) con 8 px fra i pezzi. */
@@ -186,8 +186,9 @@
 .note-tabella-attorno{position:relative;pointer-events:none;z-index:3;align-self:stretch;justify-self:stretch}
 .note-tabella-segno{position:absolute;pointer-events:auto;box-sizing:border-box;width:var(--tab-mini);height:var(--tab-mini);padding:0;margin:0;border-radius:50%;border:1px solid var(--comando-segno);background:transparent;color:var(--comando-segno);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .note-tabella-segno .ui-icon{width:10px;height:10px;stroke-width:2.25}
-.note-tabella-segno[data-segno=aggiungi]:hover{background:var(--comando-aggiungi-bg);color:var(--comando-aggiungi-ink);border-color:var(--comando-aggiungi-ink)}
-.note-tabella-segno[data-segno=togli]:hover{background:var(--comando-togli-bg);color:var(--comando-togli-ink);border-color:var(--comando-togli-ink)}
+/* Al passaggio il bordo se ne va (richiesta dell'utente, 17 novembre 2026, tarda sera): resta il disco colorato. */
+.note-tabella-segno[data-segno=aggiungi]:hover{background:var(--comando-aggiungi-bg);color:var(--comando-aggiungi-ink);border-color:transparent}
+.note-tabella-segno[data-segno=togli]:hover{background:var(--comando-togli-bg);color:var(--comando-togli-ink);border-color:transparent}
 .note-tabella-segno:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:1px}
 .note-tabella-attorno[data-asse=colonna]>[data-dove=prima]{left:calc(50% - 16px - var(--tab-mini));bottom:calc(16px - var(--tab-mini) / 2)}
 .note-tabella-attorno[data-asse=colonna]>[data-dove=dopo]{left:calc(50% + 16px);bottom:calc(16px - var(--tab-mini) / 2)}
