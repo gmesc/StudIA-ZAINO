@@ -4,10 +4,10 @@
  const R=ZainoRaccolta,M=PresentaModello,S=ZainoStili,host=document.getElementById('tuningPane');
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const nomi={mappa:'Mappe',slide:'Slide',navbar:'Navbar'};
- /* I preset che non sono stili della community (gli stili delle tabelle): un file loro e un editor loro
+ /* I preset che non sono stili della community (stili delle tabelle, disposizioni delle slide): un file loro e un editor loro
     (interfaccia/preset-tuning.js, tuning-preset.js), ma la stessa galleria, le stesse tessere e lo stesso
-    menu «…». Si aprono da fuori con ZainoTuning.apri('tabella'). */
- const NOMI_PRESET={tabella:'Tabelle'},PAROLE={tabella:['stile','stili']},NUOVO={tabella:'Nuovo stile'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
+    menu «…». Si aprono da fuori con ZainoTuning.apri('tabella') o ZainoTuning.apri('disposizione'). */
+ const NOMI_PRESET={tabella:'Tabelle',disposizione:'Disposizioni'},PAROLE={tabella:['stile','stili'],disposizione:['disposizione','disposizioni']},NUOVO={tabella:'Nuovo stile',disposizione:'Nuova disposizione'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
  let tipo='mappa',vista='visibili',ricerca='',corrente=null,caricamento=0,mostrato=false,daAprire=null;
  let righe=[],errori=new Map(),lista,stato,conta;
  const osservatore=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--tuning-scala',e.contentRect.width/520);});

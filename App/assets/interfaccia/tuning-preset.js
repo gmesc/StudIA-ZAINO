@@ -1,4 +1,5 @@
-/* L'editor dei preset di TUNING che non sono stili della community: gli stili delle tabelle.
+/* L'editor dei preset di TUNING che non sono stili della community: gli stili delle tabelle e le
+ * disposizioni delle slide di PRESENTA.
  * La logica (validazione, nomi unici, protetti, file) sta in interfaccia/preset-tuning.js; qui si legge il
  * DOM, si chiama `ZainoPreset` e si fa quello che dice.
  *
@@ -14,12 +15,15 @@
  *  · colori: il bottone `.zaino-colore` con la palette Tailwind (`ZainoPalette.campione`/`apri`), come il
  *    `campoColore` di Squig, che però non offre «Nessuno»: qui sì, perché uno sfondo può mancare;
  *  · posizione nella cella: `ZainoTipografia.sceltaAllineamento` verticale, quella del dialogo delle tabelle;
- *  · l'anteprima di una tabella è la tabella VERA: `AppuntiTabelle.html`, la stessa che disegnano gli appunti. */
+ *  · l'anteprima di una tabella è la tabella VERA: `AppuntiTabelle.html`, la stessa che disegnano gli appunti;
+ *  · l'anteprima di una disposizione è lo schema dei riquadri della finestra «Nuova slide» di PRESENTA
+ *    (`.presenta-schema-modello`, presentazioni/editor.css), calcolato da `PresentaDisposizioni.esempio`: gli
+ *    stessi riquadri che `disponi` darà alla slide. */
 (function(){
  'use strict';
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const copia=v=>JSON.parse(JSON.stringify(v));
- const TITOLI={tabella:'Stile della tabella'},NOMI_CAMPO={tabella:'Nome dello stile'},SALVA={tabella:'Salva stile'},SALVATO={tabella:'Stile salvato.'};
+ const TITOLI={tabella:'Stile della tabella',disposizione:'Disposizione'},NOMI_CAMPO={tabella:'Nome dello stile',disposizione:'Nome della disposizione'},SALVA={tabella:'Salva stile',disposizione:'Salva disposizione'},SALVATO={tabella:'Stile salvato.',disposizione:'Disposizione salvata.'};
  const ESEMPIO=Object.freeze({version:1,header:true,rows:[['Organo','Funzione','Quanti'],['Cuore','Pompa il sangue','1'],['Polmoni','Scambiano i gas','2'],['Reni','Filtrano il sangue','2']]});
  // L'anteprima di una tessera e dell'editor: la stessa funzione, così la galleria non mente sull'editor.
  function campione(host,tipo,valore){
@@ -27,6 +31,11 @@
   // Come ZainoStiliUI.anteprima: la tessera è un bottone, e maiuscole e spaziatura dei bottoni non devono passare al campione.
   Object.assign(c.style,{fontWeight:'400',letterSpacing:'normal',textTransform:'none'});
   if(tipo==='tabella'){c.style.padding='24px';c.innerHTML=AppuntiTabelle.html({...ESEMPIO,style:valore});return;}
+  if(tipo==='disposizione'){
+   const mini=E('div',undefined,'presenta-schema-modello');c.append(mini);
+   for(const r of PresentaDisposizioni.esempio(valore)){const segno=E('i');Object.assign(segno.style,{left:r.box.x+'%',top:r.box.y+'%',width:r.box.width+'%',height:r.box.height+'%'});segno.dataset.titolo=String(r.tipo==='title');segno.dataset.media=String(r.tipo==='image');mini.append(segno);}
+   return;
+  }
   throw Error('Anteprima non disponibile.');
  }
  const VERT={top:'start',middle:'center',bottom:'end'},VERT_INV={start:'top',center:'middle',end:'bottom'};
@@ -80,6 +89,19 @@
    posizione.classList.add('tuning-preset-stretto');posizione.nextElementSibling?.classList.add('tuning-preset-stretto');
    // La distanza fra i tratti vale solo per un tratto tratteggiato o puntinato (come nel dialogo delle tabelle).
    ritocca=()=>{const i=distanza.querySelector('input');i.disabled=!['dashed','dotted'].includes(valore.borderStyle)||valore.borderMode==='none';};
+  }
+  if(tipo==='disposizione'){
+   /* Tre zone, quattro numeri ciascuna, in percentuali della slide; la zona delle immagini si può spegnere
+      (le immagini stanno allora coi testi). Un numero vuoto o una zona che esce dalla slide è un errore
+      DETTO sotto la testata, e «Salva disposizione» si spegne: ZainoPreset non salverebbe comunque. */
+   const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
+   const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'}));
+   const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
+   propria.classList.add('tuning-preset-stretto');
+   const spazio=campo('Spazio fra gli oggetti',valore.spazio,x=>{valore.spazio=x;modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'});spazio.classList.add('tuning-preset-quarto');
+   // La casella su una riga sua: nella riga dei numeri spostava le quattro colonne delle immagini rispetto alle altre.
+   campi.append(riga(...zona('titolo')),riga(propria),riga(...immagini),riga(...zona('testi')),riga(spazio));
+   ritocca=()=>{for(const l of immagini)l.querySelector('input').disabled=!valore.immagini;};
   }
   d.append(bar,output,corpo);
   d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();if(!ZainoPalette.aperta())chiudi();});

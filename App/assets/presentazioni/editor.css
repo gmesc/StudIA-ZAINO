@@ -90,6 +90,9 @@
 .presenta-scelta-modello{padding:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);width:min(680px,90vw)}
 .presenta-scelta-modello .presenta-modelli{padding-top:12px}.presenta-schema-modello{width:96px;height:54px;border:1px solid var(--line);position:relative}
 .presenta-schema-modello i{position:absolute;background:var(--line)}.presenta-schema-modello i[data-titolo="true"]{background:var(--teal)}
+/* Nello schema di una DISPOSIZIONE (scheda «Disposizione», TUNING) le immagini si distinguono dai testi:
+   «Immagine a sinistra» e «Testo a sinistra» altrimenti avrebbero lo stesso disegno. */
+.presenta-schema-modello i[data-media="true"]{background:var(--muted)}
 
 /* Un’unica scala di controlli: 40 px nei campi, 30 px nel bubble. */
 .presenta-tipografia .presenta-campo :is(input,select),.presenta-carattere>.tbtn{height:var(--tb-h);min-height:var(--tb-h);box-sizing:border-box}

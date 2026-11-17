@@ -63,6 +63,27 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  const valore=JSON.parse(testo);valore.voci[0].valore={borderMode:'onde'};assert.throws(()=>P.leggi('tabella',JSON.stringify(valore)),/Preset «Tabella personale»/);
 }
 
+// ---- Disposizioni delle slide ---------------------------------------------------------------------
+{
+ const Dsp=require('../App/assets/presentazioni/disposizioni'),M=require('../App/assets/presentazioni/modello'),s0=P.vuoto('disposizione'),tutti=P.elenco(s0);
+ assert.deepEqual(tutti.map(v=>[v.id,v.nome]),[['image-left','Immagine a sinistra'],['text-left','Testo a sinistra'],['image-top','Immagine sopra']],'i preinstallati sono le tre della scheda «Disposizione»');
+ assert(tutti.every(v=>v.protetto));
+ assert.throws(()=>P.salva(s0,{id:'image-top',nome:'Immagine sopra',valore:tutti[2].valore}),/non si modificano/);
+ assert.throws(()=>P.elimina(s0,'image-left'),/non si eliminano/);
+ const n=P.nuovo(s0);assert.equal(n.nome,'Disposizione personale');assert.deepEqual(n.valore,tutti[0].valore);
+ const mia={...n.valore,testi:{...n.valore.testi,x:50,width:43},spazio:6},s1=P.salva(s0,{id:'d1',nome:n.nome,valore:mia});
+ assert.equal(P.clona(s1,'image-top').nome,'Immagine sopra (copia)');assert.equal(P.nuovo(s1).nome,'Disposizione personale 2');
+ assert.throws(()=>P.salva(s1,{id:'d2',nome:'testo a sinistra',valore:mia}),/Esiste già/);
+ assert.throws(()=>P.salva(s1,{id:'d2',nome:'Larga',valore:{...mia,testi:{x:50,y:29,width:60,height:59}}}),/esce dalla slide/);
+ assert.throws(()=>P.leggi('disposizione',P.scrivi(s1).replace('"spazio": 6','"spazio": 6, "colonne": 2')),/serve una ZAINO più recente/);
+ const testo=P.scrivi(s1);assert.deepEqual(P.leggi('disposizione',testo),s1);
+ // Quello che sta nel file PRESENTA lo usa così com'è.
+ const slide={blocks:[{id:'T',type:'title'},{id:'i',type:'image'},{id:'a',type:'text'}]},box=M.disponi(slide,P.leggi('disposizione',testo).voci[0].valore);
+ assert.deepEqual(box.find(v=>v.id==='a').box,{x:50,y:29,width:43,height:53});
+ assert.deepEqual(M.disponi(slide,tutti[1].valore),M.disponi(slide,'text-left'),'il preinstallato di TUNING è la disposizione di PRESENTA');
+ assert.equal(Dsp.PRESET['image-left'].nome,tutti[0].nome);
+}
+
 // ---- L'archivio nel profilo ---------------------------------------------------------------------
 {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-preset-'));
@@ -93,4 +114,4 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
   assert.throws(()=>con('stili:preset-salva',()=>A.salvaPreset(path.join(dir,'altro'),'tabella',testo)),/negato/,'si scrive solo in userData/tuning');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-console.log('✓ preset di TUNING: tabelle (validazione, protetti, nuovo, clona, nomi unici, file)');
+console.log('✓ preset di TUNING: tabelle e disposizioni (validazione, protetti, nuovo, clona, nomi unici, file)');

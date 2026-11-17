@@ -1,4 +1,5 @@
-/* I PRESET di TUNING che non sono stili della community: gli stili delle tabelle.
+/* I PRESET di TUNING che non sono stili della community: gli stili delle tabelle e le disposizioni
+ * delle slide di PRESENTA.
  *
  * Una raccolta per tipo, in un file suo nel profilo (userData/tuning/preset-<tipo>.json, scritto da
  * lib/stili-archivio.js). I preinstallati NON stanno nel file: nascono dal codice a ogni lettura, quindi
@@ -11,13 +12,17 @@
  * Node da test/preset-tuning.js. Il renderer chiama `ZainoPreset` e fa quello che dice; gli identificatori
  * nuovi glieli passa chi salva (crypto.randomUUID), così il modulo resta puro.
  *
+ * Le disposizioni: `valore` è una disposizione di presentazioni/disposizioni.js (zone di titolo, immagini e
+ * testi, spazio), che PresentaModello.disponi accetta così com'è; i preinstallati sono le tre della scheda
+ * «Disposizione», con gli stessi nomi e gli stessi identificatori ('image-left'…).
+ *
  * Per chi apre gli stili delle tabelle da un altro punto dell'app: `ZainoPreset.elenco('tabella')` dà
  * [{id, nome, valore, protetto}] (`valore` sono le chiavi di stile della tabella), l'evento
  * `zaino-preset-cambiati` (detail.tipo) dice quando la raccolta cambia, e `ZainoTuning.apri('tabella')`
  * apre la sezione di TUNING. */
 (function(root,factory){
  const node=typeof module==='object'&&module.exports;
- const P=factory(node?require('../appunti/tabelle'):root.AppuntiTabelle);
+ const P=factory(node?require('../appunti/tabelle'):root.AppuntiTabelle,node?require('../presentazioni/disposizioni'):root.PresentaDisposizioni);
  if(node)module.exports=P;
  else{
   // Nel renderer: si rilegge dal disco a ogni domanda (un file piccolo, IPC sincrona come la raccolta
@@ -32,7 +37,7 @@
    salva:(tipo,voce)=>scrivi(tipo,P.salva(stato(tipo),voce)),
    elimina:(tipo,id)=>scrivi(tipo,P.elimina(stato(tipo),id))};
  }
-})(globalThis,function(T){
+})(globalThis,function(T,D){
  'use strict';
  const FORMATO='zaino-preset',VERSIONE=1,NOME_MAX=40,ID=/^[\w-]{1,64}$/;
  const copia=v=>JSON.parse(JSON.stringify(v));
@@ -61,7 +66,8 @@
    ['intestazione','Intestazione scura',{borderMode:'rows',borderStyle:'solid',borderWidth:1,borderColor:'#cbd5e1',headerBackground:'#0f766e',headerColor:'#ffffff'}],
    ['tratteggiata','Tratteggiata',{borderMode:'grid',borderStyle:'dashed',borderWidth:1,borderGap:4,borderColor:'#64748b'}],
    ['codice','Codice',{borderMode:'grid',borderStyle:'solid',borderWidth:1,borderColor:'#d4d4d8',headerBackground:'#e4e4e7',headerColor:'#18181b',verticalAlign:'middle',code:true}]
-  ]}
+  ]},
+  disposizione:{nomeBase:'Disposizione personale',valida:D.valida,preset:D.OFFERTE.map(id=>[id,D.PRESET[id].nome,D.PRESET[id].valore])}
  };
  const TIPI=Object.freeze(Object.keys(DEFINIZIONI));
  function def(tipo){if(!Object.hasOwn(DEFINIZIONI,tipo))throw Error('Tipo di preset non valido.');return DEFINIZIONI[tipo];}

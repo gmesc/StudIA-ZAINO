@@ -13,6 +13,8 @@
  const comuni=['assets/interfaccia/icone.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
  try{
   for(const f of comuni)await script(f);
+  // Le disposizioni della scheda «Disposizione» sono dati (PresentaModello.disponi le cerca qui).
+  await script('assets/presentazioni/disposizioni.js');
   const M=PresentaModello,S=ZainoStili,D=ZainoTuningDemoModello;
   window.toast=msg=>document.getElementById('demoErrore').textContent=msg;
   window.ZainoRaccolta={elenco:()=>[]};window.ZainoStiliUI={apri:()=>{}};

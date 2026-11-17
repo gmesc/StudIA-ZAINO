@@ -84,3 +84,8 @@
 .tuning-preset-corpo>.squig-anteprima>div{width:min(100%,640px)}
 /* Un bottone d'icona (la posizione nella cella) e una casella non si allargano a mezza riga come i campi. */
 .tuning-preset-corpo .squig-riga>.tuning-preset-stretto{flex:0 0 auto}
+/* Un numero da solo in una riga è largo quanto una delle quattro colonne sopra (tre spazi da 12 px fra quattro). */
+.tuning-preset-corpo .squig-riga>.tuning-preset-quarto{flex:0 0 calc((100% - 36px) / 4)}
+/* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */
+#tuningPane .tuning-campione .presenta-schema-modello{width:384px;height:216px;align-self:center}
+.tuning-preset-corpo .presenta-schema-modello{width:min(100%,560px);height:auto;aspect-ratio:16/9;margin:0 auto}

@@ -102,12 +102,12 @@
   return Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v*1000)/1000]));
  }
  function iniziale(b,i=0){return b.type==='title'?{x:7,y:6,width:86,height:18}:{x:i%2?53:7,y:30+Math.floor(i/2)%2*30,width:40,height:Math.floor(i/2)%2?27:55};}
+ /* `modo` è il nome di una disposizione preinstallata o una disposizione dell'utente (TUNING): le zone sono
+    DATI di presentazioni/disposizioni.js, cercato qui e non in testa al file perché serve solo a questo gesto. */
  function disponi(s,modo){
   if(s.blocks.some(comune))return contenutiDisposti(s,contenuti=>disponi(contenuti,modo));
-  const media=s.blocks.filter(b=>['image','video','audio'].includes(b.type)),testi=s.blocks.filter(b=>b.type!=='title'&&!media.includes(b));
-  return s.blocks.map(b=>{if(b.type==='title')return {id:b.id,box:iniziale(b)};const gruppo=media.includes(b)?media:testi,i=gruppo.indexOf(b),immagine=media.includes(b),sinistra=modo==='image-left'?immagine:!immagine;
-   const box=modo==='image-top'?{x:7,y:immagine?27+i*30/gruppo.length:62+i*30/gruppo.length,width:86,height:27/gruppo.length}:modo==='text-only'?{x:7,y:28+s.blocks.filter(x=>x.type!=='title').indexOf(b)*60/(s.blocks.length-1),width:86,height:56/(s.blocks.length-1)}:{x:sinistra?7:53,y:29+i*59/gruppo.length,width:40,height:55/gruppo.length};
-   return {id:b.id,box};});
+  const P=typeof module==='object'&&module.exports?require('./disposizioni'):globalThis.PresentaDisposizioni;if(!P)throw Error('Disposizioni non disponibili.');
+  return P.scatole(s.blocks,modo);
  }
  function allinea(s,ids,modo){
   const scelti=s.blocks.filter(b=>ids.includes(b.id));if(scelti.some(comune))throw Error('Allinea soltanto i contenuti: navbar e numeratore conservano la loro posizione.');const boxes=s.blocks.map(b=>({id:b.id,box:copia(b.style?.box||iniziale(b))})),gruppo=boxes.filter(b=>ids.includes(b.id));

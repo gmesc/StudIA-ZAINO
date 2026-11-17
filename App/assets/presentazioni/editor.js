@@ -191,7 +191,17 @@
   const box=E('div',null,'presenta-modelli');box.setAttribute('role','group');box.setAttribute('aria-label','Disposizioni pronte');
   for(const [nome,label]of [['image-left','Immagine a sinistra'],['text-left','Testo a sinistra'],['image-top','Immagine sopra']]){
    const bt=b(label,null,()=>modello(nome));bt.classList.add('presenta-modello');bt.replaceChildren(campioneLayout(nome));box.append(bt);
-  }return box;
+  }
+  /* Dopo le tre di sempre, le disposizioni fatte in TUNING (interfaccia/preset-tuning.js): `disponi` le prende
+     così come sono. La miniatura è lo schema dei riquadri della finestra «Nuova slide» (.presenta-schema-modello),
+     su una slide d'esempio, e sotto il nome: lo schema da solo non dice quale sia. */
+  let mie=[];try{mie=window.ZainoPreset?ZainoPreset.elenco('disposizione').filter(v=>!v.protetto):[];}catch(e){window.toast?.(e.message,false);}
+  for(const v of mie){
+   const bt=b(v.nome,null,()=>modello(v.valore));bt.classList.add('presenta-modello');bt.dataset.disposizione=v.id;const mini=E('div',null,'presenta-schema-modello');mini.setAttribute('aria-hidden','true');
+   for(const r of PresentaDisposizioni.esempio(v.valore)){const segno=E('i');Object.assign(segno.style,{left:r.box.x+'%',top:r.box.y+'%',width:r.box.width+'%',height:r.box.height+'%'});segno.dataset.titolo=String(r.tipo==='title');segno.dataset.media=String(r.tipo==='image');mini.append(segno);}
+   bt.replaceChildren(mini,E('span',v.nome));box.append(bt);
+  }
+  return box;
  }
  function bacchetta(){
   const bt=b('Sistema la slide',null,sistemaSlide);bt.classList.add('presenta-bacchetta','presenta-modello');bt.title='Sistema la slide · mostra una proposta prima di applicarla';
@@ -201,6 +211,8 @@
  let ambitoStile='slide',stiliPersonali=Array(6).fill(null);
  function rileggiStili(){try{const r=ZainoRaccolta.elenco('slide',true);stiliPersonali=Array.from({length:6},(_,i)=>{const p=r.find(x=>x.id==='slot-'+i)?.pacchetto;return p?{...p.stile,nome:p.nome}:null;});}catch(e){window.toast?.(e.message,false);}}
  rileggiStili();window.addEventListener('zaino-stili-cambiati',()=>{rileggiStili();if(host&&D.documento)campiSlide();});
+ // Una disposizione nuova, cambiata o eliminata in TUNING si vede subito nella scheda «Disposizione».
+ window.addEventListener('zaino-preset-cambiati',e=>{if(e.detail?.tipo==='disposizione'&&host&&D.documento)campiSlide();});
 
  let colori=M.coloriPersonali(),stileCopiato=null,trascinaSlide='',miniature=new Map(),miniGiro=0,scalettaFirma='',menuAperto=null,bubble=null,bubbleRect=null,appuntiPopup=null;
  try{colori=M.coloriPersonali(JSON.parse(localStorage.getItem('studia.presenta.colori')||'{}'));}catch(_){}
