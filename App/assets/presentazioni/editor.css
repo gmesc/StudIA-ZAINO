@@ -336,7 +336,8 @@
 /* Le azioni comuni hanno la scala compatta della barra, senza colonne vuote. */
 .presenta-azioni-comuni{--tb-h:24px;--tb-min:24px;--tb-bar-h:24px;--tb-fs:10px;--tb-pad-x:8px;gap:8px;padding:0;justify-content:flex-start;min-width:0}
 .presenta-azioni-comuni>.tbtn{flex:none;max-width:100%;height:auto;min-height:var(--tb-h);line-height:1.2;white-space:normal}
-.presenta-sfondo-tipi>.presenta-azioni-comuni{flex:none;align-self:center}
+.presenta-sfondo-tipi>.presenta-azioni-comuni,.presenta-azioni-sfondo{flex:none;align-self:center}
+.presenta-azioni-sfondo{padding:0;justify-content:flex-start;min-width:0;gap:8px}
 .presenta-carte-popup{width:min(440px,calc(100vw - 16px));box-sizing:border-box;padding:8px;max-height:calc(100vh - 16px);overflow:auto;isolation:isolate}
 .presenta-carte-griglia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .presenta-carta-scelta.tbtn{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;min-width:0;height:auto;padding:4px;border:1px solid var(--line);text-transform:none;letter-spacing:normal;font-size:12px;font-weight:500;line-height:1.4;white-space:normal;text-align:left}
