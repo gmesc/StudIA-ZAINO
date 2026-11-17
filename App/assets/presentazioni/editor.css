@@ -217,7 +217,8 @@
 .presenta-posizioni .tbtn[data-cella]{border-right-width:0;border-bottom-width:0;box-shadow:1px 1px 0 var(--line)}
 .presenta-posizioni .presenta-posizione-asse{border:0;width:100%;height:100%;min-height:0;font-size:11px;line-height:1}
 .presenta-proprieta-foglio[data-voce=righelli]{grid-template-columns:minmax(0,1fr)}
-.presenta-proprieta-foglio>.presenta-righelli{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+/* I due bottoni stanno sulla riga del RIQUADRO del passo delle frecce, non centrati sul gruppo «etichetta + campo» (11 px più in alto): a fondo riga, e il riquadro è alto quanto loro (--tb-h). */
+.presenta-proprieta-foglio>.presenta-righelli{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px}
 .presenta-righelli .tbtn{gap:8px;border:1px solid var(--line)}
 @container(max-width:550px){.presenta-immagine-campi{grid-template-columns:minmax(0,1fr)}.presenta-disposizione-compatta .presenta-modelli{grid-template-columns:repeat(4,112px)}.presenta-disposizione-compatta .presenta-modello{width:112px}}
 
