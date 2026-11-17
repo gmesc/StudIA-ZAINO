@@ -825,6 +825,16 @@
   .znav .zs-azioni button{ width:auto; flex:0 0 auto; border:0; text-align:center; padding:0 .35rem; font-size:var(--znav-titolo); }
   .znav .zs-azioni .ui-icon{ width:1em; height:1em; }
   .znav .zs-azioni button:disabled{ opacity:.35; cursor:default; }
+  /* I comandi di riordino e di modifica della testata (A–Z, matita, «+», «×») stanno a riposo nel grigio
+     del chevron, --muted, e al passaggio prendono il verde di TUTTI i comandi di ZAINO: la regola di
+     comandi.css (--comando-hover per il fondo, --comando-ink per il segno), che qui non si riscrive.
+     ⚠️ Prima stavano a riposo già in --comando-ink (comandi.css, «.znav .zs-tit .zs-azioni .tbtn»):
+     il verde del passaggio non si distingueva dal riposo; e i comandi dei gruppi (matita e «×» di una
+     riga), fuori da .zs-tit, stavano nell'inchiostro nero. Questa regola pesa (0,7,0) e tace sul
+     passaggio (lo dà la regola dei comandi) e sul comando premuto (la matita in modalità organizza, già
+     verde); col fuoco da tastiera il segno diventa verde e l'anello è quello che la sidebar ha già. */
+  :root .znav .zs-azioni .tbtn:not(:hover):not(:focus-visible):not([aria-pressed="true"]){ color:var(--muted); }
+  :root .znav .zs-azioni .tbtn:focus-visible{ color:var(--comando-ink); }
   .znav .zs-tit .zs-collapse{ display:flex; align-items:center; gap:.4rem; flex:1; min-width:0; padding:0; border:0; height:var(--tb-h); color:inherit; font:inherit; text-transform:inherit; letter-spacing:inherit; }
   .znav .zs-corpo[hidden]{ display:none!important; }
   .znav .zs-corpo>.zs-gruppo:first-child{ margin-top:0; }
