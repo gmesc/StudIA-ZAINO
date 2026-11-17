@@ -13,7 +13,13 @@ async function click(nome){
   const r=await c.val('(()=>{const e=document.querySelector(".presenta-scaletta [aria-pressed=true]"),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
   for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...r,button:'right',clickCount:1});await wait(`!!document.querySelector(${q(sel)})?.closest(':popover-open')`);
  }
- await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'center',behavior:'instant'});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);await wait(`(()=>{const e=document.querySelector(${q(sel)});if(!e||e.disabled)return false;const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'center',behavior:'instant'});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);try{await wait(`(()=>{const e=document.querySelector(${q(sel)});if(!e||e.disabled)return false;const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);}
+ catch(e){
+  // ⚠️ «Attesa scaduta» da sola non dice perché il bersaglio non si può cliccare (17 novembre 2026,
+  // «Modifica stile 1»): si aggiunge che cosa gli sta sopra, se è spento, e che cosa sta sotto il puntatore.
+  throw Error('«'+nome+'» non si può cliccare: '+JSON.stringify(await c.val(`(()=>{const e=document.querySelector(${q(sel)});if(!e)return {assente:true};const d=n=>n?n.tagName+'.'+String(n.className).slice(0,50)+(n.getAttribute('aria-label')?'['+n.getAttribute('aria-label')+']':''):null,r=e.getBoundingClientRect(),h=[...document.querySelectorAll(':hover')].pop();return {spento:!!e.disabled,rettangolo:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],finestra:[innerWidth,innerHeight],sopra:d(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),sottoIlPuntatore:d(h),dialoghi:[...document.querySelectorAll('dialog[open]')].map(x=>String(x.className).slice(0,40))};})()`))+' · '+e.message);
+ }
+ await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
  if(nome==='Scegli un’animazione')await wait('!!document.querySelector(".presenta-galleria-animazioni[open]")');
  if(nome==='Nuova slide'){await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=vuota]');}
 }
