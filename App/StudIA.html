@@ -888,7 +888,8 @@
   .ctxmenu{ position:fixed; z-index:200; min-width:190px; padding:.3rem; display:none;
     background:var(--panel); border:1px solid var(--line); box-shadow:var(--sh-3d); }
   .ctxmenu.open{ display:block; }
-  .ctxmenu .ctx-head{ font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); font-weight:700; padding:.35rem .6rem .2rem; }
+  /* La stessa testatina fa da titolo di gruppo nel menu a bolla delle tendine (interfaccia/menu-bolla.js). */
+  :is(.ctxmenu,.menu-bolla) .ctx-head{ font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); font-weight:700; padding:.35rem .6rem .2rem; }
   /* Il menu sulla selezione: più largo del minimo perché la sua testata mostra
      un pezzo del testo scelto, e quel testo va tenuto su una riga sola — se
      andasse a capo il menu cambierebbe altezza fra un'apertura e l'altra, e il

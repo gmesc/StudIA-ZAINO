@@ -128,10 +128,16 @@
   if(s.disabled||!s.isConnected)return;
   const {voci,scelta}=elenco(grezze(s));if(!voci.length)return;
   chiudi();
-  const bolla=E('div',null,'popmenu presenta-menu menu-bolla'),lista=E('div',null,'menu-bolla-voci');bolla.popover='auto';lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome(s));
+  /* ⚠️ `tbar-ctl`: la bolla ha UNA scala, quella dei controlli grandi, dovunque si apra. Senza, le
+     voci prendevano la scala di dove la bolla veniva appesa — 40 px nel dialogo delle tabelle, 27 nel
+     corpo della pagina — e quaranta tendine avevano il campo alto 40 e le voci alte 27 (giro di tutte
+     le superfici, 17 novembre 2026). 40 è la scala che l'utente ha guardato e approvato, ed è quella
+     dei menu a bolla che l'app aveva già (font, tratto, stile del paragrafo). */
+  const bolla=E('div',null,'popmenu presenta-menu menu-bolla tbar-ctl'),lista=E('div',null,'menu-bolla-voci');bolla.popover='auto';lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome(s));
   let gruppo='';
   const bottoni=voci.map((voce,k)=>{
-   /* Il titolo di un gruppo (<optgroup>) è la testatina dei menu contestuali dell'app, `.ctx-head`. */
+   /* Il titolo di un gruppo (<optgroup>) è la testatina dei menu contestuali dell'app, `.ctx-head`:
+      la sua regola, nel monolite, ha due portatori (`.ctxmenu` e `.menu-bolla`). */
    if(voce.gruppo&&voce.gruppo!==gruppo){const t=E('div',voce.gruppo,'ctx-head');t.setAttribute('role','presentation');lista.append(t);}gruppo=voce.gruppo||'';
    const b=E('button',null,'tbtn');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(k===scelta));b.dataset.valore=voce.valore;
    if(voce.spenta)b.setAttribute('aria-disabled','true');

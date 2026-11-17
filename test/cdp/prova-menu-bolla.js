@@ -40,12 +40,14 @@ async function chiusa(){await wait(`!document.querySelector(${q(D+' .menu-bolla'
     sotto:Math.round(p.top-r.bottom),sinistra:Math.round(p.left-r.left),larga:p.width>=r.width-1,dentro:p.right<=innerWidth&&p.bottom<=innerHeight,opzioni:[...s.options].map(o=>o.textContent)};})()`);
   A.equal(stato.nativo,false,'l’elenco nativo del select non si è aperto');
   A.equal(stato.nelDialogo,true,'la bolla sta dentro il dialogo modale: fuori sarebbe inerte');
-  A.equal(stato.classi,'popmenu presenta-menu menu-bolla','è la bolla dell’app, con le sue classi');
+  A.equal(stato.classi,'popmenu presenta-menu menu-bolla tbar-ctl','è la bolla dell’app, con le sue classi e alla scala dei controlli');
   A.deepEqual([stato.ruolo,stato.nome,stato.espanso],['menu','Interlinea','true']);
   A.deepEqual([stato.sotto,stato.sinistra,stato.larga,stato.dentro],[4,0,true,true],'sotto il campo a 4 px, allineata a sinistra, larga almeno quanto lui, dentro la finestra');
   A.deepEqual(await voci(),['Compatta · 1','Stretta · 1,15','Normale · 1,4 ✓','Ampia · 1,6','Doppia · 2'],'le voci sono le opzioni del select, e la scelta è la sua');
   A.deepEqual((await voci()).map(v=>v.replace(' ✓','')),stato.opzioni);
   A.equal(await fuoco(),'Normale · 1,4','il fuoco va sulla voce scelta');
+  const VESTITO=`(()=>{const v=document.querySelector('.menu-bolla:popover-open [role=menuitemradio]'),s=getComputedStyle(v);return {alta:Math.round(v.getBoundingClientRect().height),corpo:s.fontSize,peso:s.fontWeight,rientro:s.paddingLeft,destra:s.paddingRight,maiuscolo:s.textTransform};})()`,vestito=await c.val(VESTITO);
+  A.equal(vestito.alta,await c.val(`Math.round(document.querySelector(${q(sel('Interlinea'))}).getBoundingClientRect().height)`),'le voci sono alte quanto il campo');
   A.deepEqual(await c.sceltaVisibile(BOLLA),{chiaro:true,scuro:true},'la voce scelta ha fondo verde e spunta, chiaro e scuro, dalla regola dei menu');
 
   // ---- Tastiera: frecce col giro, Inizio e Fine, la lettera digitata ---------------------------
@@ -117,6 +119,14 @@ async function chiusa(){await wait(`!document.querySelector(${q(D+' .menu-bolla'
   await c.clicca('.blocco:not([hidden]) .bhead .tendina select.bsel');await wait(`!!document.querySelector('body > .menu-bolla:popover-open')`,'la bolla della testata del banco');
   const testata=await c.val(`(()=>{const s=document.querySelector('.blocco:not([hidden]) .bhead select.bsel'),b=document.querySelector('.menu-bolla:popover-open');return {nativo:s.matches(':open'),voci:b.querySelectorAll('[role=menuitemradio]').length,opzioni:[...s.options].filter(o=>!o.hidden).length,scelta:b.querySelector('[aria-checked=true]')?.textContent===s.selectedOptions[0]?.textContent};})()`);
   A.deepEqual(testata,{nativo:false,voci:testata.opzioni,opzioni:testata.opzioni,scelta:true},'testata del banco: la bolla con le voci del select');A(testata.voci>3);
+  /* ⚠️ UNA scala per tutte le bolle: nella barra, dove i comandi sono alti 27 px, le voci restano quelle
+     del dialogo. Prima prendevano la scala di dove la bolla era appesa (visto: 27 px qui, 40 là). */
+  A.deepEqual(await c.val(VESTITO),vestito,'nella testata del banco le voci hanno lo stesso vestito che nel dialogo');
+  await tasto('Escape');await wait(`!document.querySelector('.menu-bolla')`);
+  // L'elenco degli appunti ha i gruppi (<optgroup>): il titolo è la testatina dei menu contestuali.
+  await c.clicca('.bhead .tendina select[id^=noteSelect]');await wait(`!!document.querySelector('.menu-bolla:popover-open .ctx-head')`,'la bolla degli appunti coi titoli di gruppo');
+  const gruppo=await c.val(`(()=>{const t=document.querySelector('.menu-bolla:popover-open .ctx-head'),s=getComputedStyle(t),m=document.createElement('div');m.className='ctxmenu';m.innerHTML='<div class="ctx-head">x</div>';document.body.append(m);const r=getComputedStyle(m.firstChild),uguale=['fontSize','fontWeight','textTransform','letterSpacing','color','paddingLeft'].every(k=>s[k]===r[k]);m.remove();return {uguale,corpo:s.fontSize,ruolo:t.getAttribute('role'),voci:document.querySelectorAll('.menu-bolla:popover-open [role=menuitemradio]').length};})()`);
+  A.deepEqual({uguale:gruppo.uguale,corpo:gruppo.corpo,ruolo:gruppo.ruolo},{uguale:true,corpo:'10px',ruolo:'presentation'},'il titolo di gruppo è vestito come la testatina dei menu contestuali');A(gruppo.voci>=2);
   await tasto('Escape');await wait(`!document.querySelector('.menu-bolla')`);
   console.log('✓ Menu a bolla: clic vero, tastiera, fuoco, verde e spunta nei due temi, pesi dei font, valore non più disponibile; '+conto.tutte+' tendine nella pagina, nessuna nativa');
  }finally{
