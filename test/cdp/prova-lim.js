@@ -215,6 +215,7 @@ async function menuContestuale(client,host,tema){
  await c.val('BancoPresentazione.chiudiProiezione()');peer.ws.close();peer=null;
  await c.val('ZainoLim.editor.nuova()');await wait('!!ZainoLim.editor.api');assert.equal(await c.val('ZainoLim.doc'),null);await c.clicca('#limPane [aria-label="Salva lavagnata"]');await wait("document.querySelectorAll('#zs-lim .zs-item').length===2");
  await c.clicca('.lim-scegli');await wait("document.querySelectorAll('#limPane .lim-menu button').length===2");
+ assert.deepEqual(await c.sceltaVisibile('#limPane .lim-menu:popover-open'),{chiaro:true,scuro:true},'LIM: la lavagnata aperta ha il fondo e la spunta dei menu, chiaro e scuro');
  await shot('menu-banco');
  await c.clicca(`#limPane .lim-menu [data-lim-id="${id}"]`);
  await wait(`ZainoLim.doc?.studia.id===${JSON.stringify(id)}&&!!ZainoLim.editor.api`);

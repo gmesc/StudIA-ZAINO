@@ -19,7 +19,15 @@ const set=(id,value)=>c.val(`(()=>{const e=document.getElementById(${JSON.string
  // Comandi della ricerca sulla stessa riga, pannello Fonti subito sotto.
  await click('#zragSearchButton');
  assert(await c.val(`document.getElementById('zragSearchButton').closest('#zragSearchToolbar') && document.getElementById('zragScopeButton').closest('#zragSearchToolbar') && !!document.querySelector('#zragScopeButton svg[data-icona="chevron-right"]')`));
- const ricercaStile=await c.val(`(()=>{const e=document.getElementById('zragSearchButton'),s=getComputedStyle(e);return {bg:s.backgroundColor,green:s.color===getComputedStyle(document.getElementById('zragScopeButton')).color};})()`);assert.match(ricercaStile.bg,/(?:, 0|\/ 0)\)$/);
+ // ⚠️ Dopo il clic il puntatore della prova resta SOPRA il bottone, che quindi prende il fondo del
+ // passaggio con una transizione. La prova leggeva subito e trovava il fondo ancora trasparente solo
+ // perché la transizione non era partita: il 17 novembre 2026 l'ha letto a «/ 0.31» ed è caduta, e
+ // lasciandola arrivare in fondo cadeva sempre (fondo del passaggio, pieno). Quello che si vuole
+ // guardare è il bottone A RIPOSO: si porta via il puntatore, si aspetta la fine della transizione e
+ // poi si legge. Se non è trasparente, il messaggio dice che cosa sta sotto il puntatore.
+ await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await c.pausa(150); // il tempo che la transizione di ritorno parta
+ for(let i=0;i<30;i++){if(await c.val(`!document.getElementById('zragSearchButton').getAnimations().length`))break;await c.pausa(100);}
+ const ricercaStile=await c.val(`(()=>{const e=document.getElementById('zragSearchButton'),s=getComputedStyle(e),h=[...document.querySelectorAll(':hover')].pop();return {bg:s.backgroundColor,green:s.color===getComputedStyle(document.getElementById('zragScopeButton')).color,animazioni:e.getAnimations().length,sottoIlPuntatore:h?h.tagName+'#'+h.id+'.'+String(h.className).slice(0,40):null};})()`);assert.match(ricercaStile.bg,/(?:, 0|\/ 0)\)$/,'il bottone della ricerca a riposo è trasparente: '+JSON.stringify(ricercaStile));
  assert(await c.val(`document.getElementById('zragSearchButton').getAttribute('aria-current')==='page'`));
  await click('#zragScopeButton');assert(await c.val(`document.getElementById('zragScope').getBoundingClientRect().top>=document.getElementById('zragSearchToolbar').getBoundingClientRect().bottom`));assert(await c.val(`(()=>{const row=document.querySelector('#zragScope label'),check=row.querySelector('input').getBoundingClientRect(),text=row.querySelector('span').getBoundingClientRect();return text.left>=check.right && text.top<check.bottom;})()`),'Checkbox e nome della fonte sulla stessa riga');await screenshot('ricerca');await click('#zragScopeButton');await click('#zschedeBack');
  await click('#zschedeNewButton');await wait(`!document.getElementById('zschedeNew').hidden`);

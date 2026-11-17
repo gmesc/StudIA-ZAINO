@@ -42,6 +42,13 @@ PID_APP=""
 # ⚠️ Stessa ragione di bin/prova-zaino.sh: un'app di prova coperta da un'altra finestra non deve
 # credersi nascosta, o le animazioni si fermano e le attese scadono a corse alterne.
 VISIBILE='--disable-features=CalculateNativeWinOcclusion,MacWebContentsOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding'
+# ⚠️ Le barre di scorrimento seguono il Mac, non l'app: con un mouse collegato macOS le tiene sempre
+# visibili, e ogni colonna che scorre perde una quindicina di pixel. Il 17 novembre 2026 le prove di
+# PRESENTA sono passate la mattina e cadute tutte un'ora dopo, sullo stesso codice e anche su quello
+# vecchio: nel frattempo era stato collegato un mouse, e nella riga della tipografia (larga 588 px,
+# sul filo) «Dimensione testo» finiva nel menu «…». Le barre si fissano in sovrimpressione per il solo
+# lancio, col dominio degli argomenti di Cocoa: nessuna impostazione del Mac viene toccata.
+BARRE='-AppleShowScrollBars WhenScrolling'
 
 # Si chiude l'app e si butta la cartella temporanea. Nessun ripristino: non c'è niente da
 # rimettere a posto, perché non si è spostato niente.
@@ -109,7 +116,7 @@ if [ -n "${STUDIA_APP:-}" ]; then
   ESEGUIBILE="$STUDIA_APP/Contents/MacOS/$(basename "$STUDIA_APP" .app)"
   [ -x "$ESEGUIBILE" ] || { echo "✗ non è un pacchetto eseguibile: $ESEGUIBILE"; exit 1; }
   echo "  si prova il PACCHETTO: $STUDIA_APP"
-  "$ESEGUIBILE" --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE > "$LAVORO/app.log" 2>&1 &
+  "$ESEGUIBILE" --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE $BARRE > "$LAVORO/app.log" 2>&1 &
 elif [ -n "${STUDIA_SORGENTE:-}" ]; then
   # Le prove di QUESTA cartella contro il sorgente di un'ALTRA — l'app originale in
   # `~/Claude/StudIA/StudIA`. È così che si misura «verde in tutte e due le app» per una prova
@@ -118,9 +125,9 @@ elif [ -n "${STUDIA_SORGENTE:-}" ]; then
   #   STUDIA_SORGENTE=~/Claude/StudIA/StudIA STUDIA_SUITE=zaino ./test/cdp/con-vault-di-prova.sh
   [ -f "$STUDIA_SORGENTE/package.json" ] || { echo "✗ non è la cartella di un'app: $STUDIA_SORGENTE"; exit 1; }
   echo "  si prova il SORGENTE di un'altra cartella: $STUDIA_SORGENTE"
-  ./node_modules/.bin/electron "$STUDIA_SORGENTE" --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE > "$LAVORO/app.log" 2>&1 &
+  ./node_modules/.bin/electron "$STUDIA_SORGENTE" --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE $BARRE > "$LAVORO/app.log" 2>&1 &
 else
-  ./node_modules/.bin/electron . --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE > "$LAVORO/app.log" 2>&1 &
+  ./node_modules/.bin/electron . --user-data-dir="$DATI" --remote-debugging-port="$PORTA" $VISIBILE $BARRE > "$LAVORO/app.log" 2>&1 &
 fi
 PID_APP=$!
 printf "  avvio dell'app di prova"

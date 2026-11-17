@@ -9,15 +9,20 @@
 .note-dizionari-menu,.note-dizionari-dialog{font-family:var(--font-text),var(--emoji-font),sans-serif;font-size:13px;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:8px;box-shadow:var(--sh-3d)}
 .note-dizionari-menu{position:fixed;inset:auto;margin:0;max-height:70vh;overflow:auto;min-width:220px}
 .note-dizionari-menu .tbtn{display:flex;width:100%;justify-content:flex-start;gap:8px;font:inherit;text-transform:none;letter-spacing:normal;padding:8px;height:auto}
-.note-dizionari-menu [aria-checked=true]{background:var(--hover)}.note-dizionari-menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+/* Le due azioni (Scarica, Abbina) stanno nella colonna delle lingue (scelta dell'utente, «Come stili»):
+   l'icona dove sta la spunta, alla sua misura e centrata, e il testo dove comincia quello delle lingue.
+   I numeri sono i token della scelta in comandi.css: qui non si ripetono. Solo in questo menu: le altre
+   .tbtn con icona dell'app hanno la loro colonna (in em) e non si toccano. */
+.note-dizionari-menu .tbtn[data-dizionari-azione]{position:relative;padding-left:var(--scelta-testo)}
+.note-dizionari-menu .tbtn[data-dizionari-azione]>.ui-icon{position:absolute;left:var(--scelta-spunta-x);top:50%;width:var(--scelta-spunta);height:var(--scelta-spunta);margin:calc(var(--scelta-spunta) / -2) 0 0}
+.note-dizionari-menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
 .note-dizionari-dialog{width:min(560px,90vw);max-height:80vh;overflow:auto}.note-dizionari-dialog h3{flex:1;margin:0;font:inherit;font-weight:600}.note-dizionari-dialog .tbar{gap:8px}.note-dizionari-dialog select{padding:6px;border:1px solid var(--line)}
 .note-dizionario-riga{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}.note-dizionari-dialog::backdrop{background:rgb(0 0 0 / .25)}
 
 /* La misura compatta usa i token della barra; le anteprime leggono --tit-1…6. */
 .note-stili-menu{min-width:280px;padding:8px;isolation:isolate}
 .note-stili-menu button{display:flex;align-items:center;gap:8px;min-height:40px;white-space:nowrap;text-transform:none;letter-spacing:normal}
-.note-stili-menu [aria-checked=true]{background:var(--hover)}
-.note-stile-spunta{display:inline-flex;width:20px;flex:none}.note-stile-spunta .ui-icon{width:16px;height:16px}
+/* La voce scelta, col fondo e la spunta, è dei menu (comandi.css): qui non si ridisegna. */
 .note-stile-anteprima{font-size:13px;line-height:1.3}.note-stili-menu [data-livello]:not([data-livello="0"]) .note-stile-anteprima{font-weight:700}
 .note-stile-testo:focus-visible,.note-stili-menu button:focus-visible,.riq-famiglia select:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 @font-face{font-family:'Zaino Android Emoji';src:url('../fonts/Noto-COLRv1.ttf') format('truetype');font-display:block}

@@ -12,10 +12,33 @@ async function click(sel){
   await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'nearest'})`);
   await c.clicca(sel);await c.pausa(120);
 }
+// ⚠️ c.clicca preme alle coordinate misurate un attimo prima, e subito dopo il ricarico la barra
+// dell'appunto cambia disposizione da sola: i bottoni della vista si spostano di un centinaio di
+// pixel. Il 17 novembre 2026 il clic sulla vista A4 è finito sul bottone che nel frattempo era
+// arrivato lì sotto, la guida, che è un dialogo e copre tutto: «Attesa scaduta» senza dire perché.
+// Prima di cliccare si aspetta che il bersaglio stia fermo; se l'attesa scade si dice che cosa c'è
+// a schermo, perché la prossima volta il rosso parli da solo.
+async function fermo(sel){
+  let prima='',uguali=0;const fine=Date.now()+6000;
+  while(Date.now()<fine){
+    const ora=await c.val('(()=>{const e=document.querySelector('+q(sel)+');if(!e)return "assente";const r=e.getBoundingClientRect();return Math.round(r.left)+","+Math.round(r.top)+","+Math.round(r.width);})()');
+    uguali=ora===prima&&ora!=='assente'?uguali+1:0;prima=ora;
+    if(uguali>=3)return;
+    await c.pausa(80);
+  }
+  throw new Error('il bersaglio non sta fermo: '+sel+' (ultima misura '+prima+')');
+}
+const A_SCHERMO='(()=>{const p=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return Math.round(r.left)+","+Math.round(r.top);};'+
+  'return {vista:document.querySelector("#noteHost")?.dataset.noteVista||null,foglio:!!document.querySelector("#noteHost .note-a4-paper"),'+
+  'occupato:document.querySelector("#noteHost .note-a4")?.getAttribute("aria-busy")||null,guidaAperta:!!document.querySelector("#guidaTitolo")?.getClientRects().length,'+
+  'bottoneA4:p("#noteHost [data-note-vista=a4]"),bottoneScrittura:p("#noteHost [data-note-vista=scrittura]"),bottoneGuida:p("#noteHost .ncb-guida")};})()';
 async function vista(tipo){
-  await click('#noteHost [data-note-vista="'+tipo+'"]');
-  if(tipo==='a4')await attendi("document.querySelector('#noteHost .note-a4-paper')&&document.querySelector('#noteHost .note-a4').getAttribute('aria-busy')!=='true'");
-  else await attendi('!AppuntiA4.attiva(NOTES)');
+  const sel='#noteHost [data-note-vista="'+tipo+'"]';
+  await fermo(sel);await click(sel);
+  try{
+    if(tipo==='a4')await attendi("document.querySelector('#noteHost .note-a4-paper')&&document.querySelector('#noteHost .note-a4').getAttribute('aria-busy')!=='true'");
+    else await attendi('!AppuntiA4.attiva(NOTES)');
+  }catch(e){throw new Error('vista «'+tipo+'» non raggiunta dopo il clic · a schermo '+JSON.stringify(await c.val(A_SCHERMO))+' · '+e.message);}
 }
 async function alternaVista(){await vista(await c.val('AppuntiA4.attiva(NOTES)')?'scrittura':'a4');}
 async function foto(nome){
