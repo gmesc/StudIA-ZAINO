@@ -315,8 +315,8 @@ async function sceltaVisibile(menu) {
         const prova=document.createElement('i');prova.style.background='var(--comando-selezionato-bg)';m.append(prova);const atteso=getComputedStyle(prova).backgroundColor;prova.remove();
         const fondo=e=>getComputedStyle(e).backgroundColor;
         if(!(fondo(scelta)===atteso&&fondo(altra)!==atteso))return {scelta:fondo(scelta),altra:fondo(altra),atteso};
-        /* La spunta: quella di «stile del paragrafo» su main, misurata a schermo — icona check di
-           UiIcone, 16 px, a 8 px dal bordo, centrata in altezza; il testo comincia a 36 px, nella voce
+        /* La spunta, misurata a schermo: icona check di UiIcone, centrata in altezza, con la misura,
+           la distanza dal bordo e l'inizio del testo dei token --scelta-* di comandi.css, nella voce
            scelta e nelle altre. ⚠️ La maschera si confronta con l'icona vera, non col token: con
            --icon-check a «none» il segno diventerebbe un quadrato pieno, con l'OpenMoji un altro disegno. */
         const p2=document.createElement('i');p2.style.maskImage='url("'+UiIcone.uri('check')+'")';m.append(p2);const maschera=getComputedStyle(p2).maskImage;p2.remove();
@@ -326,9 +326,17 @@ async function sceltaVisibile(menu) {
           const centro=parseFloat(s.top)+parseFloat(s.marginTop)+parseFloat(s.height)/2;
           return {contenuto:s.content,vista:s.visibility,posizione:s.position+'/'+cs.position,misura:s.width+'×'+s.height,sinistra:s.left,
             centrata:Math.abs(centro-r.height/2)<=0.5,maschera:s.maskImage===maschera,fondo:s.backgroundColor===cs.color,testo};};
-        const atteso2=vista=>({contenuto:'""',vista,posizione:'absolute/relative',misura:'16px×16px',sinistra:'8px',centrata:true,maschera:true,fondo:true,testo:36});
+        /* La geometria attesa si legge dai token di comandi.css, l'unico posto dove sta: la prova chiede
+           che ogni menu la rispetti, e che i token ci siano (indefiniti, la misura sarebbe «auto»). */
+        const tk=document.createElement('i');tk.style.cssText='position:absolute;width:var(--scelta-spunta);height:var(--scelta-spunta-x);left:var(--scelta-testo)';scelta.append(tk);
+        const T=getComputedStyle(tk),geo={spunta:T.width,x:T.height,testo:Math.round(parseFloat(T.left)*10)/10};tk.remove();
+        const atteso2=vista=>({contenuto:'""',vista,posizione:'absolute/relative',misura:geo.spunta+'×'+geo.spunta,sinistra:geo.x,centrata:true,maschera:true,fondo:true,testo:geo.testo});
         const ss=segno(scelta),sa=segno(altra);
-        return JSON.stringify(ss)===JSON.stringify(atteso2('visible'))&&JSON.stringify(sa)===JSON.stringify(atteso2('hidden'))?true:{spuntaScelta:ss,spuntaAltra:sa};})()`);
+        /* ⚠️ Senza i token tutto ricade a 0 px da tutte e due le parti e il confronto passerebbe: si
+           chiede che siano scritti e che la spunta stia davanti al testo (visto il 17 novembre). */
+        const rs=getComputedStyle(document.documentElement),scritti=['--scelta-spunta','--scelta-spunta-x','--scelta-testo'].every(k=>rs.getPropertyValue(k).trim());
+        const sensata=parseFloat(geo.spunta)>0&&geo.testo>=parseFloat(geo.x)+parseFloat(geo.spunta);
+        return scritti&&sensata&&JSON.stringify(ss)===JSON.stringify(atteso2('visible'))&&JSON.stringify(sa)===JSON.stringify(atteso2('hidden'))?true:{geo,scritti,sensata,spuntaScelta:ss,spuntaAltra:sa};})()`);
     }
   } finally {
     await val(`document.documentElement.dataset.theme=${JSON.stringify(tema || 'chiaro')}`);
