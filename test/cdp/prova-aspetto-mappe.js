@@ -7,7 +7,11 @@ try{
  const origine=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait(`performance.timeOrigin!==${origine}&&typeof MappaAspettoUI!=='undefined'&&zainoAttivo()==='biologia'&&!document.getElementById('veloAvvio')`);
  A(await c.val(`document.fonts.check('700 14px "Atkinson Hyperlegible"')&&getComputedStyle(document.getElementById('zainoScegli')).fontFamily.includes('Atkinson')`));
  A(await c.val(`!document.querySelector('[data-tab="aspetto"], #aspettoFont')`));
- A(!await c.val(`getComputedStyle(document.querySelector('#noteHost .CodeMirror')).fontFamily.includes('Atkinson')`));
+ /* La preferenza del font dell'interfaccia non tocca gli appunti: il loro font è quello dell'APPUNTO
+    (appunti/carattere.js). ⚠️ Prima qui si controllava «gli appunti non sono in Atkinson», perché i
+    documenti stavano in Helvetica; dal 18 novembre 2026 l'utente ha scelto Atkinson Hyperlegible come
+    font degli appunti senza scelta, e la prova guarda la cosa che conta: da dove viene il font. */
+ A(await c.val(`(()=>{const cm=getComputedStyle(document.querySelector('#noteHost .CodeMirror')).fontFamily.replace(/["']/g,''),nota=AppuntiCarattere.famiglie(AppuntiCarattere.id(NOTES.cur)).split(',')[0].replace(/["']/g,'');return cm.startsWith(nota);})()`),'gli appunti hanno il font dell’appunto, non quello dell’interfaccia');
  file=await c.val(`(async()=>{const r=await mappeApi().salva('biologia',null,{titolo:'Aspetto della mappa',nodi:[{id:'a',testo:'La pianta',origine:'utente'},{id:'b',testo:'Foglie',origine:'utente'},{id:'c',testo:'Radici',origine:'utente'}],archi:[{da:'a',a:'b'},{da:'a',a:'c'}]});bancoForma('uno');bancoAssegna('A','mappa');MAPPA.registro='mie';await mappaApriMia(r.file);return r.file;})()`);
  await wait(`document.querySelector('.bhead .bdoc .tlab')?.textContent==='Aspetto della mappa'`);
  A(await c.val(`!!document.querySelector('.bhead #mAmbito')&&!document.querySelector('.mtoolbar #mAmbito')`));

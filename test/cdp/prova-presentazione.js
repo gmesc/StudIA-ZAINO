@@ -4,6 +4,12 @@ const porta=process.env.STUDIA_PORTA||8999;
 setTimeout(()=>{console.error('Tempo massimo della prova di presentazione superato');process.exit(1);},180000).unref();
 let peer=null,initial=null;
 async function wait(expr,client=c){for(let i=0;i<160;i++){if(await client.val(expr))return;await c.pausa(100);}throw Error('Attesa scaduta: '+expr);}
+/* Lo schermo intero nativo del proiettore non parte a schermo bloccato (macOS): la prova lo dice
+   invece di scadere su un'attesa, così il rosso si spiega da solo e non si cerca un difetto nel ramo. */
+function schermoBloccato(){
+ if(process.platform!=='darwin')return false;
+ try{return /"CGSSessionScreenIsLocked"=Yes/.test(require('node:child_process').execFileSync('ioreg',['-n','Root','-d1'],{encoding:'utf8'}));}catch{return false;}
+}
 async function collegaProiezione(){
  let target;for(let i=0;i<80&&!target;i++){target=(await (await fetch('http://localhost:'+porta+'/json')).json()).find(t=>t.url.includes('/proiezione/index.html'));if(!target)await c.pausa(100);}
  assert(target,'finestra separata presente');const ws=new WS(target.webSocketDebuggerUrl),pending=new Map();let id=0;
@@ -80,7 +86,7 @@ async function fedele(selector,tag){
  await c.val(`bancoScambia('A','C')`);
  assert.equal(await c.val(`document.querySelector('[data-proiezione]').dataset.blocco`),'C','la cornice segue lo split spostato');
  assert(await c.val(`(()=>{const b=document.querySelector('[data-proiezione]'),s=getComputedStyle(b,'::after');return Math.abs(parseFloat(s.width)-b.clientWidth)<3;})()`),'la cornice misura il solo split, non tutto il banco');
- await peer.val(`window.proiezione.comando({azione:'intero'})`);await wait(`document.getElementById('intero').title.startsWith('Esci')`,peer);
+ if(schermoBloccato())throw Error('schermo bloccato: lo schermo intero non può partire');await peer.val(`window.proiezione.comando({azione:'intero'})`);await wait(`document.getElementById('intero').title.startsWith('Esci')`,peer);
  await peer.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await peer.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await wait(`document.getElementById('intero').title.startsWith('Schermo')`,peer);

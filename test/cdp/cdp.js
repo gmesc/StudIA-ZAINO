@@ -291,5 +291,36 @@ async function scegliFile(percorsi, opzioni) {
   return concessi;
 }
 
+/**
+ * La voce scelta di un menu aperto si vede, in chiaro e in scuro: ha il fondo del contratto
+ * (`--comando-selezionato-bg`, comandi.css) e le altre no. Il token si misura DENTRO il menu, con
+ * un elemento di prova, così vale anche dove un contenitore lo ridefinisce.
+ * ⚠️ Nasce dal menu del font: la regola della scelta perdeva contro quella delle voci a riposo
+ * (`.tbtn`), e la voce in uso era uguale alle altre senza che nessuna prova lo vedesse.
+ */
+async function sceltaVisibile(menu) {
+  const esito = {};
+  const tema = await val('document.documentElement.dataset.theme');
+  try {
+    for (const t of ['chiaro', 'scuro']) {
+      await val(`document.documentElement.dataset.theme=${JSON.stringify(t)}`);
+      // Il fondo dei comandi ha una transizione: si legge quando è arrivato, non a metà strada.
+      for (let i = 0; i < 30; i++) {
+        if (await val(`(()=>{const m=document.querySelector(${JSON.stringify(menu)});return !m||!m.getAnimations({subtree:true}).length;})()`)) break;
+        await pausa(100);
+      }
+      esito[t] = await val(`(()=>{const m=document.querySelector(${JSON.stringify(menu)});if(!m)return 'menu assente';
+        const scelta=m.querySelector('[role=menuitemradio][aria-checked=true]'),altra=m.querySelector('[role=menuitemradio][aria-checked=false]');
+        if(!scelta||!altra)return 'manca la voce scelta o un’altra voce';
+        const prova=document.createElement('i');prova.style.background='var(--comando-selezionato-bg)';m.append(prova);const atteso=getComputedStyle(prova).backgroundColor;prova.remove();
+        const fondo=e=>getComputedStyle(e).backgroundColor;
+        return fondo(scelta)===atteso&&fondo(altra)!==atteso?true:{scelta:fondo(scelta),altra:fondo(altra),atteso};})()`);
+    }
+  } finally {
+    await val(`document.documentElement.dataset.theme=${JSON.stringify(tema || 'chiaro')}`);
+  }
+  return esito;
+}
+
 module.exports = { collega, invia, val, clicca, pausa, apriStrumento, partiPulito, partiVuoto,
-  wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, ws: () => ws };
+  wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, sceltaVisibile, ws: () => ws };

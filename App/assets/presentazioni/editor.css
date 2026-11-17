@@ -89,7 +89,7 @@
 .presenta-menu-caratteri{max-height:70vh;overflow:auto}
 .presenta-lista-caratteri{display:flex;flex-direction:column;gap:4px}
 .presenta-font-opzione.tbtn{height:auto;min-height:var(--ctl-h);padding:8px;display:flex;flex-direction:column;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:16px;line-height:1.3;gap:4px}
-.presenta-font-opzione[aria-checked="true"]{background:var(--teal-light);color:var(--teal-strong)}
+/* La voce scelta non ha un colore suo: è la scelta dei menu di comandi.css (--comando-selezionato-bg). */
 .presenta-font-esempio{font-size:18px;font-weight:400}
 .presenta-font-bubble .presenta-campo>span{display:none}
 .presenta-font-bubble .presenta-campo:has(input){width:64px}
@@ -199,13 +199,13 @@
 /* Nessun bordo esterno sui colori: stessa altezza e medesimo hover per ogni scelta. */
 .presenta-slot-colori>div{border:0}
 .presenta-colori .tbtn{height:var(--tb-h);min-height:var(--tb-h);box-sizing:border-box;border:0}
-.presenta-colori .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn[data-hover=true]{background:var(--teal-light);color:var(--teal-strong)}
+/* Il passaggio simulato (data-hover, da tastiera e trascinamento) è quello vero di comandi.css: --teal-light non è mai esistito. */
+.presenta-colori .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn[data-hover=true]{background:var(--comando-hover);color:var(--comando-ink)}
 /* POSIZIONE: celle contigue; i selettori esterni agiscono su un asse soltanto. */
 .presenta-posizione-compatta .presenta-posizioni{grid-template-columns:calc(var(--tb-h) / 2) repeat(var(--divisioni),var(--tb-h));grid-template-rows:calc(var(--tb-h) / 2) repeat(var(--divisioni),var(--tb-h));gap:0}
 .presenta-posizioni .tbtn{height:var(--tb-h);width:var(--tb-h);border:1px solid var(--line);margin:0;padding:0;border-radius:0}
 .presenta-posizioni .tbtn[data-cella]{border-right-width:0;border-bottom-width:0;box-shadow:1px 1px 0 var(--line)}
 .presenta-posizioni .presenta-posizione-asse{border:0;width:100%;height:100%;min-height:0;font-size:11px;line-height:1}
-.presenta-posizioni .tbtn[aria-pressed=true]{background:var(--teal-light);color:var(--teal-strong)}
 .presenta-proprieta-foglio[data-voce=righelli]{grid-template-columns:minmax(0,1fr)}
 .presenta-proprieta-foglio>.presenta-righelli{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
 .presenta-righelli .tbtn{gap:8px;border:1px solid var(--line)}
