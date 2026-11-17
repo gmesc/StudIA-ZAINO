@@ -4,13 +4,14 @@
    Richieste dell'utente, 17 novembre 2026:
    · puntato «pallino»: a ogni livello cambia — pieno, vuoto a bordo spesso, vuoto a bordo fine —, poi ricomincia;
    · puntato «trattino»: un trattino a tutti i livelli (<ul class="el-trattino">);
-   · numerato: i livelli si separano con un punto (1, 1.1, 1.2, 2, 2.1 …), con i contatori CSS.
+   · numerato: «1.» al primo livello, e dal secondo i livelli si separano con un punto (1.1, 1.2, 2.1 …), con i contatori CSS.
    I segni sono disegnati (bordo e fondo), non caratteri: un pallino vuoto a bordo spesso e uno a bordo fine
    non esistono in nessun font in modo coerente. Valgono dove si legge un appunto: anteprima, impaginazione A4, stampa.
    ⚠️ Il livello si conta sugli elenchi che CONTENGONO (ul e ol insieme): sono i rientri che l'utente vede. */
 :root{--el-segno:.42em}
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol){list-style:none}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol)>li{position:relative}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol)>li{position:relative;min-height:1lh}
+/* ⚠️ min-height: una voce VUOTA occupa comunque la sua riga. Senza testo la voce era alta zero, il segno (assoluto) non spingeva niente e la riga «saltava». */
 
 /* Un elenco dentro un altro non si stacca dalla sua voce con un margine intero. */
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol){margin-block:.25em 0}
@@ -27,10 +28,12 @@
 /* Trattino: lo stesso a tutti i livelli. */
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ul.el-trattino>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.86em;box-sizing:border-box;width:.55em;height:0;border-top:2px solid currentColor;background:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 
-/* Numerato: 1, 1.1, 1.2, 2 … I contatori annidati si compongono da soli; «--inizio» è il numero da cui parte l'elenco. */
+/* Numerato: «1.» al primo livello, poi 1.1, 1.2, 2. … (dal secondo livello niente punto finale). I contatori annidati si compongono da soli; «--inizio» è il numero da cui parte l'elenco. */
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ol{counter-reset:el calc(var(--inizio,1) - 1)}
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ol>li{counter-increment:el}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ol>li::before{content:counters(el,".");position:absolute;right:100%;margin-right:.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ol>li::before{content:counters(el,".") ".";position:absolute;right:100%;margin-right:.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) ol>li::before{content:counters(el,".")}
 
 /* Gli stessi segni nella tendina della barra (il bottone mostra quello in uso) e nelle sue voci. */
 .note-elenco-segno{display:inline-block;flex:none;box-sizing:border-box;vertical-align:middle;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor}

@@ -589,7 +589,7 @@
       /* ⚠️ Gli ELENCHI di un APPUNTO (`aCapo`) sono quelli di `appunti/elenchi.js`: annidati secondo il rientro, con il
          «+» come segno a trattino, e puntati e numerati contigui nello stesso gruppo. Un CAPITOLO generato resta com'era
          (elenchi piatti, solo «-» e «*»): cambiare la resa di file già scritti non è il punto. */
-      var PUNTO=aCapo ? /^\s*[-*+]\s+/ : /^\s*[-*]\s+/, NUM=/^\s*\d+[.)]\s+/, TIT=/^(#{1,6})\s+(.*)$/;
+      var PUNTO=/^\s*[-*]\s+/, NUM=/^\s*\d+[.)]\s+/, TIT=/^(#{1,6})\s+(.*)$/;
       /* ⚠️ La citazione vale solo negli APPUNTI, e non è pignoleria: il bottone
          «"» della barra scrive «> testo» e finora quel testo usciva letterale,
          maggiore compreso. Nei capitoli generati la sintassi non si usa, e
@@ -598,7 +598,7 @@
          che sta più in alto e non arriva mai qui. Il guardiano è comunque
          scritto, perché il corpo di un riquadro ripassa da questa funzione. */
       var CIT=/^\s*>(?!\s*\[!)/;
-      var tipoDi=function(l){ return (aCapo && (PUNTO.test(l) || NUM.test(l))) ? 'el' : PUNTO.test(l) ? 'ul' : (NUM.test(l) ? 'ol' :
+      var tipoDi=function(l){ return (aCapo && Elenchi.leggi(l)) ? 'el' : (!aCapo && PUNTO.test(l)) ? 'ul' : (!aCapo && NUM.test(l) ? 'ol' :
         (TIT.test(l) ? 'h' : ((aCapo && CIT.test(l)) ? 'q' : 'testo'))); };
       if(lines.some(function(l){ return l.trim() && tipoDi(l)!=='testo'; })){
         var gruppo=[], tipo=null;

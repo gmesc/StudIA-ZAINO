@@ -57,7 +57,14 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   A.equal(pix.nesting,1,'l’elenco è annidato su quattro livelli');
   A(pieno(pix.niv[0]),'livello 1: pallino pieno '+q(pix.niv[0]));A(vuoto(pix.niv[1],2),'livello 2: pallino vuoto a bordo spesso '+q(pix.niv[1]));A(vuoto(pix.niv[2],1),'livello 3: pallino vuoto a bordo fine '+q(pix.niv[2]));A(pieno(pix.niv[3]),'livello 4: si ricomincia dal pieno '+q(pix.niv[3]));
   A.equal(pix.trat.length,2);for(const t of pix.trat)A(t.bg==='rgba(0, 0, 0, 0)'&&t.bs==='solid'&&t.bw.startsWith('2px')&&parseFloat(t.w)>6,'il trattino resta un trattino a ogni livello '+q(t));
-  A(pix.num.every(n=>/counters\(el,\s*"\."\)/.test(n.c)),'i numeri dei livelli si compongono con un punto: '+q(pix.num.map(n=>n.c)));
+  A(/^counters\(el,\s*"\."\)\s*"\."$/.test(pix.num[0].c),'il primo livello è «1.» (col punto): '+pix.num[0].c);
+  A(pix.num.slice(1).every(n=>/^counters\(el,\s*"\."\)$/.test(n.c)),'dal secondo livello i numeri si compongono con un punto, senza punto finale: '+q(pix.num.map(n=>n.c)));
+  // Una voce VUOTA occupa la sua riga (prima l'anteprima la saltava, e con lei il numero).
+  const vuote=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=renderNoteMd(${q('1. a\n2.\n3. c')},{mappa:false});document.body.append(k);const lis=[...k.querySelectorAll('li')],r=lis.map(l=>l.getBoundingClientRect()),o={n:lis.length,h:r.map(x=>Math.round(x.height)),passo:[r[1].top-r[0].top,r[2].top-r[1].top].map(Math.round)};k.remove();return o;})()`);
+  A.equal(vuote.n,3,'tre voci, anche con la vuota in mezzo');A(vuote.h[1]>=10,'la voce vuota occupa la sua riga: '+q(vuote));A(Math.abs(vuote.passo[0]-vuote.passo[1])<=2,'le righe sono equidistanti, nessuna saltata: '+q(vuote));
+  // I numeri scritti nel file (2, 3, 4…) non contano sotto il primo livello: il markup non porta nessun «start» annidato.
+  const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n  2. erewrwer\n    3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
+  A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
   const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
   console.log('✓ Elenchi: un bottone, segno pallino/trattino, numerato e toglie, Indice con l’icona numerata, livelli del pallino e numeri composti');
  }finally{

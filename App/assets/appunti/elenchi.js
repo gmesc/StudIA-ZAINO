@@ -24,7 +24,9 @@
 }(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  var RIGA = /^([ \t]*)([-*+]|\d+[.)])[ \t]+(.*)$/;
+  /* ⚠️ Una voce VUOTA è una voce: «3. » o «3.» appena battuto Invio. Prima la riga non contava come elenco e l'anteprima
+     saltava il numero (e con lui il punto): chi sta scrivendo vede la voce che ha davanti. */
+  var RIGA = /^([ \t]*)([-*+]|\d+[.)])(?:[ \t]+(.*))?$/;
   var SEGNO = { pallino: '*', trattino: '+' };
 
   /** La larghezza del rientro: una tabulazione vale quattro colonne. */
@@ -41,7 +43,7 @@
     return {
       rientro: m[1], larghezza: larghezza(m[1]), tipo: num ? 'ol' : 'ul', segno: m[2],
       tipoSegno: num ? null : (m[2] === '+' ? 'trattino' : 'pallino'),
-      numero: num ? parseInt(m[2], 10) : null, testo: m[3]
+      numero: num ? parseInt(m[2], 10) : null, testo: m[3] || ''
     };
   }
 
@@ -170,15 +172,17 @@
 
   /** L'HTML di un gruppo di righe-voce. `inline(testo)` rende il markdown in linea (già con l'escape). */
   function html(righe, inline) {
-    function lista(l) {
+    /* ⚠️ Il numero di partenza vale solo per l'elenco di PRIMO livello. Sotto una voce si riparte SEMPRE da 1: i numeri scritti
+       nel file (2, 3, 4… che «Invio» continua a proporre anche dopo un rientro) non devono diventare «1.2.3.4». */
+    function lista(l, annidato) {
       var tag = l.tipo;
       var attr = tag === 'ul' ? (l.segno === 'trattino' ? ' class="el-trattino"' : '')
-        : (l.inizio !== 1 ? ' start="' + l.inizio + '" style="--inizio:' + l.inizio + '"' : '');
+        : (!annidato && l.inizio !== 1 ? ' start="' + l.inizio + '" style="--inizio:' + l.inizio + '"' : '');
       return '<' + tag + attr + '>' + l.voci.map(function (v) {
-        return '<li>' + inline(v.testo) + v.figli.map(lista).join('') + '</li>';
+        return '<li>' + inline(v.testo) + v.figli.map(function (f) { return lista(f, true); }).join('') + '</li>';
       }).join('') + '</' + tag + '>';
     }
-    return albero(righe).map(lista).join('');
+    return albero(righe).map(function (l) { return lista(l, false); }).join('');
   }
 
   return { leggi: leggi, tipoDi: tipoDi, segnoDi: segnoDi, blocco: blocco, rinumera: rinumera, applica: applica, cambiaSegno: cambiaSegno, albero: albero, html: html, SEGNO: SEGNO };

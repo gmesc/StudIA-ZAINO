@@ -68,4 +68,13 @@ assert.equal(app('1. a\n  1. b'), '<ol><li>a<ol><li>b</li></ol></li></ol>');
 assert.equal(app('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
 assert.equal(cap('- a\n  - b'), '<ul><li>a</li><li>b</li></ul>', 'un capitolo generato resta piatto: la resa di file già scritti non cambia');
 assert(!/el-trattino/.test(cap('+ a')), 'nei capitoli «+» non è un segno d\'elenco');
+// Voci VUOTE: appena battuto Invio la voce c'è, anche senza testo (prima la riga non era un elenco e il numero saltava).
+assert.deepEqual(E.leggi('3. ').testo, '');assert.equal(E.leggi('3.').tipo, 'ol');assert.equal(E.leggi('3.').testo, '');assert.equal(E.leggi('  *').tipo, 'ul');
+assert.equal(E.leggi('---'), null, 'la linea orizzontale non è una voce vuota');
+assert.equal(app('1. a\n2.\n3. c'), '<ol><li>a</li><li></li><li>c</li></ol>', 'la voce vuota resta nell\'elenco');
+assert.equal(app('* a\n*\n* c'), '<ul><li>a</li><li></li><li>c</li></ul>');
+// Il numero di partenza vale solo al primo livello; sotto si riparte da 1 (i numeri scritti nel file — 2, 3, 4… — non contano).
+assert.equal(app('1. ewrwe\n  2. erewrwer\n    3. dftrter\n      4. wtrtewrtw\n5. dsgffgdsfg'),
+  '<ol><li>ewrwe<ol><li>erewrwer<ol><li>dftrter<ol><li>wtrtewrtw</li></ol></li></ol></li></ol></li><li>dsgffgdsfg</li></ol>', 'nessun start sotto il primo livello');
+assert.equal(app('3. a\n  5. b'), '<ol start="3" style="--inizio:3"><li>a<ol><li>b</li></ol></li></ol>', 'il primo livello può partire da 3');
 console.log('appunti-elenchi: lettura, applica/togli, numeri per livello, segno, albero e HTML, parser OK');
