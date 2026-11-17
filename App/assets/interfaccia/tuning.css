@@ -20,7 +20,9 @@
 #tuningPane :is(input,select){box-sizing:border-box;min-width:0;width:100%;height:var(--ctl-h);font:inherit;color:var(--ink);border:1px solid var(--line);padding:4px 8px}
 #tuningPane input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal-strong)}
 #tuningPane input[type=color]{padding:2px;width:36px}
-#tuningPane [aria-invalid=true]{outline:2px solid var(--accent)}
+/* Oggi nessun codice mette aria-invalid qui: il giorno che qualcuno lo accende, il campo non valido ha il
+   contorno del rosso degli errori (--err). Prima era --accent, mai definito: nessun contorno. */
+#tuningPane [aria-invalid=true]{outline:2px solid var(--err)}
 .tuning-conteggio{margin-left:auto;font-size:12px;color:var(--muted);padding-bottom:6px;font-variant-numeric:tabular-nums}
 .tuning-stato{flex:none;display:block;padding:4px 24px;min-height:24px;font-size:13px}
 .tuning-corpo{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;border-top:1px solid var(--line)}

@@ -1,6 +1,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--panel);color:var(--ink)}
 body{padding:0;display:flex;flex-direction:column;isolation:isolate}
-#demoErrore{color:var(--accent);font-size:13px;padding-inline:12px}#demoErrore:empty{display:none}
+/* Un testo d'errore: --err-ink, come figure.css, tabelle.css e la chat (--err è per i fondi). */
+#demoErrore{color:var(--err-ink);font-size:13px;padding-inline:12px}#demoErrore:empty{display:none}
 #gobboPane{display:none}
 #presentaPane{flex:1;min-height:0}
 /* Stessi strumenti di PRESENTA, con la sola demo e senza gestione dei materiali. */

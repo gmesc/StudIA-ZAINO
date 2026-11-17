@@ -29,7 +29,15 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   await menu('mappa-lavagna');A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Aspetto','Esporta','Nascondi']);await premi('Nascondi');A(!await c.val('!!document.querySelector("#mAspetto [data-stile-id=mappa-lavagna]")'));
   await c.val('(()=>{const s=document.querySelector(".tuning-filtri select");s.value="nascosti";s.dispatchEvent(new Event("change"));})()');await menu('mappa-lavagna');await premi('Mostra');await c.val('(()=>{const s=document.querySelector(".tuning-filtri select");s.value="visibili";s.dispatchEvent(new Event("change"));})()');await foto('tuning-gallery');
   await apri('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await foto('tuning-mappa');await salva();A.equal(await c.val(riga('mappa-lavagna')+'.pacchetto.stile.raggio'),18);
-  await apri('mappa-lavagna');await input('[data-aspetto=raggio]',20);
+  await apri('mappa-lavagna');
+  /* L'errore del demo è un TESTO d'errore: --err-ink, come figure.css, tabelle.css e la chat, chiaro e
+     scuro, e diverso dal testo normale. Prima usava --accent, mai definito, e usciva nel colore del testo. */
+  for(const tema of ['chiaro','scuro']){
+   const errore=await c.val(`(()=>{const w=${W},d=w.document,e=d.getElementById('demoErrore'),tema0=d.documentElement.dataset.theme;d.documentElement.dataset.theme=${JSON.stringify(tema)};e.textContent='Errore di prova';
+    const p=d.createElement('i');p.style.color='var(--err-ink)';d.body.append(p);const r={testo:w.getComputedStyle(e).color,rosso:w.getComputedStyle(p).color,normale:w.getComputedStyle(d.body).color};p.remove();e.textContent='';d.documentElement.dataset.theme=tema0;return r;})()`);
+   A(errore.testo===errore.rosso&&errore.testo!==errore.normale,'l’errore del demo di TUNING è in --err-ink ('+tema+'): '+JSON.stringify(errore));
+  }
+  await input('[data-aspetto=raggio]',20);
   let accetta=false;const conferma=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:accetta});};await c.invia('Page.enable');c.ws().on('message',conferma);await premi('Chiudi');A(await c.val('!!document.querySelector(".tuning-finestra[open]")'));accetta=true;await premi('Chiudi');c.ws().off('message',conferma);await wait('!document.querySelector(".tuning-finestra")');A.equal(await c.val(riga('mappa-lavagna')+'.pacchetto.stile.raggio'),18);
   await click('.tuning-tipi [data-tipo=navbar]');await apri('navbar-steps');await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===9');
   A.equal(await c.val(W+'.ZainoPresenta.documento.stacks.length'),3);const diametroPrima=await c.val(W+'.document.querySelector(\'[aria-label="Diametro dei cerchi"]\').value');await input('[aria-label="Diametro dei cerchi"]',48);await foto('tuning-navbar');await salvaAperto();A.equal(await c.val(riga('navbar-steps')+'.pacchetto.stile.grafica.markerSize'),48);
