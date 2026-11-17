@@ -17,14 +17,10 @@ const path = require('node:path');
 const APP = path.join(__dirname, '..', 'App');
 // Librerie di terzi: le loro variabili sono affare loro.
 const TERZI = /(^|\/)(pdfjs|vendor)(\/|$)|\.min\.css$/;
-/* Usi indefiniti noti, fuori dal ramo del font: aspettano una scelta di token, non una riparazione
-   a caso (l'accento del tuning e una famiglia monospaziata). Si tolgono da qui quando la scelta
-   è fatta; una voce nuova fa diventare rossa la prova. */
-const NOTI = new Set([
-  '--accent assets/interfaccia/tuning.css',
-  '--accent assets/interfaccia/tuning-ambiente.css',
-  '--font-mono StudIA.html',
-]);
+/* Usi indefiniti noti che aspettano una scelta di token, non una riparazione a caso: «--x file».
+   Oggi è vuoto e così deve restare; una voce si aggiunge solo con la sua ragione accanto, e si toglie
+   quando la scelta è fatta. Un uso nuovo fuori elenco fa diventare rossa la prova. */
+const NOTI = new Set([]);
 
 function file(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
