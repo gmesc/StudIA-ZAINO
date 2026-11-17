@@ -53,6 +53,14 @@ A.equal(S.acceso(m,'riga',0),false);A.equal(S.tutta({asse:'celle',celle:[[0,0],[
 A.deepEqual(S.esc({scelta:{asse:'celle',celle:[[0,0],[1,1]]},modifica:null}),{scelta:null,modifica:null,consumato:true},'Esc spegne anche più celle');
 A.deepEqual(S.esc({scelta:{asse:'tabella'},modifica:null}),{scelta:null,modifica:null,consumato:true},'e tutta la tabella');
 
+// ---- I lati del contorno: un contorno solo attorno alle celle scelte (18 novembre 2026) ------------------------
+const elle={asse:'celle',celle:[[0,0],[0,1],[1,0]]};// tre celle di una 2×2: una L
+A.deepEqual(S.lati(elle,0,0),{alto:true,destra:false,basso:false,sinistra:true},'in alto a sinistra: bordo sopra e a sinistra, dentro verso le altre due');
+A.deepEqual(S.lati(elle,0,1),{alto:true,destra:true,basso:true,sinistra:false},'in alto a destra: sotto c’è la cella non scelta, quindi bordo');
+A.deepEqual(S.lati(elle,1,0),{alto:false,destra:true,basso:true,sinistra:true},'in basso a sinistra: bordo a destra, verso la non scelta');
+A.deepEqual(S.lati(S.cella(1,1),1,1),{alto:true,destra:true,basso:true,sinistra:true},'una cella sola: quattro lati');
+A.deepEqual(S.lati(S.intervallo([0,0],[1,2]),0,1),{alto:true,destra:false,basso:false,sinistra:false},'dentro un rettangolo: solo il lato sul bordo');
+
 // ---- Le righe e le colonne che una scelta copre (le misure della scheda Tabella) ---------------------------
 A.deepEqual([S.righeDi(rows,S.cella(1,2)),S.colonneDi(rows,S.cella(1,2))],[[1],[2]],'una cella: la sua riga e la sua colonna');
 A.deepEqual([S.righeDi(rows,{asse:'colonna',i:1}),S.colonneDi(rows,{asse:'colonna',i:1})],[[0,1],[1]],'una colonna copre TUTTE le righe: l’altezza va a tutta la tabella');

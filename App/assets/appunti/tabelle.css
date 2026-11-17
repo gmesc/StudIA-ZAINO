@@ -104,7 +104,13 @@
 /* La cella è il riquadro (bordo, fondo, posizione verticale); la casella dentro cresce col testo. */
 .note-tabella-cella{display:flex;flex-direction:column;justify-content:flex-start;margin:0 -1px -1px 0;border:1px solid var(--line);background:var(--bg);position:relative;cursor:text;min-width:0}
 .note-tabella-celle .note-tabella-cella textarea{user-select:text;border:0;min-height:0;margin:0;resize:none;overflow:hidden;outline:none;background:transparent}
-.note-tabella-cella.attiva,.note-tabella-cella:focus-within{z-index:1;outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
+/* La cella scelta: il contorno è un riquadro disegnato dal ::after, coi soli lati che sono bordo della zona scelta
+   (--sel-a/d/b/s: 2px o 0; --sel-ea/ed/eb/es: -1px, o -2px dove il lato sta dentro e il tratto deve saldarsi con quello
+   della vicina), scritti da tabelle-ui.js. ⚠️ Prima era un outline per cella, sempre intero: con più celle scelte i
+   contorni si sovrapponevano sfalsati, e al centro di tre celle di una 2×2 si vedeva una croce storta (18 novembre
+   2026). L'esterno del riquadro coincide col bordo della cella, come la cornice di una riga o colonna scelta. */
+.note-tabella-cella.attiva{z-index:1;outline:none}
+.note-tabella-cella.attiva::after{content:'';position:absolute;pointer-events:none;z-index:2;top:var(--sel-ea,-1px);right:var(--sel-ed,-1px);bottom:var(--sel-eb,-1px);left:var(--sel-es,-1px);border:0 solid var(--teal-strong,#0f766e);border-width:var(--sel-a,2px) var(--sel-d,2px) var(--sel-b,2px) var(--sel-s,2px)}
 /* La riga o la colonna scelta: UN riquadro sopra le sue celle (tabelle-ui.js, `cornice`), con lo
    stesso sporgere di un pixel delle celle. ⚠️ Prima ogni cella ne disegnava uno dentro di sé, e il
    contorno della cella attiva in più: fra due celle i tratti si sommavano o si spezzavano. */

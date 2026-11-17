@@ -31,6 +31,11 @@
  /* Le celle scelte UNA PER UNA (una cella o più): quelle che hanno il contorno. */
  function scelte(scelta){if(!scelta)return [];if(scelta.asse==='cella')return [[scelta.i,scelta.j]];if(scelta.asse==='celle')return scelta.celle;return [];}
  const contiene=(scelta,i,j)=>scelte(scelta).some(([a,b])=>a===i&&b===j);
+ /* I LATI del contorno di una cella scelta (richiesta dell'utente del 18 novembre 2026): più celle scelte hanno UN
+    contorno solo, attorno alla zona, come in un foglio di calcolo. Un lato è bordo (true) se dall'altra parte non c'è
+    una cella scelta; altrimenti sta dentro la zona e non si disegna. ⚠️ Prima ogni cella aveva il suo contorno intero,
+    e dove due celle scelte si toccavano i due contorni si sovrapponevano sfalsati (una croce storta al centro). */
+ const lati=(scelta,i,j)=>({alto:!contiene(scelta,i-1,j),destra:!contiene(scelta,i,j+1),basso:!contiene(scelta,i+1,j),sinistra:!contiene(scelta,i,j-1)});
  /* Il tasto della selezione multipla: ⌘ su macOS, Ctrl su Windows e Linux. Chi chiama passa se è su un Mac
     (TastiNomi.suMac): qui non si indovina la piattaforma. */
  const multiplo=(e,mac)=>!!(mac?e.metaKey:e.ctrlKey);
@@ -73,5 +78,5 @@
  /* Il doppio clic (o Invio sulla cella scelta): la cella si apre per scrivere. */
  const apri=(i,j)=>({scelta:cella(i,j),modifica:{i,j}});
  const scrive=(stato,i,j)=>!!stato?.modifica&&stato.modifica.i===i&&stato.modifica.j===j;
- return {pallino,cella,acceso,tutta,scelte,contiene,multiplo,aggiungi,intervallo,posizioni,righeDi,colonneDi,esc,tocca,apri,scrive};
+ return {pallino,cella,acceso,tutta,scelte,contiene,lati,multiplo,aggiungi,intervallo,posizioni,righeDi,colonneDi,esc,tocca,apri,scrive};
 }));

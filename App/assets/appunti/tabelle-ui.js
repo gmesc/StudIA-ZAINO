@@ -59,6 +59,15 @@
     Object.assign(area.style,{fontFamily:x.font||(st.code?T.MONO:st.font||fontNota()),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
     box.style.background=fondo;box.style.justifyContent=VALIGN[x.verticalAlign||st.verticalAlign||'top'];
     const scrive=SC.scrive({scelta,modifica},i,j);area.readOnly=!scrive;
+    /* Il contorno della scelta è UNO attorno alle celle scelte (AppuntiTabelleScelta.lati, 18 novembre 2026): ogni cella
+       disegna solo i lati che sono bordo della zona, e sui lati interni il riquadro sporge di un pixel in più perché i
+       tratti delle vicine si saldino anche negli angoli interni (tabelle.css, .attiva::after). */
+    const lato=SC.contiene(scelta,i,j)?SC.lati(scelta,i,j):null;
+    /* ⚠️ Le celle si sovrappongono di un pixel (margin:-1px): il lato sinistro di una cella e il destro della vicina non
+       cadono sullo stesso pixel. Per questo i lati sopra e a sinistra delle celle che non stanno sul bordo della tabella
+       si spostano di un pixel: ogni tratto verde cade sulla stessa linea, chiunque lo disegni (senza, due celle che si
+       toccano per l'angolo facevano uno scalino). */
+    for(const [k,nome,spostato] of [['a','alto',i>0],['d','destra',false],['b','basso',false],['s','sinistra',j>0]]){const dentro=!!lato&&!lato[nome];box.style.setProperty('--sel-'+k,dentro?'0px':'2px');box.style.setProperty('--sel-e'+k,dentro||spostato?'-2px':'-1px');}
     for(const [k,v] of [['attiva',SC.contiene(scelta,i,j)],['scelta',inScelta(i,j)],['scrive',scrive]]){area.classList.toggle(k,v);box.classList.toggle(k,v);}
     adatta(area);}
    for(const p of griglia.querySelectorAll('.note-tabella-pallino'))p.setAttribute('aria-pressed',String(SC.acceso(scelta,p.dataset.asse,+p.dataset.i)));

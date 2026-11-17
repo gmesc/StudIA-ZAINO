@@ -93,6 +93,16 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.clicca(C11);await conTasto(D+' [aria-label="Riga 2 · Colonna 2"]',MAIUSCOLO);
   A.deepEqual((await c.val(STATO)).scelte,['Riga 1 · Colonna 1','Riga 1 · Colonna 2','Riga 2 · Colonna 1','Riga 2 · Colonna 2'],'Maiuscolo-clic: il rettangolo');
   await tasto('Escape','Escape',27);A.deepEqual(await c.val(STATO),VUOTO,'Esc spegne la scelta di più celle');
+  /* UN contorno solo attorno alle celle scelte (18 novembre 2026: con tre celle di una 2×2 i contorni di ogni cella
+     facevano una croce storta al centro). Ogni cella disegna (::after) solo i lati che sono bordo della zona; i tratti
+     cadono tutti sulla stessa linea, anche fra due celle che si toccano per l'angolo. */
+  const LATI=`[...document.querySelectorAll(${q(D+' .note-tabella-cella.attiva')})].map(b=>{const s=getComputedStyle(b,'::after'),r=b.getBoundingClientRect(),a=b.querySelector('textarea').getAttribute('aria-label').replace('Riga ','').replace(' · Colonna ',',');return a+' '+['Top','Right','Bottom','Left'].map(k=>s['border'+k+'Width']).join(' ')+' |'+[r.left+1+parseFloat(s.left),r.right-1-parseFloat(s.right),r.top+1+parseFloat(s.top),r.bottom-1-parseFloat(s.bottom)].map(Math.round).join(',');})`;
+  await c.clicca(C11);await conTasto(D+' [aria-label="Riga 1 · Colonna 2"]',MULTI);await conTasto(D+' [aria-label="Riga 2 · Colonna 1"]',MULTI);
+  A.deepEqual((await c.val(LATI)).map(x=>x.split(' |')[0]),['1,1 2px 0px 0px 2px','1,2 2px 2px 2px 0px','2,1 0px 2px 2px 2px'],'tre celle a L: i lati interni senza tratto, quelli esterni col tratto');
+  await tasto('Escape','Escape',27);await c.clicca(C11);await conTasto(D+' [aria-label="Riga 2 · Colonna 2"]',MULTI);
+  const diag=(await c.val(LATI)).map(x=>x.split(' |')[1].split(',').map(Number));
+  A(Math.abs(diag[0][1]-(diag[1][0]+2))<=0.5&&Math.abs(diag[0][3]-(diag[1][2]+2))<=0.5,'due celle che si toccano per l’angolo: il tratto destro della prima e il sinistro della seconda sulla stessa linea, e così sotto e sopra: '+q(diag));
+  await tasto('Escape','Escape',27);
   /* ⌘-clic nella parte VUOTA della cella, sotto il testo: anche lì la cella entra nella scelta al primo colpo (prova a
      mano: prima prendeva solo la casella di testo, e il clic lì sotto accendeva un bordo grigio senza scegliere). */
   await c.clicca(C11);const sotto=await c.val(`(()=>{const b=document.querySelector(${q(D+' [aria-label="Riga 3 · Colonna 2"]')}).parentElement.getBoundingClientRect();return {x:Math.round(b.x+b.width/2),y:Math.round(b.bottom-4)};})()`);
