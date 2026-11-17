@@ -57,6 +57,31 @@
    const h=paragrafo(cm,line);if(h.livello){out.push(h);line=h.fine;}
   }return out;
  }
+ /* ---- L'ORDINE DELLA BARRA (richiesta dell'utente, 17 novembre 2026, sullo screenshot numerato) ------------------------
+    Dopo annulla/ripeti, quattro SEZIONI divise dalla barretta verticale, i bottoni di ognuna in ordine:
+      1. testo        Font · Stile del paragrafo · Grassetto · Corsivo · Codice
+      2. struttura    Elenchi (con la tendina del segno) · Riquadro · Tabella
+      3. inserimenti  Citazione · Annota · Seleziona figure · Emoji
+      4. rimandi      Cita il punto · Materiali · Collegamento · Data
+    poi «Come si scrive». Le barrette di EasyMDE fra annulla/ripeti e la guida si tolgono e si rifanno: sono quelle del vecchio
+    raggruppamento. Un bottone che non c'è (o che arriva dopo) si salta, e quelli che questo elenco non conosce restano dov'erano. */
+ const SEZIONI_BARRA=[
+  ['.ncb-carattere','.note-stile-testo','.bold','.italic','.code'],
+  ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.ncb-tabella'],
+  ['.quote','.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
+  ['.ncb-cita','.ncb-mat','.link','.ncb-data']
+ ];
+ function riordinaBarra(bar){
+  const redo=bar.querySelector(':scope > .ncb-redo'),guida=bar.querySelector(':scope > .ncb-guida'),sep=bar.querySelector(':scope > i.separator');
+  if(!redo||!sep)return;
+  const modello=sep.cloneNode(true),vecchi=[];
+  for(let e=redo.nextElementSibling;e&&e!==guida;e=e.nextElementSibling)if(e.matches('i.separator'))vecchi.push(e);
+  vecchi.forEach(e=>e.remove());
+  const nodi=[];
+  for(const sezione of SEZIONI_BARRA){const bottoni=sezione.map(c=>bar.querySelector(':scope > '+c)).filter(Boolean);if(bottoni.length)nodi.push(modello.cloneNode(true),...bottoni);}
+  if(guida)nodi.push(modello.cloneNode(true));
+  redo.after(...nodi);
+ }
  function installa(s){
   const cm=s.mde.codemirror,host=noteHost(s),bar=host.querySelector('.editor-toolbar');
   if(host.querySelector('.note-stile-testo'))return;
@@ -119,6 +144,7 @@
    const r=intervallo(),v=sparse(r),tipo=s.cur?Elenchi.tipoDi(v,r.da,r.a):null,segno=tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null;
    elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol');elenchi.dataset.elenco=tipo||'';
    marcatore.hidden=tipo!=='ul';if(segno)ultimoSegno=segno;
+   if(tipo!=='ul'){/* nascosta, la tendina non porta niente del segno di prima: titolo e contenuto di un elenco che non c'è più sarebbero uno stato fantasma */marcatore.replaceChildren();marcatore.removeAttribute('title');marcatore.removeAttribute('aria-label');delete marcatore.dataset.segno;}
    if(tipo==='ul'){marcatore.replaceChildren();const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');marcatore.append(g);marcatore.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');marcatore.dataset.segno=segno;marcatore.title='Segno dell’elenco: '+segno;marcatore.setAttribute('aria-label',marcatore.title);}
   }
   function menuScelta(ancora,nome,voci,attuale,scegli){
@@ -223,6 +249,7 @@
    e.preventDefault();e.stopPropagation();cm.replaceSelection(md,'end','incolla');cm.focus();
    if(immagini.length)toast('Incollato il testo. Per le immagini usa ALBUM.');
   },true);
+  riordinaBarra(bar);
   stato();programma();
  }
  window.AppuntiStrumenti={installa,titoli};
