@@ -22060,7 +22060,10 @@ document.addEventListener('keydown', function(e){
    qualcuno lo cambi. Le due modali restano più in alto di lui: se una è aperta
    non è di sua competenza e lascia passare. */
 window.addEventListener('keydown', function(e){
-  if(e.target.closest?.('.mvideo-player'))return;
+  /* ⚠️ Una bolla aperta sopra il pannellino della vista è lo strato più interno: Esc chiude lei, e questo
+     gestore — che corre in cattura prima di tutti — deve lasciarglielo. Senza, Esc chiudeva la bolla E il
+     pannellino insieme (giro delle tendine, 17 novembre 2026). */
+  if(e.target.closest?.('.mvideo-player,.menu-bolla'))return;
   if(e.key!=='Escape' || !mappaAperta()) return;
   var cr=document.getElementById('creditsModal'), gu=document.getElementById('guidaModal');
   var atl=document.getElementById('atlante');

@@ -163,8 +163,8 @@
    bolla.remove();s.removeAttribute('aria-expanded');if(aperta===mia)aperta=null;
    /* ⚠️ Chi ascolta il `change` può aver RIFATTO il pannello (il dialogo delle tabelle e PRESENTA
       ridisegnano i campi a ogni scelta): il select di prima non c'è più, e il fuoco cadrebbe nel
-      vuoto. Lo prende il suo erede, cioè il select con lo stesso nome nello stesso posto. */
-   const erede=s.isConnected?s:etichetta&&[...(radice?.isConnected?radice:document).querySelectorAll('select')].find(x=>x.getAttribute('aria-label')===etichetta);
+      vuoto. Lo prende il suo erede, cioè il select con lo stesso id o lo stesso nome nello stesso posto. */
+   const dove=radice?.isConnected?radice:document,erede=s.isConnected?s:s.id&&dove.querySelector('select#'+CSS.escape(s.id))||etichetta&&[...dove.querySelectorAll('select')].find(x=>x.getAttribute('aria-label')===etichetta);
    if(dentro&&erede&&!erede.disabled)erede.focus({preventScroll:true});});
   fuoco(scelta>=0?scelta:passo(voci,-1,'ArrowDown'));
  }

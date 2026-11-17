@@ -56,3 +56,8 @@
 .menu-bolla{box-sizing:border-box;overflow:auto}
 :is(.menu-bolla-voci,.note-tabella-tratti){display:flex;flex-direction:column;gap:2px;padding:6px}
 :is(.menu-bolla-voci,.note-tabella-tratti)>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:var(--menu-field-fs);font-weight:400;margin:0}
+/* ⚠️ La bolla si appende DENTRO il dialogo o il popover da cui nasce (fuori sarebbe inerte), e lì
+ * eredita le regole che quel contesto scrive per i SUOI bottoni: nel dialogo «Stili della community»
+ * `.stili-community .tbtn` stringeva il fianco delle voci a 8 px (giro delle tendine, 17 novembre 2026).
+ * Il fianco e la larghezza delle voci stanno qui, con un peso che una regola di contesto non batte. */
+:root .menu-bolla>.menu-bolla-voci>.tbtn{width:auto;padding-inline-end:var(--tb-pad-x)}

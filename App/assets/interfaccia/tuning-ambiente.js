@@ -7,10 +7,15 @@
  document.documentElement.removeAttribute('data-settings');
  for(const s of parent.document.querySelectorAll('style,link[rel=stylesheet]')){const e=s.cloneNode(true);if(s.tagName==='LINK')e.href=s.href;document.head.append(e);}
  const css=E('link');css.rel='stylesheet';css.href='assets/interfaccia/tuning-ambiente.css';document.head.append(css);
+ /* ⚠️ I fogli di stile si copiano qui sopra, ma le icone che la pagina madre scrive come proprietà sul
+    suo <html> (interfaccia/toolbar.js: la spunta dei menu a scelta unica, il chevron) coi fogli non
+    arrivano: senza, in questo iframe la voce scelta di ogni menu aveva un quadrato pieno al posto
+    della spunta (la maschera era «none»; visto nel giro delle tendine del 17 novembre 2026). */
+ for(const n of parent.document.documentElement.style)if(n.startsWith('--icon-')||n==='--menu-chevron')document.documentElement.style.setProperty(n,parent.document.documentElement.style.getPropertyValue(n));
  // Anche le preferenze recenti del simulatore restano in memoria.
  const dati={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>dati[k]??null,setItem:(k,v)=>{dati[k]=String(v);},removeItem:k=>delete dati[k]}});
  async function script(src){await new Promise((resolve,reject)=>{const s=E('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Impossibile caricare '+src));document.head.append(s);});}
- const comuni=['assets/interfaccia/icone.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
+ const comuni=['assets/interfaccia/icone.js','assets/interfaccia/menu-bolla.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
  try{
   for(const f of comuni)await script(f);
   const M=PresentaModello,S=ZainoStili,D=ZainoTuningDemoModello;
@@ -33,7 +38,7 @@
    window.ZainoTuningAmbiente={sfondo:s=>{ZainoSfondi.esigi(s);mappaAnnullabile();MAPPA.vista.aspetto={...MAPPA.vista.aspetto,sfondo:'personale',sfondoPersonale:M.copia(s)};mappaSincronizzaComandi();adatta();cambiata();},leggi:async()=>conMetadati(S.mappa(MAPPA.vista)),get demo(){return grafo;}};
   }else{
    document.body.dataset.demo=p.tipo;
-   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/menu-bolla.js','assets/interfaccia/tipografia.js'])await script(f);
+   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/tipografia.js'])await script(f);
    let documento=D.presentazione(p);window.zainoAttivo=()=> 'tuning-demo';window.bancoVisibile=k=>k==='presenta';window.bancoMostra=()=>{};
    window.ZainoTuningDemo={tipo:p.tipo,cambiata};
    window.vault={presentazioni:{async comando(o){
