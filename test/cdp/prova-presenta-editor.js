@@ -4,11 +4,12 @@ const q=JSON.stringify;
 async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(expr))return;await c.pausa(100);}throw Error('Attesa: '+expr+'; menu aperti: '+JSON.stringify(await client.val(`[...document.querySelectorAll(':popover-open')].map(e=>({classe:e.className,testo:e.textContent}))`)));}
 async function click(nome){
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
- if(['Nuova presentazione','Rinomina presentazione','Salva presentazione','Esporta presentazione HTML','Elimina presentazione','Chiudi presentazione'].includes(nome))await click('Documento');
+ // Le voci del menu «Documento» hanno nomi corti (Nuova, Salva, Chiudi…): si cercano DENTRO il menu, che il gesto prima apre.
+ const voceDocumento=['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'].includes(nome);if(voceDocumento)await click('Documento');
  // Le voci di «+ Inserisci» hanno nomi corti (Testo, Forma, Tabella…) che nel pannello sono anche altro — «Testo» è una scheda —:
  // si chiamano «Inserisci › Testo» e si cercano DENTRO il menu, che il gesto prima apre.
  const voceInserisci=nome.startsWith('Inserisci › ');if(voceInserisci){await click('Inserisci');nome=nome.slice(12);}
- const sel=(voceInserisci?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
+ const sel=((voceInserisci||voceDocumento)?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
  if(nome!=='Altri comandi di testo'&&await c.val(`!!document.querySelector(${q(sel)})?.closest('.presenta-tipografia-popup:not(:popover-open)')`))await click('Altri comandi di testo');
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
@@ -76,7 +77,12 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(!await c.val(`!!document.querySelector('#gobboPane').closest('.blocco').querySelector('[data-proietta]')`),'le note private non offrono la proiezione generica');
   await wait('!!document.querySelector(\'#presentaPane [aria-label="Documento"]\')');
   assert(await c.val(`['presenta','gobbo'].every(k=>[...document.querySelector('.bsel').options].some(o=>o.value===k))`));
-  await click('Nuova presentazione');await wait('document.getElementById("uiModal").hasAttribute("open")');
+  // BARRA E MENU «DOCUMENTO» (richieste dell'utente, 17 novembre 2026): il bottone «Presenta» non sta più nella barra — resta solo il
+  // play dell'intestazione del banco —, e le voci del menu non ripetono «presentazione».
+  {await click('Documento');const m=await c.val(`({voci:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.getAttribute('aria-label')),testi:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.textContent.trim().toLowerCase()),barra:[...document.querySelectorAll('#presentaPane .presenta-bar > *')].map(e=>(e.getAttribute('aria-label')||e.textContent).trim()),play:!!document.querySelector('.bhead [aria-label="Presenta le slide a schermo intero"]')})`);
+   assert.deepEqual(m.voci,['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'],'voci del menu Documento');assert(m.testi.every(t=>!/presentazione/.test(t)),'nessuna voce ripete «presentazione»: '+JSON.stringify(m.testi));
+   assert(!m.barra.some(n=>/^presenta\b/i.test(n)),'il bottone «Presenta» non sta più nella barra: '+JSON.stringify(m.barra));assert(m.play,'resta il play dell’intestazione del banco');await c.val('document.querySelector("#presentaPane .presenta-voci-menu").closest("[popover]").hidePopover()');}
+  await click('Nuova');await wait('document.getElementById("uiModal").hasAttribute("open")');
   await c.val(`document.getElementById('umInput').value='Lezione della foglia';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');id=await c.val('ZainoPresenta.documento.id');
   await scrivi('Titolo della slide','Una foglia al sole');
   await c.val(`document.querySelector('.presenta-stato').click();bancoAttivaBlocco('A')`);
@@ -374,7 +380,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))'),ordinePrima);
 
   await click('Duplica slide');await wait('PresentaModello.posizioni(ZainoPresenta.documento).length===4');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),3);await click('Ripeti nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');
-  await c.val('ZainoPresenta.flush()');await click('Chiudi presentazione');await wait('!ZainoPresenta.documento');
+  await c.val('ZainoPresenta.flush()');await click('Chiudi');await wait('!ZainoPresenta.documento');
   await c.val(`ZainoPresenta.apri(${q(id)})`);assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.fontFamily'),'georgia');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box'),geometriaSalvata);assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].notes.markdown'),'NOTA_PRIVATA_UI · Chiedere un esempio alla classe.');
   await click('Audio');await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Fine (secondi)"]');e.value='.8';e.dispatchEvent(new Event('change'));})()`);await frameWait('document.querySelector("audio")?.getAttribute("src")?.endsWith("#t=0,0.8")');
   await click('Usa media intero');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="audio").end'),undefined);

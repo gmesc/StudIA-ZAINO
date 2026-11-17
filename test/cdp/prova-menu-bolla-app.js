@@ -367,7 +367,7 @@ async function supPresenta(){
  const N='PRESENTA';
  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')`,'PRESENTA a schermo');
  if(!await c.val('!!ZainoPresenta.documento')){
-  await comando('Documento');await comando('Nuova presentazione');await wait(`!!document.querySelector('#uiModal[open]')`,'il nome della presentazione');
+  await comando('Documento');await comando('Nuova');await wait(`!!document.querySelector('#uiModal[open]')`,'il nome della presentazione');
   await c.val(`document.querySelector('#umInput').value='Giro delle tendine';document.querySelector('#umOk').click()`);await wait('!!ZainoPresenta.documento','la presentazione nuova');
  }
  S.doc=await c.val('ZainoPresenta.documento.id');

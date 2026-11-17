@@ -1,0 +1,76 @@
+'use strict';
+/* ELENCHI nella barra degli APPUNTI (richieste dell'utente, 17 novembre 2026):
+   · un bottone solo («Elenchi», icona dell'elenco puntato) al posto dei due di prima; apre un menu a scelta unica
+     (puntato · numerato) e scegliere lo stesso tipo di nuovo lo toglie;
+   · scelto «puntato», sulla stessa riga della barra compare la tendina del segno (pallino o trattino) col chevron,
+     che mostra il segno in uso; scegliere cambia il segno di tutto l'elenco;
+   · il sommario si chiama «Indice dell'appunto» e ha l'icona dell'elenco numerato;
+   · la RESA: il pallino cambia a ogni livello (pieno, vuoto a bordo spesso, vuoto a bordo fine), il trattino resta lo
+     stesso, i numeri dei livelli si compongono con un punto (contatori annidati).
+   La logica sta in appunti/elenchi.js (test/appunti-elenchi.js); qui il cablaggio e i pixel. */
+const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify,fs=require('node:fs');
+async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.pausa(100);}throw Error('Attesa: '+e);}
+const valore=()=>c.val('NOTES.mde.codemirror.getValue()');
+async function seleziona(testo,da,a){await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.setValue(${q(testo)});cm.setSelection({line:${da},ch:0},{line:${a},ch:cm.getLine(${a}).length});cm.focus();})()`);await c.pausa(150);}
+async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");await c.clicca('.note-elenchi-menu:popover-open [data-valore='+q(valoreVoce)+']');await c.pausa(200);}
+(async()=>{
+ await c.collega();await wait("typeof AppuntiStrumenti!=='undefined'&&typeof AppuntiElenchi!=='undefined'&&zainoAttivo()==='biologia'");await c.partiPulito();
+ const prima=await c.val('({tema:document.documentElement.dataset.theme,memoria:{...localStorage}})'),vault=await c.val('vault.path');A(vault.includes('studia-zaino-prova-'));let file;
+ try{
+  file=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Elenchi '+Date.now()},'uno\\ndue');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(n.file,NOTES);return n.file;})()`);
+  await wait("!!document.querySelector('#noteHost .note-elenchi')&&NOTES.mde&&NOTES.cur");await c.pausa(300);
+  await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.focus();cm.setCursor(0,0);})()`);await c.pausa(200);
+  // 1. Un bottone solo, e l'indice.
+  A(await c.val(`!document.querySelector('#noteHost .editor-toolbar .unordered-list')&&!document.querySelector('#noteHost .editor-toolbar .ordered-list')`),'i due bottoni di prima non ci sono più');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi svg').dataset.icona`),'list','Elenchi ha l’icona dell’elenco puntato');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-sommario svg').dataset.icona`),'list-ordered','Indice ha l’icona dell’elenco numerato');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-sommario').title`),'Indice dell’appunto');
+  A(await c.val(`document.querySelector('#noteHost .note-elenco-marcatore').hidden`),'senza un elenco puntato la tendina del segno non c’è');
+  // 2. Puntato: menu a scelta unica, righe con il pallino, tendina sulla stessa riga della barra.
+  await seleziona('uno\ndue',0,1);
+  await c.clicca('#noteHost .note-elenchi');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-elenchi-menu:popover-open [role=menuitemradio]')].map(b=>b.dataset.valore+':'+b.getAttribute('aria-checked'))`),['ul:false','ol:false'],'due voci a scelta unica, nessuna scelta');
+  await c.clicca('.note-elenchi-menu:popover-open [data-valore=ul]');await c.pausa(250);
+  A.equal(await valore(),'* uno\n* due','puntato: pallino, il segno di prima');
+  const g=await c.val(`(()=>{const m=document.querySelector('#noteHost .note-elenco-marcatore'),e=document.querySelector('#noteHost .note-elenchi'),r=x=>x.getBoundingClientRect();return {visibile:!m.hidden,segno:m.querySelector('.note-elenco-segno')?.dataset.segno,chevron:!!m.querySelector('.menu-chevron'),stessaRiga:Math.abs((r(m).top+r(m).height/2)-(r(e).top+r(e).height/2))<=2,dopo:r(m).left>=r(e).right-1,testo:m.textContent.trim()};})()`);
+  A(g.visibile&&g.chevron&&g.stessaRiga&&g.dopo,'la tendina compare sulla stessa riga, dopo Elenchi, col chevron: '+q(g));A.equal(g.segno,'pallino','la tendina mostra il pallino');A.equal(g.testo,'','e solo il segno, senza parole');
+  // 3. Il segno: trattino per tutto l'elenco.
+  await c.clicca('#noteHost .note-elenco-marcatore');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-elenchi-menu:popover-open [role=menuitemradio]')].map(b=>b.dataset.valore+':'+b.getAttribute('aria-checked'))`),['pallino:true','trattino:false']);
+  await c.clicca('.note-elenchi-menu:popover-open [data-valore=trattino]');await c.pausa(250);
+  A.equal(await valore(),'+ uno\n+ due','trattino: «+», che non cambia la resa degli appunti scritti a mano con «-» e «*»');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenco-marcatore .note-elenco-segno').dataset.segno`),'trattino','la tendina mostra il trattino');
+  // 4. Numerato: toglie la tendina, numera; lo stesso tipo di nuovo lo toglie.
+  await seleziona('uno\ndue',0,1);await scegli('#noteHost .note-elenchi','ol');
+  A.equal(await valore(),'1. uno\n2. due');A(await c.val(`document.querySelector('#noteHost .note-elenco-marcatore').hidden`),'su un numerato la tendina del segno non c’è');
+  await scegli('#noteHost .note-elenchi','ol');A.equal(await valore(),'uno\ndue','lo stesso tipo di nuovo toglie l’elenco');
+  // 5. Il segno scelto si ricorda per l'elenco nuovo.
+  await scegli('#noteHost .note-elenchi','ul');A.equal(await valore(),'+ uno\n+ due','il prossimo puntato parte col trattino scelto');
+  // Il segno scelto si ricorda finché l'app è aperta: lo si rimette a «pallino», com'era, per chi gira dopo.
+  await c.clicca('#noteHost .note-elenco-marcatore');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");await c.clicca('.note-elenchi-menu:popover-open [data-valore=pallino]');await c.pausa(200);
+  // 6. LA RESA: livelli del pallino, trattino, numeri composti.
+  const html=await c.val(`renderNoteMd(${q('* a\n  * b\n    * c\n      * d\n+ t\n  + u\n1. n\n  1. m\n  2. p\n2. q\n  1. r')},{mappa:false})`);
+  const pix=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=${q(html)};document.body.append(k);
+   const st=(el)=>{const s=getComputedStyle(el,'::before');return {bg:s.backgroundColor,bw:s.borderTopWidth+'|'+s.borderLeftWidth,bs:s.borderTopStyle,w:s.width,h:s.height,c:s.content};};
+   const uls=[...k.querySelectorAll('ul:not(.el-trattino)')],out={niv:uls.map(u=>st(u.querySelector(':scope>li'))),trat:[...k.querySelectorAll('ul.el-trattino')].map(u=>st(u.querySelector(':scope>li'))),num:[...k.querySelectorAll('ol')].map(o=>st(o.querySelector(':scope>li'))),ink:getComputedStyle(k).color,nesting:k.querySelectorAll('ul ul ul ul').length};k.remove();return out;})()`);
+  const pieno=e=>e.bg!=='rgba(0, 0, 0, 0)'&&e.bw==='0px|0px',vuoto=(e,sp)=>e.bg==='rgba(0, 0, 0, 0)'&&e.bw===sp+'px|'+sp+'px'&&e.bs==='solid';
+  A.equal(pix.nesting,1,'l’elenco è annidato su quattro livelli');
+  A(pieno(pix.niv[0]),'livello 1: pallino pieno '+q(pix.niv[0]));A(vuoto(pix.niv[1],2),'livello 2: pallino vuoto a bordo spesso '+q(pix.niv[1]));A(vuoto(pix.niv[2],1),'livello 3: pallino vuoto a bordo fine '+q(pix.niv[2]));A(pieno(pix.niv[3]),'livello 4: si ricomincia dal pieno '+q(pix.niv[3]));
+  A.equal(pix.trat.length,2);for(const t of pix.trat)A(t.bg==='rgba(0, 0, 0, 0)'&&t.bs==='solid'&&t.bw.startsWith('2px')&&parseFloat(t.w)>6,'il trattino resta un trattino a ogni livello '+q(t));
+  A(/^counters\(el,\s*"\."\)\s*"\."$/.test(pix.num[0].c),'il primo livello è «1.» (col punto): '+pix.num[0].c);
+  A(pix.num.slice(1).every(n=>/^counters\(el,\s*"\."\)$/.test(n.c)),'dal secondo livello i numeri si compongono con un punto, senza punto finale: '+q(pix.num.map(n=>n.c)));
+  // Una voce VUOTA occupa la sua riga (prima l'anteprima la saltava, e con lei il numero).
+  const vuote=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=renderNoteMd(${q('1. a\n2.\n3. c')},{mappa:false});document.body.append(k);const lis=[...k.querySelectorAll('li')],r=lis.map(l=>l.getBoundingClientRect()),o={n:lis.length,h:r.map(x=>Math.round(x.height)),passo:[r[1].top-r[0].top,r[2].top-r[1].top].map(Math.round)};k.remove();return o;})()`);
+  A.equal(vuote.n,3,'tre voci, anche con la vuota in mezzo');A(vuote.h[1]>=10,'la voce vuota occupa la sua riga: '+q(vuote));A(Math.abs(vuote.passo[0]-vuote.passo[1])<=2,'le righe sono equidistanti, nessuna saltata: '+q(vuote));
+  // I numeri scritti nel file (2, 3, 4…) non contano sotto il primo livello: il markup non porta nessun «start» annidato.
+  const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n  2. erewrwer\n    3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
+  A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
+  const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
+  console.log('✓ Elenchi: un bottone, segno pallino/trattino, numerato e toglie, Indice con l’icona numerata, livelli del pallino e numeri composti');
+ }finally{
+  await c.val(`(()=>{document.querySelectorAll('.note-elenchi-menu:popover-open').forEach(p=>p.hidePopover());document.documentElement.dataset.theme=${q(prima.tema)};localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);})()`);
+  await c.val('noteMolla()');// ⚠️ prima si chiude l'appunto: aperto, l'autosalvataggio rimetterebbe il file appena tolto
+  if(file)require('../../lib/appunti').remove(vault,'biologia',file);
+ }
+ c.ws().close();
+})().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});

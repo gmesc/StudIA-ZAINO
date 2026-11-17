@@ -15,7 +15,7 @@ async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.p
   A.equal(await c.val("NOTES.mde.codemirror.getLine(0)"),'#'.repeat(n)+' Una parola importante nel paragrafo.');
  }
  await c.val("NOTES.mde.codemirror.undo()");A.match(await c.val('NOTES.mde.value()'),/^##### /);
- await c.clicca('#noteHost [aria-label="Sommario dell’appunto"]');await wait("!!document.querySelector('.note-strumenti-menu button')");await c.clicca('.note-strumenti-menu button');
+ await c.clicca('#noteHost [aria-label="Indice dell’appunto"]');await wait("!!document.querySelector('.note-strumenti-menu button')");await c.clicca('.note-strumenti-menu button');
  A.equal(await c.val('NOTES.mde.codemirror.getCursor().line'),0);
  await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.setValue(${q('Prima.\n\nSeconda frase **importante** da correggere.')});})()`);
  await c.clicca('#noteHost [data-note-vista=a4]');await wait("!!document.querySelector('#noteHost .note-a4-paper strong')&&document.querySelector('#noteHost .note-a4').getAttribute('aria-busy')!=='true'");

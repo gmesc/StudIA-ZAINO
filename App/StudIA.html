@@ -93,6 +93,7 @@
      nell'appunto per scriverla — ed è per questo che è un file suo. -->
 <script src="assets/lettura/misura.js"></script>
 <script src="assets/appunti/figure.js"></script>
+<script src="assets/appunti/elenchi.js"></script><!-- ⚠️ PRIMA di capitolo.js: gli elenchi degli appunti (annidati, segno, numeri) li disegna lui. -->
 <script src="assets/lettura/capitolo.js"></script>
 <script src="assets/lettura/lezioni.js"></script>
 <!-- ⚠️ DOPO `rimandi/sintassi.js`: la factory di `lettore.js` legge
@@ -169,6 +170,7 @@
 <script src="assets/appunti/tabelle.js"></script>
 <link rel="stylesheet" href="assets/appunti/figure.css">
 <link rel="stylesheet" href="assets/appunti/tabelle.css">
+<link rel="stylesheet" href="assets/appunti/elenchi.css">
 <script src="assets/appunti/export-dom.js"></script>
 <!-- Lo zoom del documento: passo, ciclo dei due adattamenti, etichetta del
      bottone e il punto che resta sotto il puntatore. Nessuna dipendenza: qui
@@ -12466,7 +12468,7 @@ function ensureMde(s){
   // L'azione di EasyMDE può ricreare l'anteprima: raccogliere prima il blocco in scrittura.
   host.addEventListener('click',function(e){
     if(e.target.closest && e.target.closest('.editor-toolbar')) mdbChiudi(true,s);
-    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat,.ncb-data)'))AppuntiA4.scegli(s,'scrittura');
+    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.note-elenchi,.note-elenco-marcatore,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat,.ncb-data)'))AppuntiA4.scegli(s,'scrittura');
   },true);
   var tb=host.querySelector('.editor-toolbar');
   ['noteCtlTpl','noteCtlFineTpl'].forEach(function(id,i){

@@ -179,7 +179,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
 
   // ---- 2. PRESENTA: una tabella degli appunti incollata in una slide ---------------------------
   await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=Documento]")');
-  await c.clicca('#presentaPane [aria-label=Documento]');await c.clicca('#presentaPane [aria-label="Nuova presentazione"]');await wait('document.querySelector("#uiModal[open]")');
+  await c.clicca('#presentaPane [aria-label=Documento]');await c.clicca('#presentaPane .presenta-voci-menu [aria-label="Nuova"]');await wait('document.querySelector("#uiModal[open]")');
   await c.val("document.querySelector('#umInput').value='Incolla dagli appunti';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');const fc=await foglio();await wait('document.querySelector(".reveal").dataset.modificaPronta==="true"','il foglio pronto',fc);
   A.deepEqual(await tabelle(),[]);
   // Dal PANNELLO: il testo copiato dall'appunto (qui sopra) diventa un blocco nuovo, col font della cella.
