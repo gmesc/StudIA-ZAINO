@@ -116,7 +116,11 @@
    comandi (i gruppi «Applica a», «Allineamento», «Riga» sono a destra dei campi, non sotto), e la
    griglia prende il resto. In una finestra stretta le opzioni scorrono dentro il loro spazio. */
 .note-tabella-dialog[open]{height:min(780px,92vh)}
-.note-tabella-opzioni{height:118px;max-height:none;flex:none}
+/* ⚠️ 228 px e non più 118: la scheda Testo ha ora DUE blocchi, «Tutta la tabella» e il font della cella
+   attiva (richiesta dell'utente del 17 novembre 2026, che lo ha voluto lì: «Spostalo in Testo»). L'altezza
+   è una per tutte le schede — la griglia non deve saltare passando dall'una all'altra — ed è quella che
+   serve alla più alta, MISURATA (contenuto della scheda Testo: 228 px; le altre ne usano 118). */
+.note-tabella-opzioni{height:228px;max-height:none;flex:none}
 .note-tabella-celle{max-height:none;min-height:0}
 .note-tabella-opzioni .note-tabella-applica{align-self:end}
 .note-tabella-dialog .presenta-formati [data-formato=code]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}

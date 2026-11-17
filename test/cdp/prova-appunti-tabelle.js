@@ -134,7 +134,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // 6. Niente «Togli colore»: si toglie col campione «Senza colore» della tavolozza.
   await c.val(`${aree}[4].focus();document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
   A.equal(await c.val('!!'+bott('Togli colore')),false,'il bottone «Togli colore» non c’è più');
-  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .presenta-campo>span')].map(x=>x.textContent)`),['Font della cella','Testo','Sfondo'],'7: un solo Testo e un solo Sfondo, niente «Fondo»; davanti, dal 17 novembre, il font della cella');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .presenta-campo>span')].map(x=>x.textContent)`),['Testo','Sfondo'],'7: un solo Testo e un solo Sfondo, niente «Fondo»');
   A.equal(await c.val(`getComputedStyle(${aree}[4]).backgroundColor`),'rgb(0, 0, 0)','la cella nera di prima');
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-palette-azioni [data-colore="none"]')`);
   const senza=await c.val(`(()=>{const b=document.querySelector('.zaino-palette-azioni [data-colore="none"]');return {testo:b.textContent,riga:getComputedStyle(b,'::before').backgroundImage};})()`);
@@ -168,7 +168,11 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await allinea('Allineamento del testo','Centro');
   A.deepEqual(await c.val(`[...${aree}].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la tabella al centro, anche la colonna e le celle allineate prima');
   const blocchi=await c.val(`[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva>strong')].map(x=>x.textContent)`);
-  A.deepEqual(blocchi,['Tutta la tabella'],'la scheda Testo in un blocco solo: niente «Nel testo della cella»');
+  /* Dal 17 novembre la scheda Testo ha un secondo blocco, voluto lì dall'utente («Spostalo in Testo»): il font
+     della cella attiva. Ciò che questa riga proteggeva resta: niente «Nel testo della cella», e nessun secondo
+     giro di Grassetto/Corsivo/Codice con un altro effetto — nel blocco della cella c'è solo il font. */
+  A.deepEqual(blocchi,['Tutta la tabella','Cella attiva · riga 3, colonna 1'],'la scheda Testo: tutta la tabella, e la cella attiva; niente «Nel testo della cella»');
+  A.deepEqual(await c.val(`(()=>{const b=[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva')].at(-1);return [b.querySelectorAll('[data-formato]').length,[...b.querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent)];})()`),[0,['Font della cella','Applica a']],'nel blocco della cella solo il suo font: i formati non si ripetono');
   /* ⚠️ L'allineamento nella STESSA riga di font e interlinea, a destra (prova a mano del 18 novembre). */
   const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto').textContent,formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
   A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,'Allineamento');

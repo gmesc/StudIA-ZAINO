@@ -22,7 +22,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
 (async()=>{
  await c.collega();await c.invia('Page.reload',{});await wait(`typeof AppuntiTabelleUI!=='undefined'&&!!window.ZainoPresenta&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`);
  const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
- const prima=await c.val(`({banco:bancoStato(),attivo:BANCO.attivo,memoria:{...localStorage}})`);let file;
+ const prima=await c.val(`({banco:bancoStato(),attivo:BANCO.attivo,memoria:{...localStorage}})`);let file,doc;
  try{
   // ---- 1. APPUNTI: il font di una cella -------------------------------------------------------
   file=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Font delle celle'},'Prima della tabella.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);
@@ -30,31 +30,33 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   /* Le celle hanno la loro altezza appena il dialogo si apre, anche se la finestra non ha il fuoco del sistema
      (lì l'evento di fuoco non arriva, e restavano alte 12 px col testo tagliato). */
   A(await c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-celle textarea')})].every(a=>a.offsetHeight>=30)`),'le celle sono misurate all’apertura del dialogo');
-  await c.val(`document.querySelector(${q(D+' [data-sezione="colore"]')}).click()`);
-  const CELLA=`(()=>{const o=document.querySelector(${q(D+' .note-tabella-opzioni')}),b=o.querySelector('.note-tabella-cella-attiva');return {blocchi:o.querySelectorAll('.note-tabella-cella-attiva').length,titolo:b.querySelector('strong').textContent,font:[...b.querySelectorAll('.presenta-carattere>.tbtn')].map(x=>x.getAttribute('aria-label')),colori:[...b.querySelectorAll('.zaino-colore')].map(x=>x.getAttribute('aria-label')),bottoni:[...b.querySelectorAll('.note-tabella-applica-bottoni .tbtn')].map(x=>x.textContent),scorre:o.scrollHeight>o.clientHeight+1,righe:new Set([...b.querySelectorAll('.presenta-tipografia>*')].map(e=>Math.round(e.getBoundingClientRect().bottom))).size};})()`;
-  A.deepEqual(await c.val(CELLA),{blocchi:1,titolo:'Intestazione · colonna 1',font:['Font della cella'],colori:['Testo della cella','Sfondo della cella'],bottoni:['riga','colonna','intestazione'],scorre:false,righe:1},
-   'nel blocco della cella attiva: il font, poi testo e sfondo, «Applica a»; su una riga sola, senza far scorrere l’area delle opzioni');
+  await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);
+  const CELLA=`(()=>{const o=document.querySelector(${q(D+' .note-tabella-opzioni')}),b=[...o.querySelectorAll('.note-tabella-cella-attiva')].at(-1);return {blocchi:[...o.querySelectorAll('.note-tabella-cella-attiva>strong')].map(x=>x.textContent),titolo:b.querySelector('strong').textContent,font:[...b.querySelectorAll('.presenta-carattere>.tbtn')].map(x=>x.getAttribute('aria-label')),colori:[...b.querySelectorAll('.zaino-colore')].map(x=>x.getAttribute('aria-label')),bottoni:[...b.querySelectorAll('.note-tabella-applica-bottoni .tbtn')].map(x=>x.textContent),scorre:o.scrollHeight>o.clientHeight+1,righe:new Set([...b.querySelectorAll('.presenta-tipografia>*')].map(e=>Math.round(e.getBoundingClientRect().bottom))).size};})()`;
+  A.deepEqual(await c.val(CELLA),{blocchi:['Tutta la tabella','Intestazione · colonna 1'],titolo:'Intestazione · colonna 1',font:['Font della cella'],colori:[],bottoni:['riga','colonna'],scorre:false,righe:1},
+   'nella scheda Testo, sotto «Tutta la tabella», il blocco della cella attiva: il font e «Applica a» riga e colonna; su una riga sola, senza far scorrere l’area delle opzioni');
   // Lo stesso bottone-menu del font della tabella: stesse classi, stesso chevron, stessa altezza (lo si confronta con quello della scheda Testo).
   const vestito=n=>`(()=>{const e=document.querySelector(${q(D)}+' [aria-label="${n}"]'),x=getComputedStyle(e);return [e.className,e.parentElement.className,x.height,x.fontSize,x.backgroundImage.slice(0,40),x.paddingRight,x.borderTopWidth+' '+x.borderTopStyle,e.getAttribute('aria-haspopup'),Math.round(e.getBoundingClientRect().width)].join(' | ');})()`;
-  const diCella=await c.val(vestito('Font della cella'));await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);A.equal(diCella,await c.val(vestito('Font')),'il font della cella è il bottone-menu del font della tabella, non un controllo nuovo');
-  A.equal(await c.val(`document.querySelectorAll(${q(D+' [aria-label="Font della cella"]')}).length`),0,'nella scheda Testo resta solo il font di tutta la tabella');
-  await c.val(`document.querySelector(${q(D+' [data-sezione="colore"]')}).click()`);
+  A.equal(await c.val(vestito('Font della cella')),await c.val(vestito('Font')),'il font della cella è il bottone-menu del font della tabella, non un controllo nuovo');
+  // Allineati in colonna: il font della cella sta sotto quello della tabella, stesso bordo sinistro.
+  A.equal(await c.val(`Math.round(document.querySelector(${q(D+' [aria-label="Font della cella"]')}).getBoundingClientRect().left-document.querySelector(${q(D+' [aria-label="Font"]')}).getBoundingClientRect().left)`),0,'il font della cella è in colonna con quello della tabella');
+  // Le altre schede restano com'erano, e la griglia non salta: stessa posizione in tutte e quattro.
+  A.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(D)}),out={};for(const z of ['colore','tabella','bordi','testo']){d.querySelector('[data-sezione="'+z+'"]').click();const o=d.querySelector('.note-tabella-opzioni');out[z]=[d.querySelectorAll('[aria-label="Font della cella"]').length,Math.round(d.querySelector('.note-tabella-celle').getBoundingClientRect().top),o.scrollHeight>o.clientHeight+1];}const g=out.testo[1];return Object.entries(out).map(([k,v])=>k+':'+v[0]+':'+(v[1]===g)+':'+v[2]);})()`),['colore:0:true:false','tabella:0:true:false','bordi:0:true:false','testo:1:true:false'],'il font della cella sta solo nella scheda Testo; la griglia è allo stesso posto in ogni scheda e nessuna scorre');
   const scegliFont=async nome=>{await c.clicca(D+' [aria-label="Font della cella"]');await wait(`!!document.querySelector(${q(D+' .presenta-lista-caratteri')})`);await c.val(`document.querySelector(${q(D+' .presenta-lista-caratteri [aria-label='+JSON.stringify(nome)+']')}).scrollIntoView({block:'center'})`);await c.clicca(D+' .presenta-lista-caratteri [aria-label='+q(nome)+']');await wait(`!document.querySelector(${q(D+' .presenta-lista-caratteri')})`);};
   const fontCelle=()=>c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-celle textarea')})].map(a=>/Georgia/.test(a.style.fontFamily))`);
   await scegliFont('Georgia');
   A.deepEqual(await fontCelle(),[true,false,false,false,false,false],'la cella attiva prende Georgia, le altre no');
   A.equal(await c.val(`document.querySelector(${q(D+' [aria-label="Font della cella"]')}).title`),'Georgia');
-  let cella=await c.val(CELLA);A.deepEqual([cella.bottoni,cella.scorre,cella.righe],[['Come la tabella','riga','colonna','intestazione'],false,1],'ora c’è anche «Come la tabella», sempre su una riga');
+  let cella=await c.val(CELLA);A.deepEqual([cella.bottoni,cella.scorre,cella.righe],[['Come la tabella','riga','colonna'],false,1],'ora c’è anche «Come la tabella», sempre su una riga e senza scorrere');
   await c.val(`document.querySelector(${q(D+' [aria-label="Applica a tutta la riga"]')}).click()`);
   A.deepEqual(await fontCelle(),[true,true,false,false,false,false],'«Applica a» riga porta il font a tutta la riga');
   // Un'altra cella: il blocco segue la cella attiva e mostra il font che HA (quello della tabella), senza «Come la tabella».
   await c.val(`document.querySelector(${q(D+' textarea[data-riga="1"][data-colonna="0"]')}).focus()`);cella=await c.val(CELLA);
-  A.deepEqual([cella.titolo,cella.bottoni],['Cella attiva · riga 2, colonna 1',['riga','colonna','tabella']]);A.notEqual(await c.val(`document.querySelector(${q(D+' [aria-label="Font della cella"]')}).title`),'Georgia');
+  A.deepEqual([cella.titolo,cella.bottoni],['Cella attiva · riga 2, colonna 1',['riga','colonna']]);A.notEqual(await c.val(`document.querySelector(${q(D+' [aria-label="Font della cella"]')}).title`),'Georgia');
   await c.val(`document.querySelector(${q(D+' textarea[data-riga="0"][data-colonna="1"]')}).focus()`);
   await c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-opzioni .tbtn')})].find(b=>b.textContent==='Come la tabella').click()`);
   A.deepEqual(await fontCelle(),[true,false,false,false,false,false],'«Come la tabella» toglie il font proprio di quella cella');
   // Con una riga scelta (il suo numero) il font vale per tutte le sue celle.
-  await c.clicca(D+' .note-tabella-pallino[data-asse="riga"][data-i="2"]');await c.val(`document.querySelector(${q(D+' [data-sezione="colore"]')}).click()`);A.equal((await c.val(CELLA)).titolo,'Riga 3 · tutte le sue celle');
+  await c.clicca(D+' .note-tabella-pallino[data-asse="riga"][data-i="2"]');await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);cella=await c.val(CELLA);A.deepEqual([cella.titolo,cella.bottoni,cella.scorre],['Riga 3 · tutte le sue celle',[],false]);
   await scegliFont('Courier');A.deepEqual(await c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-celle textarea')})].map(a=>/Courier/.test(a.style.fontFamily))`),[false,false,false,false,true,true],'con una riga scelta, il font è di tutte le sue celle');
   await c.clicca(D+' .note-tabella-piede .acc');await wait(`!document.querySelector(${q(D)})`);
   const sorgente=await c.val('NOTES.mde.codemirror.getValue()');A.match(sorgente,/"cells":\[\[\{"font":"Georgia,\\"Times New Roman\\",serif"\},null\]/,'il font della cella sta nell’appunto');
@@ -68,7 +70,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // ---- 2. PRESENTA: una tabella degli appunti incollata in una slide ---------------------------
   await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=Documento]")');
   await c.clicca('#presentaPane [aria-label=Documento]');await c.clicca('#presentaPane [aria-label="Nuova presentazione"]');await wait('document.querySelector("#uiModal[open]")');
-  await c.val("document.querySelector('#umInput').value='Incolla dagli appunti';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');const fc=await foglio();await wait('document.querySelector(".reveal").dataset.modificaPronta==="true"','il foglio pronto',fc);
+  await c.val("document.querySelector('#umInput').value='Incolla dagli appunti';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');const fc=await foglio();await wait('document.querySelector(".reveal").dataset.modificaPronta==="true"','il foglio pronto',fc);
   A.deepEqual(await tabelle(),[]);
   // Dal PANNELLO: il testo copiato dall'appunto (qui sopra) diventa un blocco nuovo, col font della cella.
   A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,copiata)),true,'l’incolla è stato preso da PRESENTA');
@@ -104,7 +106,12 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   console.log('✓ Font di singole celle (bottone-menu del font, riga, «Come la tabella», appunto e anteprima) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
  }finally{
   fw?.close();
-  await c.val(`(async()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());try{await ZainoPresenta.flush();}catch(e){}try{noteMolla();}catch(e){}localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
+  /* ⚠️ La presentazione della prova si CHIUDE e si TOGLIE: lasciata nello zaino, la prova di PRESENTA che gira
+     dopo cercava i suoi media nella presentazione sbagliata e cadeva su un file che non c'è (visto il 17
+     novembre con questa prova in testa alla catena). */
+  await c.val(`(async()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());try{noteMolla();}catch(e){}try{if(ZainoPresenta.documento){await ZainoPresenta.flush();await ZainoPresenta.chiudi();}}catch(e){}})()`);
+  if(doc)await c.val(`vault.presentazioni.comando({azione:'elimina',corso:'biologia',id:${q(doc)}})`);
+  await c.val(`localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna()`);
   if(file)require('../../lib/appunti').remove(vault,'biologia',file);
  }
  c.ws().close();

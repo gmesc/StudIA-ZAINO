@@ -82,7 +82,7 @@
     const box=posa(E('div',null,'note-tabella-cella'),i+2,j+2,u?u[2]:1,u?u[3]:1),area=E('textarea');area.rows=1;area.value=v;area.dataset.riga=i;area.dataset.colonna=j;area.title=aiuto;area.setAttribute('aria-label','Riga '+(i+1)+' · Colonna '+(j+1));if(o.limiti.cella)area.maxLength=o.limiti.cella;
     area.oninput=()=>{tab.rows[i][j]=area.value;adatta(area);};
     // Toccare una cella fuori dalla riga o colonna scelta lascia la scelta: si torna alla cella.
-    area.onfocus=()=>{const cambiata=r!==i||c!==j,lasciata=!!scelta&&!inScelta(i,j);r=i;c=j;attivo=area;if(lasciata)scelta=null;aggiornaCelle();if(cambiata&&['tabella','colore'].includes(sezione)||lasciata&&sezione==='testo')mostra();};
+    area.onfocus=()=>{const cambiata=r!==i||c!==j,lasciata=!!scelta&&!inScelta(i,j);r=i;c=j;attivo=area;if(lasciata)scelta=null;aggiornaCelle();if(cambiata&&['tabella','colore','testo'].includes(sezione)||lasciata&&sezione==='testo')mostra();};
     box.onclick=e=>{if(e.target===box)area.focus();};box.append(area);griglia.append(box);});});
    aggiornaCelle();attivo=griglia.querySelector('textarea[data-riga="'+r+'"][data-colonna="'+c+'"]');}
   let ridisegnaTratto=null;
@@ -128,6 +128,17 @@
    tutta.append(E('strong','Tutta la tabella'),box);
    if(!scelta&&sa('allineamentoCelle'))tutta.append(E('p','Per allineare una riga o una colonna sola, tocca il suo numero nella griglia.','note-tabella-nota'));
    opzioni.append(tutta);
+   /* Il font di SINGOLE celle (richiesta dell'utente, 17 novembre 2026), qui nella scheda Testo sotto «Tutta
+      la tabella» (scelta sua: «Spostalo in Testo»; prima stava nella scheda Colore). Vale per la cella
+      attiva, o per tutta la riga o colonna scelta col suo numero. È lo stesso bottone-menu del font della
+      tabella (ZainoTipografia) e mostra il font che la cella HA — il suo, altrimenti quello della tabella;
+      «Come la tabella» toglie quello proprio. ⚠️ Per farcelo stare l'area delle opzioni è più alta per
+      TUTTE le schede (tabelle.css): la griglia non deve saltare passando da una scheda all'altra. */
+   const celle=posizioni(),[i0,j0]=celle[0],visto=T.fontVisto(tab,i0,j0);
+   const comandi=[typo.sceltaCarattere('Font della cella',Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===visto.font)||fontId,id=>rifai(t=>T.coloraCelle(t,celle,{font:M.CARATTERI[id].css})))];
+   if(celle.some(([i,j])=>tab.cells?.[i]?.[j]?.font)){const come=bottone('Come la tabella',()=>rifai(t=>T.coloraCelle(t,celle,{font:null})));come.title='Toglie il font proprio: torna quello della tabella';comandi.push(gruppo('Font proprio',come));}
+   if(!scelta)comandi.push(applicaA(verso('riga','Font',()=>rifai(t=>T.estendiCella(t,r,c,'riga',['font']))),verso('colonna','Font',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',['font'])))));
+   opzioni.append(cellaAttiva(...comandi));
   }
   /* Colori, allineamenti e larghezze (tabelle versione 2): la logica è in AppuntiTabelle
      (coloraCelle, estendiCella, coloriATutta, coloreScelto, allineaColonna, impostaLarghezza,
@@ -161,16 +172,7 @@
   function colore(){const colori=['background','color'];
    /* Dove i colori delle singole celle non si conservano (PRESENTA) resta il colore del testo di tutta la tabella. */
    if(!sa('coloreCelle')){const tutta=E('div',null,'note-tabella-cella-attiva'),riga=E('div',null,'presenta-tipografia');riga.append(campo('Testo','color',{tipo:'color',base:o.colore||'#111111',aria:'Colore del testo'}));tutta.append(E('strong','Tutta la tabella'),riga);opzioni.append(tutta);return;}
-   /* Il font di SINGOLE celle (richiesta dell'utente, 17 novembre 2026) sta qui, nel blocco della cella
-      attiva, accanto al suo testo e al suo sfondo: vale per la cella attiva, o per tutta la riga o colonna
-      scelta col suo numero. È lo stesso bottone-menu del font della tabella (ZainoTipografia) e mostra il
-      font che la cella HA — il suo, altrimenti quello della tabella; «Come la tabella» toglie quello proprio.
-      ⚠️ Non nella scheda Testo: l'area delle opzioni è alta 118 px fissi, e un secondo blocco lì la faceva
-      scorrere col controllo nascosto sotto (visto nella prova). */
-   const celle=posizioni(),[i0,j0]=celle[0],visto=T.fontVisto(tab,i0,j0),idTabella=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font)||idNota(),aspetto=[...colori,'font'];
-   const fontCella=typo.sceltaCarattere('Font della cella',Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===visto.font)||idTabella,id=>rifai(t=>T.coloraCelle(t,celle,{font:M.CARATTERI[id].css}))),propri=[];
-   if(celle.some(([i,j])=>tab.cells?.[i]?.[j]?.font)){const come=bottone('Come la tabella',()=>rifai(t=>T.coloraCelle(t,celle,{font:null})));come.title='Toglie il font proprio: torna quello della tabella';propri.push(gruppo('Font proprio',come));}
-   const box=cellaAttiva(fontCella,...propri,coloreCella('Testo','color'),coloreCella('Sfondo','background'),...(scelta?[]:[applicaA(verso('riga','Font, testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'riga',aspetto))),verso('colonna','Font, testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',aspetto))),
+   const box=cellaAttiva(coloreCella('Testo','color'),coloreCella('Sfondo','background'),...(scelta?[]:[applicaA(verso('riga','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'riga',colori))),verso('colonna','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',colori))),
     verso(testa()?'intestazione':'tabella','Testo e sfondo',()=>rifai(t=>T.coloriATutta(t,r,c))))]));
    opzioni.append(box);}
   /* ---- Gli allineamenti: TUTTI nella scheda Testo (prova a mano del 17 novembre) -------------
