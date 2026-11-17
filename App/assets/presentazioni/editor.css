@@ -65,6 +65,16 @@
 .presenta-personalizzato{width:var(--tb-h);padding:0;flex:none}
 .presenta-menu{margin:0;inset:auto;padding:4px;max-width:calc(100vw - 16px);color:var(--ink)}
 .presenta-menu:popover-open{display:block}.presenta-voci-menu{display:flex;flex-direction:column;align-items:stretch}.presenta-voci-menu .tbtn{justify-content:flex-start;gap:8px}
+/* «+ Inserisci»: le voci stanno in sezioni, ciascuna definita da un'icona. Niente misure nuove: l'icona sta nella colonna
+   delle icone dei menu e il testo comincia dove comincia in tutti gli altri (--scelta-spunta-x, --scelta-spunta, --scelta-testo
+   di comandi.css, gli stessi di «Lingua» e dei dizionari), centrata sulla prima voce (--tb-h); il filetto fra le sezioni è
+   .ctx-sep dei menu contestuali, l'icona è nel --muted dei chevron. */
+.presenta-voci-sezione{position:relative;display:flex;flex-direction:column;align-items:stretch}
+.presenta-voci-icona{position:absolute;left:var(--scelta-spunta-x);top:calc((var(--tb-h) - var(--scelta-spunta)) / 2);width:var(--scelta-spunta);height:var(--scelta-spunta);color:var(--muted);pointer-events:none}
+.presenta-voci-icona .ui-icon{display:block;width:100%;height:100%}
+.presenta-voci-sezione>.tbtn,.presenta-voci-menu>.presenta-voce-fuori{padding-left:var(--scelta-testo)}
+.presenta-voce-fuori{position:relative}
+.presenta-voce-fuori>.ui-icon{position:absolute;left:var(--scelta-spunta-x);top:50%;width:var(--scelta-spunta);height:var(--scelta-spunta);margin:calc(var(--scelta-spunta) / -2) 0 0}
 .presenta-slot-colori{display:flex;flex-wrap:wrap;gap:4px}.presenta-slot-colori>div{display:flex;align-items:center;border:1px solid var(--line)}.presenta-slot-colori .tbtn{gap:4px;text-transform:none;letter-spacing:normal}.presenta-slot-colori .tbtn[data-vuoto="true"]{opacity:.5}
 .presenta-palette{max-height:70vh;overflow:auto}
 .presenta-palette-contenuto{display:flex;flex-direction:column;gap:8px}

@@ -5,8 +5,10 @@ async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(ex
 async function click(nome){
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
  if(['Nuova presentazione','Rinomina presentazione','Salva presentazione','Esporta presentazione HTML','Elimina presentazione','Chiudi presentazione'].includes(nome))await click('Documento');
- if(['Aggiungi testo','Aggiungi elenco','Aggiungi formula','Aggiungi forma','Aggiungi tabella','Inserisci dallo zaino','Incolla oggetto'].includes(nome))await click('Inserisci');
- const sel='#presentaPane [aria-label='+JSON.stringify(nome)+']';
+ // Le voci di «+ Inserisci» hanno nomi corti (Testo, Forma, Tabella…) che nel pannello sono anche altro — «Testo» è una scheda —:
+ // si chiamano «Inserisci › Testo» e si cercano DENTRO il menu, che il gesto prima apre.
+ const voceInserisci=nome.startsWith('Inserisci › ');if(voceInserisci){await click('Inserisci');nome=nome.slice(12);}
+ const sel=(voceInserisci?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
  if(nome!=='Altri comandi di testo'&&await c.val(`!!document.querySelector(${q(sel)})?.closest('.presenta-tipografia-popup:not(:popover-open)')`))await click('Altri comandi di testo');
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
@@ -131,7 +133,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await wait('!document.querySelector("#presentaPane .presenta-aiuto").hidden');
   await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:${q(provaAvviso.titolo)}},{struttura:true});ZainoPresenta.modifica({tipo:'eliminaSlide',slideId:${q(slideVuota)}},{struttura:true})`);
   await wait('document.querySelector("#presentaPane .presenta-aiuto").hidden');
-  await click('Aggiungi testo');await scrivi('Testo · Markdown e formule','La clorofilla cattura la luce. Formula: \\(x^2\\)');
+  await click('Inserisci › Testo');await scrivi('Testo · Markdown e formule','La clorofilla cattura la luce. Formula: \\(x^2\\)');
   await frameVal('window.__privatoRicevuto=false;window.addEventListener("message",e=>{if(JSON.stringify(e.data).includes("NOTA_PRIVATA_UI"))window.__privatoRicevuto=true})');
   await scrivi('Appunti del presentatore · privati','NOTA_PRIVATA_UI · Chiedere un esempio alla classe.');
   await c.val('ZainoPresenta.flush()');await frameWait('document.querySelector(".presenta-slide")?.textContent.includes("clorofilla")');
@@ -338,7 +340,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`document.querySelector('.presenta-scaletta [aria-label="Nuova slide"]').scrollIntoView({block:"center"})`);await c.clicca('.presenta-scaletta [aria-label="Nuova slide"]');await wait('!!document.querySelector(".presenta-scelta-modello[open]")');
   await c.clicca('.presenta-scelta-modello [data-modello=colonne]');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.length'),3);
-  await click('Incolla oggetto');assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.at(-1).markdown'),'La clorofilla cattura la luce. Formula: \\(x^2\\)');
+  await click('Inserisci › Incolla oggetto');assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.at(-1).markdown'),'La clorofilla cattura la luce. Formula: \\(x^2\\)');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.at(-1).style.fontFamily'),'georgia');
   await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.length'),3);await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.stacks.length'),1);await click('Testo');
   await click('Immagine');await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');await click('Ritaglia immagine');
@@ -359,7 +361,7 @@ async function riordinaMiniature(da,a,dentro=false){
   const audioDrag=await c.val(`(()=>{const dt=new DataTransfer();document.querySelector('[data-album-media="03 Tono.wav"]').dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));return dt.getData('application/x-studia-presenta-media');})()`);assert(audioDrag);
   await c.val(`(()=>{const dt=new DataTransfer();dt.setData('application/x-studia-presenta-media',${q(audioDrag)});document.getElementById('presentaPane').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));})()`);
   await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="audio")');await c.val('ZainoPresenta.flush()');await frameWait('!!document.querySelector("audio")');await frameWait('document.querySelector("audio").muted===true');await frameWait('document.querySelector(".reveal").dataset.pronto==="true"');
-  await click('Inserisci dallo zaino');await wait('!!document.querySelector(".presenta-materiali[open]")');assert(await c.val(`document.querySelector('.presenta-materiali').textContent.includes('Foglia sintetica')`));await c.val(`document.querySelector('.presenta-materiali [aria-label="Chiudi inserimento"]').click()`);
+  await click('Inserisci › Dallo zaino');await wait('!!document.querySelector(".presenta-materiali[open]")');assert(await c.val(`document.querySelector('.presenta-materiali').textContent.includes('Foglia sintetica')`));await c.val(`document.querySelector('.presenta-materiali [aria-label="Chiudi inserimento"]').click()`);
   await click('Nuova slide');await scrivi('Titolo della slide','Secondo argomento');await click('Nuovo approfondimento');await scrivi('Titolo della slide','Dettaglio verticale');await c.val('ZainoPresenta.flush()');
   assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),3);assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides.length'),2);
   const ordinePrima=await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))');await riordinaMiniature(ordinePrima[0][0],ordinePrima[1][0]);await wait('ZainoPresenta.documento.stacks[0].slides[0].id==='+q(ordinePrima[1][0]));assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides.length'),2);await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))'),ordinePrima);
@@ -496,10 +498,10 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Immagine');await click('Sostituisci immagine');await wait('!!document.querySelector(".presenta-materiali[open] .lim-menu-voce")');
   await c.clicca('.presenta-materiali[open] .lim-menu-voce');await wait('!ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop');
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box'),primaGruppo.find(b=>b.type==='image').style.box);await click('Annulla nella presentazione');
-  await click('Aggiungi forma');await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="shape")');
+  await click('Inserisci › Forma');await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="shape")');
   await c.val(`(()=>{const e=document.querySelector('select[aria-label="Forma"]');e.value='ellipse';e.dispatchEvent(new Event('change'));})()`);await frameWait('!!document.querySelector(".presenta-forma ellipse")');
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
-  await click('Aggiungi tabella');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');
+  await click('Inserisci › Tabella');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');
   await c.val(`(()=>{const e=document.querySelector('[aria-label="Riga 1 · colonna 1"]');e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);
   await c.clicca('[aria-label="Applica tabella"]');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
   await click('Tabella');

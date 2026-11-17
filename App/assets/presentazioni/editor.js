@@ -1,5 +1,25 @@
 (function(){
  'use strict';
+ /* La composizione del menu «+ Inserisci»: sezioni → voci → comando. È una funzione PURA, senza DOM, che si
+    prova in Node (`test/presenta-menu-inserisci.js`): il file la esporta e si ferma prima di toccare window.
+    Al renderer resta il cablaggio — dare i comandi veri e disegnare ciò che qui si decide.
+    Le sezioni sono quattro, nell'ordine detto dall'utente il 17 novembre 2026; ognuna è definita da
+    un'icona (Lucide, via UiIcone), non da un titolo scritto: `titolo` serve solo a chi non vede l'icona.
+    Nessuna voce comincia per «Aggiungi» e nessuna ha i puntini: l'app non li usa per le voci che aprono
+    una finestra (Dallo zaino, Tabella, Scegli un'animazione). «Incolla oggetto» non era nell'elenco
+    dell'utente: resta in fondo, fuori dalle sezioni. */
+ const SEZIONI_INSERISCI=[
+  {id:'testo',icona:'type',titolo:'Testo e tabelle',voci:[['testo','Testo'],['elenco','Elenco'],['formula','Formula'],['tabella','Tabella']]},
+  {id:'grafica',icona:'shapes',titolo:'Forme e disegni',voci:[['forma','Forma'],['disegno','Disegno']]},
+  {id:'pagina',icona:'list',titolo:'Navigazione',voci:[['navbar','Navbar'],['numeroPagina','Numero di pagina']]},
+  {id:'immagini',icona:'image',titolo:'Immagini',voci:[['zaino','Dallo zaino'],['computer','Dal computer'],['drawably','Da Drawably'],['squig','Da Squig']]}
+ ],FUORI_INSERISCI=[['incolla','Incolla oggetto','copy']];
+ function menuInserisci(comandi){
+  const comando=id=>{if(typeof comandi?.[id]!=='function')throw Error('Menu Inserisci: manca il comando «'+id+'».');return comandi[id];};
+  return {sezioni:SEZIONI_INSERISCI.map(s=>({id:s.id,icona:s.icona,titolo:s.titolo,voci:s.voci.map(([id,nome])=>({id,nome,comando:comando(id)}))})),
+   fuori:FUORI_INSERISCI.map(([id,nome,icona])=>({id,nome,icona,comando:comando(id)}))};
+ }
+ if(typeof module==='object'&&module.exports){module.exports={menuInserisci,SEZIONI_INSERISCI,FUORI_INSERISCI};return;}
  const M=window.PresentaModello,C=window.PresentaColori,api=window.vault?.presentazioni;
  if(!api||!M)return;
  const $=id=>document.getElementById(id),E=(tag,testo,classe)=>{const e=document.createElement(tag);if(testo!=null)e.textContent=testo;if(classe)e.className=classe;return e;};
@@ -326,7 +346,7 @@
   }
   if(PresentaFonti.rimando(blocco))voce('Apri fonte','external-link',()=>apriFonte(blocco));
   if(M.aspettoConsentito(blocco,D.documento.assets))voce('Aspetto dell’oggetto','palette',()=>{const r=frame.getBoundingClientRect();const pop=popup('presenta-aspetto-popup',pannelloAspetto(blocco),r.left+8,r.top+8);adattaAspetto(pop);});
-  if(blocco.type==='drawing')voce(blocco.drawing?.drawably?'Modifica componente Drawably':blocco.drawing?.squig?'Modifica componente Squig':'Modifica disegno vettoriale','pencil',()=>disegnoVettoriale(blocco));
+  if(blocco.type==='drawing')voce(blocco.drawing?.drawably?'Modifica componente Drawably':blocco.drawing?.squig?'Modifica componente Squig':'Modifica disegno','pencil',()=>disegnoVettoriale(blocco));
   if(M.comune(blocco))voce(blocco.hidden?'Mostra su questa slide':'Nascondi su questa slide','eye',()=>op({tipo:'visibilitaComune',blockId:blocco.id,hidden:!blocco.hidden},{struttura:true}));
   if(blocco.type==='image')voce('Ritaglia immagine','scissors',()=>ritagliaImmagine(blocco.id));
   voce('Copia oggetto','copy',()=>comandoOggetto('copia'));voce('Incolla oggetto','plus',()=>comandoOggetto('incolla'));
@@ -456,7 +476,7 @@
    row.append(tipo,step,campo('Orientamento',block.orientation||'horizontal',v=>{const corrente=posizione().slide.blocks.find(b=>b.id===block.id),q=corrente.style?.box,ruota=q&&(v==='vertical'?q.width>q.height:q.height>q.width);patch({orientation:v,...(ruota?{style:{...corrente.style,box:v==='vertical'?{x:3,y:10,width:18,height:78}:{x:7,y:90,width:74,height:8}}}:{})});campiSlide();},{opzioni:[['horizontal','Orizzontale'],['vertical','Verticale']]}),campo('Zoom dello step attivo',block.activeZoom??1,v=>{patch({activeZoom:Number(v)});campiSlide();},{opzioni:[[1,'Disattivato'],[1.1,'Leggero · 110%'],[1.2,'Medio · 120%'],[1.3,'Marcato · 130%']]}));row.lastElementChild.firstElementChild.textContent='Zoom';box.append(row);
   }
   else if(block.type==='page-number')box.append(E('p','Numerazione automatica: principali 1/12, approfondimenti 2a/12. Il totale conta le slide principali.','presenta-aiuto-comuni'));
-  else if(block.type==='drawing')box.append(testoBottone(block.drawing?.drawably?'Modifica componente Drawably':block.drawing?.squig?'Modifica componente Squig':'Modifica disegno vettoriale','pencil',()=>disegnoVettoriale(block)));
+  else if(block.type==='drawing')box.append(testoBottone(block.drawing?.drawably?'Modifica componente Drawably':block.drawing?.squig?'Modifica componente Squig':'Modifica disegno','pencil',()=>disegnoVettoriale(block)));
   else if(block.type==='shape')box.append(campo('Forma',block.shape,v=>patch({shape:v}),{opzioni:[['rectangle','Rettangolo'],['ellipse','Ellisse'],['arrow','Freccia']]}));
   else if(block.type==='table'){inizio=testoBottone('Modifica celle','pencil',()=>modificaTabella(block.id));inizio.classList.add('presenta-celle-comando');}
   else if(block.type==='math')box.append(campo('Formula · LaTeX',block.latex,v=>patch({latex:v}),{tipo:'textarea',maxLength:20000}));
@@ -550,7 +570,7 @@
   if(block?.drawing?.squig)return componenteSquig(block);
   if(block?.drawing?.drawably)return componenteSquig(block,'Drawably');
   fineScrittura();nascondiBubble();const documento=D.documento.id,sid=slideId;await LavagnaUI.carica();if(D.documento?.id!==documento||slideId!==sid)return;
-  const dialog=E('dialog',null,'presenta-disegno-dialog tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'presenta-disegno-tela'),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Disegno vettoriale');errore.setAttribute('role','status');let disegno,busy=false;
+  const dialog=E('dialog',null,'presenta-disegno-dialog tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'presenta-disegno-tela'),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Disegno');errore.setAttribute('role','status');let disegno,busy=false;
   const annulla=testoBottone('Annulla disegno','x',()=>dialog.close()),salva=testoBottone(block?'Aggiorna disegno':'Inserisci disegno','check',async()=>{
    if(busy||!disegno?.api)return;busy=true;salva.disabled=true;try{
     if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata. Chiudi e riapri il disegno.');
@@ -564,7 +584,7 @@
     if(!dialog.open)return;if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata.');
     if(block)cambiaBlocco(block.id,{drawing});else{const d=op({tipo:'inserisciBlocco',block:{type:'drawing',slot:'body',drawing,style:{box:{x:15,y:25,width:70,height:60}}}},{struttura:true});scegliBlocco(M.trova(d,slideId).slide.blocks.at(-1).id);}dialog.close();campiSlide();
    }catch(e){errore.textContent=e.message;}finally{busy=false;salva.disabled=false;}
-  });salva.disabled=true;bar.append(E('strong','Disegno vettoriale'),E('span',null,'tbspazio'),annulla,salva);dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Arial.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();
+  });salva.disabled=true;bar.append(E('strong','Disegno'),E('span',null,'tbspazio'),annulla,salva);dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Arial.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();
   dialog.addEventListener('close',()=>{disegno?.smonta();dialog.remove();},{once:true});
   disegno=LimEditor.monta(tela,{data:{elements:block?.drawing.scene||[],appState:{viewBackgroundColor:'#fbfbfa',currentItemFontFamily:2,exportBackground:false},scrollToContent:true},ready:()=>{salva.disabled=false;},onChange:()=>{},link:()=>{}});
  }
@@ -784,8 +804,13 @@
   for(const [i,k]of ['nuova','rinomina','salva','esporta','elimina','chiudi'].entries()){bottoni[k]=documentoMenu.children[i];bottoni[k].dataset.presentaAction=k;}
   function apriMenu(contenuto,anchor){const r=anchor.getBoundingClientRect();contenuto.onclick=e=>{if(e.target.closest('button'))menuAperto?.hidePopover();};popup('',contenuto,r.left,r.bottom+4);}
   const documento=b('Documento',null,()=>apriMenu(documentoMenu,documento));documento.textContent='Documento';documento.setAttribute('aria-haspopup','menu');bar.append(documento,E('span',null,'tbsep'),b('Annulla nella presentazione','undo-2',()=>{fineScrittura();D.annulla();campiSlide();disegna();},'annulla'),b('Ripeti nella presentazione','redo-2',()=>{fineScrittura();D.ripeti();campiSlide();disegna();},'ripeti'));
-  const inserimento=E('div',null,'presenta-voci-menu');inserimento.append(testoBottone('Aggiungi testo','type',()=>nuovoBlocco('text')),testoBottone('Aggiungi elenco','list',()=>nuovoBlocco('list')),testoBottone('Aggiungi formula','plus',()=>nuovoBlocco('math')),testoBottone('Aggiungi forma','plus',()=>nuovoBlocco('shape')),testoBottone('Aggiungi tabella','plus',()=>{nuovoBlocco('table');modificaTabella(bloccoId);}),testoBottone('Navbar','list',()=>inserisciComune('navbar')),testoBottone('Numera pagine','list',()=>inserisciComune('page-number')),testoBottone('Disegno vettoriale','pencil',()=>disegnoVettoriale()),testoBottone('Componenti Squig…','plus',()=>componenteSquig()),testoBottone('Componenti Drawably…','plus',()=>componenteSquig(undefined,'Drawably')),testoBottone('Carica dal computer','plus',()=>importaFile()),testoBottone('Inserisci dallo zaino','image',scegliMateriale),testoBottone('Incolla oggetto','copy',()=>comandoOggetto('incolla')));
-  const inserisci=testoBottone('Inserisci','plus',()=>{inserimento.lastElementChild.disabled=appuntiOggetto?.documentId!==D.documento?.id;apriMenu(inserimento,inserisci);});inserisci.setAttribute('aria-haspopup','menu');bottoni.inserisci=inserisci;bar.append(E('span',null,'tbsep'),inserisci,E('span',null,'tbspazio'));
+  /* ⚠️ I comandi sono GLI STESSI di prima, uno per voce: cambiano i nomi e il raggruppamento, non ciò che succede.
+     «Tabella» chiama ancora nuovoBlocco('table') e poi modificaTabella(bloccoId). */
+  const inserimento=E('div',null,'presenta-voci-menu'),struttura=menuInserisci({testo:()=>nuovoBlocco('text'),elenco:()=>nuovoBlocco('list'),formula:()=>nuovoBlocco('math'),forma:()=>nuovoBlocco('shape'),tabella:()=>{nuovoBlocco('table');modificaTabella(bloccoId);},navbar:()=>inserisciComune('navbar'),numeroPagina:()=>inserisciComune('page-number'),disegno:()=>disegnoVettoriale(),squig:()=>componenteSquig(),drawably:()=>componenteSquig(undefined,'Drawably'),computer:()=>importaFile(),zaino:scegliMateriale,incolla:()=>comandoOggetto('incolla')});let incolla=null;
+  /* Una sezione è un gruppo con la SUA icona nella colonna delle icone dei menu (--scelta-spunta-x, quella di «Lingua» e dei dizionari) e le voci a --scelta-testo; fra una sezione e l'altra il filetto .ctx-sep dei menu contestuali. */
+  for(const [n,s]of struttura.sezioni.entries()){if(n)inserimento.append(E('div',null,'ctx-sep'));const gruppoVoci=E('div',null,'presenta-voci-sezione'),icona=E('span',null,'presenta-voci-icona');gruppoVoci.setAttribute('role','group');gruppoVoci.setAttribute('aria-label',s.titolo);icona.setAttribute('aria-hidden','true');icona.innerHTML=UiIcone.svg(s.icona);gruppoVoci.append(icona,...s.voci.map(v=>b(v.nome,null,v.comando)));inserimento.append(gruppoVoci);}
+  for(const v of struttura.fuori){inserimento.append(E('div',null,'ctx-sep'));const el=testoBottone(v.nome,v.icona,v.comando);el.classList.add('presenta-voce-fuori');inserimento.append(el);if(v.id==='incolla')incolla=el;}
+  const inserisci=testoBottone('Inserisci','plus',()=>{incolla.disabled=appuntiOggetto?.documentId!==D.documento?.id;apriMenu(inserimento,inserisci);});inserisci.setAttribute('aria-haspopup','menu');bottoni.inserisci=inserisci;bar.append(E('span',null,'tbsep'),inserisci,E('span',null,'tbspazio'));
   const clip=b('Inserisci collegamento a una fonte','paperclip',()=>scegliFonte(clip),'fonte');bar.insertBefore(clip,bar.querySelector('.tbspazio'));
   const proietta=testoBottone('Presenta','play',presenta);proietta.setAttribute('aria-label','Presenta a schermo intero');bottoni.presenta=proietta;bar.append(proietta,b('Apri GOBBO',null,()=>bancoMostra('gobbo'),'gobbo'));
   stato=E('div',null,'presenta-stato');stato.setAttribute('role','status');corpo=E('div',null,'presenta-corpo');vuoto=E('div',null,'presenta-vuoto');vuoto.append(b('+ Nuova presentazione',null,nuova));
