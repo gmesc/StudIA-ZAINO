@@ -149,11 +149,20 @@ const set=(id,value)=>c.val(`(()=>{const e=document.getElementById(${JSON.string
  // La lettura di una scheda precedente riclassifica le pagine bianche senza nuove richieste AI.
  const {PDFDocument}=require('pdf-lib'),pdfBianco=await PDFDocument.create();pdfBianco.addPage();pdfBianco.addPage().drawText('La respirazione cellulare produce energia.');
  const fBianco=path.join(vault,'Zaini/biologia/MATERIALI/PDF','04 Pagine bianche.pdf');fs.writeFileSync(fBianco,await pdfBianco.save());
- const F=require('../../lib/fonti-ai'),S=require('../../lib/schede-zaino'),sBianco=F.sincronizza(vault,'biologia').sources.find(s=>s.file.endsWith('04 Pagine bianche.pdf')),pBianco=await S.prepara(vault,'biologia',sBianco.id,'sintesi');
+ /* ⚠️ L'identità della fonte nuova si CHIEDE ALL'APP, non la si calcola qui. Una fonte nuova riceve un
+    identificativo a caso da chi sincronizza per primo: se lo fa anche questo processo, due scrittori partono
+    dallo stesso registro, danno due identificativi alla stessa fonte e vince chi scrive per ultimo. Quando
+    vinceva l'app la scheda scritta qui sotto restava orfana («Fonte non disponibile · analisi parziale») e
+    la prova cadeva: due volte in dodici corse, il 17 novembre 2026. */
+ const S=require('../../lib/schede-zaino'),sBianco=(await c.val(`window.vault.chat.sources('biologia')`)).sources.find(s=>s.file.endsWith('04 Pagine bianche.pdf')),pBianco=await S.prepara(vault,'biologia',sBianco.id,'sintesi');
  const {chunks,...infoBianco}=pBianco,cBianco={...infoBianco,version:1,partial:true,createdAt:new Date().toISOString(),provider:'prova',model:'finto',sources:chunks,items:[{title:'Energia',text:'La respirazione produce energia.',refs:[chunks[0].chunkId]}]};delete cBianco.readingVersion;delete cBianco.blankPages;
  fs.writeFileSync(path.join(vault,'Zaini/biologia/_lavorazione/rag/schede',sBianco.id+'-sintesi.json'),JSON.stringify(cBianco));const nessunaAi=fs.readFileSync(requests,'utf8');
  await click('#zschedeBack');await wait(`document.getElementById('zschedeCollection').textContent.includes('Pagine bianche.pdf')`);
- assert((await c.val(`document.querySelector('#zschedeCollection [aria-label="Apri Sintesi: Pagine bianche.pdf"]').parentElement.textContent`)).includes('analisi completa'));
+ /* Un rosso qui deve dire che cosa ha trovato. ⚠️ Il 17 novembre 2026 è caduto due volte in dodici corse
+    e l'asserzione nuda non lasciava né la riga a schermo né la scheda sul disco: ci sono volute dodici corse
+    per leggere «Fonte non disponibile». Gli identificativi dicono subito se la fonte è stata rinominata sotto. */
+ {const riga=await c.val(`document.querySelector('#zschedeCollection [aria-label="Apri Sintesi: Pagine bianche.pdf"]').parentElement.textContent`),su=JSON.parse(fs.readFileSync(path.join(vault,'Zaini/biologia/_lavorazione/rag/schede',sBianco.id+'-sintesi.json'),'utf8')),inventario=(await c.val(`window.vault.chat.sources('biologia')`)).sources;
+  assert(riga.includes('analisi completa'),'la scheda riletta è «analisi completa»: riga «'+riga+'» · sul disco '+JSON.stringify({partial:su.partial,readingVersion:su.readingVersion,blankPages:su.blankPages,unreadChunks:su.unreadChunks,warnings:su.warnings,revision:su.revision})+' · piano della prova '+JSON.stringify({fonte:sBianco.revision,piano:pBianco.revision,partial:pBianco.partial,warnings:pBianco.warnings})+' · identificativo della scheda '+sBianco.id+', nell’inventario dell’app ora '+JSON.stringify(inventario.filter(s=>s.file.endsWith('04 Pagine bianche.pdf')).map(s=>s.id)));}
  await click('#zschedeCollection [aria-label="Apri Sintesi: Pagine bianche.pdf"]');await wait(`document.getElementById('zschedeResult').textContent.includes('Pagine bianche: 1.')`);
  assert((await c.val(`document.getElementById('zschedeResult').textContent`)).includes('analisi completa'));assert(!(await c.val(`document.getElementById('zschedeResult').textContent`)).includes('analisi parziale'));assert.equal(fs.readFileSync(requests,'utf8'),nessunaAi);
  const shotBlank=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/zaino-scheda-pagine-bianche.png',Buffer.from(shotBlank.result.data,'base64'));

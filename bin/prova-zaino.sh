@@ -11,6 +11,13 @@ PID_APP=''
 # sta lavorando. Misurato il 16 novembre 2026 in prova-pretext.js: «visibilita: hidden,
 # motore.pausa: true». Queste opzioni valgono solo per l'esemplare di prova.
 VISIBILE='--disable-features=CalculateNativeWinOcclusion,MacWebContentsOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding'
+# ⚠️ Le barre di scorrimento seguono il Mac, non l'app: con un mouse collegato macOS le tiene sempre
+# visibili, e ogni colonna che scorre perde una quindicina di pixel. Il 17 novembre 2026 le prove di
+# PRESENTA sono passate la mattina e cadute tutte un'ora dopo, sullo stesso codice e anche su quello
+# vecchio: nel frattempo era stato collegato un mouse, e nella riga della tipografia (larga 588 px,
+# sul filo) «Dimensione testo» finiva nel menu «…». Le barre si fissano in sovrimpressione per il solo
+# lancio, col dominio degli argomenti di Cocoa: nessuna impostazione del Mac viene toccata.
+BARRE='-AppleShowScrollBars WhenScrolling'
 # La cartella resta disponibile finché l’istanza che l’ha aperta non è uscita.
 . bin/lucchetto-prove.sh
 trap 'if [ -n "$PID_APP" ]; then kill "$PID_APP" 2>/dev/null || true; wait "$PID_APP" 2>/dev/null || true; fi; rm -rf "$LAVORO"; lascia_lucchetto' EXIT
@@ -44,7 +51,7 @@ fs.mkdirSync(path.join(v,'Corsi','corso-nascosto'),{recursive:true});
 fs.writeFileSync(path.join(dir,'dati','config.json'),JSON.stringify({vaultPath:v,onboardingFatto:true}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 JS
-./node_modules/.bin/electron test/electron-chat-app.js --user-data-dir="$LAVORO/dati" --remote-debugging-port="$PORTA" $VISIBILE > "$LAVORO/app.log" 2>&1 &
+./node_modules/.bin/electron test/electron-chat-app.js --user-data-dir="$LAVORO/dati" --remote-debugging-port="$PORTA" $VISIBILE $BARRE > "$LAVORO/app.log" 2>&1 &
 PID_APP=$!
 for _ in $(seq 1 40); do if curl -sf "http://127.0.0.1:$PORTA/json/version" >/dev/null; then break; fi; sleep 0.25; done
 # ⚠️ IL REGISTRO delle prove sullo zaino sintetico (chat, fonti e appunti). Una prova nuova va
