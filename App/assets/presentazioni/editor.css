@@ -65,6 +65,16 @@
 .presenta-personalizzato{width:var(--tb-h);padding:0;flex:none}
 .presenta-menu{margin:0;inset:auto;padding:4px;max-width:calc(100vw - 16px);color:var(--ink)}
 .presenta-menu:popover-open{display:block}.presenta-voci-menu{display:flex;flex-direction:column;align-items:stretch}.presenta-voci-menu .tbtn{justify-content:flex-start;gap:8px}
+/* «+ Inserisci»: le voci stanno in sezioni, ciascuna definita da un'icona. Niente misure nuove: l'icona sta nella colonna
+   delle icone dei menu e il testo comincia dove comincia in tutti gli altri (--scelta-spunta-x, --scelta-spunta, --scelta-testo
+   di comandi.css, gli stessi di «Lingua» e dei dizionari), centrata sulla prima voce (--tb-h); il filetto fra le sezioni è
+   .ctx-sep dei menu contestuali, l'icona è nel --muted dei chevron. */
+.presenta-voci-sezione{position:relative;display:flex;flex-direction:column;align-items:stretch}
+.presenta-voci-icona{position:absolute;left:var(--scelta-spunta-x);top:calc((var(--tb-h) - var(--scelta-spunta)) / 2);width:var(--scelta-spunta);height:var(--scelta-spunta);color:var(--muted);pointer-events:none}
+.presenta-voci-icona .ui-icon{display:block;width:100%;height:100%}
+.presenta-voci-sezione>.tbtn,.presenta-voci-menu>.presenta-voce-fuori{padding-left:var(--scelta-testo)}
+.presenta-voce-fuori{position:relative}
+.presenta-voce-fuori>.ui-icon{position:absolute;left:var(--scelta-spunta-x);top:50%;width:var(--scelta-spunta);height:var(--scelta-spunta);margin:calc(var(--scelta-spunta) / -2) 0 0}
 .presenta-slot-colori{display:flex;flex-wrap:wrap;gap:4px}.presenta-slot-colori>div{display:flex;align-items:center;border:1px solid var(--line)}.presenta-slot-colori .tbtn{gap:4px;text-transform:none;letter-spacing:normal}.presenta-slot-colori .tbtn[data-vuoto="true"]{opacity:.5}
 .presenta-palette{max-height:70vh;overflow:auto}
 .presenta-palette-contenuto{display:flex;flex-direction:column;gap:8px}
@@ -207,7 +217,8 @@
 .presenta-posizioni .tbtn[data-cella]{border-right-width:0;border-bottom-width:0;box-shadow:1px 1px 0 var(--line)}
 .presenta-posizioni .presenta-posizione-asse{border:0;width:100%;height:100%;min-height:0;font-size:11px;line-height:1}
 .presenta-proprieta-foglio[data-voce=righelli]{grid-template-columns:minmax(0,1fr)}
-.presenta-proprieta-foglio>.presenta-righelli{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+/* I due bottoni stanno sulla riga del RIQUADRO del passo delle frecce, non centrati sul gruppo «etichetta + campo» (11 px più in alto): a fondo riga, e il riquadro è alto quanto loro (--tb-h). */
+.presenta-proprieta-foglio>.presenta-righelli{flex-direction:row;flex-wrap:wrap;align-items:flex-end;gap:8px}
 .presenta-righelli .tbtn{gap:8px;border:1px solid var(--line)}
 @container(max-width:550px){.presenta-immagine-campi{grid-template-columns:minmax(0,1fr)}.presenta-disposizione-compatta .presenta-modelli{grid-template-columns:repeat(4,112px)}.presenta-disposizione-compatta .presenta-modello{width:112px}}
 
@@ -305,8 +316,12 @@
 .presenta-controlli-popup>.tbsep:first-child{display:none}
 .presenta-aspetto-popup{width:min(760px,calc(100vw - 16px));box-sizing:border-box}
 .presenta-aiuto-comuni{font-size:12px;line-height:1.5;color:var(--muted);margin:0;max-width:65ch}
-.presenta-disegno-dialog{width:min(1100px,94vw);height:min(780px,90vh);padding:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);isolation:isolate}
-.presenta-disegno-dialog[open]{display:flex;flex-direction:column;gap:8px}.presenta-disegno-tela{flex:1;min-height:0;position:relative}.presenta-disegno-tela>.excalidraw{height:100%}
+/* La finestra del Disegno ha la cornice delle finestre Squig e Drawably (squig/ui.css): centrata sullo schermo, al più 1120×800,
+   mai oltre il 94% × 90% della finestra. ⚠️ Prima aveva solo width e height, e il reset dei dialog la lasciava in alto a sinistra
+   (margin 0): serve position:fixed, inset:0 e margin:auto. Annulla e conferma sono di sola icona, come lì. */
+.presenta-disegno-dialog{position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);isolation:isolate}
+.presenta-disegno-dialog::backdrop{background:rgb(0 0 0 / .35)}
+.presenta-disegno-dialog[open]{display:flex;flex-direction:column;gap:12px}.presenta-disegno-tela{flex:1;min-height:0;position:relative}.presenta-disegno-tela>.excalidraw{height:100%}
 
 .presenta-navbar-grafica{display:flex;flex-direction:column;gap:8px;min-width:0}
 .presenta-navbar-gruppo{min-width:0}

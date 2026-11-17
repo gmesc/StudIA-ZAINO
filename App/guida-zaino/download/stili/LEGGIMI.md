@@ -32,7 +32,7 @@ Il chatbot può ricavare colori, proporzioni e gerarchia visiva dalle immagini. 
 
 La galleria TUNING contiene **un solo preset Squig per categoria**: mappa neutra color grafite, slide e navbar con il blu originale. Le **sei palette** appartengono invece alla libreria dei **155 componenti vettoriali** per le slide. Puoi usarle liberamente per un componente o creare una copia personale di uno stile. Leggi [Squig in ZAINO](SQUIG-IN-ZAINO.md) per scelta, modifica, esportazione e licenze.
 
-Trovi anche **Drawably** nelle categorie Mappe e Slide. Per inserire i suoi elementi grafici scegli **PRESENTA → Inserisci → Componenti Drawably…**. Leggi [Drawably in ZAINO](DRAWABLY-IN-ZAINO.md), con esempi di stile già pronti per [mappe](drawably-mappa.zaino-stile.json) e [slide](drawably-slide.zaino-stile.json).
+Trovi anche **Drawably** nelle categorie Mappe e Slide. Per inserire i suoi elementi grafici scegli **PRESENTA → Inserisci → Da Drawably**. Leggi [Drawably in ZAINO](DRAWABLY-IN-ZAINO.md), con esempi di stile già pronti per [mappe](drawably-mappa.zaino-stile.json) e [slide](drawably-slide.zaino-stile.json).
 
 ## Colori e tratti delle mappe
 
