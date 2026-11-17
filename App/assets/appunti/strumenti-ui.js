@@ -60,15 +60,15 @@
  /* ---- L'ORDINE DELLA BARRA (richiesta dell'utente, 17 novembre 2026, sullo screenshot numerato) ------------------------
     Dopo annulla/ripeti, quattro SEZIONI divise dalla barretta verticale, i bottoni di ognuna in ordine:
       1. testo        Font · Stile del paragrafo · Grassetto · Corsivo · Codice
-      2. struttura    Elenchi (con la tendina del segno) · Riquadro · Tabella
-      3. inserimenti  Citazione · Annota · Seleziona figure · Emoji
+      2. struttura    Elenchi (con la tendina del segno) · Riquadro · Citazione · Tabella
+      3. inserimenti  Annota · Seleziona figure · Emoji
       4. rimandi      Cita il punto · Materiali · Collegamento · Data
     poi «Come si scrive». Le barrette di EasyMDE fra annulla/ripeti e la guida si tolgono e si rifanno: sono quelle del vecchio
     raggruppamento. Un bottone che non c'è (o che arriva dopo) si salta, e quelli che questo elenco non conosce restano dov'erano. */
  const SEZIONI_BARRA=[
   ['.ncb-carattere','.note-stile-testo','.bold','.italic','.code'],
-  ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.ncb-tabella'],
-  ['.quote','.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
+  ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.quote','.ncb-tabella'],
+  ['.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
   ['.ncb-cita','.ncb-mat','.link','.ncb-data']
  ];
  function riordinaBarra(bar){
