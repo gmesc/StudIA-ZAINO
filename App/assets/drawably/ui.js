@@ -5,31 +5,38 @@
  let caricamento;
  async function carica(){if(!caricamento)caricamento=new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>{s.remove();caricamento=null;reject(Error('Libreria Drawably non disponibile.'));};document.head.append(s);});await caricamento;return ZainoDrawablyCatalogo;}
  const E=(tag,testo,cls)=>{const e=document.createElement(tag);if(testo!==undefined)e.textContent=testo;if(cls)e.className=cls;return e;};
+ const {icona,riga,campoColore,conUnita}=window.ZainoSquigUI.comuni;// i componenti sono quelli di Squig (squig/ui.js): stessi pezzi, un solo disegno
  async function apri(disegno){
   const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog drawably-dialog tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima drawably-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
   dialog.setAttribute('aria-label','Componenti Drawably');errore.setAttribute('role','status');
   let config=disegno?.drawably?S.esigi(disegno.drawably):S.nuova(),risultato=null;
   const b=(nome,fn)=>{const e=E('button',nome,'tbtn');e.type='button';e.onclick=fn;return e;};
-  const salva=b(disegno?'Aggiorna componente':'Inserisci componente',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
-  bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),b('Annulla',()=>dialog.close()),salva);
+  const salva=icona(disegno?'Aggiorna componente':'Inserisci componente','check',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
+  bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),icona('Annulla','x',()=>dialog.close()),salva);
   const ricerca=E('input'),gruppo=E('select');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
-  function campo(nome,valore,fn,{tipo='text',opzioni,min,max,step}={}){
-   const label=E('label'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='textarea'?'textarea':'input');input.setAttribute('aria-label',nome);
+  function campo(nome,valore,fn,{tipo='text',opzioni,min,max,step,unita,segnaposto,largo}={}){
+   const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='textarea'?'textarea':'input');input.setAttribute('aria-label',nome);if(segnaposto)input.placeholder=segnaposto;
    if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{if(tipo!=='textarea')input.type=tipo;if(['text','textarea'].includes(tipo))input.maxLength=2000;if(tipo==='number')input.step=step||'any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
-   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo,input);return label;
+   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};if(largo)label.classList.add('squig-campo-largo');if(!segnaposto)label.append(titolo);if(unita)conUnita(label,input,unita);else label.append(input);return label;
   }
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'drawably-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){
    const d=S.catalogo.find(d=>d.kind===config.componente),k=config.componente;campi.replaceChildren();destra.querySelector('h3').textContent=d.name;
-   for(const [chiave,nome]of [['larghezza','Larghezza del componente'],['altezza','Altezza del componente']])campi.append(campo(nome,config[chiave],v=>{config[chiave]=v;disegna();},{tipo:'number',min:32,max:2000}));
    const p=config.proprieta,prop=(nome,chiave,opzioni={})=>campo(nome,p[chiave],v=>{p[chiave]=v;disegna();},opzioni);
-   if(k!=='divider')campi.append(prop(['tabs','pager'].includes(k)?'Voci separate da |':'Testo','testo',{tipo:['list','steps','textarea','quote','card','alert'].includes(k)?'textarea':'text'}));
+   // Il testo è la PRIMA riga e non ha titolo: un segnaposto grigio («Scrivi il tuo testo») dice che cos'è; il nome accessibile resta quello di prima.
+   if(k!=='divider')campi.append(prop(['tabs','pager'].includes(k)?'Voci separate da |':'Testo','testo',{tipo:['list','steps','textarea','quote','card','alert'].includes(k)?'textarea':'text',segnaposto:['tabs','pager'].includes(k)?'Scrivi le voci, separate da |':'Scrivi il tuo testo',largo:true}));
+   // Prima riga: Larghezza, Altezza, Spessore, Irregolarità e «Ridisegna» (solo icona: freccia circolare, come «Ripeti video di sfondo» altrove).
+   const ridisegna=icona('Ridisegna','refresh-cw',()=>{config.seme=config.seme%2147483647+1;disegna();}),box=E('div',undefined,'presenta-campo squig-ridisegna');box.append(E('span','\u00a0'),ridisegna);
+   campi.append(riga(...[['larghezza','Larghezza'],['altezza','Altezza']].map(([chiave,nome])=>campo(nome,config[chiave],v=>{config[chiave]=v;disegna();},{tipo:'number',min:32,max:2000,unita:'px'})),prop('Spessore','spessore',{tipo:'number',min:.5,max:8,step:.5,unita:'px'}),prop('Irregolarità','ruvidita',{tipo:'number',min:0,max:2,step:.1}),box));
    if(['card','alert','quote'].includes(k))campi.append(prop(k==='quote'?'Autore':'Descrizione','secondario',{tipo:'textarea'}));
-   if(['button','badge','kbd','chip'].includes(k))campi.append(prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]}));
    if(['checkbox','radio','toggle','chip','tabs','pager'].includes(k))campi.append(prop(['tabs','pager'].includes(k)?'Seconda voce attiva':'Selezionato','attivo',{tipo:'checkbox'}));
-   for(const [chiave,nome]of [['colore','Colore del tratto e del testo'],['fondo','Colore del riempimento'],['carta','Colore della carta']])campi.append(prop(nome,chiave,{tipo:'color'}));
-   campi.append(prop('Spessore del tratto','spessore',{tipo:'number',min:.5,max:8,step:.5}),prop('Irregolarità del tratto','ruvidita',{tipo:'number',min:0,max:2,step:.1}),b('Nuovo tratto',()=>{config.seme=config.seme%2147483647+1;disegna();}));disegna();
+   // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga (la prima riga, con le misure, il tratto e «Ridisegna», sta più su).
+   // ⚠️ «Contorno» è il nome scelto dall'utente per il colore che il catalogo chiama «riempimento» (proprieta.fondo).
+   // ⚠️ La palette non offre «Senza colore»: il catalogo accetta solo esadecimali (esigi/disegno rifiutano «none»).
+   // La variante sta nella riga dei colori, dopo «Contorno» (dove il componente ce l'ha).
+   const colore=([chiave,nome])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();}),variante=['button','badge','kbd','chip'].includes(k)?[prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]})]:[];
+   campi.append(riga(colore(['colore','Tratto e testo']),colore(['fondo','Contorno']),...variante,colore(['carta','Carta'])));disegna();
   }
   function elenco(){
    griglia.replaceChildren();const q=ricerca.value.trim().toLowerCase(),defs=S.catalogo.filter(d=>(!gruppo.value||d.group===gruppo.value)&&[d.name,d.kind,d.group].join(' ').toLowerCase().includes(q));

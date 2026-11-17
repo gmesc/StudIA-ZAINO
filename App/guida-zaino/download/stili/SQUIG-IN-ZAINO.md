@@ -14,7 +14,7 @@ Le vecchie varianti preinstallate che differivano soltanto per colore vengono ri
 
 ## Inserisci e modifica un componente
 
-1. Apri una presentazione e scegli **Inserisci → Componenti Squig…**.
+1. Apri una presentazione e scegli **Inserisci → Da Squig**.
 2. Cerca un elemento, per esempio **pulsante** o **button**, **scheda** o **card**, oppure filtra per gruppo. I nomi dei componenti e delle varianti conservano quelli del catalogo originale. Le pagine mostrano 24 elementi alla volta.
 3. Seleziona un elemento. A destra modifica palette, larghezza, altezza, testi e le opzioni disponibili: varianti, icone, quantità o stato. L’anteprima si aggiorna prima dell’inserimento.
 4. Premi **Inserisci componente**. Spostalo e ridimensionalo con i normali controlli del foglio. Il disegno conserva le proporzioni; per cambiare la forma del componente usa Larghezza e Altezza nella sua finestra.
