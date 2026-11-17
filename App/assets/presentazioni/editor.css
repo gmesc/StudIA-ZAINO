@@ -316,8 +316,12 @@
 .presenta-controlli-popup>.tbsep:first-child{display:none}
 .presenta-aspetto-popup{width:min(760px,calc(100vw - 16px));box-sizing:border-box}
 .presenta-aiuto-comuni{font-size:12px;line-height:1.5;color:var(--muted);margin:0;max-width:65ch}
-.presenta-disegno-dialog{width:min(1100px,94vw);height:min(780px,90vh);padding:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);isolation:isolate}
-.presenta-disegno-dialog[open]{display:flex;flex-direction:column;gap:8px}.presenta-disegno-tela{flex:1;min-height:0;position:relative}.presenta-disegno-tela>.excalidraw{height:100%}
+/* La finestra del Disegno ha la cornice delle finestre Squig e Drawably (squig/ui.css): centrata sullo schermo, al più 1120×800,
+   mai oltre il 94% × 90% della finestra. ⚠️ Prima aveva solo width e height, e il reset dei dialog la lasciava in alto a sinistra
+   (margin 0): serve position:fixed, inset:0 e margin:auto. Annulla e conferma sono di sola icona, come lì. */
+.presenta-disegno-dialog{position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);isolation:isolate}
+.presenta-disegno-dialog::backdrop{background:rgb(0 0 0 / .35)}
+.presenta-disegno-dialog[open]{display:flex;flex-direction:column;gap:12px}.presenta-disegno-tela{flex:1;min-height:0;position:relative}.presenta-disegno-tela>.excalidraw{height:100%}
 
 .presenta-navbar-grafica{display:flex;flex-direction:column;gap:8px;min-width:0}
 .presenta-navbar-gruppo{min-width:0}

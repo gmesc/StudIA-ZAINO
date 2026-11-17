@@ -71,6 +71,14 @@ async function disegnoClick(nome){await c.clicca('.presenta-disegno-dialog [aria
   await clic('Righelli');await clic('Cambia griglia di riferimento');await wait(`document.querySelector('section.present .presenta-guide-fisse [data-asse=x]')?.style.left==='31%'`,f);for(let i=0;i<3;i++)await clic('Cambia griglia di riferimento');await wait(`!document.querySelector('section.present .presenta-guide-fisse')`,f);
   // Excalidraw reale: si sceglie il tool con la sua API e si disegna col puntatore.
   await c.val(`LavagnaUI.carica().then(()=>{const monta=LimEditor.monta;LimEditor.monta=(...args)=>{const editor=monta(...args);window.__disegnoProva=editor;return editor;};})`);await clic('Disegno','Inserisci');await wait('!!window.__disegnoProva?.api');
+  // La finestra del Disegno ha la cornice di Squig e Drawably: CENTRATA, almeno grande quanto loro (1120×800, al più 94%×90%
+  // dello schermo), con nome in alto a sinistra e Annulla/Inserisci di sola icona. Prima si apriva in alto a sinistra (margin 0).
+  {const g=await c.val(`(()=>{const d=document.querySelector('.presenta-disegno-dialog[open]'),r=d.getBoundingClientRect(),t=d.querySelector(':scope > .tbar > strong'),bt=[...d.querySelectorAll(':scope > .tbar button')];return {r:[r.left,r.top,r.width,r.height],win:[innerWidth,innerHeight],titolo:t&&t.textContent,tl:t&&[t.getBoundingClientRect().left-r.left,t.getBoundingClientRect().top-r.top],bt:bt.map(b=>({n:b.getAttribute('aria-label'),testo:b.textContent.trim(),svg:!!b.querySelector('svg.ui-icon')}))};})()`);
+   const [x,y,w,h]=g.r,[W,H]=g.win,attesoW=Math.min(1120,W*.94),attesoH=Math.min(800,H*.9);
+   assert(Math.abs(x+w/2-W/2)<=1&&Math.abs(y+h/2-H/2)<=1,'il Disegno si apre al centro dello schermo: '+JSON.stringify(g.r)+' in '+W+'×'+H);
+   assert(w>=attesoW-1&&h>=attesoH-1,'il Disegno è grande almeno come Squig e Drawably: '+Math.round(w)+'×'+Math.round(h)+' contro '+Math.round(attesoW)+'×'+Math.round(attesoH));
+   assert.equal(g.titolo,'Disegno');assert(g.tl[0]<=60&&g.tl[1]<=60,'il nome è in alto a sinistra');
+   assert.deepEqual(g.bt.map(b=>b.n),['Annulla disegno','Inserisci disegno'],'i due comandi in alto');assert(g.bt.every(b=>!b.testo&&b.svg),'Annulla e Inserisci sono di sola icona: '+JSON.stringify(g.bt));}
   await c.val("__disegnoProva.api.setActiveTool({type:'rectangle'})");
   const r=await c.val('(()=>{const r=document.querySelector(".presenta-disegno-tela").getBoundingClientRect();return {x:r.x+r.width*.55,y:r.y+r.height*.4};})()');
   await c.invia('Input.dispatchMouseEvent',{type:'mousePressed',...r,button:'left',buttons:1,clickCount:1});await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x+120,y:r.y+80,button:'left',buttons:1});await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',x:r.x+120,y:r.y+80,button:'left',clickCount:1});await wait('__disegnoProva.api.getSceneElements().length===1');

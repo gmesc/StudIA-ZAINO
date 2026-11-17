@@ -571,7 +571,7 @@
   if(block?.drawing?.drawably)return componenteSquig(block,'Drawably');
   fineScrittura();nascondiBubble();const documento=D.documento.id,sid=slideId;await LavagnaUI.carica();if(D.documento?.id!==documento||slideId!==sid)return;
   const dialog=E('dialog',null,'presenta-disegno-dialog tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'presenta-disegno-tela'),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Disegno');errore.setAttribute('role','status');let disegno,busy=false;
-  const annulla=testoBottone('Annulla disegno','x',()=>dialog.close()),salva=testoBottone(block?'Aggiorna disegno':'Inserisci disegno','check',async()=>{
+  const annulla=b('Annulla disegno','x',()=>dialog.close()),salva=b(block?'Aggiorna disegno':'Inserisci disegno','check',async()=>{
    if(busy||!disegno?.api)return;busy=true;salva.disabled=true;try{
     if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata. Chiudi e riapri il disegno.');
     const scene=LimModello.scena({elements:disegno.api.getSceneElements(),appState:{},files:{}}).elements;

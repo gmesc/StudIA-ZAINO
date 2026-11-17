@@ -8,6 +8,11 @@
    orizzontale; le schede tutte sulla stessa colonna, ognuna sotto la precedente.
    Lo si fa a sette larghezze di finestra — larga (1920), 1280, 900, e le soglie delle @media del foglio (760 e 560, qui e un
    pixel sopra) — in tutte e due le finestre, con tutto il catalogo, col componente dal nome più lungo e col più largo.
+   Più le rifiniture del 17 novembre 2026 (a 1280 px, in tutte e due le finestre): comandi in alto a destra di SOLA ICONA
+   col verde al passaggio; nome della finestra in alto a sinistra; colonna della galleria stretta e anteprima larga;
+   titoli corti dei campi; opzioni su una riga (Larghezza·Altezza / Tratto e testo·Contorno·Carta /
+   Spessore·Irregolarità·Ridisegna); unità «px» dentro i campi (quelli della finestra delle tabelle); colori dalla
+   palette Tailwind, senza il selettore del browser; l'anteprima che si allunga con lo spazio recuperato.
    ⚠️ Le schede si guardano DOPO aver dato un giro al layout: le miniature sono SVG dentro un pulsante, e la loro
    misura si sistema un fotogramma dopo l'inserimento. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
@@ -37,6 +42,51 @@ const MISURA=radice=>`(()=>{
  return {err,schede:sc.length,colonne:colonne.size,righe,miniatura:sc.length?Math.round(sc[0].querySelector('.squig-miniatura').getBoundingClientRect().height):0,miniaturaL:sc.length?Math.round(sc[0].querySelector('.squig-miniatura').getBoundingClientRect().width):0,scheda:sc.length?Math.round(sc[0].getBoundingClientRect().height):0,elenco:Math.round(el.clientWidth)};})()`;
 // L'anteprima grande, nell'area delle impostazioni: per OGNI componente del catalogo il disegno sta dentro la sua
 // finestra (200 px) e non scende sui campi. Prima Card (Squig) era un SVG di 369 px dentro 200: usciva dal riquadro.
+const OPZIONI=(radice,drawably)=>`(async()=>{
+ const d=document.querySelector(${q(radice)}+'[open]'),err=[],r=e=>e.getBoundingClientRect(),testi=[...d.querySelectorAll('.squig-campi label>span:first-child')].map(e=>e.textContent.trim());
+ const tinta=(prop,v)=>{const i=document.createElement('i');i.style[prop]=v;document.body.append(i);const x=getComputedStyle(i)[prop==='background'?'backgroundColor':'color'];i.remove();return x;};
+ // 1. Comandi in alto a destra: sola icona, nome accessibile e tooltip, verde al passaggio.
+ const bt=[...d.querySelectorAll(':scope > .tbar button')];
+ if(bt.length!==2)err.push('i comandi in alto sono '+bt.length+', non 2');
+ const nomi=bt.map(b=>b.getAttribute('aria-label'));if(JSON.stringify(nomi)!==JSON.stringify(['Annulla','Inserisci componente']))err.push('nomi accessibili: '+JSON.stringify(nomi));
+ for(const b of bt){if(b.textContent.trim())err.push('«'+b.getAttribute('aria-label')+'» ha ancora testo: '+b.textContent.trim());if(!b.querySelector('svg.ui-icon'))err.push('«'+b.getAttribute('aria-label')+'» non ha l’icona');if(b.title!==b.getAttribute('aria-label'))err.push('tooltip di «'+b.getAttribute('aria-label')+'»: '+b.title);}
+ // 2. Il nome della finestra sta in alto a sinistra.
+ const t=d.querySelector(':scope > .tbar > strong'),dr=r(d);if(!t||r(t).left-dr.left>60||r(t).top-dr.top>60)err.push('il nome della finestra non è in alto a sinistra');
+ // 3. Colonna della galleria stretta, anteprima larga.
+ const el=d.querySelector('.squig-elenco'),an=d.querySelector('.squig-anteprima');
+ if(el.clientWidth>300)err.push('la colonna della galleria è larga '+el.clientWidth+' px (al più 300)');if(r(an).width<600)err.push('l’anteprima è larga solo '+Math.round(r(an).width)+' px');
+ // 4. Titoli corti.
+ for(const vecchio of testi.filter(x=>/del componente|Colore del|Colore della|del tratto|Nuovo tratto/i.test(x)))err.push('titolo lungo rimasto: «'+vecchio+'»');
+ const attesi=${drawably}?['Larghezza','Altezza','Testo','Variante','Tratto e testo','Contorno','Carta','Spessore','Irregolarità']:['Larghezza','Altezza'];
+ for(const n of attesi)if(!testi.includes(n))err.push('manca il titolo «'+n+'»: '+JSON.stringify(testi));
+ // 5. Righe: stessa riga = stesso bordo alto dei CAMPI (e stesso basso).
+ const campo=n=>[...d.querySelectorAll('.squig-campi label')].find(l=>l.firstElementChild.textContent.trim()===n);
+ const campi=l=>l?(l.querySelector('input,select,button,.tbtn')||l):null;
+ const riga=(...nn)=>{const t=nn.map(n=>{const l=campi(campo(n));return l?Math.round(r(l).bottom):null;});if(t.includes(null)||new Set(t).size!==1)err.push('«'+nn.join('», «')+'» non stanno sulla stessa riga: '+JSON.stringify(t));};
+ try{riga('Larghezza','Altezza');
+ if(${drawably}){riga('Tratto e testo','Contorno','Carta');
+  const sp=r(campi(campo('Spessore'))),ir=r(campi(campo('Irregolarità'))),rd=d.querySelector('.squig-ridisegna');
+  if(!rd||rd.textContent.trim()!=='Ridisegna')err.push('manca il bottone «Ridisegna»');else if(Math.abs(r(rd).bottom-sp.bottom)>1||Math.abs(sp.bottom-ir.bottom)>1)err.push('Spessore, Irregolarità e Ridisegna non stanno sulla stessa riga');
+  if(d.querySelectorAll('input[type=color]').length)err.push('c’è ancora il selettore colore del browser');
+  // 6. Unità dentro i campi: px su Larghezza, Altezza e Spessore, niente su Irregolarità.
+  const un=n=>campo(n)?.querySelector('.note-tabella-unita')?.textContent;
+  for(const n of ['Larghezza','Altezza','Spessore'])if(un(n)!=='px')err.push('«'+n+'»: unità «'+un(n)+'» invece di px');if(un('Irregolarità'))err.push('«Irregolarità» non ha unità');
+  // 7. Colori: bottoni della palette Tailwind (stessi del dialogo delle tabelle).
+  const bc=['Tratto e testo','Contorno','Carta'].map(n=>campo(n)?.querySelector('button.zaino-colore'));if(bc.some(x=>!x))err.push('i colori non sono bottoni .zaino-colore');
+  else{bc[1].click();await new Promise(x=>setTimeout(x,200));const pal=d.querySelector('.zaino-palette');if(!pal)err.push('la palette non si apre');else{const n=pal.querySelectorAll('.zaino-tailwind button[data-colore]').length;if(n<200)err.push('la palette Tailwind ha solo '+n+' colori');if(!pal.querySelector('[aria-label="Palette Tailwind"]'))err.push('manca la griglia Tailwind');const sw=pal.querySelector('.zaino-tailwind button[data-colore="#be123c"]');if(!sw)err.push('manca rose-700');else{sw.click();await new Promise(x=>setTimeout(x,200));if(bc[1].dataset.colore!=='#be123c')err.push('la scelta non arriva al bottone: '+bc[1].dataset.colore);if(d.querySelector('.zaino-palette'))err.push('la palette non si chiude dopo la scelta');}}}
+  // 8. Lo spazio verticale recuperato va all'anteprima, e le opzioni stanno senza scorrere.
+  const pr=d.querySelector('.squig-proprieta');if(r(an).height<230)err.push('l’anteprima non si allunga: '+Math.round(r(an).height)+' px');if(pr.scrollHeight>pr.clientHeight+1)err.push('le opzioni scorrono: '+pr.scrollHeight+' su '+pr.clientHeight);
+ }
+ }catch(e){err.push('la struttura delle opzioni non è quella attesa: '+e.message);}
+ return err;})()`;
+// Il verde al passaggio dei due comandi, col mouse vero.
+async function verdeAlPassaggio(radice){const out=[];
+ for(const nome of ['Annulla','Inserisci componente']){
+  const sel=radice+'[open] > .tbar [aria-label='+q(nome)+']';if(!await c.val(`!!document.querySelector(${q(sel)})`)){out.push('«'+nome+'» non c’è fra i comandi in alto');continue;}const p=await c.val(`(()=>{const r=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+  await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',...p});await c.pausa(450);
+  const x=await c.val(`(()=>{const b=document.querySelector(${q(sel)}),s=getComputedStyle(b),t=(v,pr)=>{const i=document.createElement('i');i.style[pr]=v;document.body.append(i);const o=getComputedStyle(i)[pr==='color'?'color':'backgroundColor'];i.remove();return o;};return {ok:s.backgroundColor===t('var(--comando-hover)','background')&&s.color===t('var(--comando-ink)','color'),bg:s.backgroundColor,col:s.color};})()`);
+  if(!x.ok)out.push('«'+nome+'» al passaggio non è verde: '+x.bg+' / '+x.col);}
+ await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:3,y:3});return out;}
 const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[open]'),a=d.querySelector('.squig-anteprima'),pr=d.querySelector('.squig-proprieta'),err=[];
  const sv=a.querySelector('svg'),ar=a.getBoundingClientRect();if(!sv)return ['nessun disegno in anteprima'];const r=sv.getBoundingClientRect();
  if(r.left<ar.left-.6||r.right>ar.right+.6||r.top<ar.top-.6||r.bottom>ar.bottom+.6)err.push('il disegno ('+[r.left,r.top,r.right,r.bottom].map(Math.round)+') esce dal riquadro ('+[ar.left,ar.top,ar.right,ar.bottom].map(Math.round)+')');
@@ -46,7 +96,7 @@ const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[ope
  return err;})()`;
 (async()=>{
  await c.collega();await aspetta('!!window.ZainoSquigUI&&!!window.ZainoDrawablyUI');A((await c.val('vault.path')).includes('studia-zaino-prova-'));await c.partiPulito();
- const esiti=[],anteprime=[];
+ const esiti=[],anteprime=[],opzioni=[];
  try{
   for(const f of FINESTRE){
    for(const larghezza of LARGHEZZE){
@@ -58,6 +108,8 @@ const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[ope
      await c.val(`(()=>{const i=document.querySelector(${q(f.radice+' input[type=search]')});i.value=${q(cerca)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`);await fotogramma();
      const r=await c.val(MISURA(f.radice));esiti.push({finestra:f.nome,larghezza,caso,...r});
     }
+    if(larghezza===1280){await c.invia('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});await fotogramma();
+     for(const x of await c.val(OPZIONI(f.radice,f.nome==='Drawably')))opzioni.push(f.nome+' · '+x);for(const x of await verdeAlPassaggio(f.radice))opzioni.push(f.nome+' · '+x);}
     // Ogni componente, uno dopo l'altro: la scelta ridisegna l'anteprima.
     await c.val(`(()=>{const i=document.querySelector(${q(f.radice+' input[type=search]')});i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));})()`);await fotogramma();
     const quanti=await c.val(`document.querySelectorAll(${q(f.radice+'[open] .squig-scelta')}).length`);
@@ -68,6 +120,7 @@ const ANTEPRIMA=radice=>`(()=>{const d=document.querySelector(${q(radice)}+'[ope
     await c.val(`document.querySelector(${q(f.radice+'[open] .tbar button')}).click();0`);await aspetta(`!document.querySelector(${q(f.radice+'[open]')})`);
    }
   }
+  A.deepEqual(opzioni,[],'rifiniture delle opzioni:\n  '+opzioni.slice(0,12).join('\n  '));
   A.deepEqual(anteprime,[],'l’anteprima resta nel suo riquadro:\n  '+anteprime.slice(0,12).join('\n  '));
   const difetti=esiti.flatMap(e=>e.err.map(x=>e.finestra+' · '+e.larghezza+' px · '+e.caso+': '+x));
   console.log(esiti.map(e=>[e.finestra,e.larghezza,e.caso.split(':')[0],e.schede+' schede',e.colonne+' colonne','scheda '+e.scheda,'miniatura '+e.miniatura,'elenco '+e.elenco].join(' | ')).join('\n'));

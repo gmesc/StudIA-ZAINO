@@ -3,7 +3,8 @@ const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:p
 async function aspetta(e,client=c){for(let i=0;i<180;i++){if(await client.val(e))return;await c.pausa(80);}throw Error('Attesa: '+e);}
 async function clic(sel){await aspetta('!!document.querySelector('+q(sel)+')&&!document.querySelector('+q(sel)+').disabled');await c.val('document.querySelector('+q(sel)+').scrollIntoView({block:"center",behavior:"instant"})');await c.clicca(sel);}
 async function comando(nome,menu){if(menu)await comando(menu);await clic('#presentaPane [aria-label='+q(nome)+']');}
-async function bottone(nome){const sel='[...document.querySelectorAll(".squig-dialog button")].find(e=>e.textContent==='+q(nome)+')';await c.val(sel+'.click()');}
+// I comandi in alto a destra sono di sola icona: si cercano per nome accessibile, non per testo.
+async function bottone(nome){await c.val('document.querySelector('+q('.squig-dialog [aria-label='+q(nome)+']')+').click()');}
 async function campo(nome,val){await c.val('(()=>{const e=document.querySelector('+q('.squig-dialog [aria-label='+q(nome)+']')+');e.value='+q(val)+';e.dispatchEvent(new Event("change",{bubbles:true}));})()');}
 async function foto(nome){fs.writeFileSync('/private/tmp/zaino-squig-'+nome+'.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
 let socket;
@@ -31,7 +32,7 @@ async function frame(espressione='document.querySelector("#presentaPane iframe")
   const f=await frame();await aspetta('document.querySelector("section.present [data-type=drawing] svg text")?.textContent.includes("percorso")',f);
   A(await f.val('document.querySelector("section.present [data-type=drawing] svg path").getBBox().width>30'));
   const blocco=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.drawing?.squig).id');
-  await comando('Modifica componente Squig');await aspetta('!!document.querySelector(".squig-dialog[open]")');await campo('Testo','Percorso aggiornato');await campo('Larghezza del componente','220');await bottone('Aggiorna componente');
+  await comando('Modifica componente Squig');await aspetta('!!document.querySelector(".squig-dialog[open]")');await campo('Testo','Percorso aggiornato');await campo('Larghezza','220');await bottone('Aggiorna componente');
   await aspetta('document.querySelector("section.present [data-type=drawing] svg text")?.textContent==="Percorso aggiornato"',f);
   await comando('Annulla nella presentazione');await aspetta('document.querySelector("section.present [data-type=drawing] svg text")?.textContent.includes("Il mio")',f);await comando('Ripeti nella presentazione');await aspetta('document.querySelector("section.present [data-type=drawing] svg text")?.textContent==="Percorso aggiornato"',f);
   await comando('Navbar','Inserisci');await c.val(`(()=>{const z=ZainoPresenta,s=z.documento.stacks[0].slides[0],b=s.blocks.find(b=>b.type==='navbar'),p=ZainoRaccolta.elenco('navbar').find(r=>r.id==='navbar-squig-internet-blue').pacchetto;z.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:ZainoStili.bloccoNavbar(b,p.stile)});})()`);
