@@ -32,7 +32,11 @@
     una ZAINO più recente — con le altezze delle righe, per esempio — si leggeva senza errore e alla
     prima riscrittura perdeva in silenzio quel campo. Ora «Tabella non leggibile», col sorgente a
     vista. Vale per ogni campo futuro: chi ne aggiunge uno lo aggiunge a CAMPI (o a CAMPI_CELLA). */
- const CAMPI=['version','rows','header','style','widths','aligns','cells','heights','merge'],CAMPI_CELLA=['background','color','align','verticalAlign'];
+ const CAMPI=['version','rows','header','style','widths','aligns','cells','heights','merge'],CAMPI_CELLA=['background','color','align','verticalAlign','font'];
+ /* `font` di una cella (17 novembre 2026, richiesta dell'utente: «permetti di modificare il font di singole
+    celle»): la famiglia in CSS, come `style.font` della tabella. Una ZAINO di prima lo rifiuta col suo nome
+    («Campo «font» di una cella sconosciuto: serve una ZAINO più recente»), come ogni campo che non conosce. */
+ const FONT=/^[\w ,"'-]{1,150}$/;
  const sconosciuto=(dove,k)=>Error('Campo «'+k+'» '+dove+' sconosciuto: serve una ZAINO più recente.');
  function valida(t){
   if(t&&typeof t==='object'){const k=Object.keys(t).find(k=>!CAMPI.includes(k));if(k)throw sconosciuto('della tabella',k);}
@@ -43,7 +47,7 @@
   const stile={};
   for(const [k,v] of Object.entries(t.style||{})){
    if(['color','background','borderColor','headerBackground','headerColor'].includes(k)&&/^#[\da-f]{6}$/i.test(v))stile[k]=v;
-   else if(k==='font'&&typeof v==='string'&&/^[\w ,"'-]{1,150}$/.test(v))stile[k]=v;
+   else if(k==='font'&&typeof v==='string'&&FONT.test(v))stile[k]=v;
    /* ⚠️ Fino a 160 e non 100: il corpo del testo in una slide di PRESENTA arriva lì, e l'editor comune
       (righe, colonne, unioni) passa di qui a ogni gesto. Negli appunti il campo «Dimensione» si ferma a 100. */
    else if(k==='size'&&Number.isFinite(v)&&v>=8&&v<=160)stile[k]=v;
@@ -132,7 +136,8 @@
    const k=Object.keys(x).find(k=>!CAMPI_CELLA.includes(k));if(k)throw sconosciuto('di una cella',k);
    if(['background','color'].some(k=>x[k]!=null&&!COLORE.test(x[k])))throw Error('Colore di una cella non valido: solo fondo e testo, in #rrggbb.');
    if(x.align!=null&&!ORIZZ.includes(x.align)||x.verticalAlign!=null&&!VERT.includes(x.verticalAlign))throw Error('Allineamento di una cella non valido.');
-   const y={};if(x.background)y.background=x.background.toLowerCase();if(x.color)y.color=x.color.toLowerCase();if(x.align)y.align=x.align;if(x.verticalAlign)y.verticalAlign=x.verticalAlign;
+   if(x.font!=null&&(typeof x.font!=='string'||!FONT.test(x.font)))throw Error('Font di una cella non valido.');
+   const y={};if(x.background)y.background=x.background.toLowerCase();if(x.color)y.color=x.color.toLowerCase();if(x.align)y.align=x.align;if(x.verticalAlign)y.verticalAlign=x.verticalAlign;if(x.font)y.font=x.font;
    if(!Object.keys(y).length)return null;qualcuna=true;return y;
   }));
   return qualcuna?out:null;
@@ -205,7 +210,7 @@
   t=valida(t);const s=eredita?{...t.style}:{size:17,...t.style};
   if(eredita&&!s.borderColor)s.borderColor='var(--muted)';
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
-  const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':''):'';};
+  const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':'')+(x.font?'font-family:'+esc(x.font)+';':''):'';};
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
   // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
   const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
@@ -228,7 +233,7 @@
   for(const [i,j] of posizioni){
    if(!n.rows[i]||j<0||j>=n.rows[i].length)throw Error('Cella fuori dalla tabella.');
    const x={...(n.cells[i][j]||{})};
-   for(const k of ['background','color','align','verticalAlign'])if(colori[k]!==undefined){if(colori[k]===null)delete x[k];else x[k]=colori[k];}
+   for(const k of CAMPI_CELLA)if(colori[k]!==undefined){if(colori[k]===null)delete x[k];else x[k]=colori[k];}
    n.cells[i][j]=Object.keys(x).length?x:null;
   }
  });}
@@ -285,6 +290,9 @@
  /* I colori che la cella MOSTRA: i suoi, altrimenti quelli della tabella; la riga
     d'intestazione ha i suoi, se ci sono, e altrimenti eredita quelli della tabella — come
     nella resa (`html`). null = nessun colore. */
+ /* Il font che la cella MOSTRA: il suo, altrimenti quello della tabella (o la spaziatura fissa di «Codice»);
+    null = quello di chi la ospita (l'appunto, la slide). `suo` dice se la cella ne ha uno proprio. */
+ function fontVisto(t,i,j){const v=valida(t);dentro(v,i,j);const x=v.cells?.[i]?.[j]||{},s=v.style;return {font:x.font||(s.code?MONO:s.font)||null,suo:!!x.font};}
  function coloriVisti(t,i,j){
   const v=valida(t);dentro(v,i,j);const s=v.style,x=v.cells?.[i]?.[j]||{},testa=i===0&&v.header;
   return {background:x.background||(testa&&s.headerBackground)||s.background||null,color:x.color||(testa&&s.headerColor)||s.color||null};
@@ -410,6 +418,31 @@
   if(valore<min)return 'Altezza troppo bassa: almeno '+virgola(min)+' '+m.unita+', cioè una riga di testo più il margine sopra e sotto.';
   return null;
  }
+ /* ---- Una tabella degli appunti INCOLLATA in una slide (richiesta dell'utente, 17 novembre 2026) ----
+    `testo` è ciò che sta negli appunti di sistema: il blocco ```zaino-tabella copiato da un appunto (o una
+    tabella Markdown a barre). Torna null se lì non c'è una tabella — chi incolla passa oltre — altrimenti
+    {blocco, avvisi}: il blocco nuovo per la slide, nel formato di PRESENTA, e ciò che NON è passato com'era,
+    da dire a schermo. Ciò che una slide non può tenere si rifiuta dicendo il numero, non si tronca.
+    L'altezza delle righe passa uguale, in millimetri (la stessa lunghezza: vedi MISURA_PX). */
+ function perSlide(testo,caratteri,limiti=LIMITI_PRESENTA){
+  const tutte=String(testo||'').replace(/\r\n?/g,'\n').split('\n');let da=tutte.indexOf('```zaino-tabella'),letta=null,avvisi=[];
+  try{
+   if(da>=0)letta=leggi(tutte,da);
+   else{const righe=String(testo||'').trim().split('\n');letta=leggi(righe,0);if(letta&&letta.fine!==righe.length-1)letta=null;da=-1;}
+  }catch(e){if(da<0)return null;throw Error('La tabella copiata non si legge: '+e.message);}
+  if(!letta)return null;
+  if(da>=0&&tutte.some((r,i)=>(i<da||i>letta.fine)&&r.trim()))avvisi.push('il testo copiato insieme alla tabella non è stato incollato');
+  const t=letta.tabella,n=t.rows.length,m=t.rows[0].length,lunga=Math.max(...t.rows.flat().map(c=>c.length));
+  if(n>limiti.righe||m>limiti.colonne)throw Error('Una tabella '+limiti.dove+' ha al massimo '+limiti.righe+' righe e '+limiti.colonne+' colonne: questa ne ha '+n+' e '+m+'.');
+  if(lunga>limiti.cella)throw Error('Una cella '+limiti.dove+' ha al massimo '+limiti.cella+' caratteri: una di questa tabella ne ha '+lunga+'.');
+  const stile={...t.style},nome=css=>css.split(',')[0].replace(/["']/g,'').trim(),noto=css=>Object.values(caratteri).some(f=>f.css===css)||css===MONO;
+  /* Un font che PRESENTA non ha nel suo catalogo sulla slide non si disegnerebbe: si toglie, e si dice quale. */
+  if(stile.font&&!noto(stile.font)){avvisi.push('il font «'+nome(stile.font)+'» non è fra quelli di PRESENTA: la tabella prende quello della slide');delete stile.font;}
+  const persi=new Set(),cells=t.cells?.map(r=>r.map(x=>{if(!x?.font||noto(x.font))return x;persi.add(nome(x.font));const y={...x};delete y.font;return Object.keys(y).length?y:null;}));
+  if(persi.size)avvisi.push('il font «'+[...persi].join('», «')+'» di alcune celle non è fra quelli di PRESENTA: quelle celle prendono il font della tabella');
+  if(stile.size!==undefined&&stile.size<12){avvisi.push('il corpo di '+stile.size+' px è sotto il minimo di una slide: diventa 12 px');stile.size=12;}
+  return {blocco:aBlocco({...t,style:stile,...(cells?{cells}:{})},{type:'table',slot:'body',table:t.rows},caratteri),avvisi};
+ }
  const SUPPORTO_PRESENTA=Object.freeze({});
  const LIMITI_PRESENTA=Object.freeze({righe:20,colonne:10,cella:2000,dove:'in PRESENTA'});
  // Le voci di testo: stanno nello stile del blocco, e l'editor le legge e le scrive lì.
@@ -465,5 +498,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,perSlide};
 }));

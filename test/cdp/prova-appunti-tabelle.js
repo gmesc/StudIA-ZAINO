@@ -134,7 +134,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   // 6. Niente «Togli colore»: si toglie col campione «Senza colore» della tavolozza.
   await c.val(`${aree}[4].focus();document.querySelector('.note-tabella-dialog [data-sezione="colore"]').click()`);await wait(`!!document.querySelector('.note-tabella-cella-attiva')`);
   A.equal(await c.val('!!'+bott('Togli colore')),false,'il bottone «Togli colore» non c’è più');
-  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .presenta-campo>span')].map(x=>x.textContent)`),['Testo','Sfondo'],'7: un solo Testo e un solo Sfondo, niente «Fondo»');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .presenta-campo>span')].map(x=>x.textContent)`),['Font della cella','Testo','Sfondo'],'7: un solo Testo e un solo Sfondo, niente «Fondo»; davanti, dal 17 novembre, il font della cella');
   A.equal(await c.val(`getComputedStyle(${aree}[4]).backgroundColor`),'rgb(0, 0, 0)','la cella nera di prima');
   await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-palette-azioni [data-colore="none"]')`);
   const senza=await c.val(`(()=>{const b=document.querySelector('.zaino-palette-azioni [data-colore="none"]');return {testo:b.textContent,riga:getComputedStyle(b,'::before').backgroundImage};})()`);

@@ -692,6 +692,22 @@
   const dialog=E('dialog',null,'presenta-materiali presenta-scelta-modello'),testata=E('div',null,'tbar');testata.append(E('strong','Nuova slide'),E('span',null,'tbspazio'),b('Chiudi modelli','x',()=>dialog.close()));dialog.append(testata);
   const lista=E('div',null,'presenta-modelli');for(const [id,nome]of Object.entries(M.MODELLI)){const bt=b(nome,null,()=>{dialog.close();if(D.documento?.id!==documentoId||posizione()?.slide.id!==origine)throw Error('La slide è cambiata. Scegli di nuovo il modello.');aggiungi('aggiungiSlide','destra',id);campi.querySelector('input')?.focus();});bt.classList.add('presenta-modello');bt.dataset.modello=id;const mini=E('div',null,'presenta-schema-modello');mini.setAttribute('aria-hidden','true');for(const block of M.daModello(id,posizione().slide).blocks){const r=block.style.box,segno=E('i');Object.assign(segno.style,{left:r.x+'%',top:r.y+'%',width:r.width+'%',height:r.height+'%'});segno.dataset.titolo=String(block.type==='title');mini.append(segno);}bt.prepend(mini);lista.append(bt);}dialog.append(lista);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
  }
+ /* ---- Incollare in una slide una tabella copiata negli APPUNTI ------------------------------
+    Gli appunti di sistema si leggono solo dentro l'evento `paste` (la lettura da codice è negata
+    apposta), quindi ⌘V si decide lì e non al keydown: se negli appunti c'è una tabella che NON è
+    quella che PRESENTA stessa ha appena copiato, viene da un appunto e diventa un blocco nuovo
+    (AppuntiTabelle.perSlide: la conversione e i suoi avvisi sono provati in Node); altrimenti si
+    incolla l'oggetto copiato in PRESENTA, come sempre. ⚠️ La voce «Incolla oggetto» del menu non
+    può leggere gli appunti di sistema: incolla solo oggetti di PRESENTA. */
+ let tabellaCopiata=null;
+ function incollaTesto(testo){
+  if(!D.documento||occupato||D.bloccato)return false;
+  const mio=!!testo&&testo.trim()===tabellaCopiata?.trim(),r=mio||!testo?null:AppuntiTabelle.perSlide(testo,M.CARATTERI);
+  if(r){fineScrittura();nascondiBubble();const d=op({tipo:'inserisciBlocco',block:r.blocco},{struttura:true});scegliBlocco(M.trova(d,slideId).slide.blocks.at(-1).id);
+   window.toast?.(r.avvisi.length?'Tabella incollata dagli appunti, ma: '+r.avvisi.join('; ')+'.':'Tabella incollata dagli appunti.',!r.avvisi.length);return true;}
+  if(appuntiOggetto?.documentId===D.documento.id){comandoOggetto('incolla');return true;}
+  return false;
+ }
  function comandoOggetto(cmd){
   if(!D.documento||occupato||D.bloccato)return;nascondiBubble();
   if(gruppo.length>1&&['duplica','elimina'].includes(cmd)){const ids=[...gruppo];gruppo=[];op({tipo:'gruppo',ids,comando:cmd},{struttura:true});return;}
@@ -702,7 +718,7 @@
    if(block?.type==='table'){
     const fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff',font=M.CARATTERI[block.style?.fontFamily||D.documento.settings.fontFamily||'zaino'].css;
     const t=AppuntiTabelle.daPresenta({...block,style:{...block.style,color:block.style?.color||M.contrasto(fondo)}},D.documento.settings,fondo,font);
-    navigator.clipboard.writeText(AppuntiTabelle.scrivi(t)).then(()=>window.toast?.('Tabella copiata: incollala anche negli APPUNTI.',true)).catch(e=>window.toast?.('Tabella non copiata negli appunti di sistema: '+e.message,false));
+    tabellaCopiata=AppuntiTabelle.scrivi(t);navigator.clipboard.writeText(tabellaCopiata).then(()=>window.toast?.('Tabella copiata: incollala anche negli APPUNTI.',true)).catch(e=>window.toast?.('Tabella non copiata negli appunti di sistema: '+e.message,false));
    }else window.toast?.('Oggetto copiato. Puoi incollarlo in un’altra slide.',true);return;
   }
   if(cmd==='incolla'){const d=op({tipo:'incollaOggetto',appunti:appuntiOggetto},{struttura:true});scegliBlocco(M.trova(d,slideId).slide.blocks.at(-1).id);return;}
@@ -712,7 +728,8 @@
  function tastoOggetto(e){
   if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return false;
   const key=e.key.toLowerCase(),cmd=(e.metaKey||e.ctrlKey)?({c:'copia',v:'incolla',d:'duplica'})[key]:['Delete','Backspace'].includes(e.key)?'elimina':null;
-  if(!cmd||!D.documento||(cmd!=='incolla'&&!posizione().slide.blocks.some(b=>b.id===bloccoId))||(cmd==='incolla'&&appuntiOggetto?.documentId!==D.documento.id))return false;
+  /* ⌘V non si decide qui ma nell'evento `paste`, dove si possono leggere gli appunti di sistema. */
+  if(!cmd||cmd==='incolla'||!D.documento||!posizione().slide.blocks.some(b=>b.id===bloccoId))return false;
   e.preventDefault();e.stopPropagation();azione(()=>comandoOggetto(cmd));return true;
  }
  function sposta(delta){const p=posizione();if(p.v===0){if(p.h+delta<0||p.h+delta>=D.documento.stacks.length)return;op({tipo:'spostaArgomento',delta},{struttura:true});}
@@ -818,7 +835,7 @@
   document.addEventListener('click',()=>{if(!ricostruisciInput)return;ricostruisciInput=false;if(!inputAperto){campiSlide();disegna();}});
   document.addEventListener('keydown',e=>{if(!inputAperto)return;if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();azione(chiudiInput);}else if(scrittura?.locale&&inputAperto.popup.contains(e.target))editorInput.keydown(e);},true);
   document.addEventListener('keydown',e=>{if(e.key!=='Escape'||!D.documento||!window.bancoVisibile?.('presenta')||document.querySelector('dialog[open],:popover-open:not(.presenta-bubble)'))return;const attivo=document.activeElement;if(attivo!==document.body&&attivo!==frame&&!host.contains(attivo))return;e.preventDefault();fineScrittura();nascondiBubble();scegliBlocco('');});
-  host.addEventListener('keydown',tastoOggetto);
+  host.addEventListener('keydown',tastoOggetto);host.addEventListener('paste',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;try{if(incollaTesto(e.clipboardData?.getData('text/plain')||''))e.preventDefault();}catch(err){e.preventDefault();window.toast?.(err.message,false);}});
   document.addEventListener('keydown',e=>{
    const cmd=M.cronologiaTasto(e);if(!cmd||e.defaultPrevented||!D.documento||!window.bancoVisibile?.('presenta')||document.querySelector('dialog[open]'))return;
    const senzaCampo=e.target===document.body||e.target===document.documentElement;
@@ -835,7 +852,7 @@
     if(['inizioScrittura','formatiParole','testoInLinea','fineScrittura'].includes(e.data.tipo))azione(()=>riceviScrittura(e.data.tipo,e.data));
     if(e.data.tipo==='muoviBubble'&&e.data.blockId===bloccoId){if(e.data.slideRect){navbarBersaglio=e.data;if(bubble?.classList.contains('presenta-navbar-bubble'))posizionaNavbarBubble();}else if(bubble)posizionaBubble(e.data.rect);}
     if(e.data.tipo==='apriFonte')azione(()=>{const o=e.data,s=posizione()?.slide;if(!s||o.slideId!==s.id||o.firma!==quadro?.editor?.firma)return;const b=s.blocks.find(b=>b.id===o.blockId),ref=PresentaFonti.rimando(b);if(ref)return apriFonte(b);});
-    if(e.data.tipo==='menuOggetto')menuOggetto(e.data);if(e.data.tipo==='comandoOggetto')azione(()=>{const o=e.data,s=posizione()?.slide;if(!s||o.slideId!==s.id||o.firma!==quadro?.editor?.firma||firma!==JSON.stringify({...D.documento,revision:0}))return;if(o.comando!=='incolla'&&!s.blocks.some(b=>b.id===o.blockId))return;if(o.blockId)bloccoId=o.blockId;comandoOggetto(o.comando);});if(e.data.tipo==='nascondiBubble')nascondiBubble();
+    if(e.data.tipo==='menuOggetto')menuOggetto(e.data);if(e.data.tipo==='comandoOggetto')azione(()=>{const o=e.data,s=posizione()?.slide;if(!s||o.slideId!==s.id||o.firma!==quadro?.editor?.firma||firma!==JSON.stringify({...D.documento,revision:0}))return;if(o.comando!=='incolla'&&!s.blocks.some(b=>b.id===o.blockId))return;if(o.blockId)bloccoId=o.blockId;if(o.comando==='incolla')incollaTesto(o.testo||'');else comandoOggetto(o.comando);});if(e.data.tipo==='nascondiBubble')nascondiBubble();
     if(e.data.tipo==='cronologia'&&!occupato&&!D.bloccato)azione(async()=>{if(e.data.comando==='salva')return salvaTutto();await salvaScrittura();fineScrittura();if(e.data.comando==='ripeti')D.ripeti();else if(e.data.comando==='annulla')D.annulla();campiSlide();disegna();});
     if(['geometria','misure'].includes(e.data.tipo))azione(()=>{
      const o=e.data,s=posizione()?.slide;if(!s||o.slideId!==s.id||o.firma!==quadro?.editor?.firma||firma!==JSON.stringify({...D.documento,revision:0})){firma='';anteprima();return;}

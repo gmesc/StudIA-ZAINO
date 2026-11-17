@@ -309,3 +309,21 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.ok(viste>0,'il corpus ha tabelle zaino-tabella');
   console.log('✓ Tabelle: un campo sconosciuto (in cima o in una cella) si rifiuta col suo nome, non si perde riscrivendo; il corpus di parità passa ('+viste+' tabelle)');
 }
+
+// ---- Il font di singole celle (richiesta dell'utente, 17 novembre 2026) -------------------------
+{
+ const G='Georgia,"Times New Roman",serif',base={version:1,rows:[['a','b'],['c','d']],header:true,style:{font:'Arial,Helvetica,sans-serif'}};
+ const t=T.coloraCelle(base,[[1,1]],{font:G});
+ A.equal(t.version,2,'un font di cella porta la tabella in versione 2');A.deepEqual(t.cells,[[null,null],[null,{font:G}]]);
+ // Scritta nell'appunto e riletta, torna uguale; e l'anteprima disegna il font su quella cella sola.
+ const letta=T.leggi(T.scrivi(t).split('\n')).tabella;A.deepEqual(letta,t);
+ const h=T.html(t);A.equal((h.match(/font-family/g)||[]).length,2,'il font della tabella e quello della cella');A.match(h,/<td style="[^"]*font-family:Georgia,&quot;Times New Roman&quot;,serif;">d<\/td>/);
+ A.deepEqual(T.fontVisto(t,1,1),{font:G,suo:true});A.deepEqual(T.fontVisto(t,0,1),{font:'Arial,Helvetica,sans-serif',suo:false});
+ // A tutta la colonna; tolto, la tabella torna versione 1 e scritta come prima.
+ A.deepEqual(T.estendiCella(t,1,1,'colonna',['font']).cells,[[null,{font:G}],[null,{font:G}]]);
+ const tolto=T.coloraCelle(t,[[1,1]],{font:null});A.equal(tolto.version,1);A.equal(T.scrivi(tolto),T.scrivi(T.valida(base)));
+ // Segue la sua cella quando righe e colonne si spostano; non si accetta ciò che non è un nome di font.
+ A.deepEqual(T.spostaRiga(t,1,0).cells,[[null,{font:G}],[null,null]]);A.deepEqual(T.inserisciColonna(t,0).cells[1],[null,null,{font:G}]);
+ A.throws(()=>T.coloraCelle(base,[[0,0]],{font:'x;background:url(a)'}),/Font di una cella non valido/);A.throws(()=>T.valida({...base,version:2,cells:[[{font:7},null],[null,null]]}),/Font di una cella non valido/);
+ console.log('✓ Tabelle: font di singole celle — versione 2, scrittura e rilettura, anteprima, riga e colonna, tolto torna com’era');
+}

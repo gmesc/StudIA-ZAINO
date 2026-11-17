@@ -50,7 +50,7 @@
   function aggiornaCelle(){const st=tab.style;
    for(const area of griglia.querySelectorAll('textarea')){const i=+area.dataset.riga,j=+area.dataset.colonna,box=area.parentElement,x=tab.cells?.[i]?.[j]||{},testa=!i&&tab.header;
     const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||o.fondo||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||o.colore||'var(--ink)';
-    Object.assign(area.style,{fontFamily:st.code?T.MONO:st.font||fontNota(),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
+    Object.assign(area.style,{fontFamily:x.font||(st.code?T.MONO:st.font||fontNota()),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
     box.style.background=fondo;box.style.justifyContent=VALIGN[x.verticalAlign||st.verticalAlign||'top'];
     for(const [k,v] of [['attiva',i===r&&j===c],['scelta',inScelta(i,j)]]){area.classList.toggle(k,v);box.classList.toggle(k,v);}
     adatta(area);}
@@ -161,7 +161,16 @@
   function colore(){const colori=['background','color'];
    /* Dove i colori delle singole celle non si conservano (PRESENTA) resta il colore del testo di tutta la tabella. */
    if(!sa('coloreCelle')){const tutta=E('div',null,'note-tabella-cella-attiva'),riga=E('div',null,'presenta-tipografia');riga.append(campo('Testo','color',{tipo:'color',base:o.colore||'#111111',aria:'Colore del testo'}));tutta.append(E('strong','Tutta la tabella'),riga);opzioni.append(tutta);return;}
-   const box=cellaAttiva(coloreCella('Testo','color'),coloreCella('Sfondo','background'),...(scelta?[]:[applicaA(verso('riga','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'riga',colori))),verso('colonna','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',colori))),
+   /* Il font di SINGOLE celle (richiesta dell'utente, 17 novembre 2026) sta qui, nel blocco della cella
+      attiva, accanto al suo testo e al suo sfondo: vale per la cella attiva, o per tutta la riga o colonna
+      scelta col suo numero. È lo stesso bottone-menu del font della tabella (ZainoTipografia) e mostra il
+      font che la cella HA — il suo, altrimenti quello della tabella; «Come la tabella» toglie quello proprio.
+      ⚠️ Non nella scheda Testo: l'area delle opzioni è alta 118 px fissi, e un secondo blocco lì la faceva
+      scorrere col controllo nascosto sotto (visto nella prova). */
+   const celle=posizioni(),[i0,j0]=celle[0],visto=T.fontVisto(tab,i0,j0),idTabella=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font)||idNota(),aspetto=[...colori,'font'];
+   const fontCella=typo.sceltaCarattere('Font della cella',Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===visto.font)||idTabella,id=>rifai(t=>T.coloraCelle(t,celle,{font:M.CARATTERI[id].css}))),propri=[];
+   if(celle.some(([i,j])=>tab.cells?.[i]?.[j]?.font)){const come=bottone('Come la tabella',()=>rifai(t=>T.coloraCelle(t,celle,{font:null})));come.title='Toglie il font proprio: torna quello della tabella';propri.push(gruppo('Font proprio',come));}
+   const box=cellaAttiva(fontCella,...propri,coloreCella('Testo','color'),coloreCella('Sfondo','background'),...(scelta?[]:[applicaA(verso('riga','Font, testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'riga',aspetto))),verso('colonna','Font, testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',aspetto))),
     verso(testa()?'intestazione':'tabella','Testo e sfondo',()=>rifai(t=>T.coloriATutta(t,r,c))))]));
    opzioni.append(box);}
   /* ---- Gli allineamenti: TUTTI nella scheda Testo (prova a mano del 17 novembre) -------------
@@ -249,7 +258,11 @@
   });applica.classList.add('acc');piede.append(E('span',null,'tbspazio'),bottone('Annulla',()=>dialog.close()),applica);
   sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
-  dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore,piede);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);disegna();mostra();dialog.showModal();griglia.querySelector('textarea').focus();return dialog;
+  dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore,piede);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);disegna();mostra();dialog.showModal();
+  /* ⚠️ Le celle si misurano ADESSO, a dialogo aperto: `disegna` le ha misurate quando il dialogo era ancora
+     chiuso (altezza zero). Prima ci pensava solo l'evento di fuoco della prima cella, che una finestra senza
+     il fuoco del sistema non riceve: lì il testo restava tagliato in caselle alte 12 px (misurato). */
+  aggiornaCelle();griglia.querySelector('textarea').focus();return dialog;
  }
  function incolla(e){
   const s=noteStatoDaNodo(e.target);if(!s?.cur||!s.mde||e.target.closest('.editor-toolbar'))return;

@@ -18,7 +18,9 @@ const tabella=d=>{const h=C.compila(d).html,i=h.indexOf('<table',h.indexOf('data
 const involucro=d=>{const h=C.compila(d).html,i=h.indexOf('<div class="presenta-blocco"');return h.slice(i,h.indexOf('<table',i));};
 const salva=(d,nuovo)=>M.applica(d,{tipo:'blocco',slideId:d.stacks[0].slides[0].id,blockId:ID,block:nuovo});
 // Dall'editor al documento: la tabella modificata diventa il blocco nuovo, con UNA operazione.
-const modifica=(d,cambia)=>{const b=blocco(d),t=T.daBlocco(b,M.CARATTERI);cambia(t);const dopo=salva(d,T.aBlocco(t,b,M.CARATTERI));A.deepEqual(V(dopo),OK);return dopo;};
+// `cambia` ritocca la tabella sul posto oppure ne TORNA una nuova (come fa l'editor: `tab=fn(tab)`), che è
+// l'unico modo di far sparire un campo.
+const modifica=(d,cambia)=>{const b=blocco(d);let t=T.daBlocco(b,M.CARATTERI);const r=cambia(t);if(r&&Array.isArray(r.rows))t=r;const dopo=salva(d,T.aBlocco(t,b,M.CARATTERI));A.deepEqual(V(dopo),OK);return dopo;};
 
 // ---- 1. Il caso peggiore di oggi resta identico: il blocco, la versione, la slide ---------------
 {
@@ -181,4 +183,61 @@ const modifica=(d,cambia)=>{const b=blocco(d),t=T.daBlocco(b,M.CARATTERI);cambia
     lo dice la consegna). Il verso opposto, da un appunto a una slide, oggi non esiste. */
  const copiata=T.daPresenta(blocco(modifica(base,x=>Object.assign(x,T.altezzaRiga(x,1,PX.conserva(40))))),{},'#ffffff','Arial');A.deepEqual(copiata.heights,[null,10.58,null]);A.equal(MM.mostra(copiata.heights[1]),10.58);
 }
-console.log('✓ Tabelle in PRESENTA: 20×10 identica (blocco, versione, disegno), 9 voci di testo nello stile del blocco, 16 impostazioni nella tabella ricca conservate e disegnate, versione 2 solo quando serve, campi sconosciuti rifiutati, altezze in pixel senza deriva per ogni intero da 21 a 566');
+// ---- 6. Il font di singole celle ----------------------------------------------------------------
+{
+ /* Richiesta dell'utente (17 novembre 2026): «nell'editor tabelle di Presenta e Appunti permetti di modificare
+    il font di singole celle». È un campo della cella nel formato degli appunti, quindi in una slide sta nella
+    tabella ricca e lo disegna lo stesso modulo. */
+ const G=M.CARATTERI.georgia.css,P=M.CARATTERI['patrick-hand'].css,base=documento({table:[['a','b'],['c','d']],style:{fontFamily:'arial'}});
+ const d=modifica(base,t=>Object.assign(t,T.coloraCelle(t,[[1,1]],{font:G}))),b=blocco(d),h=tabella(d);
+ A.deepEqual(b.tabella,{version:2,cells:[[null,null],[null,{font:G}]]});A.equal(d.schemaVersion,2);A.equal(b.style.fontFamily,'arial','il font della tabella resta nello stile del blocco');
+ A.equal((h.match(/font-family/g)||[]).length,1,'una cella sola ha un font suo');A.match(h,/<td style="[^"]*font-family:Georgia,&quot;Times New Roman&quot;,serif;">d<\/td>/);
+ const t=T.daBlocco(b,M.CARATTERI);A.deepEqual(T.fontVisto(t,1,1),{font:G,suo:true});A.deepEqual(T.fontVisto(t,0,0),{font:M.CARATTERI.arial.css,suo:false},'le altre mostrano quello della tabella');
+ A.deepEqual(T.fontVisto(T.daBlocco(blocco(documento({table:[['a']]})),M.CARATTERI),0,0),{font:null,suo:false},'senza font: quello della slide');
+ // A tutta la riga, e poi tolto: il blocco torna quello di prima e la presentazione torna versione 1.
+ const riga=modifica(d,x=>Object.assign(x,T.estendiCella(x,1,1,'riga',['font'])));A.deepEqual(blocco(riga).tabella.cells,[[null,null],[{font:G},{font:G}]]);
+ const tolto=modifica(riga,x=>T.coloraCelle(x,[[1,0],[1,1]],{font:null}));A.equal(JSON.stringify(blocco(tolto)),JSON.stringify(blocco(base)));A.equal(tolto.schemaVersion,1);
+ // Il font convive col colore della stessa cella; uno non valido si rifiuta.
+ const due=modifica(d,x=>Object.assign(x,T.coloraCelle(x,[[1,1]],{background:'#fef3c7'})));A.deepEqual(blocco(due).tabella.cells[1][1],{background:'#fef3c7',font:G});
+ A.throws(()=>T.coloraCelle(T.daBlocco(b,M.CARATTERI),[[0,0]],{font:'x;color:red'}),/Font di una cella non valido/);
+ A.match(M.valida((()=>{const x=documento({table:[['a']]});blocco(x).tabella={version:2,cells:[[{font:'a{b}'}]]};x.schemaVersion=2;return x;})()).errors.join(' '),/Font di una cella non valido/);
+ // «Codice» su tutta la tabella e un font suo in una cella: la cella vince, le altre restano a spaziatura fissa.
+ const codice=modifica(d,x=>x.style.code=true);A.match(tabella(codice),/<table[^>]*font-family:ui-monospace/);A.deepEqual(T.fontVisto(T.daBlocco(blocco(codice),M.CARATTERI),0,0),{font:T.MONO,suo:false});
+ void P;
+}
+
+// ---- 7. Una tabella degli appunti incollata in una slide ----------------------------------------
+{
+ /* Richiesta dell'utente: «permetti di incollare una tabella da Appunti a Presenta». Negli appunti di sistema
+    c'è il blocco ```zaino-tabella copiato da un appunto: diventa un blocco nuovo della slide, con tutto ciò che
+    aveva; ciò che non passa com'era si dice, e ciò che una slide non può tenere si rifiuta col numero. */
+ const G=M.CARATTERI.georgia.css,nuova=()=>M.crea('11111111-2222-3333-4444-555555555555'),incolla=(d,testo)=>{const r=T.perSlide(testo,M.CARATTERI);if(!r)return null;const dopo=M.applica(d,{tipo:'inserisciBlocco',slideId:d.stacks[0].slides[0].id,block:r.blocco});A.deepEqual(V(dopo),OK);return {...r,d:dopo,b:dopo.stacks[0].slides[0].blocks.at(-1)};};
+ // Ciò che non è una tabella non è affare di questo incolla.
+ for(const testo of ['','solo testo','```js\nconsole.log(1)\n```','# Titolo\n\nun paragrafo'])A.equal(T.perSlide(testo,M.CARATTERI),null);
+ // Una tabella semplice: celle e niente altro, presentazione versione 1.
+ const semplice=incolla(nuova(),T.scrivi({version:1,rows:[['**A**','B'],['1','2']],header:true,style:{}}));
+ A.deepEqual({type:semplice.b.type,slot:semplice.b.slot,table:semplice.b.table,tabella:semplice.b.tabella},{type:'table',slot:'body',table:[['**A**','B'],['1','2']],tabella:undefined});A.equal(semplice.d.schemaVersion,1);A.deepEqual(semplice.avvisi,[]);
+ A(semplice.b.id&&semplice.b.style?.box,'il modello dà al blocco un id e un riquadro, come a ogni blocco nuovo');
+ // Una tabella ricca: il testo va nello stile del blocco, il resto nella tabella ricca, e la slide lo disegna.
+ let t=T.valida({version:2,rows:[['Organismo','Regno'],['Quercia','Piante'],['Lievito','Funghi']],header:true,style:{font:G,size:22,bold:true,color:'#0f766e',align:'center',borderMode:'grid',borderWidth:2,headerBackground:'#0f766e',headerColor:'#ffffff'}});
+ t=T.impostaLarghezza(t,0,60);t=T.coloraCelle(t,[[2,1]],{background:'#fef3c7',font:M.CARATTERI.courier.css});t=T.altezzaRiga(t,2,14);t=T.unisci(t,1,0,1,1);
+ const ricca=incolla(nuova(),T.scrivi(t));A.deepEqual(ricca.avvisi,[]);A.equal(ricca.d.schemaVersion,2);
+ A.deepEqual({...ricca.b.style,box:undefined},{box:undefined,fontFamily:'georgia',fontSize:22,bold:true,align:'center',color:'#0f766e'});
+ A.deepEqual(ricca.b.tabella,{version:2,style:{borderMode:'grid',borderWidth:2,headerBackground:'#0f766e',headerColor:'#ffffff'},widths:[60,40],heights:[null,null,14],cells:t.cells,merge:[[1,0,1,2]]},'bordi, larghezze, altezza in mm, celle e unioni passano com’erano');
+ const h=C.compila(ricca.d).html;A.match(h,/border:2px solid var\(--muted\)/);A.match(h,/<td colspan="2"/);A.match(h,/height:14mm/);A.match(h,/font-family:&quot;Courier New&quot;,Courier,monospace/);
+ // Andata e ritorno: copiata da una slide (daPresenta) e reincollata, la parte ricca è la stessa.
+ const ritorno=incolla(nuova(),T.scrivi(T.daPresenta(ricca.b,{},'#ffffff',G)));A.deepEqual(ritorno.b.tabella.widths,[60,40]);A.deepEqual(ritorno.b.tabella.merge,[[1,0,1,2]]);A.deepEqual(ritorno.b.tabella.cells,t.cells);A.deepEqual(ritorno.b.table,ricca.b.table);
+ // Una tabella Markdown a barre, come si scrive a mano negli appunti.
+ const barre=incolla(nuova(),'| Nome | Età |\n|:---|---:|\n| Ada | 36 |');A.deepEqual(barre.b.table,[['Nome','Età'],['Ada','36']]);A.deepEqual(barre.b.tabella,{version:2,aligns:['left','right']});
+ // ⚠️ Ciò che non passa com'era si DICE: font fuori catalogo (tabella e celle), corpo sotto il minimo, testo attorno.
+ let strana=T.valida({version:2,rows:[['a','b']],header:true,style:{font:'Comic Sans MS,cursive',size:9}});strana=T.coloraCelle(strana,[[0,1]],{font:'Papyrus,fantasy',color:'#ff0000'});
+ const avvisata=incolla(nuova(),'Una riga prima.\n\n'+T.scrivi(strana)+'\n\ne una dopo.');
+ A.equal(avvisata.avvisi.length,4);A.match(avvisata.avvisi.join(' | '),/il testo copiato insieme alla tabella non è stato incollato \| il font «Comic Sans MS» non è fra quelli di PRESENTA: la tabella prende quello della slide \| il font «Papyrus» di alcune celle non è fra quelli di PRESENTA: quelle celle prendono il font della tabella \| il corpo di 9 px è sotto il minimo di una slide: diventa 12 px/);
+ A.equal(avvisata.b.style.fontFamily,undefined);A.equal(avvisata.b.style.fontSize,12);A.deepEqual(avvisata.b.tabella.cells,[[null,{color:'#ff0000'}]],'tolto il font che non c’è, il colore della cella resta');
+ // ⚠️ Ciò che una slide non può tenere si RIFIUTA col numero, non si tronca.
+ const grande=(n,m,c='x')=>T.scrivi({version:1,rows:Array.from({length:n},()=>Array.from({length:m},()=>c)),header:true,style:{}});
+ A.throws(()=>T.perSlide(grande(21,2),M.CARATTERI),/al massimo 20 righe e 10 colonne: questa ne ha 21 e 2\./);A.throws(()=>T.perSlide(grande(2,11),M.CARATTERI),/questa ne ha 2 e 11\./);
+ A.throws(()=>T.perSlide(grande(1,1,'x'.repeat(2001)),M.CARATTERI),/al massimo 2000 caratteri: una di questa tabella ne ha 2001\./);A.ok(incolla(nuova(),grande(20,10,'x'.repeat(2000))));
+ A.throws(()=>T.perSlide('```zaino-tabella\n{"version":2,"rows":[["a"]],"futuro":1}\n```',M.CARATTERI),/La tabella copiata non si legge: Campo «futuro» della tabella sconosciuto/);
+}
+console.log('✓ Tabelle in PRESENTA: 20×10 identica (blocco, versione, disegno), 9 voci di testo nello stile del blocco, 16 impostazioni nella tabella ricca conservate e disegnate, versione 2 solo quando serve, campi sconosciuti rifiutati, altezze in pixel senza deriva per ogni intero da 21 a 566, font di singole celle, tabella degli appunti incollata in una slide con i suoi avvisi');

@@ -144,11 +144,17 @@
  document.addEventListener('keydown',e=>{if(pubblico&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();escapePubblico();return;}if(!pubblico&&e.key==='Escape'){e.preventDefault();e.stopPropagation();deseleziona();}},true);
  // Dopo Annulla il nodo selezionato può essere ricreato: il focus torna al body dell’iframe.
  document.addEventListener('keydown',e=>{const comando=PresentaModello.cronologiaTasto(e);if(pubblico||!comando||e.defaultPrevented)return;e.preventDefault();e.stopPropagation();scrittura.termina();termina(true);invia('cronologia',{comando});},true);
+ /* Incolla: il testo degli appunti di sistema va all'editor, che sa se è una tabella copiata da un appunto
+    (diventa un blocco nuovo) o se va incollato l'oggetto copiato in PRESENTA. Mentre si scrive in un testo
+    l'incolla resta di chi scrive (scrittura.js). */
+ document.addEventListener('paste',e=>{if(pubblico||e.defaultPrevented||!modificaFoglio||modificaFoglio.pulita||modificaFoglio.bloccato||e.target.closest?.('[contenteditable=true],input,textarea'))return;e.preventDefault();termina(true);invia('comandoOggetto',{comando:'incolla',testo:e.clipboardData?.getData('text/plain')||'',slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});});
  root.addEventListener('keydown',e=>{
   if(pubblico)return;if(scrittura.keydown(e))return;if(e.key==='Escape'){deseleziona();return;}
   if(modificaFoglio?.pulita||modificaFoglio?.bloccato)return;
   const b=e.target.closest('.presenta-blocco'),key=e.key.toLowerCase(),cmd=(e.metaKey||e.ctrlKey)?({c:'copia',v:'incolla',d:'duplica'})[key]:['Delete','Backspace'].includes(e.key)?'elimina':null;
-  if(cmd&&(b||cmd==='incolla')){e.preventDefault();termina(true);invia('comandoOggetto',{comando:cmd,blockId:b?.dataset.blockId,slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});return;}if(!b)return;
+  /* ⌘V non si ferma qui: lo decide l'evento `paste` qui sotto, l'unico posto dove gli appunti di sistema si leggono. */
+  if(cmd==='incolla')return;
+  if(cmd&&b){e.preventDefault();termina(true);invia('comandoOggetto',{comando:cmd,blockId:b?.dataset.blockId,slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});return;}if(!b)return;
   if(e.key==='Enter'&&b.querySelector('[data-testo-id]')){e.preventDefault();scrittura.avvia(b.querySelector('[data-testo-id]'));return;}
   if(['Enter',' '].includes(e.key)){e.preventDefault();selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});return;}
   if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(!gesto&&!avvia(b))return;gesto.tastiera=true;gesto.mosso=true;const scelti=gesto.boxes.filter(x=>gesto.ids.includes(x.id));let [dx,dy]=PresentaModello.deltaFreccia(e.key,modificaFoglio.passoFrecce,e.shiftKey);if(scelti.length>1){[dx,dy]=PresentaModello.limitaDelta(scelti.map(v=>v.box),dx,dy,modificaFoglio.areaUtile);}for(const v of scelti)v.box=PresentaModello.muovi(v.box,dx,dy,e.altKey&&scelti.length===1);mostraMisure();
