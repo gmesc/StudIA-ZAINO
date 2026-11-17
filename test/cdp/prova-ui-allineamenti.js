@@ -17,8 +17,7 @@ try{
   await c.val('bancoAssegna("A",'+q(tipo)+')');await c.pausa(120);const rows=await barre();dati.push({tipo,barre:rows});verifica(rows,tipo);
   if(tipo==='album'){
    assert.equal(rows.length,1,'Album: un’unica toolbar');await c.clicca('#albumOrdine');await wait('document.getElementById("albumOrdineMenu").getBoundingClientRect().height>0');
-   const scelta=await leggi(()=>{const a=document.querySelector('#albumOrdineMenu [aria-checked=true]'),b=document.querySelector('#albumOrdineMenu [aria-checked=false]');return {scelto:getComputedStyle(a).backgroundColor,altro:getComputedStyle(b).backgroundColor,visto:getComputedStyle(a,'::before').content};});
-   assert.notEqual(scelta.scelto,scelta.altro,'criterio corrente evidenziato');assert(['none','normal','""'].includes(scelta.visto),'nessun visto nel criterio');await c.clicca('[data-album-ordine=data]');assert.equal(await c.val('document.querySelector("[data-album-ordine=data]").getAttribute("aria-checked")'),'true');
+   assert.deepEqual(await c.sceltaVisibile('#albumOrdineMenu'),{chiaro:true,scuro:true},'criterio corrente col fondo e la spunta dei menu, chiaro e scuro');await c.clicca('[data-album-ordine=data]');assert.equal(await c.val('document.querySelector("[data-album-ordine=data]").getAttribute("aria-checked")'),'true');
    await c.clicca('#albumCerca');assert.equal(await c.val('document.getElementById("albumCercaInput").offsetHeight'),40,'ricerca nel bubble allo standard dei campi');await c.val('closePops()');
    const shot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-ui-album.png',Buffer.from(shot.result.data,'base64'));
   }

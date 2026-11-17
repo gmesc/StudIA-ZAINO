@@ -14,6 +14,7 @@ async function wait(e){for(let i=0;i<160;i++){if(await c.val(e))return;await c.p
   A.equal(await c.val("document.querySelector('#noteHost .note-stile-testo svg').dataset.icona"),'pilcrow');
   await c.clicca('#noteHost .note-stile-testo');await wait("!!document.querySelector('.note-stili-menu:popover-open')");
   A.equal(await c.val("document.querySelectorAll('.note-stili-menu:popover-open [data-livello]').length"),7);
+  A.deepEqual(await c.sceltaVisibile('.note-stili-menu:popover-open'),{chiaro:true,scuro:true},'stile del paragrafo: il fondo e la spunta dei menu, chiaro e scuro');
   await shot('zaino-stili-menu');
   const sizes=await c.val("[...document.querySelectorAll('.note-stili-menu:popover-open [data-livello]')].map(b=>parseFloat(getComputedStyle(b.querySelector('.note-stile-anteprima')).fontSize))");
   A(sizes.slice(1).every((n,i,a)=>i===0||n<a[i-1]),'anteprime H1–H6 in proporzione decrescente');

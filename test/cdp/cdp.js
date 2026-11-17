@@ -314,7 +314,21 @@ async function sceltaVisibile(menu) {
         if(!scelta||!altra)return 'manca la voce scelta o un’altra voce';
         const prova=document.createElement('i');prova.style.background='var(--comando-selezionato-bg)';m.append(prova);const atteso=getComputedStyle(prova).backgroundColor;prova.remove();
         const fondo=e=>getComputedStyle(e).backgroundColor;
-        return fondo(scelta)===atteso&&fondo(altra)!==atteso?true:{scelta:fondo(scelta),altra:fondo(altra),atteso};})()`);
+        if(!(fondo(scelta)===atteso&&fondo(altra)!==atteso))return {scelta:fondo(scelta),altra:fondo(altra),atteso};
+        /* La spunta: quella di «stile del paragrafo» su main, misurata a schermo — icona check di
+           UiIcone, 16 px, a 8 px dal bordo, centrata in altezza; il testo comincia a 36 px, nella voce
+           scelta e nelle altre. ⚠️ La maschera si confronta con l'icona vera, non col token: con
+           --icon-check a «none» il segno diventerebbe un quadrato pieno, con l'OpenMoji un altro disegno. */
+        const p2=document.createElement('i');p2.style.maskImage='url("'+UiIcone.uri('check')+'")';m.append(p2);const maschera=getComputedStyle(p2).maskImage;p2.remove();
+        const segno=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e,'::before'),cs=getComputedStyle(e);
+          const primo=[...e.childNodes].find(n=>n.nodeType===1?n.getClientRects().length:n.textContent.trim());let testo=null;
+          if(primo){let q=primo.nodeType===1?primo.getBoundingClientRect():null;if(!q){const g=document.createRange();g.selectNodeContents(primo);q=g.getBoundingClientRect();}testo=Math.round((q.left-r.left)*10)/10;}
+          const centro=parseFloat(s.top)+parseFloat(s.marginTop)+parseFloat(s.height)/2;
+          return {contenuto:s.content,vista:s.visibility,posizione:s.position+'/'+cs.position,misura:s.width+'×'+s.height,sinistra:s.left,
+            centrata:Math.abs(centro-r.height/2)<=0.5,maschera:s.maskImage===maschera,fondo:s.backgroundColor===cs.color,testo};};
+        const atteso2=vista=>({contenuto:'""',vista,posizione:'absolute/relative',misura:'16px×16px',sinistra:'8px',centrata:true,maschera:true,fondo:true,testo:36});
+        const ss=segno(scelta),sa=segno(altra);
+        return JSON.stringify(ss)===JSON.stringify(atteso2('visible'))&&JSON.stringify(sa)===JSON.stringify(atteso2('hidden'))?true:{spuntaScelta:ss,spuntaAltra:sa};})()`);
     }
   } finally {
     await val(`document.documentElement.dataset.theme=${JSON.stringify(tema || 'chiaro')}`);

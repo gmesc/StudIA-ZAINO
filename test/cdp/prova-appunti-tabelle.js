@@ -32,6 +32,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca('.note-tabella-dialog [aria-label="Tratto"]');await wait(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')`);
   const tratti=await c.val(`[...document.querySelectorAll('.note-tabella-menu-tratto [role=menuitemradio]')].map(b=>{const l=getComputedStyle(b.querySelector('.note-tabella-linea'));return b.textContent+'|'+b.getAttribute('aria-checked')+'|'+(l.borderTopStyle!=='none'?l.borderTopStyle+' '+l.borderTopWidth:l.backgroundImage.slice(0,9));})`);
   A.deepEqual(tratti,['Continuo|true|solid 2px','Tratteggiato|false|dashed 2px','Puntinato|false|dotted 2px'],'tre voci, ognuna con la sua linea allo spessore della tabella');
+  A.deepEqual(await c.sceltaVisibile('.note-tabella-menu-tratto:popover-open'),{chiaro:true,scuro:true},'tratto: il fondo e la spunta dei menu, e la linea dopo la spunta, chiaro e scuro');
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-menu-tratto input').length`),0,'nella bolla solo i tratti');
   await c.clicca('.note-tabella-menu-tratto [aria-label="Tratto · Tratteggiato"]');
   await wait(`!document.querySelector('.note-tabella-distanza input').disabled&&!document.querySelector('.note-tabella-distanza').classList.contains('disattivo')`);

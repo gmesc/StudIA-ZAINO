@@ -80,7 +80,7 @@
    p.addEventListener('toggle',()=>{if(!p.matches(':popover-open'))selettore.setAttribute('aria-expanded','false');});
    for(let i=0;i<=6;i++){
     const b=document.createElement('button');b.type='button';b.dataset.livello=i;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(selettore.value===String(i)));
-    b.innerHTML='<span class="note-stile-spunta">'+(selettore.value===String(i)?UiIcone.svg('check'):'')+'</span><span class="note-stile-anteprima">'+nomeStile(i)+'</span>';
+    b.innerHTML='<span class="note-stile-anteprima">'+nomeStile(i)+'</span>';
     b.querySelector('.note-stile-anteprima').style.fontSize=i?'calc(var(--tit-'+i+') * .8)':(parseFloat(getComputedStyle(cm.getWrapperElement()).fontSize)*.8)+'px';
     b.onclick=()=>{p.hidePopover();if(s.versione!==versione||originale!==cm.getValue())return;cm.setSelections(selezione);applica(i);};p.append(b);
    }

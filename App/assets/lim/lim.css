@@ -6,10 +6,12 @@
 .lim-scegli:focus-visible,.lim-menu button:focus-visible{outline:2px solid var(--focus,#3b82f6);outline-offset:-2px;}
 .lim-menu{position:fixed;inset:auto;margin:0;padding:.3rem;width:min(360px,92vw);max-height:60vh;overflow:auto;border:1px solid var(--line,#ddd);background:var(--panel,#fafafa);color:var(--ink,#202328);box-shadow:var(--sh-3d,-5px 6px 12px #787c8261);}
 .lim-menu::backdrop{background:transparent;}
-.lim-menu .lim-menu-voce{display:block;width:100%;min-height:36px;padding:.5rem .6rem;border:0;border-left:3px solid transparent;border-bottom:1px solid var(--line-weak,var(--line,#ddd));border-radius:0;background:transparent;color:inherit;font:13px var(--font-text,"Helvetica Neue"),Helvetica,Arial,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;white-space:normal;overflow-wrap:anywhere;cursor:pointer;}
+.lim-menu .lim-menu-voce{display:block;width:100%;min-height:36px;padding:.5rem .6rem .5rem calc(.6rem + 3px);border:0;border-bottom:1px solid var(--line-weak,var(--line,#ddd));border-radius:0;background:transparent;color:inherit;font:13px var(--font-text,"Helvetica Neue"),Helvetica,Arial,sans-serif;text-align:left;letter-spacing:normal;text-transform:none;white-space:normal;overflow-wrap:anywhere;cursor:pointer;}
 .lim-menu .lim-menu-voce:last-child{border-bottom:0;}
 .lim-menu .lim-menu-voce:hover,.lim-menu .lim-menu-voce:active{background:var(--hover,#dff7f3);}
-.lim-menu .lim-menu-voce[aria-checked="true"]{font-weight:700;border-left-color:var(--teal,var(--verde,#117b72));}
+/* La lavagnata aperta ha il fondo e la spunta dei menu (comandi.css), non un segno suo. I 3 px in
+   più a sinistra erano il filetto trasparente che le faceva posto: restano perché il dialogo dei
+   materiali di PRESENTA usa queste stesse voci, e il suo testo non si sposta. */
 .lim-menu-vuoto{margin:0;padding:.6rem;font-size:12px;color:var(--muted,#62666d);}
 .lim-stato{font-size:12px;color:var(--muted,#62666d);padding:4px 8px;}.lim-stato[data-errore="1"]{color:#b42318;}
 .lim-editor{flex:1;min-height:120px;position:relative;isolation:isolate;overflow:hidden;}

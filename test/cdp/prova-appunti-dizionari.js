@@ -11,6 +11,7 @@ async function scegli(id){await c.clicca('#noteHost .note-lingua');await c.clicc
   A.equal(misura.testo,'ITA + ENG');A(misura.w>=misura.tw+misura.iw+16&&misura.w<=misura.tw+misura.iw+40,JSON.stringify(misura));A(misura.dx<0,'chevron dentro il bottone');
   await c.clicca('#noteHost .note-lingua');
   A.deepEqual(await c.val("[...document.querySelectorAll('.note-dizionari-menu button')].slice(-2).map(b=>b.dataset.dizionariAzione)"),['scarica','abbina']);
+  A.deepEqual(await c.sceltaVisibile('.note-dizionari-menu:popover-open'),{chiaro:true,scuro:true},'lingua: la voce scelta ha il fondo e la spunta dei menu, chiaro e scuro');
   fs.writeFileSync('/private/tmp/zaino-dizionari-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.clicca('[data-dizionari-azione=scarica]');await wait("document.querySelectorAll('[data-dizionario-scarica]').length===3");
   if(process.env.STUDIA_DIZIONARI_RETE==='1'){

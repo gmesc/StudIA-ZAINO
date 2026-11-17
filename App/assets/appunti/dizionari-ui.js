@@ -59,7 +59,7 @@
  function apri(b){
   document.querySelectorAll('.note-dizionari-menu').forEach(m=>m.matches(':popover-open')?m.hidePopover():m.remove());const p=document.createElement('div');p.className='note-dizionari-menu';p.popover='auto';p.setAttribute('role','menu');p.setAttribute('aria-label','Controllo ortografico');
   for(const v of ['',...lingue.filter(l=>l.installato).map(l=>l.id),'it-'+seconda()]){
-   const item=bottone(v?etichetta(v):'OFF · Ortografia spenta','check',()=>{scegli(v);p.hidePopover();b.focus();});item.querySelector('svg').style.visibility=valore()===v?'visible':'hidden';item.dataset.lingua=v;item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',String(valore()===v));p.append(item);
+   const item=bottone(v?etichetta(v):'OFF · Ortografia spenta',null,()=>{scegli(v);p.hidePopover();b.focus();});item.dataset.lingua=v;item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',String(valore()===v));p.append(item);
   }
   const sep=document.createElement('hr');p.append(sep);
   for(const [t,icona,fn,id] of [['Scarica altri dizionari','download',scarica,'scarica'],['Abbina dizionari','settings',abbina,'abbina']]){const item=bottone(t,icona,fn);item.dataset.dizionariAzione=id;item.setAttribute('role','menuitem');p.append(item);}

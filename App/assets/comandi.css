@@ -104,12 +104,25 @@
 }
 :root #helpPop .hp-no li::before { mask-image:var(--icon-x); }
 
-/* La scelta nei menu usa lo stesso verde dei comandi accesi, senza un visto.
+/* La scelta nei menu a scelta unica: lo stesso verde dei comandi accesi E la spunta («Verde e spunta»,
+ * decisione dell'utente del 17 novembre 2026). Il disegno è quello di «stile del paragrafo» su main:
+ * l'icona check di UiIcone (--icon-check, che interfaccia/toolbar.js imposta all'avvio), 16 px, a 8 px
+ * dal bordo, centrata in altezza; il testo comincia a 36 px in TUTTE le voci, scelta o no, così la
+ * colonna non si muove. In pixel fissi e non in em: i menu dei font scrivono le voci a corpi diversi,
+ * e una spunta in em cambierebbe misura da un menu all'altro.
+ * La spunta sta in posizione assoluta sul rientro: non dipende dal gap né dal display di ogni menu, e
+ * quello che una voce ha davanti al testo (la linea del tratto) comincia dopo di lei, a 36 px.
+ * Solo menuitemradio: oggi nessun menu usa role=option con aria-selected, e il rientro sposterebbe i
+ * risultati della ricerca (role=option senza scelta). Mai sui comandi premuti (aria-pressed).
  * ⚠️ Deve pesare più delle voci a riposo: la regola dei comandi trasparenti pesa (0,4,1), perché
  * `.mseg button` porta il suo elemento dentro :is(), e le voci dei menu del font sono `.tbtn`.
- * Senza i due :not() la scelta pesava (0,4,0) e perdeva: la voce in uso era uguale alle altre. */
+ * Senza i due :not() la scelta pesava (0,4,0) e perdeva: la voce in uso era uguale alle altre.
+ * ⚠️ Ogni proprietà del ::before è scritta: i ::before locali (separatori delle barre, content:none)
+ * pesano meno e non devono lasciarci dentro un bordo o una misura loro. */
 :root :is(.popmenu,[popover],[role="menu"]) :is([role="menuitemradio"][aria-checked="true"],[role="option"][aria-selected="true"]):not(.zchat-citation):not(.zstudio-card-open){background:var(--comando-selezionato-bg);color:var(--comando-ink)}
-:root :is(.popmenu,[popover],[role="menu"]) [role="menuitemradio"]::before{content:none;display:none}
+:root :is(.popmenu,[popover],[role="menu"]) [role="menuitemradio"]:not(.zchat-citation):not(.zstudio-card-open){position:relative;padding-left:36px}
+:root :is(.popmenu,[popover],[role="menu"]) [role="menuitemradio"]:not(.zchat-citation):not(.zstudio-card-open)::before{content:"";display:block;position:absolute;inset:50% auto auto 8px;width:16px;height:16px;margin:-8px 0 0;padding:0;border:0;transform:none;opacity:1;background:currentColor;mask:var(--icon-check) center/contain no-repeat;visibility:hidden}
+:root :is(.popmenu,[popover],[role="menu"]) [role="menuitemradio"][aria-checked="true"]:not(.zchat-citation):not(.zstudio-card-open)::before{visibility:visible}
 
 /* Opzioni e schede delle impostazioni conservano la scala del loro contesto. */
 :root .ctx-item{min-height:var(--tb-h);box-sizing:border-box}
