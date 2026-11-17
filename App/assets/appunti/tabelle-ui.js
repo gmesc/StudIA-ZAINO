@@ -12,7 +12,22 @@
   else{const lines=originale.split('\n'),riga=cm.getCursor().line;for(let i=0;i<lines.length;i++){let t;try{t=T.leggi(lines,i);}catch(e){}if(t){if(i<=riga&&riga<=t.fine){tab=t.tabella;da=i;a=t.fine;break;}i=t.fine;}}}
   tab=tab||{version:1,rows:[['Colonna 1','Colonna 2'],['',''],['','']],header:true,style:{}};
   const nuovo=da===null,from=nuovo?cm.getCursor('from'):{line:da,ch:0},to=nuovo?cm.getCursor('to'):{line:a,ch:cm.getLine(a).length};
-  const dialog=E('dialog',null,'note-tabella-dialog tbar-ctl'),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
+  /* Una tabella senza un font suo usa quello dell'appunto (prova a mano del 18 novembre: prima il
+     dialogo mostrava «ZAINO», Helvetica, mentre l'anteprima ereditava il font del documento). */
+  return editor({tabella:tab,nome:'Modifica tabella negli appunti',fontBase:()=>typeof AppuntiCarattere!=='undefined'?AppuntiCarattere.id(s.cur):'zaino',valido:()=>s.cur?.file===file,
+   applica:t=>{if(s.versione!==versione||s.cur?.file!==file||cm.getValue()!==originale)throw Error('L’appunto è cambiato. Chiudi e riapri la tabella.');
+    cm.replaceRange((nuovo?'\n\n':'')+T.scrivi(t)+(nuovo?'\n\n':''),from,to,'+tabella');noteAnteprimaRidisegna(s);}});
+ }
+ /* ---- L'editor delle tabelle: UNO, per APPUNTI e per PRESENTA --------------------------------
+    Si fa PASSARE ciò che non può leggere: la tabella, come si salva (`applica`, che lancia se non
+    può), se chi l'ha aperto c'è ancora (`valido`), il font e la dimensione di partenza, e che cosa
+    la destinazione sa conservare (`supporta`: una voce `false` toglie il comando — mai un controllo
+    che non fa niente; l'elenco di PRESENTA sta in AppuntiTabelle.SUPPORTO_PRESENTA, misurato).
+    Stile e layout sono gli stessi nelle due modalità, perché il codice è lo stesso. */
+ function editor(o){
+  o={supporta:{},limiti:{},fontBase:()=>'zaino',valido:()=>true,dimensione:{base:17,min:8,max:100},nome:'Modifica tabella',...o};
+  let tab=o.tabella;const sa=k=>o.supporta[k]!==false;
+  const dialog=E('dialog',null,'note-tabella-dialog tbar-ctl'+(o.classe?' '+o.classe:'')),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
   const M=PresentaModello,aiuto='Puoi usare la formattazione Markdown nelle celle. Il numero di una riga o di una colonna la sceglie tutta.';
   let r=0,c=0,attivo,sezione='tabella',aperto,scelta=null;
   function popup(classe,contenuto,x,y){aperto?.remove();const pop=E('div',null,'popmenu presenta-menu '+classe);pop.popover='auto';pop.append(contenuto);dialog.append(pop);pop.showPopover();const b=pop.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(x,innerWidth-b.width-8))+'px';pop.style.top=Math.max(8,Math.min(y,innerHeight-b.height-8))+'px';pop.addEventListener('toggle',e=>{if(e.newState==='closed')pop.remove();});aperto=pop;return pop;}
@@ -28,14 +43,12 @@
      centro o in basso: una <textarea> da sola non sa allinearsi in verticale, e «In basso» non si
      vedeva. Fondo e colore stanno sul riquadro E sulla casella, che cresce col suo testo. */
   const VALIGN={top:'flex-start',middle:'center',bottom:'flex-end'};
-  /* Una tabella senza un font suo usa quello dell'appunto (prova a mano del 18 novembre: prima il
-     dialogo mostrava «ZAINO», Helvetica, mentre l'anteprima ereditava il font del documento). */
-  const idNota=()=>typeof AppuntiCarattere!=='undefined'?AppuntiCarattere.id(s.cur):'zaino',fontNota=()=>M.CARATTERI[idNota()].css;
+  const idNota=()=>o.fontBase(),fontNota=()=>M.CARATTERI[idNota()].css;
   function adatta(area){area.style.height='auto';area.style.height=area.scrollHeight+'px';}
   function aggiornaCelle(){const st=tab.style;
    for(const area of griglia.querySelectorAll('textarea')){const i=+area.dataset.riga,j=+area.dataset.colonna,box=area.parentElement,x=tab.cells?.[i]?.[j]||{},testa=!i&&tab.header;
-    const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||'var(--ink)';
-    Object.assign(area.style,{fontFamily:st.code?T.MONO:st.font||fontNota(),fontSize:(st.size||17)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
+    const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||o.fondo||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||o.colore||'var(--ink)';
+    Object.assign(area.style,{fontFamily:st.code?T.MONO:st.font||fontNota(),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
     box.style.background=fondo;box.style.justifyContent=VALIGN[x.verticalAlign||st.verticalAlign||'top'];
     for(const [k,v] of [['attiva',i===r&&j===c],['scelta',inScelta(i,j)]]){area.classList.toggle(k,v);box.classList.toggle(k,v);}
     adatta(area);}
@@ -64,7 +77,7 @@
    tab.rows.forEach((row,i)=>{griglia.append(posa(pallino('riga',i),i+2,1));row.forEach((v,j)=>{
     // Una cella coperta da un'unione non si disegna: l'ancora occupa i suoi posti.
     const u=T.unioneDi(tab,i,j);if(u&&(u[0]!==i||u[1]!==j))return;
-    const box=posa(E('div',null,'note-tabella-cella'),i+2,j+2,u?u[2]:1,u?u[3]:1),area=E('textarea');area.rows=1;area.value=v;area.dataset.riga=i;area.dataset.colonna=j;area.title=aiuto;area.setAttribute('aria-label','Riga '+(i+1)+' · Colonna '+(j+1));
+    const box=posa(E('div',null,'note-tabella-cella'),i+2,j+2,u?u[2]:1,u?u[3]:1),area=E('textarea');area.rows=1;area.value=v;area.dataset.riga=i;area.dataset.colonna=j;area.title=aiuto;area.setAttribute('aria-label','Riga '+(i+1)+' · Colonna '+(j+1));if(o.limiti.cella)area.maxLength=o.limiti.cella;
     area.oninput=()=>{tab.rows[i][j]=area.value;adatta(area);};
     // Toccare una cella fuori dalla riga o colonna scelta lascia la scelta: si torna alla cella.
     area.onfocus=()=>{const cambiata=r!==i||c!==j,lasciata=!!scelta&&!inScelta(i,j);r=i;c=j;attivo=area;if(lasciata)scelta=null;aggiornaCelle();if(cambiata&&['tabella','colore'].includes(sezione)||lasciata&&sezione==='testo')mostra();};
@@ -90,26 +103,28 @@
      «Tabella» (`scelta`); quella nuova, o spostata, resta scelta e diventa la cella attiva. Le
      operazioni di forma stanno nel modulo: colori, larghezze e altezze seguono righe e colonne. */
   function scegli(asse,i){scelta={asse,i};if(asse==='riga')r=i;else c=i;aggiornaCelle();mostra();}
-  function aggiungi(asse,dopo){const i=scelta.i+(dopo?1:0);if(!cambiaTabella(t=>asse==='riga'?T.inserisciRiga(t,i):T.inserisciColonna(t,i)))return;disegna();scegli(asse,i);}
+  function aggiungi(asse,dopo){const i=scelta.i+(dopo?1:0),massimo=asse==='riga'?o.limiti.righe:o.limiti.colonne,quante=asse==='riga'?tab.rows.length:tab.rows[0].length;
+   if(massimo&&quante>=massimo){errore.textContent='Una tabella '+o.limiti.dove+' ha al massimo '+massimo+(asse==='riga'?' righe.':' colonne.');return;}
+   if(!cambiaTabella(t=>asse==='riga'?T.inserisciRiga(t,i):T.inserisciColonna(t,i)))return;disegna();scegli(asse,i);}
   function elimina(asse){const i=scelta.i;if((asse==='riga'?tab.rows.length:tab.rows[0].length)<=1){errore.textContent='Una tabella ha almeno una '+asse+'.';return;}
    const pieni=asse==='riga'?tab.rows[i].some(Boolean):tab.rows.some(row=>row[i]);if(pieni&&!confirm('Eliminare la '+asse+' '+(i+1)+' e il suo contenuto?'))return;
    if(!cambiaTabella(t=>asse==='riga'?T.eliminaRiga(t,i):T.eliminaColonna(t,i)))return;disegna();scegli(asse,Math.max(0,i-1));}
   function sposta(asse,da,a){if(da===a)return;if(!cambiaTabella(t=>asse==='riga'?T.spostaRiga(t,da,a):T.spostaColonna(t,da,a)))return;disegna();scegli(asse,a);griglia.querySelector('.note-tabella-pallino[data-asse="'+asse+'"][data-i="'+a+'"]')?.focus();}
-  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const o of ZainoMenu.opzioni(scelte.map(x=>x[0]),tab.style[key]??base,v=>scelte.find(x=>x[0]===v)?.[1]??String(v).replace('.',','))){const voce=new Option(o.testo,o.valore);voce.disabled=!!o.spenta;input.append(voce);}else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome));if(unita)conUnita(lab,input,unita);else lab.append(input);return lab;}
+  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&o.valido(),onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const o of ZainoMenu.opzioni(scelte.map(x=>x[0]),tab.style[key]??base,v=>scelte.find(x=>x[0]===v)?.[1]??String(v).replace('.',','))){const voce=new Option(o.testo,o.valore);voce.disabled=!!o.spenta;input.append(voce);}else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome));if(unita)conUnita(lab,input,unita);else lab.append(input);return lab;}
   /* ⚠️ Un peso che il font nuovo non disegna si toglie DICENDOLO (prima spariva in silenzio): la
      tabella torna al nero o al regolare, secondo che fosse in grassetto, e il dialogo lo scrive. */
   function cambiaFont(id){const peso=tab.style.weight;if(peso==null||PresentaTesto.pesi(id).includes(peso))return;delete tab.style.weight;
    const resta=tab.style.bold?700:400;errore.textContent='«'+M.CARATTERI[id].nome+'» non ha il peso '+typo.nomePeso(peso)+': il testo passa a '+typo.nomePeso(resta)+(PresentaTesto.pesi(id).includes(resta)?'.':', che questo font non disegna.');}
   function testo(){const tutta=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),fontId=Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===tab.style.font||M.CARATTERI[k].nome===tab.style.font)||idNota();
-   box.append(typo.sceltaCarattere('Font',fontId,id=>{cambia('font',M.CARATTERI[id].css);cambiaFont(id);mostra();}),typo.sceltaPeso('Peso',fontId,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:17,min:8,max:100,classe:'presenta-dimensione',unita:'px'}));
+   box.append(typo.sceltaCarattere('Font',fontId,id=>{cambia('font',M.CARATTERI[id].css);cambiaFont(id);mostra();}),typo.sceltaPeso('Peso',fontId,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:o.dimensione.base,min:o.dimensione.min,max:o.dimensione.max,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');
    /* «Codice» (<>) dopo «S»: la tabella intera a spaziatura fissa. ⚠️ Il blocco «Nel testo della
       cella» (Grassetto, Corsivo, Codice sulla parte scelta del testo) è andato via (prova a mano del
       18 novembre): ripeteva questi bottoni con un altro effetto. Il Markdown nelle celle resta. */
-   for(const [k,n,l]of [['bold','Grassetto','G'],['italic','Corsivo','C'],['underline','Sottolineato','S'],['code','Codice','<>']]){const b=bottone(l,()=>{cambia(k,!tab.style[k]);if(k==='bold')delete tab.style.weight;mostra();});b.title=n+' · intera tabella';b.setAttribute('aria-label',n);b.dataset.formato=k;b.setAttribute('aria-pressed',String(!!tab.style[k]));formati.append(b);}
+   for(const [k,n,l]of [['bold','Grassetto','G'],['italic','Corsivo','C'],['underline','Sottolineato','S'],['code','Codice','<>']].filter(x=>x[0]!=='code'||sa('codice'))){const b=bottone(l,()=>{cambia(k,!tab.style[k]);if(k==='bold')delete tab.style.weight;mostra();});b.title=n+' · intera tabella';b.setAttribute('aria-label',n);b.dataset.formato=k;b.setAttribute('aria-pressed',String(!!tab.style[k]));formati.append(b);}
    box.append(formati,campo('Interlinea','lineHeight',{base:1.4,scelte:[[1,'Compatta · 1'],[1.15,'Stretta · 1,15'],[1.4,'Normale · 1,4'],[1.6,'Ampia · 1,6'],[2,'Doppia · 2']],classe:'presenta-interlinea'}),allineamenti());
    tutta.append(E('strong','Tutta la tabella'),box);
-   if(!scelta)tutta.append(E('p','Per allineare una riga o una colonna sola, tocca il suo numero nella griglia.','note-tabella-nota'));
+   if(!scelta&&sa('allineamentoCelle'))tutta.append(E('p','Per allineare una riga o una colonna sola, tocca il suo numero nella griglia.','note-tabella-nota'));
    opzioni.append(tutta);
   }
   /* Colori, allineamenti e larghezze (tabelle versione 2): la logica è in AppuntiTabelle
@@ -136,12 +151,14 @@
   function coloraAttiva(key,v){rifai(t=>key==='background'?T.sfondoCelle(t,posizioni(),v):T.coloraCelle(t,posizioni(),{color:v}));}
   /* Il campione mostra il colore che la cella HA (suo o ereditato dalla tabella); nella
      tavolozza il primo campione è «Senza colore», che toglie quello della cella. */
-  function coloreCella(nome,key){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:'Senza colore',valido:()=>dialog.open&&s.cur?.file===file,onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
+  function coloreCella(nome,key){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:'Senza colore',valido:()=>dialog.open&&o.valido(),onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
    b.classList.add('zaino-colore');b.setAttribute('aria-label',nome+' della cella');b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,T.coloriVisti(tab,r,c)[key]||'none');
    if(b.value==='none')b.querySelector('span').textContent='Senza colore';lab.append(E('span',nome),b);return lab;}
   // Sotto l'indicazione della cella attiva: i comandi, poi «Applica a:».
   function cellaAttiva(...comandi){const box=E('div',null,'note-tabella-cella-attiva'),riga=E('div',null,'presenta-tipografia');riga.append(...comandi);box.append(dove(),riga);return box;}
   function colore(){const colori=['background','color'];
+   /* Dove i colori delle singole celle non si conservano (PRESENTA) resta il colore del testo di tutta la tabella. */
+   if(!sa('coloreCelle')){const tutta=E('div',null,'note-tabella-cella-attiva'),riga=E('div',null,'presenta-tipografia');riga.append(campo('Testo','color',{tipo:'color',base:o.colore||'#111111',aria:'Colore del testo'}));tutta.append(E('strong','Tutta la tabella'),riga);opzioni.append(tutta);return;}
    const box=cellaAttiva(coloreCella('Testo','color'),coloreCella('Sfondo','background'),...(scelta?[]:[applicaA(verso('riga','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'riga',colori))),verso('colonna','Testo e sfondo',()=>rifai(t=>T.estendiCella(t,r,c,'colonna',colori))),
     verso(testa()?'intestazione':'tabella','Testo e sfondo',()=>rifai(t=>T.coloriATutta(t,r,c))))]));
    opzioni.append(box);}
@@ -151,9 +168,12 @@
      solo, che vale per TUTTA la tabella e toglie gli allineamenti propri di colonne e celle
      (AppuntiTabelle.allineaTutta); per una riga o una colonna sola si sceglie il suo numero. */
   const VERT={top:'start',middle:'center',bottom:'end'},DAVERT={start:'top',center:'middle',end:'bottom'};
-  function allinea(k,v){rifai(t=>!scelta?T.allineaTutta(t,k,v):scelta.asse==='colonna'&&k==='align'?T.allineaColonna(t,scelta.i,v):T.coloraCelle(t,posizioni(),{[k]:v}));}
-  function allineamenti(){const [i,j]=posizioni()[0],visto=scelta?T.allineamentoVisto(tab,i,j):{align:tab.style.align||'left',verticalAlign:tab.style.verticalAlign||'top'};
-   const box=gruppo('Allineamento'+(scelta?' · '+(scelta.asse==='riga'?'riga ':'colonna ')+(scelta.i+1):''),typo.sceltaAllineamento('Allineamento del testo',visto.align,false,v=>allinea('align',v)),typo.sceltaAllineamento('Posizione nella cella',VERT[visto.verticalAlign],true,v=>allinea('verticalAlign',DAVERT[v])));
+  function allinea(k,v){rifai(t=>!sola()?T.allineaTutta(t,k,v):scelta.asse==='colonna'&&k==='align'?T.allineaColonna(t,scelta.i,v):T.coloraCelle(t,posizioni(),{[k]:v}));}
+  /* Dove la destinazione non tiene gli allineamenti di righe e colonne (PRESENTA), l'allineamento è
+     sempre quello di tutta la tabella, anche con un numero scelto. */
+  const sola=()=>!!scelta&&sa('allineamentoCelle');
+  function allineamenti(){const [i,j]=posizioni()[0],visto=sola()?T.allineamentoVisto(tab,i,j):{align:tab.style.align||'left',verticalAlign:tab.style.verticalAlign||'top'};
+   const box=gruppo('Allineamento'+(sola()?' · '+(scelta.asse==='riga'?'riga ':'colonna ')+(scelta.i+1):''),typo.sceltaAllineamento('Allineamento del testo',visto.align,false,v=>allinea('align',v)),...(sa('verticale')?[typo.sceltaAllineamento('Posizione nella cella',VERT[visto.verticalAlign],true,v=>allinea('verticalAlign',DAVERT[v]))]:[]));
    box.classList.add('note-tabella-allineamenti');return box;}
   /* ---- La scheda «Tabella» ---------------------------------------------------
      Un blocco solo. Altezza (mm) e larghezza (%) si applicano MENTRE si scrivono, alla riga e alla
@@ -171,19 +191,19 @@
    const alt=numero('Altezza','millimetri',tab.heights?.[riga],{min:T.altezzaMinima(tab),max:150,step:.5,segnaposto:'auto'},v=>{const ok=cambiaTabella(t=>T.altezzaRiga(t,riga,v));if(ok)aggiornaCelle();return ok;});
    const larg=numero('Larghezza','percentuale',Math.round(tab.widths?.[col]??100/n),{min:5,max:95,step:1},v=>{if(v==null)return true;const ok=cambiaTabella(t=>T.impostaLarghezza(t,col,v));if(ok)disegna();return ok;});
    if(n<2){larg.input.disabled=true;larg.lab.title='Con una colonna sola la larghezza è tutta la tabella.';}
-   const campi=E('div',null,'presenta-tipografia');campi.append(alt.lab,larg.lab);
+   const campi=E('div',null,'presenta-tipografia');if(sa('misure'))campi.append(alt.lab,larg.lab);
    const righe=bottone('tutte le righe',()=>{const v=alt.input.value===''?null:+alt.input.value;rifai(t=>T.altezzaRighe(t,v));}),colonne=bottone('tutte le colonne',()=>{if(cambiaTabella(t=>T.colonneUguali(t))){disegna();mostra();}});
    righe.title='L’altezza scritta a tutte le righe (vuota: automatiche)';colonne.title='Colonne tutte uguali';righe.setAttribute('aria-label','Applica a tutte le righe');colonne.setAttribute('aria-label','Applica a tutte le colonne');colonne.disabled=n<2;
-   campi.append(applicaA(righe,colonne));box.append(dove(),campi);
+   if(sa('misure'))campi.append(applicaA(righe,colonne));box.append(dove(),campi);
    const u=T.unioneDi(tab,r,c);
    if(scelta){const {asse,i}=scelta,comandi=E('div',null,'note-tabella-applica-bottoni'),tutta=asse==='riga'?[i,0,1,n]:[0,i,tab.rows.length,1],fusa=T.unioneDi(tab,tutta[0],tutta[1]),gia=fusa&&fusa.join()===tutta.join();
-    comandi.append(bottone('Nuova prima',()=>aggiungi(asse,false)),bottone('Nuova dopo',()=>aggiungi(asse,true)),bottone('Elimina',()=>elimina(asse)),
-     gia?bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,tutta[0],tutta[1]))){disegna();mostra();}}):bottone('Fondi',()=>{if(cambiaTabella(t=>T.unisci(t,tutta[0],tutta[1],tutta[0]+tutta[2]-1,tutta[1]+tutta[3]-1))){r=tutta[0];c=tutta[1];disegna();mostra();}}));
+    comandi.append(bottone('Nuova prima',()=>aggiungi(asse,false)),bottone('Nuova dopo',()=>aggiungi(asse,true)),bottone('Elimina',()=>elimina(asse)),...(!sa('unioni')?[]:[
+     gia?bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,tutta[0],tutta[1]))){disegna();mostra();}}):bottone('Fondi',()=>{if(cambiaTabella(t=>T.unisci(t,tutta[0],tutta[1],tutta[0]+tutta[2]-1,tutta[1]+tutta[3]-1))){r=tutta[0];c=tutta[1];disegna();mostra();}})]));
     for(const b of comandi.children)b.title=b.textContent+' · '+(asse==='riga'?'riga ':'colonna ')+(i+1);
     campi.append(gruppo(asse==='riga'?'Riga':'Colonna',...comandi.children));
     }
-   else if(u){const sep=bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,r,c))){disegna();mostra();}});sep.title='Questa cella torna celle singole';campi.append(gruppo('Celle unite',sep));}
-   else box.append(E('p','Tocca il numero di una riga o di una colonna per aggiungerne una prima o dopo, toglierla, fonderla o spostarla (trascinando il numero, o con Alt + frecce).','note-tabella-nota'));
+   else if(u&&sa('unioni')){const sep=bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,r,c))){disegna();mostra();}});sep.title='Questa cella torna celle singole';campi.append(gruppo('Celle unite',sep));}
+   else box.append(E('p','Tocca il numero di una riga o di una colonna per aggiungerne una prima o dopo, toglierla, '+(sa('unioni')?'fonderla ':'')+'o spostarla (trascinando il numero, o con Alt + frecce).','note-tabella-nota'));
    opzioni.append(box);}
   /* ---- Il tratto dei bordi: un menu a bolla con le anteprime (prova a mano del 18 novembre) ----
      Prima era una tendina di parole. Ogni voce disegna la sua linea con lo spessore e il colore della
@@ -219,15 +239,13 @@
   }
   const stile=bottone('Stile',()=>{const lista=E('div',null,'note-tabella-stili');for(const tema of Object.values(M.STILI)){const b=bottone(tema.nome,()=>{tab=T.daTema(tab,tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento));aperto.hidePopover();disegna();mostra();}),sample=E('div',null,'note-tabella-sample');sample.innerHTML=T.html(T.daTema({version:1,header:true,rows:[['A','B'],['1','2'],['3','4']]},tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento)));b.setAttribute('aria-label',tema.nome);b.prepend(sample);lista.append(b);}const b=stile.getBoundingClientRect();popup('note-tabella-presets',lista,b.left,b.bottom+4);});stile.setAttribute('aria-haspopup','menu');stile.classList.add('apre-menu');
   // La barra: il titolo e «Stile» (l'aspetto di tutta la tabella). Aggiungere, togliere e spostare righe e colonne sta nel menu «Tabella».
-  bar.append(E('strong','Tabella'),stile);
+  bar.append(E('strong','Tabella'));if(sa('stile'))bar.append(stile);
   const piede=E('div',null,'tbar note-tabella-piede'),applica=bottone('Applica',()=>{
-   try{if(s.versione!==versione||s.cur?.file!==file||cm.getValue()!==originale)throw Error('L’appunto è cambiato. Chiudi e riapri la tabella.');
-    cm.replaceRange((nuovo?'\n\n':'')+T.scrivi(tab)+(nuovo?'\n\n':''),from,to,'+tabella');noteAnteprimaRidisegna(s);dialog.close();
-   }catch(e){errore.textContent=e.message;}
+   try{o.applica(tab);dialog.close();}catch(e){errore.textContent=e.message;}
   });applica.classList.add('acc');piede.append(E('span',null,'tbspazio'),bottone('Annulla',()=>dialog.close()),applica);
-  sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']]){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
+  sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
-  dialog.setAttribute('aria-label','Modifica tabella negli appunti');dialog.append(bar,sezioni,opzioni,header,griglia,errore,piede);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);disegna();mostra();dialog.showModal();griglia.querySelector('textarea').focus();
+  dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore,piede);dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);disegna();mostra();dialog.showModal();griglia.querySelector('textarea').focus();return dialog;
  }
  function incolla(e){
   const s=noteStatoDaNodo(e.target);if(!s?.cur||!s.mde||e.target.closest('.editor-toolbar'))return;
@@ -235,5 +253,5 @@
   e.preventDefault();e.stopPropagation();try{const t=T.leggi(testo.split('\n'));if(!t||t.fine!==testo.trim().split('\n').length-1)throw Error('Tabella copiata non valida.');mdbChiudi(true,s);s.mde.codemirror.replaceSelection('\n\n'+T.scrivi(t.tabella)+'\n\n','end','+tabella');noteAnteprimaRidisegna(s);}catch(err){toast('Tabella non incollata: '+err.message,false);}
  }
  document.addEventListener('paste',incolla,true);
- window.AppuntiTabelleUI={apri};
+ window.AppuntiTabelleUI={apri,editor};
 }());

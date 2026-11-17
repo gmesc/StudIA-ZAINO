@@ -470,6 +470,15 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Lavagna');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#0f172a');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
   await click('Disposizione');assert.equal(await c.val('document.querySelectorAll(".presenta-disposizione-compatta h3").length'),0);assert(await c.val('(()=>{const a=document.querySelector(".presenta-modelli").getBoundingClientRect(),b=document.querySelector(".presenta-bacchetta").getBoundingClientRect();const c=document.querySelector(".presenta-modello").getBoundingClientRect();return Math.abs(b.width-c.width)<1&&Math.abs(b.height-c.height)<1;})()'));await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');
+  /* «Sistema la slide» sta sulla superficie del modale grande, quella del dialogo delle tabelle (richiesta
+     dell'utente del 17 novembre 2026): titoletto, la slide intera e centrata con un filo di margine, Annulla
+     e Applica nel piede. Le misure si confrontano più sotto con quelle dell'editor delle tabelle. */
+  const SUPERFICIE=sel=>`(()=>{const d=document.querySelector(${q(sel)}),s=getComputedStyle(d),r=d.getBoundingClientRect(),t=d.querySelector(':scope>.tbar>strong'),p=d.querySelector(':scope>.note-tabella-piede'),ps=getComputedStyle(p),bs=getComputedStyle(d.querySelector(':scope>.tbar'));return {padding:s.paddingTop+' '+s.paddingLeft,bordo:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,fondo:s.backgroundColor,larga:Math.round(r.width),centrato:Math.abs((r.left+r.right)/2-innerWidth/2)<1,titolo:getComputedStyle(t).fontSize+' '+getComputedStyle(t).fontWeight,barra:bs.borderBottomWidth+' '+bs.paddingBottom,piede:ps.borderTopWidth+' '+ps.paddingTop,bottoni:[...p.querySelectorAll('.tbtn')].map(b=>b.textContent+(b.classList.contains('acc')?' (acc)':'')+' '+Math.round(b.getBoundingClientRect().height))};})()`;
+  const superficieSistema=await c.val(SUPERFICIE('.presenta-sistema-dialog'));
+  const slideSistema=await c.val(`(()=>{const d=document.querySelector('.presenta-sistema-dialog'),r=d.getBoundingClientRect(),f=d.querySelector('iframe').getBoundingClientRect();return {classi:d.classList.contains('zaino-modale')&&!d.classList.contains('presenta-materiali'),titolo:d.querySelector('.tbar>strong').textContent,margine:Math.round(Math.min(f.left-r.left,r.right-f.right)),dentro:f.top>r.top&&f.bottom<r.bottom&&r.bottom<=innerHeight,rapporto:Math.round(f.width/f.height*100)/100,centrata:Math.abs((f.left+f.right)/2-(r.left+r.right)/2)<1,ordine:[...d.children].map(e=>e.tagName)};})()`);
+  assert.deepEqual(slideSistema,{classi:true,titolo:'Sistema la slide',margine:slideSistema.margine,dentro:true,rapporto:1.78,centrata:true,ordine:['DIV','IFRAME','DIV']},'Sistema la slide: titoletto, slide intera e centrata, piede');assert(slideSistema.margine>=13,'un filo di margine attorno alla slide: '+slideSistema.margine);
+  fs.mkdirSync('/private/tmp/zaino-menu-bolla/presenta',{recursive:true});
+  for(const tema of ['scuro','chiaro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(500);fs.writeFileSync('/private/tmp/zaino-menu-bolla/presenta/'+tema+'-sistema-la-slide.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);await c.clicca('[aria-label="Annulla proposta"]');
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
   await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');await c.clicca('[aria-label="Applica disposizione"]');
@@ -500,13 +509,33 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`(()=>{const e=document.querySelector('select[aria-label="Forma"]');e.value='ellipse';e.dispatchEvent(new Event('change'));})()`);await frameWait('!!document.querySelector(".presenta-forma ellipse")');
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   await click('Aggiungi tabella');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');
-  await c.val(`(()=>{const e=document.querySelector('[aria-label="Riga 1 · colonna 1"]');e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);
-  await c.clicca('[aria-label="Applica tabella"]');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
+  /* L'editor delle tabelle di PRESENTA è QUELLO di APPUNTI (appunti/tabelle-ui.js): stesso dialogo, stessa
+     superficie di «Sistema la slide», e solo i comandi che una slide sa conservare (la logica è provata in
+     test/tabelle-presenta.js; qui il cablaggio). */
+  const TD='.presenta-tabella-dialog',editorTabella=await c.val(`(()=>{const d=document.querySelector(${q(TD)}),testi=s=>[...d.querySelectorAll(s)].map(e=>e.getAttribute('aria-label')||e.textContent.trim());
+   const sezione=n=>{d.querySelector('[data-sezione="'+n+'"]').click();return testi('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,[data-formato],select,button[aria-haspopup])');};
+   return {stesso:d.classList.contains('note-tabella-dialog'),nome:d.getAttribute('aria-label'),schede:testi('[role=tab]'),barra:testi('.note-tabella-bar>*'),intestazione:!!d.querySelector('.note-tabella-intestazione'),tabella:sezione('tabella'),testo:sezione('testo'),colore:sezione('colore'),celle:d.querySelectorAll('.note-tabella-celle textarea').length,pallini:d.querySelectorAll('.note-tabella-pallino').length,limite:d.querySelector('.note-tabella-celle textarea').maxLength};})()`);
+  assert.deepEqual(editorTabella,{stesso:true,nome:'Modifica tabella nella slide',schede:['Tabella','Testo','Colore'],barra:['Tabella'],intestazione:false,tabella:[],
+   testo:['Font','Font','Peso','Peso','Dimensione','Grassetto','Corsivo','Sottolineato','Interlinea','Interlinea','Allineamento','Allineamento del testo'],colore:['Testo','Colore del testo'],celle:4,pallini:4,limite:2000},
+   'in PRESENTA lo stesso dialogo coi soli comandi che una slide conserva: niente Stile, Bordi, intestazione, misure, Codice, posizione nella cella, colori di cella');
+  assert.deepEqual(await c.val(SUPERFICIE(TD)),{...superficieSistema,bottoni:superficieSistema.bottoni},'«Sistema la slide» e l’editor delle tabelle stanno sulla stessa superficie');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Riga 1 · Colonna 1"]')});e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);
+  await c.val(`document.querySelector(${q(TD+' [data-sezione="testo"]')}).click()`);await c.clicca(TD+' [data-formato="bold"]');
+  await c.clicca(TD+' .note-tabella-pallino[data-asse="riga"][data-i="1"]');await c.val(`document.querySelector(${q(TD+' [data-sezione="tabella"]')}).click()`);
+  await c.val(`[...document.querySelectorAll(${q(TD+' .note-tabella-opzioni .tbtn')})].find(b=>b.textContent==='Nuova dopo').click()`);
+  for(const tema of ['scuro','chiaro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(500);fs.writeFileSync('/private/tmp/zaino-menu-bolla/presenta/'+tema+'-editor-tabella.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
+  const primaTabella=await c.val('JSON.stringify(ZainoPresenta.documento.stacks)');
+  await c.clicca(TD+' .note-tabella-piede .acc');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
+  const bloccoTabella=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks.flatMap(s=>s.slides).flatMap(s=>s.blocks).find(b=>b.type==='table'&&b.table[0][0]==='Organismo');return {righe:b.table.length,colonne:b.table[0].length,bold:b.style?.bold,box:!!b.style?.box};})()`);
+  assert.deepEqual(bloccoTabella,{righe:3,colonne:2,bold:true,box:bloccoTabella.box},'celle, riga nuova e grassetto arrivano al blocco');
+  /* ⚠️ Tutto ciò che si è fatto nel dialogo è UN passo: un solo Annulla riporta la slide a prima. */
+  await click('Annulla nella presentazione');assert.equal(await c.val('JSON.stringify(ZainoPresenta.documento.stacks)'),primaTabella,'un solo Annulla toglie testo, riga e grassetto insieme');
+  await click('Ripeti nella presentazione');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
   await click('Tabella');
   assert(await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Modifica celle"]'),a=e.getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.parentElement.classList.contains('presenta-tipografia')&&a.width<180&&(b.width===0||Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1);})()`),'Modifica celle compatto nella riga del font');
   const layoutTabella=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta");document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-tabella-compatta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Modifica celle');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');await c.clicca('[aria-label="Annulla tabella"]');
+  await click('Modifica celle');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-piede .tbtn:not(.acc)');
   await c.val(`BANCO.stato=${q(layoutTabella)};bancoSalva();bancoDisegna()`);
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   // La disposizione cambia; il DOM dell'editor e la bozza restano gli stessi.

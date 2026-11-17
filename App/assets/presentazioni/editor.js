@@ -439,10 +439,15 @@
  async function sistemaSlide(){
   fineScrittura();const d=D.documento,s=posizione().slide,boxes=M.sistema(s),proposta=M.applica(d,{tipo:'posizionaBlocchi',slideId:s.id,boxes}),prima=JSON.stringify({...d,revision:0}),z=corso;
   const r=await call({azione:'vista',documento:proposta});if(corso!==z||D.documento?.id!==d.id)return;
-  const dialog=E('dialog',null,'presenta-materiali presenta-sistema-dialog'),bar=E('div',null,'tbar'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.src=frame.src;
+  /* La superficie è quella del dialogo delle tabelle (.zaino-modale): titoletto in alto, la slide nel
+     mezzo con un filo di margine, Annulla e Applica nel piede. ⚠️ La larghezza della slide si calcola
+     dall'altezza che resta (90vh meno barre e margini): con width:100% e basta, su una finestra bassa
+     la slide usciva dal modale o si schiacciava. */
+  const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),piede=E('div',null,'tbar note-tabella-piede'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((90vh - 150px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
   const ascolta=e=>{if(e.source===anteprima.contentWindow&&e.data?.tipo==='presenta-caricato')anteprima.contentWindow.postMessage({presenta:canaleProva,tipo:'quadro',documento:r.documento,posizione:coordinate()},'*');};window.addEventListener('message',ascolta);
-  bar.append(E('strong','Sistema la slide'),E('span',null,'tbspazio'),testoBottone('Annulla proposta','x',()=>dialog.close()),testoBottone('Applica disposizione','check',()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();}));
-  dialog.append(bar,anteprima);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
+  const annulla=b('Annulla proposta',null,()=>dialog.close()),applica=b('Applica disposizione',null,()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();});
+  annulla.textContent='Annulla';applica.textContent='Applica';applica.classList.add('acc');bar.append(E('strong','Sistema la slide'));piede.append(E('span',null,'tbspazio'),annulla,applica);
+  dialog.setAttribute('aria-label','Sistema la slide');dialog.append(bar,anteprima,piede);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
  function bloccoCampi(block,destinazione,inizio=null){
   const box=E('section',null,'presenta-blocco-editor');box.dataset.blockId=block.id;
@@ -633,12 +638,18 @@
   const ascolta=e=>{if(e.source!==preview.contentWindow)return;if(e.data?.tipo==='presenta-caricato')invia({tipo:'quadro',documento:r.documento,posizione:{...p,fragmentIndex:-1},provaAnimazioni:true});if(e.data?.presenta!==canaleProva)return;if(e.data.tipo==='pronto'){dialog.dataset.pronto='true';controlli.forEach(b=>b.disabled=false);statoProva.textContent='Usa Avanti e Indietro per provare i clic.';}if(e.data.tipo==='errore')statoProva.textContent=e.data.error;};window.addEventListener('message',ascolta);dialog.append(bar,preview);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
 
+ /* L'editor delle tabelle è quello di APPUNTI (appunti/tabelle-ui.js), lo STESSO dialogo: PRESENTA gli
+    passa il blocco, che cosa una slide sa conservare (AppuntiTabelle.SUPPORTO_PRESENTA, misurato: ciò
+    che non rende non si mostra) e come si salva. ⚠️ Un solo `cambiaBlocco` con celle e stile insieme:
+    la modifica resta UN passo di annulla/ripeti, come col dialogo di prima. Ciò che l'editor non tocca
+    (riquadro, aspetto) torna com'era: lo garantisce `aBlocco`, provato in test/tabelle-presenta.js. */
  function modificaTabella(id){
-  const documentoId=D.documento.id,sid=posizione().slide.id,originale=posizione().slide.blocks.find(b=>b.id===id),dialog=E('dialog',null,'presenta-materiali presenta-tabella-dialog'),bar=E('div',null,'tbar'),celle=E('div',null,'presenta-tabella-celle'),dimensioni=E('div',null,'tbar');let valori=M.copia(originale.table);
-  function disegna(){celle.replaceChildren();celle.style.gridTemplateColumns='repeat('+valori[0].length+',minmax(120px,1fr))';valori.forEach((r,i)=>r.forEach((v,j)=>celle.append(campo('Riga '+(i+1)+' · colonna '+(j+1),v,t=>valori[i][j]=t,{maxLength:2000,espanso:true}))));}
-  function togli(asse){if((asse==='riga'?valori.length:valori[0].length)<=1)return;const pieni=asse==='riga'?valori.at(-1).some(Boolean):valori.some(r=>r.at(-1));if(pieni&&!confirm('Eliminare '+(asse==='riga'?'l’ultima riga':'l’ultima colonna')+' e il suo contenuto?'))return;if(asse==='riga')valori.pop();else valori.forEach(r=>r.pop());disegna();}
-  bar.append(E('strong','Tabella'),E('span',null,'tbspazio'),testoBottone('Annulla tabella','x',()=>dialog.close()),testoBottone('Applica tabella','check',()=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');cambiaBlocco(id,{table:valori});campiSlide();dialog.close();}));
-  dimensioni.append(testoBottone('+ Riga','plus',()=>{if(valori.length>=20)return;valori.push(valori[0].map(()=>''));disegna();}),testoBottone('+ Colonna','plus',()=>{if(valori[0].length>=10)return;valori.forEach(r=>r.push(''));disegna();}),testoBottone('Rimuovi ultima riga',null,()=>togli('riga')),testoBottone('Rimuovi ultima colonna',null,()=>togli('colonna')));dialog.append(bar,dimensioni,celle);disegna();document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+  if(typeof AppuntiTabelleUI==='undefined')throw Error('Le tabelle si modificano dall’editor di PRESENTA nell’app.');
+  const T=AppuntiTabelle,documentoId=D.documento.id,sid=posizione().slide.id,blocco=posizione().slide.blocks.find(b=>b.id===id),fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff';
+  AppuntiTabelleUI.editor({tabella:T.daBlocco(blocco,M.CARATTERI),nome:'Modifica tabella nella slide',classe:'presenta-tabella-dialog',supporta:T.SUPPORTO_PRESENTA,limiti:T.LIMITI_PRESENTA,
+   fontBase:()=>blocco.style?.fontFamily||D.documento.settings.fontFamily||'zaino',dimensione:{base:32,min:12,max:160},fondo,colore:M.contrasto(fondo),
+   valido:()=>D.documento?.id===documentoId&&posizione()?.slide.id===sid,
+   applica:t=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');cambiaBlocco(id,T.aBlocco(t,blocco,M.CARATTERI));campiSlide();}});
  }
  async function frammentoMedia(id){
   fineScrittura();const d=D.documento,s=posizione().slide,block=s.blocks.find(b=>b.id===id),z=corso,r=await call({azione:'vista',documento:d});if(corso!==z||D.documento?.id!==d.id)return;

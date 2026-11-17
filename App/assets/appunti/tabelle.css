@@ -1,21 +1,26 @@
 .note-tabella{border-collapse:collapse;width:100%;margin:.8em 0;table-layout:fixed;overflow-wrap:anywhere}
 .note-tabella th,.note-tabella td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
 :is(#noteHost,.note-host) .note-tabella{cursor:pointer}
-.note-tabella-dialog{width:min(1100px,94vw);max-height:90vh;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px;overflow:auto}
-.note-tabella-dialog .tbar{flex-wrap:wrap}
+:is(.note-tabella-dialog,.zaino-modale){width:min(1100px,94vw);max-height:90vh;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px;overflow:auto}
+:is(.note-tabella-dialog,.zaino-modale) .tbar{flex-wrap:wrap}
 .note-tabella-dialog label{font-size:12px}
 .note-tabella-dialog input[type=number]{width:64px}
 .note-tabella-dialog input[type=color]{width:32px;padding:0}
 .note-tabella-celle{display:grid;gap:8px;overflow:auto;margin-top:12px}
 .note-tabella-celle textarea{display:block;box-sizing:border-box;width:100%;min-height:75px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px;resize:vertical}
 @media print{.note-tabella-dialog{display:none!important}.note-tabella{table-layout:fixed}.note-tabella tr{break-inside:avoid}.note-tabella th{font-weight:bold}}
+/* ⚠️ LA SUPERFICIE DEL MODALE GRANDE è una, e ha due portatori: il dialogo delle tabelle e
+   `.zaino-modale` (oggi «Sistema la slide» di PRESENTA: l'utente ha chiesto la stessa superficie —
+   modale grande, un filo di margine chiaro, titoletto, piede con Annulla e Applica). Le regole qui
+   sotto scritte con :is() sono quella superficie; chi apre un altro modale grande prende la classe,
+   non ricopia le misure. */
 /* Modale sul viewport: i margini del foglio degli appunti non ne spostano il centro. */
-.note-tabella-dialog{position:fixed;inset:0;margin:auto;width:min(1240px,96vw);max-height:90vh;padding:12px;isolation:isolate}
-.note-tabella-dialog[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
-.note-tabella-dialog>.tbar{flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
-.note-tabella-dialog>.tbar>strong{margin-right:12px;font-size:16px}
-.note-tabella-dialog .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
-.note-tabella-dialog .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
+:is(.note-tabella-dialog,.zaino-modale){position:fixed;inset:0;margin:auto;width:min(1240px,96vw);max-height:90vh;padding:12px;isolation:isolate}
+:is(.note-tabella-dialog,.zaino-modale)[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
+:is(.note-tabella-dialog,.zaino-modale)>.tbar{flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
+:is(.note-tabella-dialog,.zaino-modale)>.tbar>strong{margin-right:12px;font-size:16px}
+:is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
+:is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
 .note-tabella-dialog .tbtn[aria-selected=true]{background:var(--hover);color:var(--ink)}
 .note-tabella-opzioni{flex:none;max-height:35vh;overflow:auto}
 .note-tabella-opzioni .presenta-tipografia{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
@@ -60,7 +65,7 @@
 .note-tabella-dialog .zaino-palette-azioni [data-colore=none]{gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
 .note-tabella-dialog .zaino-palette-azioni [data-colore=none]::before{content:'';display:inline-block;width:16px;height:16px;flex:none;border:1px solid var(--line)}
 /* Annulla e Applica nel piede, a destra: la barra in alto resta per la forma della tabella. */
-.note-tabella-dialog>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
+:is(.note-tabella-dialog,.zaino-modale)>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
 /* La riga della cella attiva è ora la sola della sezione: niente filo sopra (era il separatore dai colori della tabella). */
 .note-tabella-opzioni .note-tabella-cella-attiva:first-child{margin-top:0;padding-top:0;border-top:0}
 /* Le schede: un blocco per volta, in colonna. Ogni blocco ha il titoletto in testa (12px, come

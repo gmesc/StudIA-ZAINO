@@ -356,5 +356,58 @@
   if(!COLORE.test(v))throw Error('Colore non valido: solo #rrggbb.');
   return v.toLowerCase();
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi};
+ /* ---- Lo stesso editor in PRESENTA: che cosa una slide sa conservare ------------------------
+    L'editor delle tabelle è UNO (tabelle-ui.js) e si fa passare che cosa la destinazione sa
+    tenere: un comando che la destinazione non rende non si mostra. Qui sta l'elenco per PRESENTA,
+    MISURATO sul suo modello e sul suo disegno (modello.js: un blocco `table` è il testo delle
+    celle più lo stile comune dei blocchi; reveal-adapter.js: prima riga sempre <th>, un filetto
+    sotto ogni riga; deck.css). test/tabelle-presenta.js tiene ferma ogni riga: ciò che è «sì» cambia
+    davvero l'HTML della slide, ciò che è «no» non ha dove essere scritto.
+    `false` = PRESENTA non lo conserva; ciò che manca dall'elenco vale per tutti. */
+ const SUPPORTO_PRESENTA=Object.freeze({stile:false,intestazione:false,misure:false,unioni:false,codice:false,verticale:false,allineamentoCelle:false,bordi:false,coloreCelle:false,coloreTesto:true});
+ const LIMITI_PRESENTA=Object.freeze({righe:20,colonne:10,cella:2000,dove:'in PRESENTA'});
+ /* Le voci dello stile di un blocco che l'editor tocca, e come si chiamano nella tabella. Tutto il
+    resto dello stile del blocco (riquadro, aspetto, posizione verticale, griglia) non passa
+    dall'editor e torna com'era. */
+ const VOCI_PRESENTA=[['fontFamily','font'],['fontSize','size'],['fontWeight','weight'],['bold','bold'],['italic','italic'],['underline','underline'],['lineHeight','lineHeight'],['align','align'],['color','color']];
+ const cssDi=(caratteri,id)=>{if(!Object.hasOwn(caratteri,id))throw Error('Carattere non disponibile.');return caratteri[id].css;};
+ /* Il blocco di una slide → la tabella che l'editor sa modificare. `caratteri` è il catalogo dei
+    font (PresentaModello.CARATTERI): in PRESENTA il font è un nome di catalogo, negli appunti CSS. */
+ function daBlocco(b,caratteri){
+  if(!b||!Array.isArray(b.table))throw Error('Il blocco non è una tabella.');
+  const s=b.style||{},stile={};
+  for(const [da,a] of VOCI_PRESENTA){if(s[da]===undefined||s[da]===null)continue;if(da==='fontFamily')stile.font=cssDi(caratteri,s.fontFamily);else if(typeof s[da]==='boolean'){if(s[da])stile[a]=true;}else stile[a]=s[da];}
+  return {version:1,rows:b.table.map(r=>r.slice()),header:true,style:stile};
+ }
+ /* Che cosa c'è in una tabella che PRESENTA non saprebbe conservare: nomi da dire a schermo. Con i
+    comandi nascosti dall'editor l'elenco è vuoto; se non lo è, si dichiara invece di perdere. */
+ function nonConservato(t){
+  const st=t.style||{},out=[];
+  if(t.header===false)out.push('la tabella senza intestazione');
+  if(t.widths)out.push('le larghezze delle colonne');if(t.heights)out.push('le altezze delle righe');if(t.merge)out.push('le celle unite');
+  if(t.aligns?.some(Boolean))out.push('gli allineamenti delle colonne');
+  if(t.cells?.some(r=>r?.some(Boolean)))out.push('i colori e gli allineamenti delle singole celle');
+  if(st.background||st.headerBackground||st.headerColor)out.push('gli sfondi');
+  if(st.borderMode||st.borderStyle||st.borderWidth!==undefined||st.borderColor||st.borderGap!==undefined)out.push('i bordi');
+  if(st.code)out.push('il carattere a spaziatura fissa');if(st.verticalAlign)out.push('la posizione nella cella');
+  return out;
+ }
+ /* La tabella dell'editor → ciò che cambia nel blocco: {table, style}. ⚠️ Una voce che l'editor non
+    ha toccato torna ESATTAMENTE com'era nel blocco (anche un `bold:false` scritto, che per la slide
+    non è lo stesso di «non scritto»): si confronta con ciò che `daBlocco` aveva dato, e si riscrive
+    solo ciò che è cambiato. Così una presentazione che esiste, aperta e richiusa, resta identica. */
+ function aBlocco(t,b,caratteri){
+  const persi=nonConservato(t);if(persi.length)throw Error('PRESENTA non conserva '+persi.join(', ')+'.');
+  const prima=daBlocco(b,caratteri).style,ora=t.style||{},stile={...(b.style||{})},uguale=(x,y)=>x===y||x===undefined&&y===false||x===false&&y===undefined;
+  for(const [da,a] of VOCI_PRESENTA){
+   if(uguale(prima[a],ora[a]))continue;
+   if(ora[a]===undefined||ora[a]===false&&b.style?.[da]===undefined)delete stile[da];
+   else if(da==='fontFamily'){const id=Object.keys(caratteri).find(k=>caratteri[k].css===ora.font);if(!id)throw Error('Carattere non disponibile.');stile.fontFamily=id;}
+   else stile[da]=ora[a];
+  }
+  const patch={table:t.rows.map(r=>r.map(c=>String(c)))};
+  if(Object.keys(stile).length||b.style)patch.style=stile;
+  return patch;
+ }
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,nonConservato};
 }));
