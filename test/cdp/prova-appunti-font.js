@@ -46,7 +46,7 @@ const primo=f=>f.split(',')[0].replace(/["']/g,'').trim();
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);
   A.equal(await c.val(`document.querySelector('.note-tabella-dialog .presenta-carattere .tbtn').textContent`),'Georgia','il dialogo propone il font dell’appunto');
   A.equal(primo(await fontDi('.note-tabella-celle textarea')),'Georgia','e le celle lo mostrano');
-  await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Annulla').click()`);await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
+  await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-bar [aria-label="Annulla"]').click()`);await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   // 4. Foglio A4, PDF e DOCX.
   await c.val(`AppuntiA4.scegli(NOTES,'a4')`);await wait(`!!document.querySelector('#noteHost .note-a4-paper .note-a4-flow p')`);
   A.equal(primo(await fontDi('#noteHost .note-a4-paper .note-a4-flow p')),'Georgia','il foglio A4 in Georgia');

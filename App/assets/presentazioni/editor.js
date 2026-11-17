@@ -459,15 +459,16 @@
  async function sistemaSlide(){
   fineScrittura();const d=D.documento,s=posizione().slide,boxes=M.sistema(s),proposta=M.applica(d,{tipo:'posizionaBlocchi',slideId:s.id,boxes}),prima=JSON.stringify({...d,revision:0}),z=corso;
   const r=await call({azione:'vista',documento:proposta});if(corso!==z||D.documento?.id!==d.id)return;
-  /* La superficie è quella del dialogo delle tabelle (.zaino-modale): titoletto in alto, la slide nel
-     mezzo con un filo di margine, Annulla e Applica nel piede. ⚠️ La larghezza della slide si calcola
-     dall'altezza che resta (90vh meno barre e margini): con width:100% e basta, su una finestra bassa
-     la slide usciva dal modale o si schiacciava. */
-  const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),piede=E('div',null,'tbar note-tabella-piede'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((90vh - 150px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
+  /* La superficie è quella del dialogo delle tabelle (.zaino-modale, appunti/tabelle.css): la cornice comune
+     delle finestre grandi, il titoletto in alto con Annulla e Applica di sola icona a destra (la veste di
+     Squig e Drawably, 17 novembre 2026), la slide nel mezzo. ⚠️ La larghezza della slide si calcola
+     dall'altezza che resta (la finestra meno la barra e i margini): con width:100% e basta, su una finestra
+     bassa la slide usciva dal modale o si schiacciava. */
+  const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((min(800px,90vh) - 120px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
   const ascolta=e=>{if(e.source===anteprima.contentWindow&&e.data?.tipo==='presenta-caricato')anteprima.contentWindow.postMessage({presenta:canaleProva,tipo:'quadro',documento:r.documento,posizione:coordinate()},'*');};window.addEventListener('message',ascolta);
-  const annulla=b('Annulla proposta',null,()=>dialog.close()),applica=b('Applica disposizione',null,()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();});
-  annulla.textContent='Annulla';applica.textContent='Applica';applica.classList.add('acc');bar.append(E('strong','Sistema la slide'));piede.append(E('span',null,'tbspazio'),annulla,applica);
-  dialog.setAttribute('aria-label','Sistema la slide');dialog.append(bar,anteprima,piede);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
+  const annulla=b('Annulla proposta','x',()=>dialog.close()),applica=b('Applica disposizione','check',()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();});
+  bar.append(E('strong','Sistema la slide'),E('span',null,'tbspazio'),annulla,applica);
+  dialog.setAttribute('aria-label','Sistema la slide');dialog.append(bar,anteprima);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
  function bloccoCampi(block,destinazione,inizio=null){
   const box=E('section',null,'presenta-blocco-editor');box.dataset.blockId=block.id;

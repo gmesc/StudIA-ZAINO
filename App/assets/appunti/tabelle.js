@@ -293,6 +293,14 @@
  /* Il font che la cella MOSTRA: il suo, altrimenti quello della tabella (o la spaziatura fissa di «Codice»);
     null = quello di chi la ospita (l'appunto, la slide). `suo` dice se la cella ne ha uno proprio. */
  function fontVisto(t,i,j){const v=valida(t);dentro(v,i,j);const x=v.cells?.[i]?.[j]||{},s=v.style;return {font:x.font||(s.code?MONO:s.font)||null,suo:!!x.font};}
+ /* Il font della SCELTA (richiesta dell'utente del 17 novembre 2026: un campo Font solo, che segue la scelta
+    fatta coi pallini o con una cella). `posizioni` null = tutta la tabella: il font va nello stile della
+    tabella e le celle perdono il loro, che lo coprirebbero — così una tabella tutta di un font resta
+    versione 1. Altrimenti il font va nelle celle scelte. */
+ function fontCelle(t,posizioni,css){
+  if(posizioni===null){const v=valida(t),stile={...v.style};if(css)stile.font=css;else delete stile.font;return coloraCelle({...v,style:stile},v.rows.flatMap((r,i)=>r.map((_,j)=>[i,j])),{font:null});}
+  return coloraCelle(t,posizioni,{font:css||null});
+ }
  function coloriVisti(t,i,j){
   const v=valida(t);dentro(v,i,j);const s=v.style,x=v.cells?.[i]?.[j]||{},testa=i===0&&v.header;
   return {background:x.background||(testa&&s.headerBackground)||s.background||null,color:x.color||(testa&&s.headerColor)||s.color||null};
@@ -369,6 +377,31 @@
   }
   for(const [pos,colore] of sistemazioni)n=coloraCelle(n,[pos],{color:colore});
   return n;
+ }
+ /* I colori della SCELTA (dialogo delle tabelle, 17 novembre 2026). Su celle sparse — una cella, una riga, una
+    colonna — vanno nelle celle; su TUTTA la tabella (`zona` 'tutta') o sulla riga d'intestazione ('intestazione')
+    finiscono nello stile, come faceva «Applica a · tabella / intestazione»: una tabella tutta di un colore resta
+    versione 1 invece di ripetere il colore in ogni cella. Lo sfondo porta con sé il testo che ci si legge sopra
+    (sfondoCelle), e anche quello, se è uguale dappertutto, passa nello stile. Un colore che non si è toccato e
+    che nessuna cella ha resta com'era nello stile. */
+ function coloraZona(t,zona,posizioni,key,valore){
+  if(key!=='background'&&key!=='color')throw Error('Colore sconosciuto: '+key);
+  const v=valida(t),celle=zona==='tutta'?v.rows.flatMap((r,i)=>r.map((_,j)=>[i,j])):zona==='intestazione'?(v.header?v.rows[0].map((_,j)=>[0,j]):null):posizioni;
+  if(!celle)throw Error('Questa tabella non ha una riga d’intestazione.');
+  const n=key==='background'?sfondoCelle(v,celle,valore):coloraCelle(v,celle,{color:valore});
+  if(!zona)return n;
+  /* Le zone si guardano una per una — l'intestazione col suo stile (headerBackground, headerColor), il corpo
+     con quello della tabella — perché il testo che sfondoCelle sistema può essere diverso nelle due (il bianco
+     di un'intestazione scura diventa nero sul giallo, il corpo non cambia). Ciò che è uguale in tutta una zona
+     passa nel suo stile; un'intestazione uguale al corpo non ne scrive una copia. */
+  const stile={...n.style},testa=v.header?v.rows[0].map((_,j)=>[0,j]):[],corpo=v.rows.flatMap((r,i)=>v.header&&!i?[]:r.map((_,j)=>[i,j]));
+  const zone=zona==='tutta'?[[testa,'header'],[corpo,'']]:[[testa,'header']];let m=n;
+  for(const k of ['background','color'])for(const [dove,pre] of zone){if(!dove.length)continue;
+   const visti=dove.map(([i,j])=>m.cells?.[i]?.[j]?.[k]??null),chiave=pre?pre+k[0].toUpperCase()+k.slice(1):k;
+   if(!visti.every(x=>x===visti[0])||k!==key&&visti[0]===null)continue;
+   if(visti[0])stile[chiave]=visti[0];else delete stile[chiave];m=coloraCelle(m,dove,{[k]:null});}
+  for(const k of ['background','color']){const h='header'+k[0].toUpperCase()+k.slice(1);if(zona==='tutta'&&stile[h]===stile[k])delete stile[h];}
+  return valida({...m,style:stile});
  }
  /* Ciò che la tavolozza risponde diventa un colore della tabella: il campione «senza colore»
     (`none`) TOGLIE il colore, non ne scrive uno. */
@@ -498,5 +531,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,perSlide};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,perSlide};
 }));

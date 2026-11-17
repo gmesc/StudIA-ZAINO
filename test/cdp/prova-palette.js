@@ -21,20 +21,20 @@ try{
  console.log('✓ MAPPE: tutti i colori, geometria compatta, tastiera, nessuno, disco, stampa, selezione e discendenti');
  await c.val('riquadriApri()');await scegli('#riquadriBody [data-k="nota"] .riq-c','#a855f7');A.equal(await c.val(`riquadriOvr().nota.col`),'#a855f7');await scegli('#riquadriBody [data-k="nota"] .riq-i','#581c87');A.equal(await c.val(`riquadriOvr().nota.ink`),'#581c87');await clicca('#riquadriBody [data-k="nota"] .riq-c');await esc();A.equal(await c.val(`document.getElementById('riquadriModal').hidden`),false);await c.val('riquadriChiudi()');
  nota=await c.val(`(()=>{const r=notesApi().save(corsoAttivo(),null,{title:'Palette tabelle'},'Testo');notesReload();bancoAssegna('A','appunti');noteOpen(r.file,NOTES);return r.file;})()`);await wait('!!NOTES.cur&&!!NOTES.mde');await c.val('AppuntiTabelleUI.apri(NOTES)');
- /* Tutti i colori delle tabelle per la strada del dialogo di oggi (17 novembre): ogni colore parte
-    dalla CELLA ATTIVA (Testo, Sfondo) e «Applica a: intestazione / tabella» lo porta allo
-    stile della tabella; poi una cella sola e il colore dei bordi. Si controlla il file scritto. */
- const cella=async(k,sezione)=>{await clicca('.note-tabella-celle .note-tabella-cella:nth-of-type('+(k+1)+') textarea');if(sezione)await clicca('.note-tabella-dialog [data-sezione="colore"]');await wait("!!document.querySelector('.note-tabella-cella-attiva')");};
- const bottone=async n=>{await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).scrollIntoView({block:'nearest'})`);await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(b=>b.textContent===${q(n)}).click()`);};
- await cella(0,true);A.match(await c.val(`document.querySelector('.note-tabella-cella-attiva strong').textContent`),/Intestazione/);
- await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#0c4a6e');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#e0f2fe');await clicca('.note-tabella-dialog [aria-label="Applica a tutta la intestazione"]');
- await cella(2);await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#1e3a8a');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#f0f9ff');await clicca('.note-tabella-dialog [aria-label="Applica a tutta la tabella"]');
+ /* Tutti i colori delle tabelle per la strada del dialogo (17 novembre, sera): i colori valgono per la SCELTA.
+    Il pallino dell'angolo (tutta la tabella) e quello della riga d'intestazione li mettono nello stile della
+    tabella; una cella sola li tiene per sé; poi il colore dei bordi. Si controlla il file scritto. */
+ const cella=async(k,sezione)=>{await clicca('.note-tabella-celle .note-tabella-cella:nth-of-type('+(k+1)+') textarea');if(sezione)await clicca('.note-tabella-dialog [data-sezione="colore"]');await wait("!!document.querySelector('.note-tabella-cella.attiva')");};
+ const pallino=async sel=>{await clicca('.note-tabella-dialog .note-tabella-pallino'+sel);await wait(`document.querySelector('.note-tabella-dialog .note-tabella-pallino${sel}').getAttribute('aria-pressed')==='true'`);};
+ await clicca('.note-tabella-dialog [data-sezione="colore"]');
+ await pallino('[data-asse="tabella"]');await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#1e3a8a');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#f0f9ff');
+ await pallino('[data-asse="riga"][data-i="0"]');await scegli('.note-tabella-dialog [aria-label="Testo della cella"]','#0c4a6e');await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#e0f2fe');
  await cella(3);await scegli('.note-tabella-dialog [aria-label="Sfondo della cella"]','#fde047');
  await clicca('.note-tabella-dialog [data-sezione="bordi"]');await scegli('.note-tabella-dialog [aria-label="Colore dei bordi"]','#0284c7');
- await bottone('Applica');await wait("!document.querySelector('.note-tabella-dialog')");
+ await clicca('.note-tabella-dialog .note-tabella-bar [aria-label="Applica"]');await wait("!document.querySelector('.note-tabella-dialog')");
  const tab=await c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.indexOf('\\x60\\x60\\x60zaino-tabella');return AppuntiTabelle.leggi(r,i).tabella;})()`);
  A.deepEqual({hb:tab.style.headerBackground,hc:tab.style.headerColor,b:tab.style.background,c:tab.style.color,bordi:tab.style.borderColor},{hb:'#e0f2fe',hc:'#0c4a6e',b:'#f0f9ff',c:'#1e3a8a',bordi:'#0284c7'},'i colori di intestazione, tabella e bordi');
- A.deepEqual(tab.cells?.[1]?.[1],{background:'#fde047'},'il colore di una cella sola');A.equal(tab.cells[0][0],null,'«a tutta l’intestazione» non lascia copie nelle celle');
+ A.deepEqual(tab.cells?.[1]?.[1],{background:'#fde047'},'il colore di una cella sola');A.equal(tab.cells[0][0],null,'tutta la tabella e l’intestazione non lasciano copie nelle celle');
  await c.val('noteSave(false,NOTES)');
  console.log('✓ APPUNTI: callout e tutti i colori delle tabelle, palette sopra il dialogo');
  await c.val(`closePops();bancoAssegna('A','fonte');openPdf('01 Botanica.pdf',1,'Botanica')`);await wait(`document.querySelector('#pdfHost .textLayer span')`);await scegli('#pdfTinta','#e0f2fe');A.equal(await c.val(`localStorage.getItem('studia.pdf.tinta')`),'#e0f2fe');A.equal(await c.val(`getComputedStyle(document.documentElement).getPropertyValue('--pdf-tinta').trim()`),'#e0f2fe');await scegli('#pdfTinta','none');A.equal(await c.val('document.documentElement.dataset.tinta'),'nessuna');

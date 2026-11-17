@@ -1,6 +1,4 @@
-.squig-dialog{position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden}
-.squig-dialog[open]{display:flex;flex-direction:column;gap:12px}
-.squig-dialog::backdrop{background:rgb(0 0 0 / .35)}
+/* La cornice della finestra (misure, margine, angoli, velo) è quella comune delle finestre grandi, in appunti/tabelle.css. */
 .squig-dialog .tbar{flex:none;gap:8px}.squig-dialog p,.squig-dialog h3{margin:0}
 .squig-aiuto,.squig-dialog small{font-size:13px;color:var(--muted)}
 .squig-corpo{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;min-height:0;flex:1}

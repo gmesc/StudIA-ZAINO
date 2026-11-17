@@ -1,7 +1,6 @@
 .note-tabella{border-collapse:collapse;width:100%;margin:.8em 0;table-layout:fixed;overflow-wrap:anywhere}
 .note-tabella th,.note-tabella td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
 :is(#noteHost,.note-host) .note-tabella{cursor:pointer}
-:is(.note-tabella-dialog,.zaino-modale){width:min(1100px,94vw);max-height:90vh;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px;overflow:auto}
 :is(.note-tabella-dialog,.zaino-modale) .tbar{flex-wrap:wrap}
 .note-tabella-dialog label{font-size:12px}
 .note-tabella-dialog input[type=number]{width:64px}
@@ -14,11 +13,19 @@
    modale grande, un filo di margine chiaro, titoletto, piede con Annulla e Applica). Le regole qui
    sotto scritte con :is() sono quella superficie; chi apre un altro modale grande prende la classe,
    non ricopia le misure. */
-/* Modale sul viewport: i margini del foglio degli appunti non ne spostano il centro. */
-:is(.note-tabella-dialog,.zaino-modale){position:fixed;inset:0;margin:auto;width:min(1240px,96vw);max-height:90vh;padding:12px;isolation:isolate}
-:is(.note-tabella-dialog,.zaino-modale)[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
-:is(.note-tabella-dialog,.zaino-modale)>.tbar{flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
-:is(.note-tabella-dialog,.zaino-modale)>.tbar>strong{margin-right:12px;font-size:16px}
+/* ⚠️ LA CORNICE DELLE FINESTRE GRANDI è UNA, qui e solo qui: il dialogo delle tabelle (APPUNTI e PRESENTA),
+   «Sistema la slide» e le finestre «Componenti Squig» e «Componenti Drawably» (.squig-dialog). L'utente ha
+   chiesto per le tabelle la veste di Squig e Drawably (17 novembre 2026): centrata sul viewport (i margini del
+   foglio degli appunti non ne spostano il centro), 1120×800 al più 94%×90%, angoli di 12 px, 20 px di
+   margine e il velo scuro dietro. Prima erano due copie con misure diverse (1240 px e 12 px di margine qui,
+   1120 e 20 in squig/ui.css). La finestra del Disegno di PRESENTA (.presenta-disegno-dialog) ha ancora una
+   copia sua, con il fondo --bg: da riassorbire. */
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden;isolation:isolate}
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)[open]{display:flex;flex-direction:column;gap:12px}
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)::backdrop{background:rgb(0 0 0 / .35)}
+:is(.note-tabella-dialog,.zaino-modale)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
+/* La barra del titolo è quella di Squig e Drawably: la barra dell'app (filetto sotto, titolo, comandi) con 8 px fra i pezzi. */
+:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)>.tbar:first-child{flex:none;margin:0;gap:8px}
 :is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
 :is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
 .note-tabella-dialog .tbtn[aria-selected=true]{background:var(--hover);color:var(--ink)}
@@ -102,11 +109,12 @@
 /* La nota sotto i comandi di un blocco sta a sinistra coi comandi (la regola generale la centra in una riga). */
 .note-tabella-cella-attiva>.note-tabella-nota{align-self:flex-start}
 .note-tabella-cella.scelta.attiva,.note-tabella-cella.scelta:focus-within{outline:none}
-.note-tabella-angolo{display:block}
-/* Il pallino col numero: si sceglie, si trascina; la scelta è il pieno teal col numero bianco. */
+/* Il pallino col numero: si sceglie, si trascina; la scelta è il pieno teal col numero bianco. Quello
+   dell'angolo, senza numero, sceglie tutta la tabella e non si trascina. */
 .note-tabella-pallino{justify-self:center;align-self:center;width:24px;height:24px;margin:4px;padding:0;border-radius:50%;border:1px solid var(--muted);background:var(--panel);color:var(--ink);
   font:600 11px/1 var(--font-text),var(--emoji-font),sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .note-tabella-pallino[aria-pressed=true]{background:var(--teal-strong,#0f766e);border-color:var(--teal-strong,#0f766e);color:#fff}
+.note-tabella-pallino[data-asse=tabella]{cursor:pointer}
 .note-tabella-pallino:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:2px}
 .note-tabella-pallino.bersaglio{border-color:var(--teal-strong,#0f766e);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 35%,transparent)}
 .note-tabella-celle.trascina,.note-tabella-celle.trascina .note-tabella-pallino{cursor:grabbing}
@@ -115,12 +123,10 @@
    Ora l'altezza è fissa, e anche quella delle opzioni: ogni scheda sta in un blocco con UNA riga di
    comandi (i gruppi «Applica a», «Allineamento», «Riga» sono a destra dei campi, non sotto), e la
    griglia prende il resto. In una finestra stretta le opzioni scorrono dentro il loro spazio. */
-.note-tabella-dialog[open]{height:min(780px,92vh)}
-/* ⚠️ 228 px e non più 118: la scheda Testo ha ora DUE blocchi, «Tutta la tabella» e il font della cella
-   attiva (richiesta dell'utente del 17 novembre 2026, che lo ha voluto lì: «Spostalo in Testo»). L'altezza
-   è una per tutte le schede — la griglia non deve saltare passando dall'una all'altra — ed è quella che
-   serve alla più alta, MISURATA (contenuto della scheda Testo: 228 px; le altre ne usano 118). */
-.note-tabella-opzioni{height:228px;max-height:none;flex:none}
+/* ⚠️ L'altezza è una per tutte le schede — la griglia non deve saltare passando dall'una all'altra — ed è quella
+   che serve alla più alta, MISURATA: la scheda Tabella con la cella attiva, 117 px (17 novembre 2026, dopo che
+   la scheda Testo è tornata a un blocco solo: tolto il font della cella, ne usava 228). */
+.note-tabella-opzioni{height:118px;max-height:none;flex:none}
 .note-tabella-celle{max-height:none;min-height:0}
 .note-tabella-opzioni .note-tabella-applica{align-self:end}
 .note-tabella-dialog .presenta-formati [data-formato=code]{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -151,3 +157,18 @@
    suo contenuto, e senza `align-content:start` lo spazio in più si spartiva fra le righe — ogni riga
    si allungava, e un'altezza scritta (8,5 mm, 12 mm) non si vedeva. */
 .note-tabella-celle{align-content:start}
+/* ---- Scelta e scrittura (richiesta dell'utente del 17 novembre 2026) -----------------------------------
+   Un clic SCEGLIE la cella (il contorno teal, `.attiva`); il doppio clic la apre per scrivere (`.scrive`).
+   Scelta ma chiusa, la casella è in sola lettura: niente cursore e niente selezione del testo trascinando,
+   e il puntatore è quello di una cella, non del testo. Aperta, torna il cursore di testo. */
+.note-tabella-cella{cursor:default}
+.note-tabella-cella.scrive{cursor:text}
+.note-tabella-celle .note-tabella-cella textarea[readonly]{caret-color:transparent;user-select:none;cursor:default}
+.note-tabella-celle .note-tabella-cella.scrive textarea{cursor:text}
+/* Fuori dalla scelta, il fuoco (Tab) su una cella non disegna un secondo contorno: la sceglie, e il contorno è quello. */
+.note-tabella-cella:focus-within:not(.attiva){outline:none}
+/* ---- La barra del titolo come quella di Squig e Drawably --------------------------------------------
+   Il titolo, «Stile», e a destra Annulla e Applica di sola icona: senza i filetti fra un bottone e l'altro
+   (quelli restano fra le schede, nella seconda barra). */
+:is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn::before{content:none}
+:is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn{margin-left:0}
