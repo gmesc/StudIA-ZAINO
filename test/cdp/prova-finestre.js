@@ -13,7 +13,7 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp'),q=JSON.stringify;
 const FOTO='/private/tmp/zaino-finestre';
 async function wait(e,che,n=150){for(let i=0;i<n;i++){if(await c.val(e))return;await c.pausa(100);}throw Error('Attesa: '+(che||e));}
-const MISURA=sel=>`(()=>{const d=document.querySelector(${q(sel)});if(!d)return null;const s=getComputedStyle(d),r=d.getBoundingClientRect(),bar=d.firstElementChild,bs=getComputedStyle(bar),br=bar.getBoundingClientRect(),t=bar.querySelector(':scope>strong'),x=bar.querySelector(':scope>.zaino-annulla'),ok=x?.nextElementSibling;
+const MISURA=sel=>`(()=>{const d=document.querySelector(${q(sel)});if(!d)return null;const s=getComputedStyle(d),r=d.getBoundingClientRect(),bar=d.firstElementChild,bs=getComputedStyle(bar),br=bar.getBoundingClientRect(),t=bar.querySelector(':scope>strong'),x=bar.querySelector('.zaino-annulla'),ok=x?.nextElementSibling;
  const velo=d.tagName==='DIALOG'?getComputedStyle(d,'::backdrop').backgroundColor:getComputedStyle(d.closest('.zaino-modale-velo')||d.parentElement).backgroundColor;
  const ico=b=>{if(!b)return null;const q=b.getBoundingClientRect();return {icona:b.querySelector('svg')?.dataset.icona||null,testo:b.textContent.trim(),misura:Math.round(q.width)+'×'+Math.round(q.height),destra:Math.round(r.right-q.right),sopra:Math.round(q.top-r.top)};};
  return {raggio:s.borderRadius,bordo:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,fondo:s.backgroundColor,margine:s.padding,velo,
@@ -28,14 +28,25 @@ const S={};
 const FINESTRE=[
  {nome:'Componenti Squig',sel:'.squig-dialog:not(.drawably-dialog)[open]',conferma:true,apri:'void ZainoSquigUI.apri()'},
  {nome:'Componenti Drawably',sel:'.drawably-dialog[open]',conferma:true,apri:'void ZainoDrawablyUI.apri()'},
- {nome:'Tabella (APPUNTI)',sel:'.note-tabella-dialog[open]',conferma:true,prima:async()=>{await c.val(`(()=>{bancoForma('uno');bancoAssegna('A','appunti');noteOpen(${q(S.nota)},NOTES);})()`);await wait('!!NOTES.cur&&!!NOTES.mde','l’appunto');},apri:`document.querySelector('#noteHost .ncb-tabella').click()`},
+ {nome:'Tabella (APPUNTI)',sel:'.note-tabella-dialog[open]',conferma:true,prima:appunto,apri:`document.querySelector('#noteHost .ncb-tabella').click()`},
  {nome:'Disegno (PRESENTA)',sel:'.presenta-disegno-dialog[open]',conferma:true,prima:presenta,apri:`(()=>{document.querySelector('#presentaPane [aria-label="Inserisci"]').click();document.querySelector('.presenta-voci-menu [aria-label="Disegno"]').click();})()`},
+ {nome:'Nuova slide',sel:'.presenta-scelta-modello[open]',conferma:false,prima:presenta,apri:`document.querySelector('#presentaPane .presenta-scaletta [aria-label="Nuova slide"]').click()`},
+ {nome:'Scegli un’animazione',sel:'.presenta-galleria-animazioni[open]',conferma:true,prima:testo,apri:`document.querySelector('#presentaPane [aria-label="Scegli un’animazione"]').click()`},
+ {nome:'Prova la slide',sel:'.presenta-prova-animazioni[open]',conferma:false,prima:testo,apri:`document.querySelector('#presentaPane [aria-label="Prova la slide"]').click()`},
+ {nome:'Inserisci dallo zaino (menu della LIM)',sel:'.lim-menu.presenta-materiali[open]',conferma:false,prima:presenta,apri:`(()=>{document.querySelector('#presentaPane [aria-label="Inserisci"]').click();document.querySelector('.presenta-voci-menu [aria-label="Dallo zaino"]').click();})()`},
  {nome:'Sistema la slide',sel:'.presenta-sistema-dialog[open]',conferma:true,prima:presenta,apri:`(()=>{[...document.querySelectorAll('#presentaPane .presenta-tabs .tbtn')].find(b=>b.textContent.trim()==='Layout').click();})()`,dopo:`document.querySelector('#presentaPane .presenta-bacchetta').click()`},
 ];
+async function appunto(){await c.val(`(()=>{bancoForma('uno');bancoAssegna('A','appunti');if(NOTES.cur?.file!==${q(S.nota)})noteOpen(${q(S.nota)},NOTES);})()`);await wait('!!NOTES.cur&&!!NOTES.mde&&!!document.querySelector("#noteHost .note-lingua")','l’appunto');}
 async function presenta(){
  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=Documento]')",'PRESENTA');
  if(!S.doc){const r=await call({azione:'crea',title:'Finestre di prova'});A(r.ok,r.error);S.doc=r.documento.id;}
  if((await c.val('ZainoPresenta.documento?.id'))!==S.doc){await c.val(`ZainoPresenta.apri(${q(S.doc)})`);await wait(`ZainoPresenta.documento?.id===${q(S.doc)}`,'la presentazione di prova');}
+}
+// Le animazioni sono degli oggetti, non del titolo: un blocco di testo, inserito una volta e scelto.
+async function testo(){
+ await presenta();
+ if(!S.testo){await c.val(`(()=>{document.querySelector('#presentaPane [aria-label="Inserisci"]').click();document.querySelector('.presenta-voci-menu [aria-label="Testo"]').click();})()`);await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="text")','il blocco di testo');await chiudi();S.testo=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").id');}
+ await c.val(`ZainoPresenta.selezionaOggetto(${q(S.testo)})`);await wait(`!!document.querySelector('#presentaPane [aria-label="Scegli un’animazione"]')`,'il pannello delle animazioni');
 }
 async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:popover-open').forEach(p=>{try{p.hidePopover();}catch(e){}});document.querySelectorAll('dialog[open]').forEach(d=>d.close());})()`);await c.pausa(150);}
 (async()=>{
@@ -46,6 +57,8 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
  try{
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
   S.nota=await c.val(`(()=>{const r=notesApi().save('biologia',null,{title:'Finestre'},'Testo.');notesReload();return r.file;})()`);
+  // Un'immagine nell'album: senza media né parole chiave «Inserisci dallo zaino» mostra solo un avviso, e la finestra non c'è.
+  S.album=await c.val(`(()=>{const k=document.createElement('canvas');k.width=64;k.height=36;k.getContext('2d').fillRect(0,0,64,36);const r=window.vault.album.salva('biologia',{origine:'foto',materiale:'finestre.png',didascalia:'Finestre',dati:k.toDataURL('image/png')});try{fotoAggiorna();}catch(e){}return r.voce.id;})()`);
   for(const tema of ['chiaro','scuro']){
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);esiti[tema]={};
    for(const f of FINESTRE){
@@ -53,6 +66,7 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
      await chiudi();if(f.prima)await f.prima();await c.val(f.apri);if(f.dopo){await c.pausa(300);await c.val(f.dopo);}
      await wait(`!!document.querySelector(${q(f.sel)})`,'la finestra «'+f.nome+'»',100);await c.pausa(350);
      esiti[tema][f.nome]=await c.val(MISURA(f.sel));await foto(tema+'-'+f.nome.replace(/[^\wàèéìòù]+/gi,'-').toLowerCase(),f.sel);
+     if(f.chiudi){await c.val(f.chiudi);await wait(`!document.querySelector(${q(f.sel)})`,'«'+f.nome+'» si chiude');}
      if(f.nome==='Tabella (APPUNTI)'){
       // La scheda accesa si distingue (fondo e segno dei comandi premuti), le altre no.
       const schede=await c.val(`[...document.querySelectorAll('.note-tabella-dialog .note-tabella-sezioni>[role=tab]')].map(b=>[b.getAttribute('aria-selected'),getComputedStyle(b).backgroundColor,getComputedStyle(b).color])`);
@@ -87,6 +101,7 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
    localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna();return true;})()`).catch(e=>console.log('⚠️ ripristino: '+e.message));
   if(S.doc)fs.rmSync(path.join(vault,'Zaini/biologia/PRESENTAZIONI',S.doc),{recursive:true,force:true});
   if(S.nota)try{require('../../lib/appunti').remove(vault,'biologia',S.nota);}catch(e){}
+  if(S.album)try{require('../../lib/album').rimuovi(vault,'biologia',S.album,{insisti:true});}catch(e){}
   await c.invia('Emulation.clearDeviceMetricsOverride');
   const avvio=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait(`performance.timeOrigin!==${avvio}&&!!window.ZainoPresenta&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`,'l’app ricaricata',200);
  }

@@ -354,7 +354,10 @@ async function riordinaMiniature(da,a,dentro=false){
   const ritaglioSalvato=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop');assert(ritaglioSalvato);assert(Math.abs(ritaglioSalvato.width*ritaglioSalvato.aspect/ritaglioSalvato.height-1)>.001,'il bordo cambia le proporzioni del ritaglio');
   await frameWait('!!document.querySelector(".presenta-immagine-ritagliata image") && document.querySelector(".reveal").dataset.bloccato==="false"');
   assert((await frameVal('document.querySelector(".presenta-immagine-ritagliata image").getAttribute("href")')).startsWith('presenta:'));
-  await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');await click('16:9');await click('Annulla ritaglio');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);
+  await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');
+  // La veste di tutte le finestre (18 novembre 2026): la cornice comune e, in alto a destra, la x e la spunta di sola icona.
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector('.presenta-ritaglio-dialog'),bar=d.firstElementChild;return {modale:d.classList.contains('zaino-modale'),destra:[...bar.querySelectorAll(':scope>.tbtn')].slice(-2).map(b=>b.querySelector('svg')?.dataset.icona+(b.textContent.trim()?' '+b.textContent.trim():'')+(b.classList.contains('zaino-annulla')?' rossa':''))};})()`),{modale:true,destra:['x rossa','check']},'il ritaglio ha la veste delle finestre');
+  await click('16:9');await click('Annulla ritaglio');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);
   await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');await click('Rimuovi ritaglio');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),undefined);await click('Annulla nella presentazione');
   const geometriaSalvata=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box');
 
@@ -502,6 +505,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Layout');assert.equal(await c.val(`document.querySelector('.presenta-layout-compatti .presenta-bacchetta svg')?.dataset.icona`),'bacchetta','la tessera ha la stessa icona della voce di menu');
   await click('Audio');await click('Scegli e prova il frammento');
   await wait(`!!document.querySelector('.presenta-clip-dialog[open]') && !document.querySelector('[aria-label="Inizio del frammento"]').disabled`);
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector('.presenta-clip-dialog'),bar=d.firstElementChild;return {modale:d.classList.contains('zaino-modale'),destra:[...bar.querySelectorAll(':scope>.tbtn')].slice(-2).map(b=>b.querySelector('svg')?.dataset.icona+(b.textContent.trim()?' '+b.textContent.trim():'')+(b.classList.contains('zaino-annulla')?' rossa':''))};})()`),{modale:true,destra:['x rossa','check']},'il frammento ha la veste delle finestre');
   await c.val(`(()=>{const a=document.querySelector('[aria-label="Inizio del frammento"]'),b=document.querySelector('[aria-label="Fine del frammento"]');a.value='.2';b.value='.6';b.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await c.clicca('[aria-label="Prova il frammento"]');await c.clicca('[aria-label="Pausa frammento"]');await c.clicca('[aria-label="Applica frammento"]');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="audio").start'),.2);

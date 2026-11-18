@@ -1,4 +1,4 @@
-/* La cornice della finestra (misure, margine, angoli, velo) è quella comune delle finestre grandi, in appunti/tabelle.css. */
+/* La cornice della finestra (misure, margine, angoli, velo) è quella di tutte le finestre, .zaino-modale.zaino-modale-grande in interfaccia/finestra.css. */
 .squig-dialog .tbar{flex:none;gap:8px}.squig-dialog p,.squig-dialog h3{margin:0}
 .squig-aiuto,.squig-dialog small{font-size:13px;color:var(--muted)}
 .squig-corpo{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;min-height:0;flex:1}

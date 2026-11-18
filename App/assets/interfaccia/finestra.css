@@ -22,5 +22,8 @@
 :root .zaino-modale-velo{background:rgb(0 0 0 / .35)}
 /* La barra del titolo: quella dell'app (filetto sotto, comandi da 40 px con .tbar-ctl), 8 px fra i pezzi, senza filetti fra
    un bottone e l'altro. Il titolo è il <strong> della barra. */
-:root .zaino-modale>.tbar:first-child{flex:none;margin:0;gap:8px;position:static}
-:root .zaino-modale>.tbar:first-child>strong{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ⚠️ Margini, altezza e filetto si riscrivono qui: alcune finestre avevano una regola loro che toglieva bordo e margine alle
+   loro barre (la galleria delle animazioni, `.presenta-galleria-animazioni>.tbar{border:0;padding:0}`), e il titolo
+   finiva più in alto e più a destra della x di Squig. */
+:root .zaino-modale>.tbar:first-child{flex:none;margin:0;gap:8px;position:static;min-height:var(--tb-bar-h);padding:var(--tb-bar-pad-y) var(--tb-bar-pad-x);border:0;border-bottom:1px solid var(--line);background:var(--panel)}
+:root .zaino-modale>.tbar:first-child>strong{font-size:var(--fs);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}/* il corpo del testo dell'app, come il titolo di Squig: alcune finestre (i dizionari) avevano 13 px */
