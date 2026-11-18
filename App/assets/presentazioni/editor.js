@@ -192,26 +192,33 @@
     destra la galleria che scorre in orizzontale coi layout di TUNING — i preinstallati e quelli fatti dall'utente
     (ZainoPreset.elenco('disposizione')) —, ognuno con lo schema dei suoi riquadri (.presenta-schema-modello, quello della
     finestra «Nuova slide») e il suo nome. Il layout si applica con l'operazione `disponiSlide` del modello: un passo solo di
-    annulla anche su tutte le slide. In fondo resta la bacchetta di «Sistema la slide», che si apre solo da qui. */
+    annulla anche su tutte le slide. Dopo i preinstallati, la bacchetta di «Sistema la slide», che si apre anche dal menu «…»
+    della miniatura. */
  let ambitoLayout='slide';
  function layoutPronti(){
   const box=E('section',null,'presenta-stili-compatti presenta-layout-compatti tbar-ctl'),controlli=E('div',null,'presenta-stili-controlli'),galleria=E('div',null,'presenta-stili-galleria');galleria.setAttribute('role','group');galleria.setAttribute('aria-label','Layout');
   const scelta=campo('Applica il layout a',ambitoLayout,v=>{ambitoLayout=v;},{opzioni:[['slide','Questa slide'],['tutte','Tutte le slide']]});scelta.firstElementChild.textContent='Applica a';
   controlli.append(scelta,b('Apri TUNING',null,()=>ZainoTuning.apri('disposizione')));box.append(controlli,galleria);
   let voci=[];try{voci=window.ZainoPreset?ZainoPreset.elenco('disposizione'):[];}catch(e){window.toast?.(e.message,false);}
-  for(const v of voci){
+  /* L'ordine (richiesta dell'utente del 18 novembre 2026): i layout preinstallati, poi «Sistema la slide» come ultima tessera fissa,
+     poi i layout fatti dall'utente in TUNING. */
+  const tessera=v=>{
    const cella=E('div',null,'presenta-stile-tessera'),bt=b(v.nome,null,()=>op({tipo:'disponiSlide',modo:v.valore,tutte:ambitoLayout==='tutte'},{struttura:true}));bt.classList.add('presenta-stile-pronto');bt.dataset.disposizione=v.id;
    const mini=E('div',null,'presenta-schema-modello');mini.setAttribute('aria-hidden','true');
    for(const r of PresentaDisposizioni.esempio(v.valore)){const segno=E('i');Object.assign(segno.style,{left:r.box.x+'%',top:r.box.y+'%',width:r.box.width+'%',height:r.box.height+'%'});segno.dataset.titolo=String(r.tipo==='title');segno.dataset.media=String(r.tipo==='image');mini.append(segno);}
    bt.replaceChildren(mini,E('span',v.nome,'presenta-stile-nome'));bt.title=v.nome+' · '+(v.protetto?'preinstallato':'fatto in TUNING')+'. Puoi annullare.';cella.append(bt);galleria.append(cella);
-  }
+  };
+  voci.filter(v=>v.protetto).forEach(tessera);
   const sistema=E('div',null,'presenta-stile-tessera');sistema.append(bacchetta());galleria.append(sistema);
+  voci.filter(v=>!v.protetto).forEach(tessera);
   return box;
  }
+ // La bacchetta di «Sistema la slide»: l'icona `bacchetta` di UiIcone, la stessa della voce nel menu «…» della miniatura.
  function bacchetta(){
   const bt=b('Sistema la slide',null,sistemaSlide);bt.classList.add('presenta-bacchetta','presenta-modello');bt.title='Sistema la slide · mostra una proposta prima di applicarla';
-  bt.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 12-12 4 4L8 24z" transform="translate(0 -3)"/><path d="m13 8 4 4M5 3v4M3 5h4M19 2v4M17 4h4M20 17v4M18 19h4"/></svg>';return bt;
+  bt.innerHTML=UiIcone.svg('bacchetta');return bt;
  }
+
  const nomiOggetti={title:'Titolo',text:'Testo',list:'Testo',math:'Formula',image:'Immagine',audio:'Audio',video:'Video',shape:'Forma',table:'Tabella',navbar:'Navbar', 'page-number':'Numero pagina',drawing:'Disegno'};
  let ambitoStile='slide';
  // Uno stile o un layout nuovo, cambiato o eliminato in TUNING si vede subito nelle sezioni STILE e LAYOUT.
@@ -298,7 +305,7 @@
   if(p.h>0)voce('Rendi approfondimento della slide precedente','arrow-down',()=>op({tipo:'approfondisciSlide',destinazione:D.documento.stacks[p.h-1].slides[0].id},{struttura:true}));
   if(p.v>0)voce('Rendi slide principale','arrow-up',()=>op({tipo:'riordinaSlide',destinazione:p.stack.slides[0].id,dopo:true},{struttura:true}));
   const autonomo=voce('Sfondo autonomo','image',()=>op({tipo:'sfondoAutonomo',autonomo:!p.slide.backgroundIndependent},{struttura:true}),!D.documento.backgroundCommon);autonomo.setAttribute('aria-pressed',String(!!p.slide.backgroundIndependent));autonomo.title='Sgancia questa slide dallo sfondo comune per modificarla separatamente.';
-  voce('Copia stile','copy',()=>{stileCopiato=M.stileSlide(posizione().slide,D.documento);});voce('Incolla stile','palette',()=>op({tipo:'incollaStile',stile:stileCopiato},{struttura:true}),!stileCopiato);voce('Stato successivo animato','layers',()=>aggiungi('statoSuccessivo',p.v?'sotto':'destra'));voce('Sposta prima','chevron-up',()=>sposta(-1),p.v?p.v===1:p.h===0);voce('Sposta dopo','chevron-down',()=>sposta(1),p.v?p.v===p.stack.slides.length-1:p.h===D.documento.stacks.length-1);voce('Elimina slide','trash-2',()=>{if(confirm('Eliminare questa slide? Puoi ripristinarla con Annulla.'))op({tipo:'eliminaSlide'},{struttura:true});},M.posizioni(D.documento).length===1);popup('',bar,x,y);
+  voce('Copia stile','copy',()=>{stileCopiato=M.stileSlide(posizione().slide,D.documento);});voce('Incolla stile','palette',()=>op({tipo:'incollaStile',stile:stileCopiato},{struttura:true}),!stileCopiato);voce('Sistema la slide','bacchetta',sistemaSlide);voce('Stato successivo animato','layers',()=>aggiungi('statoSuccessivo',p.v?'sotto':'destra'));voce('Sposta prima','chevron-up',()=>sposta(-1),p.v?p.v===1:p.h===0);voce('Sposta dopo','chevron-down',()=>sposta(1),p.v?p.v===p.stack.slides.length-1:p.h===D.documento.stacks.length-1);voce('Elimina slide','trash-2',()=>{if(confirm('Eliminare questa slide? Puoi ripristinarla con Annulla.'))op({tipo:'eliminaSlide'},{struttura:true});},M.posizioni(D.documento).length===1);popup('',bar,x,y);
  }
  function nascondiBubble(){bubble?.remove();bubble=null;bubbleRect=null;}
  function posizionaBubble(a){

@@ -495,6 +495,13 @@ async function riordinaMiniature(da,a,dentro=false){
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
   await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');await c.clicca('[aria-label="Applica disposizione"]');
   assert.notDeepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
+  /* «Sistema la slide» anche nel menu «…» della miniatura (18 novembre 2026), dopo «Incolla stile», con la stessa icona della tessera:
+     apre la stessa finestra. */
+  await c.val(`document.querySelector('#presentaPane .presenta-scaletta [aria-label^="Comandi della slide"]').click()`);await wait(`!!document.querySelector('.presenta-voci-menu [aria-label="Sistema la slide"]')?.closest(':popover-open')`);
+  assert.deepEqual(await c.val(`(()=>{const m=document.querySelector('.presenta-voci-menu [aria-label="Sistema la slide"]').closest('.presenta-voci-menu'),v=[...m.querySelectorAll('.tbtn')].map(b=>b.getAttribute('aria-label')),i=v.indexOf('Sistema la slide');return [v[i-1],m.querySelector('[aria-label="Sistema la slide"] svg')?.dataset.icona];})()`),['Incolla stile','bacchetta'],'nel menu «…», dopo «Incolla stile», con l’icona bacchetta');
+  await c.clicca('.presenta-voci-menu [aria-label="Sistema la slide"]');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');await c.clicca('[aria-label="Annulla proposta"]');
+  assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
+  await click('Layout');assert.equal(await c.val(`document.querySelector('.presenta-layout-compatti .presenta-bacchetta svg')?.dataset.icona`),'bacchetta','la tessera ha la stessa icona della voce di menu');
   await click('Audio');await click('Scegli e prova il frammento');
   await wait(`!!document.querySelector('.presenta-clip-dialog[open]') && !document.querySelector('[aria-label="Inizio del frammento"]').disabled`);
   await c.val(`(()=>{const a=document.querySelector('[aria-label="Inizio del frammento"]'),b=document.querySelector('[aria-label="Fine del frammento"]');a.value='.2';b.value='.6';b.dispatchEvent(new Event('input',{bubbles:true}));})()`);

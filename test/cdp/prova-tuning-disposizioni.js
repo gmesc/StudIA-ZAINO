@@ -66,6 +66,8 @@ async function chiudi(){await premi('Chiudi');await wait('!document.querySelecto
   /* Dal 18 novembre 2026 la sezione si chiama LAYOUT e mostra tutti i layout di TUNING: i tre preinstallati e quelli dell'utente. */
   A.equal(await c.val('document.querySelectorAll("#presentaPane [data-disposizione]").length'),5,'i tre preinstallati e le due disposizioni dell’utente');
   A.equal(await c.val('[...document.querySelectorAll("#presentaPane [data-disposizione]")].filter(b=>!["image-left","text-left","image-top"].includes(b.dataset.disposizione)).length'),2,'le due dell’utente');
+  // L'ordine: i preinstallati, poi «Sistema la slide» come ultima tessera fissa, poi quelli dell'utente.
+  A.deepEqual(await c.val('[...document.querySelectorAll("#presentaPane .presenta-layout-compatti .presenta-stili-galleria>.presenta-stile-tessera>.tbtn")].map(b=>b.dataset.disposizione||b.getAttribute("aria-label")).slice(0,4)'),['image-left','text-left','image-top','Sistema la slide'],'i preinstallati, poi «Sistema la slide», poi quelli dell’utente');
   const atteso=await c.val('(()=>{const s=ZainoPresenta.documento.stacks.flatMap(p=>p.slides).find(s=>s.id==='+q(sid)+');return PresentaModello.disponi(s,'+voce('Disposizione personale')+'.valore);})()');
   await c.clicca('#presentaPane [data-disposizione='+q(id)+']');
   await wait('ZainoPresenta.documento.stacks.flatMap(p=>p.slides).find(s=>s.id==='+q(sid)+').blocks.find(b=>b.type==="title").style.box.y===10');
