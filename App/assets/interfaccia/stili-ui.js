@@ -64,7 +64,7 @@
   }));
   azioni.append(personalizza,salva,rimuovi,esporta);d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Chiudi',fn:()=>d.close()},conferma:usa}).barra,info,etichetta('Stile',selettore),importa,file,preview,campi,errore,azioni);
   d.addEventListener('keydown',e=>e.stopPropagation());
-  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);elenco();visibilita();d.showModal();selettore.onchange();
+  d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);elenco();visibilita();d.showModal();selettore.focus();selettore.onchange();// il fuoco sul primo campo, non sulla x della barra
  }
  window.ZainoStiliUI={apri,anteprima};
 })();

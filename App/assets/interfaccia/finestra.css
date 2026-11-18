@@ -17,6 +17,9 @@
 :root .zaino-modale{box-sizing:border-box;padding:6px 20px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto;isolation:isolate;max-width:94vw;max-height:90vh;box-shadow:none}
 :root dialog.zaino-modale{position:fixed;inset:0;margin:auto}
 :root dialog.zaino-modale[open]{display:flex;flex-direction:column;gap:12px}
+/* Un bottone figlio diretto della finestra resta largo quanto il suo testo (la colonna flessibile lo allargava a tutta la riga:
+   «Importa file…» negli Stili della community). */
+:root dialog.zaino-modale[open]>:is(button,.tbtn){align-self:flex-start}
 :root .zaino-modale-grande{width:min(1120px,94vw);height:min(800px,90vh);overflow:hidden}
 .zaino-modale::backdrop{background:rgb(0 0 0 / .35)}
 :root .zaino-modale-velo{background:rgb(0 0 0 / .35)}
