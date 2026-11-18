@@ -380,3 +380,7 @@
 .presenta-navbar-dock{position:static;max-width:100%;box-shadow:none;flex:none}
 
 .presenta-animazioni .presenta-azione>.presenta-sequenza-campo{width:184px}
+/* LAYOUT (18 novembre 2026): la sezione ha la struttura e le classi di STILE; la tessera di un layout mostra lo schema dei suoi
+   riquadri grande quanto l'anteprima di una tessera di stile (.presenta-layout-campione: tutta la larghezza, 88 px). */
+.presenta-layout-compatti .presenta-stile-pronto>.presenta-schema-modello{width:100%;height:88px;box-sizing:border-box;background:var(--bg);flex:none}
+.presenta-layout-compatti .presenta-stile-tessera>.presenta-bacchetta.tbtn{width:100%;height:100%;min-height:124px;box-sizing:border-box}

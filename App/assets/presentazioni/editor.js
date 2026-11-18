@@ -187,20 +187,25 @@
   immagine.innerHTML='<svg viewBox="0 0 48 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="46" height="34" stroke="currentColor"/><circle cx="34" cy="11" r="4" fill="currentColor"/><path d="M2 30 16 15 26 25 33 19 46 33" stroke="currentColor" stroke-width="2"/></svg>';
   testo.append(E('span','Una nuova idea'),E('i'),E('i'),E('i'));mini.append(titolo,immagine,testo);return mini;
  }
- function modelli(){
-  const box=E('div',null,'presenta-modelli');box.setAttribute('role','group');box.setAttribute('aria-label','Disposizioni pronte');
-  for(const [nome,label]of [['image-left','Immagine a sinistra'],['text-left','Testo a sinistra'],['image-top','Immagine sopra']]){
-   const bt=b(label,null,()=>modello(nome));bt.classList.add('presenta-modello');bt.replaceChildren(campioneLayout(nome));box.append(bt);
-  }
-  /* Dopo le tre di sempre, le disposizioni fatte in TUNING (interfaccia/preset-tuning.js): `disponi` le prende
-     così come sono. La miniatura è lo schema dei riquadri della finestra «Nuova slide» (.presenta-schema-modello),
-     su una slide d'esempio, e sotto il nome: lo schema da solo non dice quale sia. */
-  let mie=[];try{mie=window.ZainoPreset?ZainoPreset.elenco('disposizione').filter(v=>!v.protetto):[];}catch(e){window.toast?.(e.message,false);}
-  for(const v of mie){
-   const bt=b(v.nome,null,()=>modello(v.valore));bt.classList.add('presenta-modello');bt.dataset.disposizione=v.id;const mini=E('div',null,'presenta-schema-modello');mini.setAttribute('aria-hidden','true');
+ /* ---- LAYOUT (era «Disposizione»; richiesta dell'utente del 18 novembre 2026) --------------------------------------------
+    La stessa struttura della sezione STILE e le sue classi: a sinistra «Applica a» (questa slide o tutte) e «Apri TUNING»; a
+    destra la galleria che scorre in orizzontale coi layout di TUNING — i preinstallati e quelli fatti dall'utente
+    (ZainoPreset.elenco('disposizione')) —, ognuno con lo schema dei suoi riquadri (.presenta-schema-modello, quello della
+    finestra «Nuova slide») e il suo nome. Il layout si applica con l'operazione `disponiSlide` del modello: un passo solo di
+    annulla anche su tutte le slide. In fondo resta la bacchetta di «Sistema la slide», che si apre solo da qui. */
+ let ambitoLayout='slide';
+ function layoutPronti(){
+  const box=E('section',null,'presenta-stili-compatti presenta-layout-compatti tbar-ctl'),controlli=E('div',null,'presenta-stili-controlli'),galleria=E('div',null,'presenta-stili-galleria');galleria.setAttribute('role','group');galleria.setAttribute('aria-label','Layout');
+  const scelta=campo('Applica il layout a',ambitoLayout,v=>{ambitoLayout=v;},{opzioni:[['slide','Questa slide'],['tutte','Tutte le slide']]});scelta.firstElementChild.textContent='Applica a';
+  controlli.append(scelta,b('Apri TUNING',null,()=>ZainoTuning.apri('disposizione')));box.append(controlli,galleria);
+  let voci=[];try{voci=window.ZainoPreset?ZainoPreset.elenco('disposizione'):[];}catch(e){window.toast?.(e.message,false);}
+  for(const v of voci){
+   const cella=E('div',null,'presenta-stile-tessera'),bt=b(v.nome,null,()=>op({tipo:'disponiSlide',modo:v.valore,tutte:ambitoLayout==='tutte'},{struttura:true}));bt.classList.add('presenta-stile-pronto');bt.dataset.disposizione=v.id;
+   const mini=E('div',null,'presenta-schema-modello');mini.setAttribute('aria-hidden','true');
    for(const r of PresentaDisposizioni.esempio(v.valore)){const segno=E('i');Object.assign(segno.style,{left:r.box.x+'%',top:r.box.y+'%',width:r.box.width+'%',height:r.box.height+'%'});segno.dataset.titolo=String(r.tipo==='title');segno.dataset.media=String(r.tipo==='image');mini.append(segno);}
-   bt.replaceChildren(mini,E('span',v.nome));box.append(bt);
+   bt.replaceChildren(mini,E('span',v.nome,'presenta-stile-nome'));bt.title=v.nome+' · '+(v.protetto?'preinstallato':'fatto in TUNING')+'. Puoi annullare.';cella.append(bt);galleria.append(cella);
   }
+  const sistema=E('div',null,'presenta-stile-tessera');sistema.append(bacchetta());galleria.append(sistema);
   return box;
  }
  function bacchetta(){
@@ -208,10 +213,9 @@
   bt.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 12-12 4 4L8 24z" transform="translate(0 -3)"/><path d="m13 8 4 4M5 3v4M3 5h4M19 2v4M17 4h4M20 17v4M18 19h4"/></svg>';return bt;
  }
  const nomiOggetti={title:'Titolo',text:'Testo',list:'Testo',math:'Formula',image:'Immagine',audio:'Audio',video:'Video',shape:'Forma',table:'Tabella',navbar:'Navbar', 'page-number':'Numero pagina',drawing:'Disegno'};
- let ambitoStile='slide',stiliPersonali=Array(6).fill(null);
- function rileggiStili(){try{const r=ZainoRaccolta.elenco('slide',true);stiliPersonali=Array.from({length:6},(_,i)=>{const p=r.find(x=>x.id==='slot-'+i)?.pacchetto;return p?{...p.stile,nome:p.nome}:null;});}catch(e){window.toast?.(e.message,false);}}
- rileggiStili();window.addEventListener('zaino-stili-cambiati',()=>{rileggiStili();if(host&&D.documento)campiSlide();});
- // Una disposizione nuova, cambiata o eliminata in TUNING si vede subito nella scheda «Disposizione».
+ let ambitoStile='slide';
+ // Uno stile o un layout nuovo, cambiato o eliminato in TUNING si vede subito nelle sezioni STILE e LAYOUT.
+ window.addEventListener('zaino-stili-cambiati',()=>{if(host&&D.documento)campiSlide();});
  window.addEventListener('zaino-preset-cambiati',e=>{if(e.detail?.tipo==='disposizione'&&host&&D.documento)campiSlide();});
 
  let colori=M.coloriPersonali(),stileCopiato=null,trascinaSlide='',miniature=new Map(),miniGiro=0,scalettaFirma='',menuAperto=null,bubble=null,bubbleRect=null,appuntiPopup=null;
@@ -259,7 +263,7 @@
   // Stato di salvataggio e selezione non sostituiscono il bottone sotto il mouse.
   if(firmaVoci===oggettiFirma){for(const bt of oggettiNav.querySelectorAll('button')){bt.disabled=occupato||D.bloccato;if(bt.hasAttribute('data-oggetto-id'))bt.setAttribute('aria-pressed',String(bt.dataset.oggettoId===bloccoId));}return;}
   oggettiFirma=firmaVoci;oggettiNav.replaceChildren();
-  for(const obj of voci){const nome=nomiOggetti[obj.type]||({sfondo:'Sfondo',disposizione:'Disposizione',stile:'Stile',righelli:'Righelli'})[obj.type],n=(conta[nome]||0)+1;conta[nome]=n;const bt=b(nome+(n>1?' '+n:''),null,()=>scegliBlocco(obj.id));bt.dataset.oggettoId=obj.id;if(obj.hidden){bt.title=nome+' · nascosto su questa slide';bt.append(E('span',' · nascosto'));}bt.setAttribute('aria-pressed',String(bloccoId===obj.id));bt.disabled=occupato||D.bloccato;oggettiNav.append(bt);}
+  for(const obj of voci){const nome=nomiOggetti[obj.type]||({sfondo:'Sfondo',disposizione:'Layout',stile:'Stile',righelli:'Righelli'})[obj.type],n=(conta[nome]||0)+1;conta[nome]=n;const bt=b(nome+(n>1?' '+n:''),null,()=>scegliBlocco(obj.id));bt.dataset.oggettoId=obj.id;if(obj.hidden){bt.title=nome+' · nascosto su questa slide';bt.append(E('span',' · nascosto'));}bt.setAttribute('aria-pressed',String(bloccoId===obj.id));bt.disabled=occupato||D.bloccato;oggettiNav.append(bt);}
 
   if(s.blocks.some(b=>b.id===bloccoId)){const menu=b('Comandi dell’oggetto',null,()=>{const r=menu.getBoundingClientRect();menuOggetto({blockId:bloccoId,anchor:{x:r.left,y:r.bottom}});});menu.textContent='…';menu.disabled=occupato||D.bloccato;oggettiNav.append(E('span',null,'tbspazio'),menu);}
  }
@@ -410,7 +414,7 @@
   else if(block){const contenuto=E('section');bloccoCampi(block,contenuto);props.append(contenuto);}
   else if(bloccoId==='@righelli'){props.append(pannelloRighelli());}
   else if(bloccoId==='@stile'){props.append(stiliPronti());}
-  else if(bloccoId==='@disposizione'){const disposizione=E('section',null,'presenta-disposizione-compatta');const mod=modelli();mod.append(bacchetta());disposizione.append(mod);props.append(disposizione);}
+  else if(bloccoId==='@disposizione'){props.append(layoutPronti());}
   else{
    const fondo=M.sfondoSlide(D.documento,s),media=fondo.backgroundMedia,risorsa=media&&D.documento.assets[media.assetId],bar=E('div',null,'tbar presenta-bar presenta-sfondo-tipi');bar.setAttribute('role','group');bar.setAttribute('aria-label','Tipo di sfondo');
    const colore=testoBottone('Colore','palette',()=>op({tipo:'sfondoColore',background:fondo.background||'#ffffff'},{struttura:true})),immagine=testoBottone('Immagine/GIF di sfondo','image',()=>scegliMateriale(null,'image')),video=testoBottone('Video di sfondo','video',()=>scegliMateriale(null,'video'));
@@ -429,45 +433,24 @@
   }
   campi.append(props);for(const key of aperti){const el=campi.querySelector('details[data-pannello="'+key+'"]');if(el)el.open=true;}for(const [key,open]of gruppiNavbar){const el=campi.querySelector('[data-pannello="'+key+'"]');if(el)el.open=open;}adattaBarra(campi.querySelector('.presenta-tipografia'));adattaBarra(campi.querySelector('.presenta-navbar-controlli'),{nome:'Altri comandi della navbar'});adattaBarra(campi.querySelector('.presenta-sfondo-tipi'),{nome:'Altri sfondi'});adattaAspetto(campi);oggetti();
  }
+ /* ---- STILE (richiesta dell'utente del 18 novembre 2026) ----------------------------------------------------------------
+    Nella galleria solo gli stili della raccolta di TUNING, i preinstallati e quelli fatti dall'utente: via le tessere
+    «Personale 1…6» (gli slot vuoti) e la matita che le modificava qui, via il campo del font (si sceglie in TESTO) e «Stili
+    della community…». A sinistra restano «Applica a» e «Apri TUNING», dove gli stili si creano e si cambiano. */
  function stiliPronti(){
   const box=E('section',null,'presenta-stili-compatti tbar-ctl'),controlli=E('div',null,'presenta-stili-controlli'),galleria=E('div',null,'presenta-stili-galleria');galleria.setAttribute('role','group');galleria.setAttribute('aria-label','Stili della presentazione');
-  const font=sceltaCarattere('Carattere per tutte le slide',D.documento.settings.fontFamily||'zaino',v=>modifica({tipo:'caratterePresentazione',fontFamily:v},{struttura:true})),scelta=campo('Applica lo stile a',ambitoStile,v=>{ambitoStile=v;},{opzioni:[['slide','Questa slide'],['tutte','Tutte le slide']]});
-  font.firstElementChild.textContent='Font';font.title='Carattere per tutte le slide';scelta.firstElementChild.textContent='Applica a';controlli.append(font,scelta,b('Stili della community…',null,()=>{
-   const d=D.documento,s=posizione().slide,tutte=ambitoStile==='tutte';
-   ZainoStiliUI.apri({tipo:'slide',nome:'Stile slide',stile:ZainoStili.slide(d,s),destinazione:(tutte?'Tutte le slide':'Questa slide')+': applica colori, carattere e dimensioni. Lo sfondo diventa a tinta piena. Puoi annullare.',
-    valido:()=>D.documento?.id===d.id&&posizione()?.slide.id===s.id&&!D.bloccato,
-    applica:p=>op({tipo:'stilePresentazione',tema:{...p.stile,nome:p.nome},community:true,tutte},{struttura:true})});
-  }));box.append(controlli,galleria);
-  function tessera(t,id,record){
-   const cella=E('div',null,'presenta-stile-tessera'),bt=b(t?.nome||'Crea stile '+(id+1),null,()=>t?op({tipo:'stilePresentazione',tema:t,community:true,tutte:ambitoStile==='tutte'},{struttura:true}):personalizzaStile(id));
+  const scelta=campo('Applica lo stile a',ambitoStile,v=>{ambitoStile=v;},{opzioni:[['slide','Questa slide'],['tutte','Tutte le slide']]});scelta.firstElementChild.textContent='Applica a';
+  controlli.append(scelta,b('Apri TUNING',null,()=>ZainoTuning.apri('slide')));box.append(controlli,galleria);
+  let raccolta=[];try{raccolta=ZainoRaccolta.elenco('slide');}catch(e){window.toast?.(e.message,false);}
+  for(const r of raccolta){const t={...r.pacchetto.stile,nome:r.pacchetto.nome};
+   const cella=E('div',null,'presenta-stile-tessera'),bt=b(t.nome,null,()=>op({tipo:'stilePresentazione',tema:t,community:true,tutte:ambitoStile==='tutte'},{struttura:true}));
    bt.classList.add('presenta-stile-pronto');const mini=campioneLayout();
-   if(t){mini.style.background=t.sfondo;mini.style.color=t.colore;mini.style.fontFamily=M.CARATTERI[t.font].css;mini.querySelector('strong').style.color=t.accento;mini.querySelector('strong').style.fontSize=(t.titolo||54)/5+'px';mini.querySelector('.presenta-layout-testo').style.fontSize=(t.testo||32)/5+'px';}
-   else{mini.classList.add('presenta-stile-vuoto');mini.append(E('span','+','presenta-stile-aggiungi'));}
-   bt.replaceChildren(mini,E('span',t?.nome||'Personale '+(id+1),'presenta-stile-nome'));bt.title=t?t.nome+' · applica font, dimensioni e colori. Puoi annullare.':'Crea uno stile a partire dalla slide';cella.append(bt);
-   if(typeof id==='number'){cella.dataset.slotStile=id;if(t){const modifica=b('Modifica stile '+(id+1),'pencil',()=>personalizzaStile(id));modifica.classList.add('presenta-stile-modifica');cella.append(modifica);}}
-   if(record)cella.dataset.stileId=record.id;galleria.append(cella);
+   mini.style.background=t.sfondo;mini.style.color=t.colore;mini.style.fontFamily=M.CARATTERI[t.font].css;mini.querySelector('strong').style.color=t.accento;mini.querySelector('strong').style.fontSize=(t.titolo||54)/5+'px';mini.querySelector('.presenta-layout-testo').style.fontSize=(t.testo||32)/5+'px';
+   bt.replaceChildren(mini,E('span',t.nome,'presenta-stile-nome'));bt.title=t.nome+' · applica font, dimensioni e colori. Puoi annullare.';cella.dataset.stileId=r.id;cella.append(bt);galleria.append(cella);
   }
-  const raccolta=ZainoRaccolta.elenco('slide',true);
-  for(const r of raccolta.filter(r=>!r.nascosto)){const p=r.pacchetto;tessera({...p.stile,nome:p.nome},r.id.startsWith('slot-')?Number(r.id.slice(5)):r.id,r);}
-  for(let i=0;i<6;i++)if(!raccolta.some(r=>r.id==='slot-'+i))tessera(null,i);
-  controlli.append(b('Gestisci in TUNING',null,()=>ZainoTuning.apri('slide')));return box;
+  return box;
  }
- function personalizzaStile(i){
-  let tema=M.copia(stiliPersonali[i]||{nome:'Personale '+(i+1),...ZainoStili.slide(D.documento,posizione().slide)});
-  const dialog=E('dialog',null,'presenta-materiali presenta-tema-dialog tbar-ctl'),bar=E('div',null,'tbar'),form=E('div',null,'presenta-tema-campi'),preview=campioneLayout(),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Personalizza stile');errore.setAttribute('role','status');
-  function aggiorna(){preview.style.background=tema.sfondo;preview.style.color=tema.colore;preview.style.fontFamily=M.CARATTERI[tema.font].css;preview.querySelector('strong').style.color=tema.accento;preview.querySelector('strong').style.fontSize=tema.titolo/5+'px';preview.querySelector('.presenta-layout-testo').style.fontSize=tema.testo/5+'px';}
-  form.append(campo('Nome',tema.nome,v=>{tema.nome=v;},{maxLength:40,espanso:true}),sceltaCarattere('Font dello stile',tema.font,v=>{tema.font=v;const f=form.querySelector('.presenta-carattere>.tbtn');f.dataset.valore=v;f.querySelector('span').textContent=M.CARATTERI[v].nome;f.style.fontFamily=M.CARATTERI[v].css;aggiorna();}),campo('Titolo · px',tema.titolo,v=>{tema.titolo=Number(v);aggiorna();},{tipo:'number',min:12,max:120}),campo('Testo · px',tema.testo,v=>{tema.testo=Number(v);aggiorna();},{tipo:'number',min:12,max:120}));
-  for(const [chiave,label]of [['sfondo','Sfondo'],['accento','Titolo'],['colore','Testo']]){const col=E('div',null,'presenta-campo'),bt=b('Colore '+label.toLowerCase()+' dello stile',null,()=>sfogliaColori(v=>{tema[chiave]=v;campione();aggiorna();},bt));function campione(){const sw=E('i',null,'presenta-campione');sw.style.background=tema[chiave];bt.replaceChildren(sw,E('span',C.etichetta(tema[chiave])));}campione();col.append(E('span',label),bt);form.append(col);}
-  function conserva(v){if(v){const {nome,...stile}=v;ZainoRaccolta.cambia({tipo:'salva',id:'slot-'+i,pacchetto:{formato:'zaino-stile',versione:1,tipo:'slide',nome,stile}});}else ZainoRaccolta.cambia({tipo:'elimina',id:'slot-'+i});rileggiStili();dialog.close();campiSlide();}
-  bar.append(E('strong','Personalizza stile'),E('span',null,'tbspazio'),b('Chiudi','x',()=>dialog.close()));
-  const azioni=E('div',null,'tbar');if(stiliPersonali[i])azioni.append(testoBottone('Svuota slot','trash-2',()=>conserva(null)));azioni.append(E('span',null,'tbspazio'),testoBottone('Salva stile','check',()=>{const valido=M.temaPersonale(tema);if(!valido){errore.textContent='Inserisci un nome e dimensioni tra 12 e 120.';return;}conserva(valido);}));
-  const condividi=b('Stili della community…',null,()=>{
-   const t=M.temaPersonale(tema);if(!t){errore.textContent='Controlla nome, colori e dimensioni dello stile.';return;}
-   const {nome,...stile}=t;ZainoStiliUI.apri({tipo:'slide',nome,stile,destinazione:'Applica stile salva in Personale '+(i+1)+' e sostituisce lo stile dello slot. La presentazione resta invariata.',
-    valido:()=>dialog.open,applica:p=>conserva({...p.stile,nome:p.nome})});
-  });
-  dialog.append(bar,preview,form,condividi,errore,azioni);document.body.append(dialog);dialog.addEventListener('close',()=>{menuAperto?.remove();dialog.remove();},{once:true});aggiorna();dialog.showModal();
- }
+
  async function sistemaSlide(){
   fineScrittura();const d=D.documento,s=posizione().slide,boxes=M.sistema(s),proposta=M.applica(d,{tipo:'posizionaBlocchi',slideId:s.id,boxes}),prima=JSON.stringify({...d,revision:0}),z=corso;
   const r=await call({azione:'vista',documento:proposta});if(corso!==z||D.documento?.id!==d.id)return;

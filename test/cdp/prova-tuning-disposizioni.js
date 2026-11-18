@@ -63,7 +63,9 @@ async function chiudi(){await premi('Chiudi');await wait('!document.querySelecto
   await wait('ZainoPresenta.documento.stacks.length===2');const sid=await c.val('ZainoPresenta.slideSelezionata');
   await c.val('ZainoPresenta.selezionaOggetto("@disposizione")');await wait('!!document.querySelector(\'#presentaPane [data-disposizione='+q(id)+']\')');
   A.equal(await c.val('document.querySelector(\'#presentaPane [data-disposizione='+q(id)+']\').textContent'),'Disposizione personale');
-  A.equal(await c.val('document.querySelectorAll("#presentaPane [data-disposizione]").length'),2,'le due disposizioni dell’utente, non i preinstallati, si aggiungono alle tre di sempre');
+  /* Dal 18 novembre 2026 la sezione si chiama LAYOUT e mostra tutti i layout di TUNING: i tre preinstallati e quelli dell'utente. */
+  A.equal(await c.val('document.querySelectorAll("#presentaPane [data-disposizione]").length'),5,'i tre preinstallati e le due disposizioni dell’utente');
+  A.equal(await c.val('[...document.querySelectorAll("#presentaPane [data-disposizione]")].filter(b=>!["image-left","text-left","image-top"].includes(b.dataset.disposizione)).length'),2,'le due dell’utente');
   const atteso=await c.val('(()=>{const s=ZainoPresenta.documento.stacks.flatMap(p=>p.slides).find(s=>s.id==='+q(sid)+');return PresentaModello.disponi(s,'+voce('Disposizione personale')+'.valore);})()');
   await c.clicca('#presentaPane [data-disposizione='+q(id)+']');
   await wait('ZainoPresenta.documento.stacks.flatMap(p=>p.slides).find(s=>s.id==='+q(sid)+').blocks.find(b=>b.type==="title").style.box.y===10');

@@ -194,21 +194,21 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
   A.doesNotMatch(await c.val('NOTES.mde.codemirror.getValue()'),/"font"/,'applicata senza toccare il font, la tabella non ne scrive uno: eredita quello dell’appunto');
   /* Il menu «Stile» (18 novembre 2026, «Menu con stili TUNING»): sopra gli stili pronti, sotto gli stili delle tabelle fatti
-     dall'utente in TUNING (solo i suoi: i preinstallati lì si clonano) e «Apri TUNING…». Applicato, uno stile di TUNING
+     dall'utente in TUNING (solo i suoi: i preinstallati lì si clonano) e «Apri TUNING». Applicato, uno stile di TUNING
      cambia lo stile della tabella e non il testo: il font resta quello dell'appunto. */
   await c.val(`ZainoPreset.salva('tabella',{id:'prova-mia-griglia',nome:'Mia griglia di prova',valore:{borderMode:'grid',borderStyle:'dashed',borderWidth:2,borderColor:'#7c3aed'}})`);
   const STILE=`[...document.querySelectorAll(${q(D+' .note-tabella-bar button')})].find(b=>b.textContent==='Stile')`,MENU='.note-tabella-presets:popover-open';
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);
   await c.val(STILE+'.click()');await wait(`!!document.querySelector(${q(MENU)})`);
   const menuStile=await c.val(`(()=>{const m=document.querySelector(${q(MENU)}),g=m.querySelectorAll('.note-tabella-stili');return {pronti:g[0].children.length>0,titolo:m.querySelector('.note-tabella-titoletto')?.textContent,tuoi:[...(g[1]?.children||[])].map(b=>b.getAttribute('aria-label')),anteprima:!!g[1]?.querySelector('table.note-tabella'),apri:m.querySelector('.note-tabella-apri-tuning')?.textContent,filetti:m.querySelectorAll('.ctx-sep').length};})()`);
-  A.deepEqual(menuStile,{pronti:true,titolo:'I tuoi stili · TUNING',tuoi:['Mia griglia di prova'],anteprima:true,apri:'Apri TUNING…',filetti:2},'menu Stile: gli stili pronti, i tuoi di TUNING (non i preinstallati) con l’anteprima, «Apri TUNING…»');
+  A.deepEqual(menuStile,{pronti:true,titolo:'I tuoi stili · TUNING',tuoi:['Mia griglia di prova'],anteprima:true,apri:'Apri TUNING',filetti:2},'menu Stile: gli stili pronti, i tuoi di TUNING (non i preinstallati) con l’anteprima, «Apri TUNING»');
   await c.val(`[...document.querySelectorAll(${q(MENU+' .tbtn')})].find(b=>b.getAttribute('aria-label')==='Mia griglia di prova').click()`);
   await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
   const conStile=await c.val('NOTES.mde.codemirror.getValue()');
   A(/"borderMode":"grid"/.test(conStile)&&/"borderStyle":"dashed"/.test(conStile)&&/"borderColor":"#7c3aed"/.test(conStile)&&!/"font"/.test(conStile),'lo stile di TUNING arriva alla tabella, e il font resta quello dell’appunto: '+conStile.slice(conStile.indexOf('```zaino-tabella'),conStile.indexOf('```zaino-tabella')+300));
-  // «Apri TUNING…» senza modifiche nel dialogo: il dialogo si chiude e si apre IMPOSTAZIONI › TUNING › Tabelle.
+  // «Apri TUNING» senza modifiche nel dialogo: il dialogo si chiude e si apre IMPOSTAZIONI › TUNING › Tabelle.
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.val(STILE+'.click()');await wait(`!!document.querySelector(${q(MENU)})`);
-  await c.clicca(MENU+' .note-tabella-apri-tuning');await wait(`!document.querySelector(${q(D)})`,'«Apri TUNING…» chiude il dialogo');
+  await c.clicca(MENU+' .note-tabella-apri-tuning');await wait(`!document.querySelector(${q(D)})`,'«Apri TUNING» chiude il dialogo');
   await wait('document.querySelector("[data-tab=tuning]")?.getAttribute("aria-selected")==="true"','IMPOSTAZIONI › TUNING');await wait('document.querySelector(".tuning-tipi [data-tipo=tabella]")?.getAttribute("aria-pressed")==="true"','la sezione delle tabelle');
   await c.clicca('#settingsClose');await c.val(`ZainoPreset.elimina('tabella','prova-mia-griglia')`);
   await c.val('void ZainoSquigUI.apri()');await wait(`!!document.querySelector('.squig-dialog[open] .squig-scelta')`,'la finestra Squig');

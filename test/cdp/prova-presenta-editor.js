@@ -159,7 +159,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`(()=>{const dt=new DataTransfer();dt.setData('application/x-studia-lim',${q(drag)});document.getElementById('presentaPane').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));})()`);
   await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="image")');await c.val('ZainoPresenta.flush()');
   await frameWait('document.querySelector("img")?.naturalWidth>0');await wait('document.querySelector(".presenta-mini img")?.naturalWidth>0');
-  await click('Disposizione');await click('Immagine a sinistra');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('yellow-100');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#fef9c3');
+  await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('yellow-100');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#fef9c3');
   const imageId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").id');
   const textId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").id');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box.x'),7);
@@ -248,7 +248,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Nuovo colore del testo');await click('slate-800');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.color'),'#1e293b');
   await click('Automatico');assert.equal(await c.val('Object.hasOwn(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style,"color")'),false);
   await click('Alto destra');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.box.y'),7);
-  const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Disposizione');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
+  const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return Math.abs(f.clientWidth-(p.clientWidth-24))<2 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima a tutta larghezza e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
   await click('Sfondo');
@@ -322,15 +322,10 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.clicca('.presenta-prova-animazioni [aria-label="Chiudi prova"]');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations.length'),2,'la prova non modifica gli effetti');
   await click('Rimuovi effetto 2');await click('Rimuovi effetto 1');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations'),animazioniPrima);
   await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations.length'),animazioniPrima.length+1);await click('Ripeti nella presentazione');await c.clicca('.presenta-animazioni>summary');
-  await click('Stile');await click('Carattere per tutte le slide');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-font-opzione").length'),await c.val('Object.keys(PresentaModello.CARATTERI).length'));assert((await c.val(`getComputedStyle(document.querySelector('.presenta-font-opzione[aria-label="Atkinson Hyperlegible"]')).fontFamily`)).includes('Atkinson'));
-  fs.writeFileSync('/private/tmp/presenta-font-reale.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Atkinson Hyperlegible');await frameWait('getComputedStyle(document.querySelector(".presenta-slide")).fontFamily.includes("Atkinson")');
-  assert.equal(await frameVal(`document.fonts.load('32px "Atkinson Hyperlegible"').then(f=>f.length===1&&f[0].status==='loaded')`),true);assert.equal(await c.val('ZainoPresenta.documento.settings.fontFamily'),'atkinson');
-  await click('Carattere per tutte le slide');await click('TestMe Sans');await frameWait('getComputedStyle(document.querySelector(".presenta-slide")).fontFamily.includes("TestMe")');
-  assert.equal(await frameVal(`document.fonts.load('32px "TestMe Sans"').then(f=>f.length===1&&f[0].status==='loaded')`),true);
-  await c.val('ZainoPresenta.flush()');assert.equal(JSON.parse(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,'presentazione.json'),'utf8')).settings.fontFamily,'testme');
-  await click('Annulla nella presentazione');await click('Annulla nella presentazione');await click('Testo');
+  /* STILE (18 novembre 2026): via il campo del font di tutte le slide (il font si sceglie in TESTO) e «Stili della community…»;
+     restano «Applica a» e «Apri TUNING». */
+  await click('Stile');assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-stili-controlli>*')].map(e=>e.tagName==='LABEL'?e.firstElementChild.textContent:e.textContent.trim())`),['Applica a','Apri TUNING'],'STILE: solo «Applica a» e «Apri TUNING»');
+  await click('Testo');
   const contaOggetti=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.length');
   await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');
   await frameVal(`document.querySelector('[data-block-id="'+${q(textId)}+'"]').focus()`);
@@ -447,25 +442,25 @@ async function riordinaMiniature(da,a,dentro=false){
   const primaStile=await c.val('ZainoPresenta.documento.stacks');
   await click('Stile');
   assert.deepEqual(await c.val('[...document.querySelectorAll(".presenta-stile-tessera[data-stile-id]")].map(e=>e.dataset.stileId).sort()'),await c.val('ZainoRaccolta.elenco("slide").map(r=>r.id).sort()'),'la galleria offre tutti gli stili visibili, compresi quelli Squig');
-  assert.equal(await c.val('document.querySelectorAll("[data-slot-stile]").length'),6);
+  // Niente tessere «Personale 1…6» (gli slot vuoti) né la matita che le modificava: nella galleria solo gli stili della raccolta di TUNING.
+  assert.deepEqual(await c.val('[document.querySelectorAll("[data-slot-stile]").length,[...document.querySelectorAll(".presenta-stili-galleria .presenta-stile-nome")].filter(n=>/^Personale \\d|^Crea stile/.test(n.textContent)).length,document.querySelectorAll(".presenta-stile-modifica").length]'),[0,0,0],'nessuna tessera «Personale» e nessuna matita');
   assert(await c.val('(()=>{const g=document.querySelector(".presenta-stili-galleria"),p=document.querySelector(".presenta-lavoro");return g.scrollWidth>g.clientWidth&&p.scrollWidth<=p.clientWidth+1;})()'),'la galleria scorre dentro il pannello');
   assert(await c.val('(()=>{const f=document.querySelector(".presenta-stili-controlli .tbtn").getBoundingClientRect(),s=document.querySelector(".presenta-stili-controlli select").getBoundingClientRect();return f.height===s.height&&f.width<=201;})()'),'campi compatti con altezza comune');
-  await click('Crea stile 1');await wait('!!document.querySelector(".presenta-tema-dialog[open]")');
-  await c.val(`(()=>{const e=document.querySelector('.presenta-tema-dialog [aria-label="Nome"]');e.value="Scienze";e.dispatchEvent(new Event("input"));})()`);
-  await c.clicca('.presenta-tema-dialog [aria-label="Colore sfondo dello stile"]');await c.clicca('.presenta-tema-dialog [aria-label="sky-100"]');
-  await c.clicca('.presenta-tema-dialog [aria-label="Salva stile"]');
-  assert.equal(await c.val('ZainoRaccolta.elenco("slide").find(r=>r.id==="slot-0").pacchetto.stile.sfondo'),'#e0f2fe');
+  // Uno stile fatto in TUNING (qui scritto nella raccolta come lo scrive TUNING) compare nella galleria, si applica e si toglie.
+  await c.val(`(()=>{const d=ZainoPresenta.documento,{nome,...stile}=PresentaModello.temaPersonale({...ZainoStili.slide(d,d.stacks[0].slides[0]),nome:'Scienze',sfondo:'#e0f2fe'});ZainoRaccolta.cambia({tipo:'salva',id:'prova-scienze',pacchetto:{formato:'zaino-stile',versione:1,tipo:'slide',nome,stile}});})()`);
+  await wait(`[...document.querySelectorAll('.presenta-stili-galleria .presenta-stile-pronto')].some(b=>b.getAttribute('aria-label')==='Scienze')`);
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile,'salvare il tema non modifica la slide');
   await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='tutte';e.dispatchEvent(new Event('change'));})()`);
   await click('Scienze');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#e0f2fe');
   assert(await c.val('ZainoPresenta.documento.stacks.every(p=>p.slides.every(s=>s.background==="#e0f2fe"))'));
   assert.equal(await c.val(`document.querySelector('[aria-label="Applica lo stile a"]').value`),'tutte','ambito conservato dopo il ridisegno');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
-  await click('Stile');await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='slide';e.dispatchEvent(new Event('change'));})()`);await click('Modifica stile 1');assert.equal(await c.val(`document.querySelector('.presenta-tema-dialog [aria-label="Nome"]').value`),'Scienze');await c.clicca('.presenta-tema-dialog [aria-label="Chiudi"]');
+  await click('Stile');await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='slide';e.dispatchEvent(new Event('change'));})()`);
+  await c.val(`ZainoRaccolta.cambia({tipo:'elimina',id:'prova-scienze'})`);await wait(`![...document.querySelectorAll('.presenta-stili-galleria .presenta-stile-pronto')].some(b=>b.getAttribute('aria-label')==='Scienze')`);
   await c.val('document.querySelector(".presenta-stili-galleria").scrollLeft=0;document.querySelector(".presenta-stili-compatti").scrollIntoView({block:"center",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-stile-compatto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   const layoutCompatto=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await wait('!document.querySelector("#toast")?.classList.contains("show")');
-  for(const tab of ['Stile','Disposizione','Testo','Titolo','Immagine','Righelli']){
+  for(const tab of ['Stile','Layout','Testo','Titolo','Immagine','Righelli']){
    await click(tab);await c.val('document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
    assert(await c.val(`(()=>{const tabs=document.querySelector('.presenta-tabs').getBoundingClientRect(),p=document.querySelector('.presenta-proprieta-foglio').firstElementChild.getBoundingClientRect();return p.top-tabs.bottom>=0&&p.top-tabs.bottom<=12;})()`),tab+' con opzioni vicine ai tab');
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro");return p.scrollWidth<=p.clientWidth+1;})()'),tab+' senza overflow orizzontale');
@@ -480,7 +475,11 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`BANCO.stato=${q(layoutCompatto)};bancoSalva();bancoDisegna()`);await click('Stile');
   await click('Lavagna');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#0f172a');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
-  await click('Disposizione');assert.equal(await c.val('document.querySelectorAll(".presenta-disposizione-compatta h3").length'),0);assert(await c.val('(()=>{const a=document.querySelector(".presenta-modelli").getBoundingClientRect(),b=document.querySelector(".presenta-bacchetta").getBoundingClientRect();const c=document.querySelector(".presenta-modello").getBoundingClientRect();return Math.abs(b.width-c.width)<1&&Math.abs(b.height-c.height)<1;})()'));await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');
+  /* LAYOUT (era «Disposizione», 18 novembre 2026): la struttura di STILE — «Applica a» e «Apri TUNING» a sinistra, la galleria che
+     scorre coi layout di TUNING —, e in fondo la bacchetta di «Sistema la slide», grande quanto una tessera. */
+  await click('Layout');assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-layout-compatti .presenta-stili-controlli>*')].map(e=>e.tagName==='LABEL'?e.firstElementChild.textContent:e.textContent.trim())`),['Applica a','Apri TUNING'],'LAYOUT: solo «Applica a» e «Apri TUNING»');
+  assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-layout-compatti [data-disposizione]')].map(b=>b.getAttribute('aria-label'))`),['Immagine a sinistra','Testo a sinistra','Immagine sopra'],'i tre layout preinstallati di TUNING');
+  assert(await c.val('(()=>{const b=document.querySelector(".presenta-layout-compatti .presenta-bacchetta").getBoundingClientRect(),c=document.querySelector(".presenta-layout-compatti .presenta-stile-pronto").getBoundingClientRect();return Math.abs(b.width-c.width)<1&&Math.abs(b.height-c.height)<1;})()'),'la bacchetta è grande quanto una tessera');await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');
   /* «Sistema la slide» sta sulla superficie del modale grande, quella del dialogo delle tabelle (richiesta
      dell'utente del 17 novembre 2026): titoletto, la slide intera e centrata con un filo di margine. Dalla
      sera dello stesso giorno la superficie è quella delle finestre Squig e Drawably: Annulla e Applica di sola

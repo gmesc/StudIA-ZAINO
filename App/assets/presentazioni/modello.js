@@ -277,6 +277,12 @@
   return {tipo:dentro?'approfondisciSlide':'riordinaSlide',slideId:da,destinazione:a,...(dentro?{}:{dopo:quota>.75})};
  }
  const chiudi=d=>{d.schemaVersion=versione(d);return esigi(d);};
+ /* I riquadri nuovi degli oggetti di una slide (le misure di un layout, o di «Sistema la slide»): la slide diventa a riquadri liberi. */
+ function posaRiquadri(s,boxes){
+  if(!Array.isArray(boxes)||boxes.length!==s.blocks.length||new Set(boxes.map(x=>x.id)).size!==s.blocks.length)throw Error('Misure degli oggetti non aggiornate.');
+  const libera=s.layout==='free';for(const b of s.blocks){const v=boxes.find(x=>x.id===b.id);if(!v||!riquadro(v.box))throw Error('Riquadro fuori dal foglio.');b.style={...b.style,box:copia(v.box)};if(!libera&&b.type==='title'&&v.fontSize===undefined)b.style.fontSize=Math.min(160,(b.style.fontSize||32)*1.7);if(v.fontSize!==undefined&&(!libera||!b.style.fontSize)){if(!Number.isFinite(v.fontSize)||v.fontSize<12||v.fontSize>160)throw Error('Dimensione testo non valida.');b.style.fontSize=v.fontSize;}}
+  s.layout='free';
+ }
  function applica(documento,o,id=nuovoId){
   esigi(documento);const d=copia(documento);if(!o||typeof o.tipo!=='string')throw Error('Operazione non valida.');
   if(o.tipo==='titolo'){d.title=o.title;return chiudi(d);}
@@ -395,11 +401,10 @@
     else{p.stack.slides.splice(p.v,1);if(q.v===0)d.stacks.splice(d.stacks.indexOf(q.stack)+(o.dopo?1:0),0,{id:id(),slides:[s]});else q.stack.slides.splice(q.stack.slides.indexOf(q.slide)+(o.dopo?1:0),0,s);}
     break;
    }
-   case 'posizionaBlocchi':{
-    if(!Array.isArray(o.boxes)||o.boxes.length!==s.blocks.length||new Set(o.boxes.map(x=>x.id)).size!==s.blocks.length)throw Error('Misure degli oggetti non aggiornate.');
-    const libera=s.layout==='free';for(const b of s.blocks){const v=o.boxes.find(x=>x.id===b.id);if(!v||!riquadro(v.box))throw Error('Riquadro fuori dal foglio.');b.style={...b.style,box:copia(v.box)};if(!libera&&b.type==='title'&&v.fontSize===undefined)b.style.fontSize=Math.min(160,(b.style.fontSize||32)*1.7);if(v.fontSize!==undefined&&(!libera||!b.style.fontSize)){if(!Number.isFinite(v.fontSize)||v.fontSize<12||v.fontSize>160)throw Error('Dimensione testo non valida.');b.style.fontSize=v.fontSize;}}
-    s.layout='free';break;
-   }
+   case 'posizionaBlocchi':posaRiquadri(s,o.boxes);break;
+   /* Un LAYOUT (una disposizione preinstallata o fatta in TUNING, `modo`) su questa slide o su tutte, in UN passo di
+      annulla (richiesta dell'utente del 18 novembre 2026: «Applica a» anche nella sezione LAYOUT, come in STILE). */
+   case 'disponiSlide':for(const t of o.tutte?posizioni(d).map(p=>p.slide):[s])posaRiquadri(t,disponi(t,o.modo));break;
    case 'animazioni':s.animations=A.normalizza(copia(o.animations));break;
    default:throw Error('Operazione PRESENTA non disponibile.');
   }

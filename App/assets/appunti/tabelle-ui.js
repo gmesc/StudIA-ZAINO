@@ -305,7 +305,7 @@
      Sopra gli stili pronti di sempre (PresentaModello.STILI, che vestono anche il testo); sotto, dopo il filetto dei menu, gli
      stili delle tabelle che l'utente ha fatto in TUNING (ZainoPreset.elenco('tabella'), solo i suoi: i preinstallati si
      clonano lì), applicati con AppuntiTabelle.applicaStile, che cambia lo stile della tabella e lascia il testo; in fondo
-     «Apri TUNING…». ⚠️ Aprire TUNING chiude il dialogo: se ci sono modifiche non applicate lo si chiede prima. Il menu si
+     «Apri TUNING» (senza puntini, 18 novembre 2026: come in STILE e LAYOUT di PRESENTA). ⚠️ Aprire TUNING chiude il dialogo: se ci sono modifiche non applicate lo si chiede prima. Il menu si
      rilegge a ogni apertura: uno stile fatto in TUNING c'è la volta dopo. */
   const esempio={version:1,header:true,rows:[['A','B'],['1','2'],['3','4']]};
   function voceStile(nome,tabella,fa){const b=bottone(nome,()=>{aperto.hidePopover();if(cambiaTabella(fa)){disegna();mostra();}}),sample=E('div',null,'note-tabella-sample');sample.innerHTML=T.html(tabella);b.setAttribute('aria-label',nome);b.prepend(sample);return b;}
@@ -316,7 +316,7 @@
    if(guasto)menu.append(E('p',guasto,'note-tabella-nota'));
    else if(!tuoi.length)menu.append(E('p','Non hai ancora stili tuoi: in TUNING si creano clonando un preinstallato.','note-tabella-nota'));
    else{const g=E('div',null,'note-tabella-stili');for(const v of tuoi){let anteprima;try{anteprima=T.applicaStile(esempio,v.valore);}catch(e){continue;}g.append(voceStile(v.nome,anteprima,t=>T.applicaStile(t,v.valore)));}menu.append(g);}
-   if(window.ZainoTuning){const vai=bottone('Apri TUNING…',()=>{aperto.hidePopover();if(JSON.stringify(tab)!==iniziale&&!confirm('Le modifiche alla tabella non ancora applicate andranno perse. Aprire TUNING?'))return;dialog.close();ZainoTuning.apri('tabella');});
+   if(window.ZainoTuning){const vai=bottone('Apri TUNING',()=>{aperto.hidePopover();if(JSON.stringify(tab)!==iniziale&&!confirm('Le modifiche alla tabella non ancora applicate andranno perse. Aprire TUNING?'))return;dialog.close();ZainoTuning.apri('tabella');});
     vai.classList.add('note-tabella-apri-tuning');vai.setAttribute('aria-label','Apri gli stili delle tabelle in TUNING');vai.title='Gli stili delle tabelle si creano e si cambiano in TUNING';menu.append(E('div',null,'ctx-sep'),vai);}
    const b=stile.getBoundingClientRect();popup('note-tabella-presets',menu,b.left,b.bottom+4);});stile.setAttribute('aria-haspopup','menu');stile.classList.add('apre-menu');
   // La barra: il titolo e «Stile» (l'aspetto di tutta la tabella). Aggiungere, togliere e spostare righe e colonne sta nel menu «Tabella».

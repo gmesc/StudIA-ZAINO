@@ -620,7 +620,9 @@ async function supDialoghi(){
  try{
   await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')&&!!ZainoPresenta.documento`,'PRESENTA');
   await c.val(`ZainoPresenta.selezionaOggetto('@stile')`);await due();await c.pausa(300);
-  await comando('Stili della community…','.presenta-stili-controlli');await wait(`!!document.querySelector('dialog.stili-community[open] select')`,'il dialogo «Stili della community»',40);await c.pausa(400);
+  /* Dal 18 novembre 2026 «Stili della community…» non sta più nella sezione STILE (gli stili si importano in TUNING): il dialogo
+     si apre qui direttamente, per provarne la tendina. */
+  await c.val(`(()=>{const d=ZainoPresenta.documento,s=d.stacks[0].slides[0];ZainoStiliUI.apri({tipo:'slide',nome:'Stile slide',stile:ZainoStili.slide(d,s),destinazione:'Prova della tendina',valido:()=>true,applica:()=>{}});})()`);await wait(`!!document.querySelector('dialog.stili-community[open] select')`,'il dialogo «Stili della community»',40);await c.pausa(400);
   /* Scegliere uno stile lo PROVA sulla presentazione: si guarda e si chiude con Esc. */
   await provaTendina('Dialogo «Stili della community»',sel('dialog.stili-community select'));
  }catch(e){nonRaggiunta('Dialogo «Stili della community»','lo stile da provare','non si è lasciato provare: '+String(e&&e.message||e).slice(0,300));}
