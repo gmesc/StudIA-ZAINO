@@ -47,8 +47,9 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await click('.pdf-segni-opzioni [data-valore="4"]');await salvato(1);assert.equal((await doc()).segni[0].spessore,4);
   for(const colore of ['#ef4444','#f97316','#eab308','#22c55e']){await click('.pdf-segni-bubble [data-parametro=colore]');await click('.zaino-palette button[data-colore="'+colore+'"]');await salvato(1);}
   await click('.pdf-segni-bubble [data-parametro=colore]');
-  assert.deepEqual(await c.val(`Array.from(document.querySelectorAll('.zaino-palette [data-recente]')).map(b=>b.dataset.colore)`),['#22c55e','#eab308','#f97316','#ef4444']);
-  assert(await c.val(`!!document.querySelector('.zaino-palette').firstElementChild.matches('[data-pipetta]')`));
+  // I colori recenti sono quelli del menu comune (11 tessere, il più nuovo per primo), con la pipetta.
+  assert.deepEqual(await c.val(`Array.from(document.querySelectorAll('.zaino-palette [data-recente]')).map(b=>b.dataset.colore).slice(0,4)`),['#22c55e','#eab308','#f97316','#ef4444']);assert.equal(await c.val(`document.querySelectorAll('.zaino-palette [data-recente]').length`),11);assert(await c.val(`!!document.querySelector('.zaino-palette [data-pipetta]')`));
+  assert(await c.val(`!!document.querySelector('.zaino-palette .zaino-palette-azioni').firstElementChild.matches('[data-pipetta]')`),'la pipetta apre la barra del menu');
   // Si prova il raccordo della pipetta senza comandare il selettore nativo del sistema.
   await c.val(`window.pipettaReale=window.EyeDropper;window.EyeDropper=class{async open(){return {sRGBHex:'#0d9488'};}};document.querySelector('.zaino-palette [data-pipetta]').disabled=false`);
   await click('.zaino-palette [data-pipetta]');await salvato(1);assert.equal((await doc()).segni[0].colore,'#0d9488');await c.val(`window.EyeDropper=window.pipettaReale;delete window.pipettaReale`);
@@ -125,7 +126,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await aspetta(`document.querySelectorAll(${q(layer+' [data-segno]')}).length===6`);
   assert.equal(await c.val(`document.querySelector(${q(layer+' text')}).textContent`),'È una nota sul PDF modificata','dopo il riavvio del renderer i segni tornano dal disco');
   assert.equal((await doc()).segni[0].bidirezionale,true);assert((await doc()).segni[0].curva);assert.equal((await doc()).segni[1].forma,'triangolo');
-  assert.deepEqual(await c.val(`JSON.parse(localStorage.getItem('zaino.pdfsegni.colori'))`),['#0d9488','#22c55e','#eab308','#f97316']);
+  assert.deepEqual(await c.val(`JSON.parse(localStorage.getItem('zaino.colori.recenti')).slice(0,4)`),['#0d9488','#22c55e','#eab308','#f97316']);
   console.log('✓ segni PDF: icone, curve, due punte, Maiusc e cinque forme, colori recenti, post-it Atkinson, scorciatoie, due viste, export e riapertura');
  }finally{await c.val(`closePdf();fonte2Chiudi();localStorage.clear();Object.entries(${q(prima.memoria)}).forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato=${q(prima.banco)};bancoDisegna()`);fs.rmSync(path.join(prima.vault,'Zaini/biologia/APPUNTI/_annotazioni-pdf'),{recursive:true,force:true});if(!fs.readFileSync(file).equals(originale))fs.writeFileSync(file,originale);}
  process.exit(0);

@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
 const q=JSON.stringify;
 async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(expr))return;await c.pausa(100);}throw Error('Attesa: '+expr+'; menu aperti: '+JSON.stringify(await client.val(`[...document.querySelectorAll(':popover-open')].map(e=>({classe:e.className,testo:e.textContent}))`)));}
+// Una tessera del menu dei colori: il menu scorre, quindi prima la si porta in vista.
+async function tessera(sel){await c.val(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({block:'nearest',behavior:'instant'})`);await c.clicca(sel);}
 async function click(nome){
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
  // Le voci del menu «Documento» hanno nomi corti (Nuova, Salva, Chiudi…): si cercano DENTRO il menu, che il gesto prima apre.
@@ -9,7 +11,9 @@ async function click(nome){
  // Le voci di «+ Inserisci» hanno nomi corti (Testo, Forma, Tabella…) che nel pannello sono anche altro — «Testo» è una scheda —:
  // si chiamano «Inserisci › Testo» e si cercano DENTRO il menu, che il gesto prima apre.
  const voceInserisci=nome.startsWith('Inserisci › ');if(voceInserisci){await click('Inserisci');nome=nome.slice(12);}
- const sel=((voceInserisci||voceDocumento)?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
+ let sel=((voceInserisci||voceDocumento)?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
+ // Il menu dei colori comune (ZainoPalette.apri) sta nel body, non dentro #presentaPane: le sue tessere si cercano lì quando è aperto.
+ if(!await c.val(`!!document.querySelector(${q(sel)})`)&&await c.val(`!!document.querySelector('.zaino-palette:popover-open [aria-label=${JSON.stringify(nome)}]')`))sel='.zaino-palette:popover-open [aria-label='+JSON.stringify(nome)+']';
  if(nome!=='Altri comandi di testo'&&await c.val(`!!document.querySelector(${q(sel)})?.closest('.presenta-tipografia-popup:not(:popover-open)')`))await click('Altri comandi di testo');
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
@@ -191,25 +195,19 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Sfondo');assert.equal(await c.val('document.querySelectorAll('+q('.presenta-campi [aria-label="Titolo della slide"]')+').length'),0);
   assert(!await c.val('!!document.querySelector(".presenta-proprieta-foglio>.presenta-colori>span")'),'Sfondo senza titolo ripetuto');
   await click('Nuovo colore dello sfondo');await click('sky-500');await click('Bianco');
-  assert.equal(await c.val('document.querySelector('+q('#presentaPane [aria-label="Nuovo colore dello sfondo"]')+').dataset.colore'),'#0ea5e9','l’ultimo colore manuale resta disponibile dopo un preset');
+  // Niente più ultimo colore né slot personali (18 novembre 2026): il colore scelto dalla palette va nei COLORI RECENTI del menu comune.
+  assert.equal(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti"))[0]'),'#0ea5e9','il colore scelto dalla palette va nei recenti');
   const misureColore=await c.val('(()=>{const p=document.querySelector(".presenta-personalizzato"),b=document.querySelector("#presentaPane [aria-label=Bianco]");return [p.getBoundingClientRect().height,b.getBoundingClientRect().height];})()');assert.equal(misureColore[0],misureColore[1]);
   assert(await c.val('parseFloat(getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth)>0'),'cornice sullo sfondo bianco anche con zoom ridotto');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-slot-colori>div").length'),5,'cinque slot direttamente nelle proprietà');
-  assert.equal(await c.val('document.querySelector('+q('#presentaPane [aria-label="Usa colore 5"]')+').disabled'),false,'uno slot vuoto apre la palette');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[1]'),'#0ea5e9','la palette salva automaticamente');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-slot-colori [data-icona=save]").length'),0);
-  await click('Usa colore 5');await click('rose-500');assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#f43f5e');
-  const menuColore=async(n,tastiera=false)=>{const sel='#presentaPane [aria-label="Usa colore '+n+'"]';await c.val('document.querySelector('+q(sel)+').scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');if(tastiera){await c.val('document.querySelector('+q(sel)+').focus()');for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'F10',code:'F10',modifiers:8,windowsVirtualKeyCode:121});}else{const r=await c.val('(()=>{const r=document.querySelector('+q(sel)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...r,button:'right',clickCount:1});}await wait('!!document.querySelector(".presenta-menu-colore:popover-open")');};
-  await menuColore(5);for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait(`!document.querySelector('.presenta-menu-colore:popover-open')&&document.querySelector('[aria-label="Usa colore 5"]').getAttribute('aria-expanded')==='false'`);await menuColore(5);const menuColoreShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-menu-colore.png',Buffer.from(menuColoreShot.result.data,'base64'));await click('Modifica colore');await click('violet-500');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#8b5cf6','clic destro modifica lo slot scelto');
-  const sfondoDopoModifica=await c.val('ZainoPresenta.documento.stacks[0].slides[0].background');await c.val('ZainoPresenta.flush()');const revisioneColore=await c.val('ZainoPresenta.documento.revision');
-  await menuColore(5,true);await click('Elimina colore');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),null,'il menu svuota lo slot');
-  assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),sfondoDopoModifica,'svuotare lo slot conserva lo sfondo della slide');
-  assert.equal(await c.val('ZainoPresenta.documento.revision'),revisioneColore,'eliminare una preferenza non modifica la presentazione');
-  await menuColore(5);assert(await c.val(`document.querySelector('.presenta-menu-colore [aria-label="Elimina colore"]').disabled`),'slot vuoto non eliminabile');
-  await click('Modifica colore');await click('rose-500');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#f43f5e','lo slot vuoto torna riutilizzabile');
+  assert.equal(await c.val('document.querySelectorAll(\'.presenta-slot-colori,#presentaPane [aria-label^="Usa colore"]\').length'),0,'niente slot dei colori personali');
+  // «Nuovo colore» apre il menu dei colori comune: pipetta, titoletto «Colori recenti», 11 tessere, la prima è il colore appena usato.
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');
+  const menu=await c.val(`(()=>{const p=document.querySelector('.zaino-palette:popover-open');return {pipetta:!!p.querySelector('[data-pipetta]'),titolo:p.querySelector('.zaino-recenti-titolo')?.textContent,recenti:[...p.querySelectorAll('[data-recente]')].map(b=>b.dataset.colore||'')};})()`);
+  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Colori recenti',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,11);
+  await tessera('.zaino-palette:popover-open [aria-label="rose-500"]');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#f43f5e"');
+  assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#f43f5e','#0ea5e9'],'l’ultimo colore usato va in testa');
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');
+  await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#0ea5e9','#f43f5e'],'un recente usato torna in testa');
 
   // Sfondi veri: risorse indipendenti dai blocchi, non una grande immagine spostabile.
   const Fsfondo=require('../fixtures/presentazioni');
@@ -240,7 +238,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.clicca('.presenta-prova-animazioni [aria-label="Chiudi prova"]');await wait('!document.querySelector(".presenta-prova-animazioni")');
   await click('Rimuovi media di sfondo');assert(!await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia'));await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId].kind'),'video');await click('Rimuovi media di sfondo');
 
-  await click('Usa colore 2');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
   assert.equal(await c.val('getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth'),'0px','nessuna cornice sullo sfondo colorato');
   await click('Testo');await click('Allineamento del testo');await click('Allineamento del testo · Destra');
   await frameWait(`getComputedStyle(document.querySelector('[data-block-id="'+${q(textId)}+'"]')).textAlign==="right"`);
@@ -252,8 +250,8 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return Math.abs(f.clientWidth-(p.clientWidth-24))<2 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima a tutta larghezza e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
   await click('Sfondo');
-  await c.val('document.querySelector(".presenta-slot-colori").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-  assert(await c.val('Array.from(document.querySelectorAll(".presenta-slot-colori>div")).every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})'),'tutti i cinque slot sono visibili senza aprire popup');
+  await c.val('document.querySelector(".presenta-personalizzato").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  assert(await c.val('(()=>{const r=document.querySelector(".presenta-personalizzato").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()'),'il «Nuovo colore» dello sfondo è visibile');
   const slotsShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-slot-visibili.png',Buffer.from(slotsShot.result.data,'base64'));
   await click('Nuovo colore dello sfondo');const paletteShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-colori-personali.png',Buffer.from(paletteShot.result.data,'base64'));await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait('!document.querySelector(".presenta-palette:popover-open")');
   await c.val(`BANCO.stato=${q(layoutProva)};bancoSalva();bancoDisegna()`);
@@ -615,7 +613,7 @@ async function riordinaMiniature(da,a,dentro=false){
   let playerChiuso=false;for(let n=0;n<120;n++){const targets=await (await fetch('http://localhost:'+(process.env.STUDIA_PORTA||8999)+'/json')).json();if(!targets.some(t=>t.id===target.id)){playerChiuso=true;break;}await c.pausa(100);}assert(playerChiuso,'finestra pubblica davvero chiusa');
   await c.val('ZainoPresenta.chiudi()');
   assert.equal(await c.val('document.getElementById("presentaDocumenti").closest(".tendina").querySelector(".tlab").textContent'),'Apri una presentazione…','chiudere il documento aggiorna subito il selettore nella testata');
-  console.log('✓ PRESENTA e GOBBO: tab contestuali, colori e cinque slot, titolo/testo indipendenti, miniature e riordino nativo, stile, adatta riquadro, media, autosave, riapertura, player e note private');
+  console.log('✓ PRESENTA e GOBBO: tab contestuali, colori dal menu comune coi recenti, titolo/testo indipendenti, miniature e riordino nativo, stile, adatta riquadro, media, autosave, riapertura, player e note private');
  }finally{
   await c.val('vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');
   fs.writeFileSync('/private/tmp/presenta-ultimo-stato.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));

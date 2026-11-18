@@ -13,11 +13,10 @@
  function icona(tipo){return iconeLocali[tipo]?'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconeLocali[tipo]+'</svg>':UiIcone.svg(({penna:'pencil',freccia:'arrow-right',rettangolo:'square',testo:'type'})[tipo]||tipo);}
  function iconButton(nome,tipo,fn,tasto){const b=bottone('',fn);b.innerHTML=icona(tipo);b.title=nome+(tasto?' · '+TastiNomi.perPiattaforma(tasto,TastiNomi.suMac(navigator)):'');b.setAttribute('aria-label',b.title);return b;}
  function strumento(c,tipo){if(c.bloccata)return;c.tool=tipo;c.selezione='';c.bubbleNascosta='';c.preferenze=false;chiudiBubble(c);dipingi(c);statoBarra(c);}
- function leggiRecenti(){try{return M.recenti(JSON.parse(localStorage.getItem('zaino.pdfsegni.colori')||'[]'));}catch(_){return [];}}
+ // I colori recenti e la pipetta sono del menu dei colori comune (interfaccia/palette.js), uguale in tutta ZAINO.
  function scegliColore(c,b,key,nome){
   const id=c.selezione,stato=c.stato;
-  ZainoPalette.apri({ancora:b,nome,valore:selezionato(c)?.[key]||c.stile[key],recenti:leggiRecenti(),pipetta:true,neutri:false,valido:()=>c.attivo&&!c.bloccata&&c.stato===stato&&c.selezione===id,onSelect:v=>{
-   try{localStorage.setItem('zaino.pdfsegni.colori',JSON.stringify(M.recenti(leggiRecenti(),v)));}catch(_){avvisa('Non è stato possibile ricordare i colori recenti.');}
+  ZainoPalette.apri({ancora:b,nome,valore:selezionato(c)?.[key]||c.stile[key],neutri:false,valido:()=>c.attivo&&!c.bloccata&&c.stato===stato&&c.selezione===id,onSelect:v=>{
    modifica(c,{[key]:v});
   }});
  }

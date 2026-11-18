@@ -62,8 +62,6 @@ body[data-demo=navbar] .presenta-posizione-campo{display:none}
 .zaino-righelli-velo[data-gesto=x]{cursor:ew-resize}.zaino-righelli-velo[data-gesto=y]{cursor:ns-resize}.zaino-righelli-velo[data-gesto=origine]{cursor:move}
 .zaino-guida-valore{position:absolute;z-index:6;pointer-events:none;padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--panel);font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .zaino-righelli-menu{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
-/* I colori della slide in TUNING: senza gli slot dei colori personali (richiesta dell'utente del 18 novembre 2026). */
-.presenta-slot-colori{display:none}
 #presentaPane .presenta-lavoro>.tuning-angolo{z-index:3}
 /* Stessi strumenti di PRESENTA, con la sola demo e senza gestione dei materiali. */
 #presentaPane>.presenta-bar,#presentaPane>.presenta-stato,.presenta-scaletta>[aria-label="Nuova slide"],.presenta-tabs [data-oggetto-id="@disposizione"],.presenta-tabs [data-oggetto-id="@stile"],.presenta-tabs [aria-label="Comandi dell’oggetto"]{display:none}

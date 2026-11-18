@@ -75,9 +75,7 @@
 .presenta-voci-sezione>.tbtn,.presenta-voci-menu>.presenta-voce-fuori{padding-left:var(--scelta-testo)}
 .presenta-voce-fuori{position:relative}
 .presenta-voce-fuori>.ui-icon{position:absolute;left:var(--scelta-spunta-x);top:50%;width:var(--scelta-spunta);height:var(--scelta-spunta);margin:calc(var(--scelta-spunta) / -2) 0 0}
-.presenta-slot-colori{display:flex;flex-wrap:wrap;gap:4px}.presenta-slot-colori>div{display:flex;align-items:center;border:1px solid var(--line)}.presenta-slot-colori .tbtn{gap:4px;text-transform:none;letter-spacing:normal}.presenta-slot-colori .tbtn[data-vuoto="true"]{opacity:.5}
 .presenta-palette{max-height:70vh;overflow:auto}
-.presenta-palette-contenuto{display:flex;flex-direction:column;gap:8px}
 .presenta-appunti{inset:100px auto auto 25%;width:min(480px,70vw)}
 .presenta-bubble .tbar{padding:0;min-height:var(--tb-h)}
 .presenta-lavoro>*{flex-shrink:0}
@@ -162,7 +160,7 @@
 .presenta-modello.tbtn{flex:0 1 148px;min-width:80px;padding:4px;min-height:0}
 .presenta-bacchetta.tbtn{flex:none;border:1px solid var(--line);width:var(--tb-h);height:var(--tb-h);padding:0}
 .presenta-colori>.presenta-bar{min-height:var(--tb-h);padding-block:0;gap:4px;align-items:center;flex-wrap:wrap}
-.presenta-colori .presenta-slot-colori{gap:4px}.presenta-slot-colori .tbtn[data-slot-vuoto=true]{min-width:64px}.presenta-slot-colori .tbtn:focus-visible,.presenta-stile-pronto:focus-visible,.presenta-modello:focus-visible{outline:2px solid var(--teal-strong);outline-offset:1px}
+.presenta-stile-pronto:focus-visible,.presenta-modello:focus-visible{outline:2px solid var(--teal-strong);outline-offset:1px}
 .presenta-tema-dialog{width:min(560px,90vw);padding:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .presenta-tema-dialog>.presenta-layout-campione{width:180px;height:108px;margin:12px auto}
 .presenta-tema-campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -211,7 +209,6 @@
 .presenta-disposizione-compatta .presenta-modello{width:148px;height:98px;box-sizing:border-box;min-width:0;min-height:0}
 .presenta-disposizione-compatta .presenta-bacchetta{justify-content:center;padding:8px}.presenta-bacchetta .ui-icon{width:32px;height:32px}
 /* Nessun bordo esterno sui colori: stessa altezza e medesimo hover per ogni scelta. */
-.presenta-slot-colori>div{border:0}
 .presenta-colori .tbtn{height:var(--tb-h);min-height:var(--tb-h);box-sizing:border-box;border:0}
 /* Il passaggio simulato (data-hover, da tastiera e trascinamento) è quello vero di comandi.css: --teal-light non è mai esistito. */
 .presenta-colori .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn:hover:not(:disabled),.presenta-posizioni .tbtn[data-hover=true]{background:var(--comando-hover);color:var(--comando-ink)}
@@ -300,7 +297,6 @@
 .presenta-navbar-colore>.presenta-colori{flex:1 1 600px;min-width:0;max-width:100%}
 .presenta-navbar-colore .presenta-bar{flex-wrap:nowrap;min-width:0}
 .presenta-navbar-colore .presenta-bar>*{flex:none;white-space:nowrap}
-.presenta-navbar-colore .presenta-slot-colori{flex-wrap:nowrap}
 .presenta-navbar-opacita{flex:0 1 176px;min-width:0;max-width:100%}
 .presenta-navbar-grafica .presenta-aspetto-campi .presenta-campo{max-width:192px}
 .presenta-navbar-colore .presenta-altri{flex:none;padding:0;width:var(--tb-h);justify-content:center}

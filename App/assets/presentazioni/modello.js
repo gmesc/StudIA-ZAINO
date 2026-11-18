@@ -68,14 +68,6 @@
  function trova(d,id){const p=posizioni(d).find(p=>p.slide.id===id);if(!p)throw Error('Slide non più disponibile.');return p;}
  function bersagli(s){return s.blocks.flatMap(b=>[b.id,...(b.items||[]).map(i=>i.id)]);}
  // Percentuali del foglio: il salvataggio resta indipendente dallo zoom e dallo split.
- function coloriPersonali(v={}){const colore=c=>typeof c==='string'&&/^#[a-fA-F0-9]{6}$/.test(c);return {ultimo:colore(v?.ultimo)?v.ultimo:'#22c55e',slots:Array.from({length:5},(_,i)=>colore(v?.slots?.[i])?v.slots[i]:null)};}
- function ricordaColore(memoria,hex,slot){
-  if(typeof hex!=='string'||!/^#[a-fA-F0-9]{6}$/.test(hex)||slot!==undefined&&(!Number.isInteger(slot)||slot<0||slot>4))throw Error('Colore o slot non valido.');
-  const r=coloriPersonali(memoria);r.ultimo=hex.toLowerCase();
-  if(slot!==undefined)r.slots[slot]=r.ultimo;
-  else if(!r.slots.some(c=>c?.toLowerCase()===r.ultimo)){const libero=r.slots.indexOf(null);if(libero>=0)r.slots[libero]=r.ultimo;else{r.slots.shift();r.slots.push(r.ultimo);}}
-  return r;
- }
  /* Le LINEE GUIDA di uno stile di slide (richiesta dell'utente del 18 novembre 2026): posizioni in percentuale della slide,
     x le verticali e y le orizzontali, al più 40 per asse, arrotondate al centesimo, in ordine e senza doppioni. Si
     creano coi righelli di TUNING, stanno nello stile (temaTesto.guide, così viaggiano con lo stile, con «Copia stile» e
@@ -457,5 +449,5 @@
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {versione,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,ricordaColore,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,coloriPersonali,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {versione,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });
