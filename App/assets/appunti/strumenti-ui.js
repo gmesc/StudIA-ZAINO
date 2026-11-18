@@ -182,6 +182,14 @@
     ultimoSegno=segno;scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();statoElenchi();
    });
   }
+  /* ⌘L e ⌘⌥L (Ctrl fuori dal Mac): le scorciatoie della guida dei tasti fanno quello che fa il menu — lo stesso
+     Elenchi.applica, il segno ricordato, e lo stesso tipo di nuovo toglie l'elenco — e il suggerimento del bottone le
+     nomina (cancelletto del 18 novembre 2026). ⚠️ Prima restavano i comandi di EasyMDE: su un elenco a trattini ⌘L
+     rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
+  const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
+  function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol')}));
+  elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato o numerato (⌘L · ⌘⌥L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L':'Control+L Control+Alt+L');
   cm.on('cursorActivity',statoElenchi);cm.on('changes',statoElenchi);cm.on('focus',statoElenchi);statoElenchi();
   const sommario=bottone('Indice dell’appunto','list-ordered',()=>{
    const elenco=titoli(cm),versione=s.versione,originale=cm.getValue(),p=popup(sommario,'Indice dell’appunto');

@@ -48,6 +48,14 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   await scegli('#noteHost .note-elenchi','ul');A.equal(await valore(),'+ uno\n+ due','il prossimo puntato parte col trattino scelto');
   // Il segno scelto si ricorda finché l'app è aperta: lo si rimette a «pallino», com'era, per chi gira dopo.
   await c.clicca('#noteHost .note-elenco-marcatore');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");await c.clicca('.note-elenchi-menu:popover-open [data-valore=pallino]');await c.pausa(200);
+  // 5b. ⌘L e ⌘⌥L fanno quello che fa il menu, e il suggerimento le nomina come la guida dei tasti (cancelletto del 18 novembre 2026).
+  const tastoL=async mod=>{for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'l',code:'KeyL',modifiers:mod,windowsVirtualKeyCode:76});await c.pausa(250);};
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').title`),'Elenchi: puntato o numerato (⌘L · ⌘⌥L)','il suggerimento nomina le scorciatoie');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').getAttribute('aria-label')`),'Elenchi: puntato o numerato','il nome accessibile resta senza tasti (stanno in aria-keyshortcuts)');
+  await seleziona('uno\ndue',0,1);await tastoL(4);A.equal(await valore(),'* uno\n* due','⌘L: puntato');
+  await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L di nuovo: lo toglie');
+  await tastoL(5);A.equal(await valore(),'1. uno\n2. due','⌘⌥L: numerato');
+  await seleziona('+ uno\n+ due',0,1);await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L su un elenco a trattini lo toglie, come il menu (EasyMDE rimetteva il pallino)');
   // 6. LA RESA: livelli del pallino, trattino, numeri composti.
   const html=await c.val(`renderNoteMd(${q('* a\n  * b\n    * c\n      * d\n+ t\n  + u\n1. n\n  1. m\n  2. p\n2. q\n  1. r')},{mappa:false})`);
   const pix=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=${q(html)};document.body.append(k);
