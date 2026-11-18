@@ -45,6 +45,12 @@
 .note-tabella-stili>.tbtn{height:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
 .note-tabella-sample{width:140px}.note-tabella-sample table{margin:0;font-size:12px!important}.note-tabella-sample :is(td,th){padding:4px!important}
 .note-tabella-presets{max-width:calc(100vw - 16px)}
+/* Il menu «Stile»: gli stili pronti, il filetto dei menu (.ctx-sep), «I tuoi stili · TUNING» col titoletto dei gruppi del
+   dialogo e le stesse anteprime, e «Apri TUNING…». */
+.note-tabella-stili-menu{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;max-width:640px}
+.note-tabella-stili-menu>.note-tabella-stili{padding:0}
+.note-tabella-stili-menu>.note-tabella-nota{max-width:420px;align-self:flex-start}
+.note-tabella-stili-menu>.ctx-sep{align-self:stretch}
 /* Versione 2: la cella attiva si riconosce, le sue opzioni stanno in una riga a sé. */
 .note-tabella-celle textarea.attiva{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
 .note-tabella-cella-attiva{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}

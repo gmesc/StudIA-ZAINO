@@ -403,6 +403,16 @@
   for(const k of ['background','color']){const h='header'+k[0].toUpperCase()+k.slice(1);if(zona==='tutta'&&stile[h]===stile[k])delete stile[h];}
   return valida({...m,style:stile});
  }
+ /* Uno stile delle tabelle fatto in TUNING (interfaccia/preset-tuning.js, `valore`): sostituisce le sole chiavi di stile
+    della tabella (STILE_TABELLA: sfondi, intestazione, bordi, allineamento verticale, codice) e lascia quelle del testo
+    (font, corpo, peso, interlinea, allineamento, colore), che sono dell'appunto o del blocco. Una chiave di stile che lo
+    stile non ha si toglie: la tabella prende lo stile intero, non mezzo. Menu «Stile» del dialogo, 18 novembre 2026. */
+ function applicaStile(t,valore){
+  const v=valida(t),s={...v.style};if(!valore||typeof valore!=='object'||Array.isArray(valore))throw Error('Stile della tabella non valido.');
+  for(const k of STILE_TABELLA)delete s[k];
+  for(const [k,x] of Object.entries(valore)){if(!STILE_TABELLA.includes(k))throw Error('La voce «'+k+'» non fa parte dello stile di una tabella.');s[k]=x;}
+  return valida({...v,style:s});
+ }
  /* Ciò che la tavolozza risponde diventa un colore della tabella: il campione «senza colore»
     (`none`) TOGLIE il colore, non ne scrive uno. */
  function coloreScelto(v){
@@ -531,5 +541,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,perSlide};
+ return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,applicaStile,perSlide};
 }));

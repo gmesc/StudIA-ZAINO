@@ -193,6 +193,24 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.clicca(D+' .note-tabella-bar [aria-label="Annulla"]');await wait(`!document.querySelector(${q(D)})`,'Annulla chiude il dialogo');A.equal(await c.val('NOTES.mde.codemirror.getValue()'),primaDi,'chiuso con Annulla, l’appunto non cambia');
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
   A.doesNotMatch(await c.val('NOTES.mde.codemirror.getValue()'),/"font"/,'applicata senza toccare il font, la tabella non ne scrive uno: eredita quello dell’appunto');
+  /* Il menu «Stile» (18 novembre 2026, «Menu con stili TUNING»): sopra gli stili pronti, sotto gli stili delle tabelle fatti
+     dall'utente in TUNING (solo i suoi: i preinstallati lì si clonano) e «Apri TUNING…». Applicato, uno stile di TUNING
+     cambia lo stile della tabella e non il testo: il font resta quello dell'appunto. */
+  await c.val(`ZainoPreset.salva('tabella',{id:'prova-mia-griglia',nome:'Mia griglia di prova',valore:{borderMode:'grid',borderStyle:'dashed',borderWidth:2,borderColor:'#7c3aed'}})`);
+  const STILE=`[...document.querySelectorAll(${q(D+' .note-tabella-bar button')})].find(b=>b.textContent==='Stile')`,MENU='.note-tabella-presets:popover-open';
+  await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);
+  await c.val(STILE+'.click()');await wait(`!!document.querySelector(${q(MENU)})`);
+  const menuStile=await c.val(`(()=>{const m=document.querySelector(${q(MENU)}),g=m.querySelectorAll('.note-tabella-stili');return {pronti:g[0].children.length>0,titolo:m.querySelector('.note-tabella-titoletto')?.textContent,tuoi:[...(g[1]?.children||[])].map(b=>b.getAttribute('aria-label')),anteprima:!!g[1]?.querySelector('table.note-tabella'),apri:m.querySelector('.note-tabella-apri-tuning')?.textContent,filetti:m.querySelectorAll('.ctx-sep').length};})()`);
+  A.deepEqual(menuStile,{pronti:true,titolo:'I tuoi stili · TUNING',tuoi:['Mia griglia di prova'],anteprima:true,apri:'Apri TUNING…',filetti:2},'menu Stile: gli stili pronti, i tuoi di TUNING (non i preinstallati) con l’anteprima, «Apri TUNING…»');
+  await c.val(`[...document.querySelectorAll(${q(MENU+' .tbtn')})].find(b=>b.getAttribute('aria-label')==='Mia griglia di prova').click()`);
+  await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
+  const conStile=await c.val('NOTES.mde.codemirror.getValue()');
+  A(/"borderMode":"grid"/.test(conStile)&&/"borderStyle":"dashed"/.test(conStile)&&/"borderColor":"#7c3aed"/.test(conStile)&&!/"font"/.test(conStile),'lo stile di TUNING arriva alla tabella, e il font resta quello dell’appunto: '+conStile.slice(conStile.indexOf('```zaino-tabella'),conStile.indexOf('```zaino-tabella')+300));
+  // «Apri TUNING…» senza modifiche nel dialogo: il dialogo si chiude e si apre IMPOSTAZIONI › TUNING › Tabelle.
+  await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.val(STILE+'.click()');await wait(`!!document.querySelector(${q(MENU)})`);
+  await c.clicca(MENU+' .note-tabella-apri-tuning');await wait(`!document.querySelector(${q(D)})`,'«Apri TUNING…» chiude il dialogo');
+  await wait('document.querySelector("[data-tab=tuning]")?.getAttribute("aria-selected")==="true"','IMPOSTAZIONI › TUNING');await wait('document.querySelector(".tuning-tipi [data-tipo=tabella]")?.getAttribute("aria-pressed")==="true"','la sezione delle tabelle');
+  await c.clicca('#settingsClose');await c.val(`ZainoPreset.elimina('tabella','prova-mia-griglia')`);
   await c.val('void ZainoSquigUI.apri()');await wait(`!!document.querySelector('.squig-dialog[open] .squig-scelta')`,'la finestra Squig');
   const corniceSquig=await c.val(CORNICE('.squig-dialog'));await c.val(`document.querySelector('.squig-dialog').close()`);await wait(`!document.querySelector('.squig-dialog')`);
   A.deepEqual(corniceTabella,corniceSquig,'il dialogo delle tabelle ha la cornice, il velo e la barra del titolo della finestra Squig');
@@ -239,7 +257,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const mia=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='table'),f=PresentaModello.sfondoSlide(ZainoPresenta.documento,ZainoPresenta.documento.stacks[0].slides[0]).background||'#ffffff';return AppuntiTabelle.scrivi(AppuntiTabelle.daPresenta({...b,style:{...b.style,color:b.style?.color||PresentaModello.contrasto(f)}},ZainoPresenta.documento.settings,f,PresentaModello.CARATTERI[b.style?.fontFamily||ZainoPresenta.documento.settings.fontFamily||'zaino'].css));})()`);
   A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,mia)),true);await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.filter(b=>b.type==='table').length===2`,'l’oggetto copiato in PRESENTA incollato');
   t=await tabelle();A.equal(t[1].style.fontSize,12,'è l’oggetto di PRESENTA, col suo stile, non una conversione dagli appunti');A.notEqual((await toast())?.[0],'Tabella incollata dagli appunti.');
-  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che spegne la scelta e non chiude mai, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
+  console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che spegne la scelta e non chiude mai, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova, menu Stile con gli stili di TUNING) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
  }finally{
   fw?.close();
   /* ⚠️ La presentazione della prova si CHIUDE e si TOGLIE: lasciata nello zaino, la prova di PRESENTA che gira

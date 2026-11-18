@@ -28,7 +28,8 @@
   o={supporta:{},limiti:{},fontBase:()=>'zaino',valido:()=>true,dimensione:{base:17,min:8,max:100},altezza:T.MISURA_MM,nome:'Modifica tabella',...o};
   /* `o.altezza` è la MISURA con cui si mostra l'altezza delle righe (AppuntiTabelle.MISURA_MM o MISURA_PX):
      il valore conservato resta in mm, cambia l'unità che si legge e si scrive. */
-  let tab=o.tabella;const sa=k=>o.supporta[k]!==false,A=o.altezza,virgola=x=>String(x).replace('.',',');
+  // `iniziale`: la tabella com'era all'apertura, per sapere se uscendo verso TUNING si perde qualcosa.
+  let tab=o.tabella;const iniziale=JSON.stringify(tab),sa=k=>o.supporta[k]!==false,A=o.altezza,virgola=x=>String(x).replace('.',',');
   const dialog=E('dialog',null,'note-tabella-dialog tbar-ctl'+(o.classe?' '+o.classe:'')),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
   const M=PresentaModello,aiuto='Puoi usare la formattazione Markdown nelle celle. Il numero di una riga o di una colonna la sceglie tutta.';
   /* `scelta` e `modifica`: che cosa è scelto e quale cella è aperta per scrivere (AppuntiTabelleScelta, provato
@@ -300,7 +301,24 @@
     box.append(campo('Bordi','borderMode',{base:'rows',scelte:[['rows','Righe'],['grid','Griglia'],['none','Nessuno']]}),tratto,d.lab,campo('Spessore','borderWidth',{base:1,min:0,max:6,step:.5,unita:'px',classe:'note-tabella-misura note-tabella-spessore'}),campo('Colore','borderColor',{tipo:'color',base:'#999999',aria:'Colore dei bordi'}));opzioni.append(box);}
    if(sezione==='colore')colore();
   }
-  const stile=bottone('Stile',()=>{const lista=E('div',null,'note-tabella-stili');for(const tema of Object.values(M.STILI)){const b=bottone(tema.nome,()=>{tab=T.daTema(tab,tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento));aperto.hidePopover();disegna();mostra();}),sample=E('div',null,'note-tabella-sample');sample.innerHTML=T.html(T.daTema({version:1,header:true,rows:[['A','B'],['1','2'],['3','4']]},tema,M.CARATTERI[tema.font].css,M.contrasto(tema.accento)));b.setAttribute('aria-label',tema.nome);b.prepend(sample);lista.append(b);}const b=stile.getBoundingClientRect();popup('note-tabella-presets',lista,b.left,b.bottom+4);});stile.setAttribute('aria-haspopup','menu');stile.classList.add('apre-menu');
+  /* ---- Il menu «Stile» (18 novembre 2026, scelta dell'utente: «Menu con stili TUNING») --------------------------------
+     Sopra gli stili pronti di sempre (PresentaModello.STILI, che vestono anche il testo); sotto, dopo il filetto dei menu, gli
+     stili delle tabelle che l'utente ha fatto in TUNING (ZainoPreset.elenco('tabella'), solo i suoi: i preinstallati si
+     clonano lì), applicati con AppuntiTabelle.applicaStile, che cambia lo stile della tabella e lascia il testo; in fondo
+     «Apri TUNING…». ⚠️ Aprire TUNING chiude il dialogo: se ci sono modifiche non applicate lo si chiede prima. Il menu si
+     rilegge a ogni apertura: uno stile fatto in TUNING c'è la volta dopo. */
+  const esempio={version:1,header:true,rows:[['A','B'],['1','2'],['3','4']]};
+  function voceStile(nome,tabella,fa){const b=bottone(nome,()=>{aperto.hidePopover();if(cambiaTabella(fa)){disegna();mostra();}}),sample=E('div',null,'note-tabella-sample');sample.innerHTML=T.html(tabella);b.setAttribute('aria-label',nome);b.prepend(sample);return b;}
+  const stile=bottone('Stile',()=>{const menu=E('div',null,'note-tabella-stili-menu'),pronti=E('div',null,'note-tabella-stili');
+   for(const tema of Object.values(M.STILI)){const css=M.CARATTERI[tema.font].css,testo=M.contrasto(tema.accento);pronti.append(voceStile(tema.nome,T.daTema(esempio,tema,css,testo),t=>T.daTema(t,tema,css,testo)));}
+   menu.append(pronti,E('div',null,'ctx-sep'),E('span','I tuoi stili · TUNING','note-tabella-titoletto'));
+   let tuoi=[],guasto='';try{tuoi=window.ZainoPreset?ZainoPreset.elenco('tabella').filter(v=>!v.protetto):[];}catch(e){guasto=e.message;}
+   if(guasto)menu.append(E('p',guasto,'note-tabella-nota'));
+   else if(!tuoi.length)menu.append(E('p','Non hai ancora stili tuoi: in TUNING si creano clonando un preinstallato.','note-tabella-nota'));
+   else{const g=E('div',null,'note-tabella-stili');for(const v of tuoi){let anteprima;try{anteprima=T.applicaStile(esempio,v.valore);}catch(e){continue;}g.append(voceStile(v.nome,anteprima,t=>T.applicaStile(t,v.valore)));}menu.append(g);}
+   if(window.ZainoTuning){const vai=bottone('Apri TUNING…',()=>{aperto.hidePopover();if(JSON.stringify(tab)!==iniziale&&!confirm('Le modifiche alla tabella non ancora applicate andranno perse. Aprire TUNING?'))return;dialog.close();ZainoTuning.apri('tabella');});
+    vai.classList.add('note-tabella-apri-tuning');vai.setAttribute('aria-label','Apri gli stili delle tabelle in TUNING');vai.title='Gli stili delle tabelle si creano e si cambiano in TUNING';menu.append(E('div',null,'ctx-sep'),vai);}
+   const b=stile.getBoundingClientRect();popup('note-tabella-presets',menu,b.left,b.bottom+4);});stile.setAttribute('aria-haspopup','menu');stile.classList.add('apre-menu');
   // La barra: il titolo e «Stile» (l'aspetto di tutta la tabella). Aggiungere, togliere e spostare righe e colonne sta nel menu «Tabella».
   /* Annulla e Applica sono di SOLA ICONA (x e spunta), nella barra del titolo a destra: la veste delle finestre
      Squig e Drawably (richiesta dell'utente del 17 novembre 2026). Il nome sta in aria-label e nel tooltip; il

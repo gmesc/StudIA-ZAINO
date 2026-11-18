@@ -96,4 +96,11 @@ const sparse=T.coloraZona(t3,null,[[1,1]],'background','#fde047');A.deepEqual(sp
 const rigaCorpo=T.coloraZona(t3,null,S.posizioni(t3.rows,{asse:'riga',i:2}),'color','#1e3a8a');A.deepEqual(rigaCorpo.cells[2],[{color:'#1e3a8a'},{color:'#1e3a8a'}],'una riga del corpo: nelle sue celle');
 A.throws(()=>T.coloraZona({...t3,header:false},'intestazione',null,'color','#000000'),/intestazione/);
 A.throws(()=>T.coloraZona(t3,'tutta',null,'font','x'),/Colore sconosciuto/);
-console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc che spegne la scelta e non chiude, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta OK');
+// ---- Uno stile delle tabelle di TUNING (AppuntiTabelle.applicaStile) -------------------------------------------
+const conTesto={version:1,rows:[['A','B'],['1','2']],header:true,style:{font:'Georgia, serif',size:20,bold:true,align:'center',color:'#123456',borderMode:'grid',borderColor:'#ff0000',headerBackground:'#000000',code:true}};
+const stilizzata=T.applicaStile(conTesto,{borderMode:'rows',borderStyle:'dashed',borderWidth:1,borderColor:'#64748b'});
+A.deepEqual(stilizzata.style,{font:'Georgia, serif',size:20,bold:true,align:'center',color:'#123456',borderMode:'rows',borderStyle:'dashed',borderWidth:1,borderColor:'#64748b'},'le chiavi del testo restano; quelle della tabella sono quelle dello stile, e le altre (intestazione, codice) si tolgono');
+A.equal(stilizzata.rows[1][1],'2','il contenuto non si tocca');
+A.throws(()=>T.applicaStile(conTesto,{font:'Arial'}),/non fa parte dello stile di una tabella/,'uno stile non porta il font: è del testo');
+A.throws(()=>T.applicaStile(conTesto,{borderWidth:99}),/./,'un valore che una tabella rifiuterebbe, lo stile lo rifiuta');
+console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc che spegne la scelta e non chiude, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta, stile di TUNING OK');
