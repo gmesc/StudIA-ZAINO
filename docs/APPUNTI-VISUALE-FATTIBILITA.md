@@ -723,5 +723,38 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
 4. ⌘+clic che apre la fonte;
 5. F9, testo e anteprima affiancati.
 
+**Fatte il 18 novembre**, tutte e cinque nella superficie, con la sezione 11h di
+`prova-appunti-visuale.js` (ognuna vista rossa togliendo la sua correzione):
+1. **ortografia:** la lingua del bottone della barra, le parole sottolineate, il tasto destro per i
+   suggerimenti, e un ⌘Z toglie la correzione in un passo. Il controllo e il menu dei suggerimenti
+   sono quelli dell'editor Markdown (`AppuntiStrumenti.ortografia` e `.suggerimenti`, estratto da
+   `strumenti-ui.js`); il motore tiene solo i segni (`zainoOrtografia`, decorazioni) e dice dove
+   stanno le parole (`parole()`). ⚠️ Sul Mac il tasto destro in un testo modificabile sceglie la
+   parola: per decidere fra suggerimenti e menu della selezione conta la selezione di PRIMA;
+2. **`/data` e `/memo`:** la regola è una sola, `noteComandoDi` in `App/StudIA.html`, che usano
+   tutti e due gli editor; nella superficie la vede un keydown in cattura e il motore sostituisce
+   il comando in un passo d'annulla. Dentro un codice o un rimando resta testo, come in Markdown;
+3. **il menu della selezione:** la superficie è per le evidenze una radice come l'anteprima e il
+   foglio (`EvidenzeAppunti.superficie`). ⚠️ Non c'è ancora: le parole chiave non si vedono colorate
+   nella superficie (le disegna CodeMirror, che è nascosto);
+4. **⌘+clic:** il rimando si riscrive col codec, `renderNoteMd` ne fa il link dell'anteprima, e lo
+   apre lo stesso gestore. Un clic semplice mette il cursore;
+5. **F9:** affianca il Markdown e l'anteprima, come in Markdown; F9 di nuovo torna alla superficie.
+   ⚠️ Trovato strada facendo: la superficie stava DOPO CodeMirror, dove EasyMDE cerca l'anteprima
+   affiancata (`nextSibling`): F9 dalla vista Markdown scriveva l'anteprima dentro l'avviso. Ora sta
+   prima.
+
+Non toccato: in `prova-appunti-barra.js` sei controlli sono rossi (altezze, l'ordine in coda alla
+barra, «F9» nella barra), uguali sul commit di prima di queste modifiche.
+
+**Il disegno nella superficie** (rapporto di un agente in sola lettura, 18 novembre; da provare):
+Annota con la superficie accesa accende l'anteprima di EasyMDE e non la spegne più dopo Applica:
+la superficie si nasconde e si resta in un altro mondo. La figura nasce grande quanto la tela
+(800×420 o l'intera area del foglio A4); anteprima e A4 restringono il riquadro ai tratti
+(`inchiostro`/`rettangolo` di `figure-ui.js`), la superficie no: da qui il riquadro verde largo come
+il foglio e il testo spinto giù. I menu del tasto destro sono due (`menuFigura` qui, `menu` di
+`figure-ui.js`), contro l'invariante 6. Le righe che non vanno a capo e l'area arancione non hanno
+ancora una causa certa.
+
 Il ramo quindi **non è pronto per `main`**: la preferenza è spenta di serie e l'app senza di essa
 è quella di prima, ma l'utente non la vuole fusa con questi buchi.

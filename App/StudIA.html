@@ -12386,18 +12386,26 @@ function noteDataOdierna(){
   var mese=String(oggi.getMonth()+1).padStart(2,'0');
   return giorno+'.'+mese+'.'+String(oggi.getFullYear()).padStart(4,'0');
 }
+/** Il comando rapido che finisce al cursore (`/data`, `/memo`), o null. `prima` e `dopo` sono il
+ *  testo della riga ai due lati del cursore. Una regola sola per l'editor Markdown e per la Scrittura
+ *  visuale (AppuntiVisuale): chi la cambia la cambia per tutti e due. */
+function noteComandoDi(prima,dopo){
+  var comando=/(?:^|\s)\/(data|memo)$/.exec(prima);
+  if(!comando || /\S/.test(String(dopo||'').charAt(0))) return null;
+  if(comando[1]==='memo' && (!document.getElementById('noteMemoDialog') || document.getElementById('promemoriaBtn').hidden)) return null;
+  return comando[1];
+}
 function noteComandoRapido(cm,s){
   if(!s.cur || cm.getOption('readOnly') || cm.somethingSelected() || cm.listSelections().length!==1)
     return false;
   var cur=cm.getCursor(), riga=cm.getLine(cur.line);
-  var comando=/(?:^|\s)\/(data|memo)$/.exec(riga.slice(0,cur.ch));
-  if(!comando || /\S/.test(riga.charAt(cur.ch))) return false;
+  var nome=noteComandoDi(riga.slice(0,cur.ch), riga.slice(cur.ch));
+  if(!nome) return false;
   var tipo=cm.getTokenTypeAt(cur)||'';
   if(/\b(?:comment|formatting-code|url|link)\b/.test(tipo)) return false;
   var menu=document.getElementById('noteMemoDialog');
-  if(comando[1]==='memo' && (!menu || document.getElementById('promemoriaBtn').hidden)) return false;
-  var da={line:cur.line,ch:cur.ch-comando[1].length-1};
-  if(comando[1]==='data'){
+  var da={line:cur.line,ch:cur.ch-nome.length-1};
+  if(nome==='data'){
     cm.replaceRange(noteDataOdierna(),da,cur,'comando-appunti');
     return true;
   }
@@ -14311,7 +14319,7 @@ function selMenuApri(x, y, sel){
    tasto destro ha già i suoi padroni (l'indice e la tela delle mappe). */
 document.addEventListener('contextmenu', function(e){
   if(!e.target.closest) return;
-  if(!e.target.closest('#content,.textLayer,.editor-preview,.editor-preview-side,.note-a4')) return;
+  if(!e.target.closest('#content,.textLayer,.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc')) return;
   if(siStaRidimensionando()) return;
   var sel=selezioneAttiva();
   if(!sel || !puntoNellaSelezione(sel.range, e.clientX, e.clientY)) return;

@@ -9,6 +9,9 @@
 .note-visuale{ flex:1; min-height:0; overflow:auto; border-top:1px solid var(--line);
   background:var(--panel); color:var(--ink); }
 .note-visuale[hidden]{ display:none; }
+/* F9 affiancata: EasyMDE mette il contenitore in riga (barra, testo, anteprima); l'avviso, se c'è,
+   prende una riga intera sopra le due colonne. */
+.EasyMDEContainer.sided--no-fullscreen > .note-visuale-avviso{ flex-basis:100%; }
 /* Il corpo è quello del Markdown che la superficie sostituisce: segue il bottone «T» del banco
    (`--lettura-fs`) e la scala del riquadro (`--banco-zoom`); fuori dal banco, 14px.
    La colonna è quella del foglio A4, centrata: 170 mm di testo in corpo 12 pt fanno 40,16 em,

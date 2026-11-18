@@ -23,7 +23,8 @@
  }
  function superficie(range){
   const el=range.startContainer?.parentElement;
-  const radice=el?.closest('.editor-preview,.editor-preview-side,.note-a4');
+  // La Scrittura visuale è testo a schermo come l'anteprima: una selezione lì si ancora allo stesso modo.
+  const radice=el?.closest('.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc');
   if(!radice||!radice.contains(range.endContainer))return null;
   const s=noteStati().find(s=>s.cur&&s.courseId===corsoAttivo()&&noteHost(s)?.contains(radice));
   return s?{tipo:'appunto',file:s.cur.file,stato:s,radice}:null;

@@ -35,6 +35,29 @@
   const misura=new ResizeObserver(posiziona);misura.observe(p);
   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){misura.disconnect();document.removeEventListener('pointerdown',fuori,true);document.removeEventListener('keydown',esc,true);p.remove();}});return p;
  }
+ /* Il menu dei suggerimenti per una parola segnata, sotto il rettangolo `r`. Uno solo per l'editor
+    Markdown e per la Scrittura visuale (AppuntiVisuale): cambia solo chi scrive la correzione.
+    `attuale()` dice se il testo è ancora quello del clic; `segui(chiudi,invalidato)` aggancia chi
+    chiude il menu (scorrere, modificare) e rende chi lo sgancia; `applica(t)` scrive la parola. */
+ async function suggerimenti(r,parola,{attuale,segui,applica}){
+  const linguaScelta=AppuntiDizionari.lingua(),valido=()=>attuale()&&AppuntiDizionari.lingua()===linguaScelta;
+  const p=popup(r,'Suggerimenti ortografici',true);p.tabIndex=-1;p.textContent='Suggerimenti…';p.setAttribute('aria-busy','true');p.focus({preventScroll:true});
+  const chiudi=()=>{if(p.matches(':popover-open'))p.hidePopover();};
+  const invalidato=()=>{if(!valido())chiudi();};
+  const sgancia=segui(chiudi,invalidato);window.addEventListener('zaino:ortografia',invalidato);
+  p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){sgancia();window.removeEventListener('zaino:ortografia',invalidato);}});
+  try{
+   const elenco=await ortografia({lingua:linguaScelta,parola});
+   if(!p.matches(':popover-open')||!valido()){chiudi();return;}
+   p.replaceChildren();p.removeAttribute('aria-busy');
+   if(!elenco.length)p.textContent='Nessun suggerimento per «'+parola+'»';
+   for(const t of elenco){
+    const b=document.createElement('button');b.type='button';b.textContent=t;
+    b.onclick=()=>{chiudi();if(valido())applica(t);};p.append(b);
+   }
+   p.querySelector('button')?.focus({preventScroll:true});
+  }catch(err){if(p.matches(':popover-open')){p.removeAttribute('aria-busy');p.textContent=err.message;}}
+ }
  function testoScrivibile(s){
   if(!s.cur||AppuntiAnnotaUI.aperta(s))return false;
   if(!AppuntiA4.scegli(s,'scrittura'))return false;
@@ -133,25 +156,13 @@
    const pos=cm.coordsChar({left:e.clientX,top:e.clientY}),mark=cm.findMarksAt(pos).find(m=>m.className==='note-errore-ortografico');if(!mark)return;
    const range=mark.find();if(!range||!s.cur)return;
    e.preventDefault();e.stopPropagation();
-   const parola=cm.getRange(range.from,range.to),versione=s.versione,originale=cm.getValue(),linguaScelta=lingua.value;
+   const parola=cm.getRange(range.from,range.to),versione=s.versione,originale=cm.getValue();
    const nodo=e.target.closest?.('.note-errore-ortografico'),r=nodo?nodo.getBoundingClientRect():cm.charCoords(range.from,'window');
-   const p=popup(r,'Suggerimenti ortografici',true);p.tabIndex=-1;p.textContent='Suggerimenti…';p.setAttribute('aria-busy','true');p.focus({preventScroll:true});
-   const attuale=()=>s.versione===versione&&cm.getValue()===originale&&lingua.value===linguaScelta;
-   const chiudi=()=>{if(p.matches(':popover-open'))p.hidePopover();};
-   const invalidato=()=>{if(!attuale())chiudi();};
-   cm.on('changes',invalidato);cm.on('scroll',chiudi);window.addEventListener('zaino:ortografia',invalidato);
-   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){cm.off('changes',invalidato);cm.off('scroll',chiudi);window.removeEventListener('zaino:ortografia',invalidato);}});
-   try{
-    const suggerimenti=await ortografia({lingua:linguaScelta,parola});
-    if(!p.matches(':popover-open')||!attuale()){chiudi();return;}
-    p.replaceChildren();p.removeAttribute('aria-busy');
-    if(!suggerimenti.length)p.textContent='Nessun suggerimento per «'+parola+'»';
-    for(const t of suggerimenti){
-     const b=document.createElement('button');b.type='button';b.textContent=t;
-     b.onclick=()=>{chiudi();if(!attuale()||!testoScrivibile(s))return;cm.replaceRange(t,range.from,range.to,'correzione');cm.focus();};p.append(b);
-    }
-    p.querySelector('button')?.focus({preventScroll:true});
-   }catch(err){if(p.matches(':popover-open')){p.removeAttribute('aria-busy');p.textContent=err.message;}}
+   suggerimenti(r,parola,{
+    attuale:()=>s.versione===versione&&cm.getValue()===originale,
+    segui:(chiudi,invalidato)=>{cm.on('changes',invalidato);cm.on('scroll',chiudi);return()=>{cm.off('changes',invalidato);cm.off('scroll',chiudi);};},
+    applica:t=>{if(!testoScrivibile(s))return;cm.replaceRange(t,range.from,range.to,'correzione');cm.focus();}
+   });
   });
   cm.getWrapperElement().addEventListener('paste',e=>{
    if(e.defaultPrevented||!s.cur||AppuntiAnnotaUI.aperta(s))return;
@@ -168,6 +179,7 @@
   },true);
   stato();programma();
  }
- window.AppuntiStrumenti={installa,titoli};
+ // ortografia e suggerimenti servono anche alla Scrittura visuale (visuale-ui.js).
+ window.AppuntiStrumenti={installa,titoli,ortografia,suggerimenti};
  for(const s of noteStati())if(s.mde)installa(s);
 })();

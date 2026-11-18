@@ -217,6 +217,63 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await dai([4,'k','KeyK',75]);A.match(await c.val('NOTES.mde.value()'),/\]\(https?:\/\//,'⌘K: il collegamento, come il bottone');
     await tasto('z','KeyZ',90,4);await c.pausa(80);A.equal(await c.val('NOTES.mde.value()'),'Primo.\n','e ⌘Z lo toglie');
 
+    /* 11h. Ciò che l'utente vuole tenere anche con la superficie (prova a mano del 18 novembre): F9,
+       ⌘+clic sulla fonte, /data e /memo, il menu della selezione. Erano tutte cose di CodeMirror
+       (i suoi tasti, i suoi eventi), e con la superficie in vista CodeMirror è nascosto. */
+    const destroSu=async p=>{for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'right',clickCount:1});await c.pausa(120);};
+    // F9: testo e anteprima affiancati, e F9 di nuovo torna alla superficie.
+    await apri('Visuale F9','Primo.\n');
+    await clic(await punto('#noteHost','Primo'));await tasto('F9','F9',120);await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.isSideBySideActive()'),true,'F9 dalla superficie affianca testo e anteprima');
+    await tasto('F9','F9',120);await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.isSideBySideActive()'),false,'F9 di nuovo le separa');
+    A.equal(await c.val('document.querySelector("#noteHost .note-visuale").hidden'),false,'e torna la superficie');
+    // ⌘+clic su un rimando apre la fonte (lo stesso link dell'anteprima); un clic semplice mette il cursore.
+    await apri('Visuale fonte','Leggi [la pagina tre](pdf:01#p=3) qui.\n');
+    await c.val(`window.__link=[];document.addEventListener('click',window.__spia=e=>{const a=e.target.closest&&e.target.closest('a.plink,a.vlink,a.wlink,a.clink');if(a){window.__link.push(a.dataset.page||'');e.preventDefault();e.stopImmediatePropagation();}},true)`);
+    const sulRimando=await punto('#noteHost','pagina',true);
+    await clic(sulRimando);A.deepEqual(await c.val('window.__link'),[],'un clic semplice sul rimando non apre la fonte');
+    for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:sulRimando.x,y:sulRimando.y,button:'left',clickCount:1,modifiers:4});await c.pausa(150);
+    A.deepEqual(await c.val('window.__link'),['3'],'⌘+clic sul rimando apre la fonte, alla sua pagina');
+    await c.val(`document.removeEventListener('click',window.__spia,true)`);
+    // /data + Invio scrive la data; ⌘Z rimette «/data». /memo + Invio apre il menu dei promemoria.
+    await apri('Visuale comandi','Primo.\n');
+    const oggi=await c.val('noteDataOdierna()');
+    await clic(await punto('#noteHost','Primo.'));await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'Oggi /data'});await tasto('Enter','Enter',13,0,'\r');await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'Primo.\n\nOggi '+oggi+'\n','/data + Invio scrive la data, e non va a capo');
+    await tasto('z','KeyZ',90,4);await c.pausa(120);A.equal(await c.val('NOTES.mde.value()'),'Primo.\n\nOggi /data\n','⌘Z rimette «/data»');
+    await c.val(`(()=>{const v=NOTES.mde.codemirror;v.setCursor({line:2,ch:10});v.focus();})()`);
+    await c.invia('Input.insertText',{text:' `/data'});await tasto('Enter','Enter',13,0,'\r');await c.pausa(150);
+    A.doesNotMatch(await c.val('NOTES.mde.value()'),new RegExp(oggi.replace(/\./g,'\\.')),'dentro un codice /data resta com’è: '+q(await c.val('NOTES.mde.value()')));
+    if(await c.val('!document.getElementById("promemoriaBtn").hidden')){
+      await c.invia('Input.insertText',{text:'/memo'});await tasto('Enter','Enter',13,0,'\r');
+      await wait("document.getElementById('noteMemoDialog').open");
+      A.doesNotMatch(await c.val('NOTES.mde.value()'),/\/memo/,'/memo + Invio si toglie e apre il menu dei promemoria');
+      await tasto('Escape','Escape',27);await wait("!document.getElementById('noteMemoDialog').open");
+    }
+    // Il menu della selezione: doppio clic su una parola, tasto destro, «Keyword».
+    await apri('Visuale selezione','Una parola importante qui.\n');
+    const sulla=await punto('#noteHost','importante',true);await clic(sulla);await clic(sulla,2);await c.pausa(100);
+    A.equal(await c.val('getSelection().toString()'),'importante','il doppio clic sceglie la parola');
+    await destroSu(sulla);await wait('selMenuAperto()');
+    A.equal(await c.val('document.querySelector("#selMenu .ctx-head").textContent'),'importante','il tasto destro sulla selezione apre il menu della selezione');
+    A(await c.val('!document.querySelector("#selMenu [data-az=appunta]").disabled&&!document.querySelector("#selMenu [data-az=keyword]").disabled'),'con Appunta e Keyword');
+    await c.clicca('#selMenu [data-az="keyword"]');
+    await wait(`EVIDENZE.elenco.some(e=>e.appunto===NOTES.cur.file&&e.exact==='importante')`);
+    // L'ortografia: la lingua della barra, la parola sottolineata, il tasto destro, il suggerimento, ⌘Z.
+    await apri('Visuale ortografia','La conoscienza offre conoscenza.\n');
+    await c.val(`document.querySelector('#noteHost .note-lingua').click();document.querySelector('.note-dizionari-menu [data-lingua=it]').click()`);
+    await wait("!!document.querySelector('#noteHost .note-visuale .note-errore-ortografico')");
+    A.equal(await c.val('document.querySelector("#noteHost .note-visuale .note-errore-ortografico").textContent'),'conoscienza','si sottolinea la parola sbagliata, e solo quella');
+    await clic(await punto('#noteHost','offre'));
+    await destroSu(await bottone('#noteHost .note-visuale .note-errore-ortografico'));
+    await wait("[...document.querySelectorAll('.note-strumenti-menu:popover-open button')].some(b=>b.textContent==='conoscenza')");
+    A.equal(await c.val('selMenuAperto()'),false,'i suggerimenti, non il menu della selezione');
+    await c.val(`[...document.querySelectorAll('.note-strumenti-menu:popover-open button')].find(b=>b.textContent==='conoscenza').click()`);await c.pausa(150);
+    A.equal(await c.val('NOTES.mde.value()'),'La conoscenza offre conoscenza.\n','il suggerimento corregge la parola');
+    await wait("!document.querySelector('#noteHost .note-visuale .note-errore-ortografico')");
+    await tasto('z','KeyZ',90,4);await c.pausa(120);A.equal(await c.val('NOTES.mde.value()'),'La conoscienza offre conoscenza.\n','⌘Z la rimette, in un passo');
+
     /* 11e. La figura nella superficie (terza prova a mano, 17 novembre): una figura «davanti» al
        testo, fissata sulla pagina 2 dell'A4. ⚠️ Prima il suo blocco restava un filo (il «rettangolo
        verde» una volta scelto), la foto copriva il riquadro seguente, e il gestore delle figure

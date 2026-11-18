@@ -40,7 +40,24 @@
      Markdown e fuori dalle anteprime di EasyMDE (F9 affiancata compresa). */
   function mostrata(c) {
     const s = c.s;
-    return c.host.dataset.noteVista !== 'a4' && c.vista === 'visuale' && !s.mde.isPreviewActive() && !s.mde.isSideBySideActive();
+    // `CodeMirror-sided` arriva subito; la classe che legge isSideBySideActive() un millisecondo dopo.
+    return c.host.dataset.noteVista !== 'a4' && c.vista === 'visuale' && !s.mde.isPreviewActive() && !s.mde.isSideBySideActive() && !c.cm.getWrapperElement().classList.contains('CodeMirror-sided');
+  }
+  // La regola è quella dell'editor Markdown (`noteComandoDi`); qui cambia solo chi scrive.
+  function comandoRapido(c) {
+    if (!c.s.cur || c.cm.getOption('readOnly')) return false;
+    const t = c.ad.intornoAlCursore(), nome = t && noteComandoDi(t.prima, t.dopo);
+    if (!nome) return false;
+    c.ad.sostituisciPrima(nome.length + 1, nome === 'data' ? noteDataOdierna() : '');
+    if (nome === 'memo') document.getElementById('noteMemoDialog').showModal();
+    return true;
+  }
+  /* F9 (prova a mano del 18 novembre): testo e anteprima affiancati. Affiancata, a sinistra c'è il
+     Markdown, come è sempre stato; F9 di nuovo (lo prende CodeMirror) torna alla superficie. */
+  function affianca(c) {
+    c.s.mde.toggleSideBySide();
+    aggiornaVista(c);
+    if (!mostrata(c)) c.focusCm.call(c.cm);
   }
   // Chi governa l'annulla: la superficie, tranne quando si scrive nel Markdown.
   function governa(c) { return !(c.host.dataset.noteVista !== 'a4' && c.vista === 'markdown'); }
@@ -73,6 +90,7 @@
     }
     cursoreAlTesto(c);
     clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
+    programmaOrtografia(c);
   }
   /* Il cursore di CodeMirror segue quello della superficie, alla fine del suo blocco:
      un comando «al cursore» (Cita, emoji, data, un callout) scrive lì e non a metà di
@@ -115,7 +133,7 @@
     c.sp = AppuntiSpecchio.crea(testo, dip());
     AppuntiSpecchio.rifirma(c.sp, c.ad.carica(c.sp.stato.doc));
     c.fragili = c.sp.stato.fragili.length; c.rifiuto = null; c.stantio = false; c.cursoreEsterno = true;
-    avvisa(c);
+    avvisa(c); programmaOrtografia(c);
   }
   function rileggi(c, testo) {
     const l = AppuntiSpecchio.leggi(c.sp, testo), cur = c.cm.getCursor();
@@ -123,8 +141,30 @@
     AppuntiSpecchio.rifirma(c.sp, c.ad.sostituisci(l.doc, p ? p.pos : null));
     c.fragili = l.fragili.length; c.stantio = false;
     clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
-    avvisa(c);
+    avvisa(c); programmaOrtografia(c);
   }
+
+  /* ---- L'ortografia nella superficie (prova a mano del 18 novembre) -----------
+     Lo stesso controllo dell'editor Markdown: la lingua del bottone della barra, il worker dei
+     dizionari (AppuntiStrumenti.ortografia), il tasto destro sulla parola sottolineata per i
+     suggerimenti (AppuntiStrumenti.suggerimenti). Qui cambia solo dove stanno le parole: le
+     chiede al motore, che le sottolinea senza toccare il testo. */
+  function programmaOrtografia(c) {
+    c.giroOrto = (c.giroOrto || 0) + 1; clearTimeout(c.timerOrto);
+    if (c.alCambio) c.alCambio.forEach(f => f());
+    c.timerOrto = setTimeout(() => controllaOrtografia(c), 350);
+  }
+  async function controllaOrtografia(c) {
+    const giro = c.giroOrto, lingua = AppuntiDizionari.lingua();
+    if (!stati.has(c.s)) return;
+    if (!lingua || !c.s.cur) { c.ad.ortografia([]); return; }
+    const parole = c.ad.parole();
+    try {
+      const errori = new Set(await AppuntiStrumenti.ortografia({ lingua, parole: [...new Set(parole.map(p => p.testo))] }));
+      if (giro === c.giroOrto && stati.has(c.s)) c.ad.ortografia(parole.filter(p => errori.has(p.testo)));
+    } catch (e) { if (giro === c.giroOrto) toast(e.message, false); }
+  }
+  window.addEventListener('zaino:ortografia', () => aperti.forEach(programmaOrtografia));
   function dalTesto(c, cambi) {
     if (c.applicando) return;
     // Un appunto caricato (noteCaricaCorpo): documento e annulla ripartono da zero (R9).
@@ -157,7 +197,10 @@
     if (!cont) return;
     const el = E('div', 'note-visuale'), avviso = E('div', 'note-visuale-avviso');
     avviso.setAttribute('role', 'status'); avviso.hidden = true;
-    cont.querySelector('.CodeMirror').after(avviso, el);
+    /* ⚠️ PRIMA di CodeMirror, non dopo: EasyMDE cerca l'anteprima affiancata (F9) nel fratello che
+       segue CodeMirror (`nextSibling`). Con la superficie lì in mezzo, F9 scriveva l'anteprima
+       dentro l'avviso e `isSideBySideActive()` rispondeva sempre no. */
+    cont.querySelector('.CodeMirror').before(avviso, el);
     const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, fragili: 0, timer: null, cursoreEsterno: true };
     c.sp = AppuntiSpecchio.crea(cm.getValue(), dip());
     c.ad = ZainoVisuale.crea(el, {
@@ -178,6 +221,7 @@
         'Mod-l': () => c.ad.comando('unordered-list'), 'Mod-Alt-l': () => c.ad.comando('ordered-list'),
         "Mod-'": () => c.ad.comando('quote'), 'Mod-Alt-c': () => c.ad.comando('code-block'),
         'Mod-k': () => { const b = host.querySelector('.editor-toolbar button.link'); if (b) { cursoreAlTesto(c); b.click(); } },
+        F9: () => { cursoreAlTesto(c); affianca(c); },
       },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
       callout: (k, titolo) => { const d = calloutDef(k); return { classe: 'uc-' + d.k, testa: calloutIcona(d) + escHtml(String(titolo || '').trim() || d.label) }; },
@@ -187,6 +231,11 @@
     AppuntiSpecchio.rifirma(c.sp, c.ad.json());
     c.fragili = c.sp.stato.fragili.length;
     stati.set(s, c); aperti.add(c);
+    c.alCambio = new Set(); programmaOrtografia(c);
+    /* ⚠️ Sul Mac il tasto destro in un testo modificabile sceglie la parola sotto il puntatore, prima
+       del menu: chi guardasse la selezione al momento del menu ne troverebbe sempre una. Conta quella
+       che c'era PRIMA del tasto destro. */
+    el.addEventListener('mousedown', e => { if (e.button === 2) c.sceltaPrima = !getSelection().isCollapsed; }, true);
     /* «Modifica tabella»: un clic in una cella mette il cursore, perché nelle celle si scrive;
        il dialogo delle tabelle (lo stesso dell'anteprima) lo apre questo bottone, che compare
        sull'angolo della tabella dove sta il cursore. */
@@ -236,6 +285,12 @@
       e.preventDefault(); c.ad.coda();
     };
     c.el.addEventListener('mousedown', c.sotto);
+    /* /data e /memo + Invio (prova a mano del 18 novembre): in Markdown li vede il keydown di
+       CodeMirror, che qui è nascosto. Si ascolta in cattura, prima che Invio vada a capo. */
+    c.el.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || !mostrata(c)) return;
+      if (comandoRapido(c)) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
     // Chi sposta il cursore col mouse ha smesso di scegliere un riquadro.
     c.el.addEventListener('mousedown', () => { if (riquadroDi && riquadroDi.bolla && riquadroDi.c === c) chiudiBolla(); });
     host.addEventListener('click', c.clic, true);
@@ -257,7 +312,7 @@
   /** Spegne la superficie di un banco: CodeMirror torna com'era, col testo di adesso. */
   function disinstalla(s) {
     const c = stati.get(s); if (!c) return;
-    clearTimeout(c.timer);
+    clearTimeout(c.timer); clearTimeout(c.timerOrto);
     for (const [ev, fn] of Object.entries(c.ascolta)) c.cm.off(ev, fn);
     c.cm.focus = c.focusCm;
     c.host.removeEventListener('click', c.clic, true);
@@ -397,6 +452,46 @@
     const x = sopraFigura(e); if (!x || e.metaKey || e.ctrlKey) return;
     if (e.target.closest('a')) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  /* ⌘+clic su un rimando apre la fonte (prova a mano del 18 novembre). Nella superficie un rimando
+     non ha href, perché un clic semplice deve mettere il cursore. Col ⌘ il rimando si riscrive col
+     codec e lo rende renderNoteMd: viene fuori il link dell'anteprima (`a.plink`, `a.vlink`…), e lo
+     apre lo stesso gestore dell'anteprima. */
+  function apriRimando(c, r) {
+    const parte = r.classList.contains('zv-wiki')
+      ? { type: 'zainoWiki', attrs: { destinazione: r.dataset.wiki, etichetta: r.dataset.etichetta || null } }
+      : { type: 'text', text: r.textContent || 'fonte', marks: [{ type: 'zainoLink', attrs: { href: r.dataset.zref, tipo: r.dataset.tipo || 'altro' } }] };
+    const tmp = E('div'); tmp.hidden = true;
+    try {
+      const md = ZainoMarkdownCodec.scrivi({ type: 'doc', content: [{ type: 'paragraph', content: [parte] }] }, { originali: new Map(), coda: '' }, dip()).testo;
+      tmp.innerHTML = renderNoteMd(md); c.host.append(tmp);
+      const a = tmp.querySelector('a');
+      if (a) a.click(); else toast('Questo rimando non porta a una fonte.', false);
+    } catch (e) { toast('Rimando non leggibile: ' + e.message, false); }
+    finally { tmp.remove(); }
+  }
+  document.addEventListener('click', e => {
+    if (!(e.metaKey || e.ctrlKey) || !e.target.closest) return;
+    const r = e.target.closest('.note-visuale .zv-rimando, .note-visuale .zv-wiki'); if (!r) return;
+    const c = [...aperti].find(x => x.el.contains(r) && mostrata(x)); if (!c) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    apriRimando(c, r);
+  }, true);
+
+  // Il tasto destro su una parola sottolineata: i suggerimenti. Dentro una selezione di prima vince il suo menu, come in Markdown.
+  document.addEventListener('contextmenu', e => {
+    const n = e.target.closest && e.target.closest('.note-visuale .note-errore-ortografico'); if (!n) return;
+    const c = [...aperti].find(x => x.el.contains(n) && mostrata(x));
+    if (!c || !c.s.cur || c.cm.getOption('readOnly') || c.sceltaPrima) return;
+    const w = c.ad.segnata(n); if (!w) return;
+    e.preventDefault(); e.stopImmediatePropagation(); selMenuChiudi(); selBarraChiudi();
+    const giro = c.giroOrto;
+    AppuntiStrumenti.suggerimenti(n.getBoundingClientRect(), w.testo, {
+      attuale: () => stati.has(c.s) && c.giroOrto === giro,
+      segui: (chiudi, invalidato) => { c.el.addEventListener('scroll', chiudi); c.alCambio.add(invalidato); return () => { c.el.removeEventListener('scroll', chiudi); c.alCambio.delete(invalidato); }; },
+      applica: t => { c.ad.scriviTratto(w.da, w.a, t); c.ad.focus(); },
+    });
+  }, true);
+
   let figuraMenu = null;
   function chiudiFigura() { if (!figuraMenu) return; figuraMenu.el.remove(); figuraMenu = null; }
   document.addEventListener('contextmenu', e => {

@@ -22,10 +22,11 @@ import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
-import { EditorState, TextSelection, NodeSelection, Selection, Plugin } from '@tiptap/pm/state';
+import { EditorState, TextSelection, NodeSelection, Selection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 const VERSIONE = '3.32.2';
+const CHIAVE_ORTOGRAFIA = new PluginKey('zainoOrtografia');
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
 /* ---------------------------------------------------------------------------
@@ -287,6 +288,26 @@ function estensioni(op) {
       })];
     },
   });
+  /* L'ortografia (prova a mano del 18 novembre): le parole che il dizionario dell'app non conosce si
+     sottolineano come in Markdown (`.note-errore-ortografico`). Chi controlla è l'app (il worker dei
+     dizionari): qui si tengono solo i segni, che seguono il testo finché il controllo non si rifà. */
+  const Ortografia = Extension.create({
+    name: 'zainoOrtografia',
+    addProseMirrorPlugins() {
+      return [new Plugin({
+        key: CHIAVE_ORTOGRAFIA,
+        state: {
+          init: () => DecorationSet.empty,
+          apply(tr, set) {
+            const nuovi = tr.getMeta(CHIAVE_ORTOGRAFIA);
+            if (nuovi) return DecorationSet.create(tr.doc, nuovi.map(p => Decoration.inline(p.da, p.a, { class: 'note-errore-ortografico', title: 'Clic destro per i suggerimenti' })));
+            return tr.docChanged ? set.map(tr.mapping, tr.doc) : set;
+          },
+        },
+        props: { decorations: st => CHIAVE_ORTOGRAFIA.getState(st) },
+      })];
+    },
+  });
   // Le scorciatoie dell'app che valgono anche qui (⌘S, ⌘⇧C): le passa chi crea l'editor.
   const Tasti = Extension.create({
     name: 'zainoTasti',
@@ -307,7 +328,7 @@ function estensioni(op) {
     TabellaZaino, TableRow, Testata, Cella, InvioInCella, Uscite, Bolla,
     Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
     Placeholder.configure({ placeholder: op.segnaposto || '' }),
-    Tasti,
+    Ortografia, Tasti,
   ];
 }
 
@@ -430,6 +451,49 @@ function crea(el, op) {
       editor.view.dispatch(tr); editor.view.focus();
     },
     selezione: () => editor.state.selection.from,
+    /**
+     * Il testo del blocco ai due lati del cursore, per i comandi rapidi (`/data`). null se c'è una
+     * selezione, o se il cursore è in un codice o in un rimando: lì «/data» è testo, come in
+     * Markdown. Un a capo vale «\n», un atomo (un wiki, una formula) un carattere che non è spazio.
+     */
+    intornoAlCursore() {
+      const { selection } = editor.state, $c = selection.$from;
+      if (!selection.empty || !$c.parent.isTextblock || $c.parent.type.spec.code) return null;
+      if ($c.marks().some(m => m.type.name === 'code' || m.type.name === 'zainoLink')) return null;
+      const foglia = n => (n.type.name === 'hardBreak' ? '\n' : '￼'), b = $c.parent;
+      return { prima: b.textBetween(0, $c.parentOffset, null, foglia), dopo: b.textBetween($c.parentOffset, b.content.size, null, foglia) };
+    },
+    /** Gli ultimi `n` caratteri prima del cursore diventano `testo` (vuoto: si tolgono). Un passo d'annulla a sé. */
+    sostituisciPrima(n, testo) { const p = editor.state.selection.from; this.scriviTratto(p - n, p, testo); },
+    /** Il tratto da `da` ad `a` diventa `testo`: un passo d'annulla a sé (una correzione, un comando). */
+    scriviTratto(da, a, testo) {
+      editor.view.dispatch(closeHistory(editor.state.tr).insertText(testo, da, a).scrollIntoView());
+      editor.view.dispatch(closeHistory(editor.state.tr));
+    },
+    /**
+     * Le parole da controllare, con dove stanno. Come in Markdown si saltano codice e rimandi, e le
+     * parole di una lettera o lunghissime.
+     */
+    parole() {
+      const out = [];
+      editor.state.doc.descendants((n, pos) => {
+        if (n.type.spec.code) return false;
+        if (!n.isText) return true;
+        if (n.marks.some(m => m.type.name === 'code' || m.type.name === 'zainoLink')) return false;
+        for (const m of n.text.matchAll(/\p{L}+(?:['’]\p{L}+)*/gu)) if (m[0].length >= 2 && m[0].length <= 100) out.push({ testo: m[0], da: pos + m.index, a: pos + m.index + m[0].length });
+        return false;
+      });
+      return out;
+    },
+    /** Le parole sbagliate da sottolineare ([{da, a}]; vuoto le toglie). Non è una modifica: niente annulla. */
+    ortografia(segni) { editor.view.dispatch(editor.state.tr.setMeta(CHIAVE_ORTOGRAFIA, segni || [])); },
+    /** La parola sottolineata che contiene l'elemento `dom`: {da, a, testo}, o null. */
+    segnata(dom) {
+      const v = editor.view; let pos;
+      try { pos = v.posAtDOM(dom, 0); } catch (e) { return null; }
+      const d = CHIAVE_ORTOGRAFIA.getState(v.state).find(pos, pos + 1).find(x => x.from <= pos && pos < x.to);
+      return d ? { da: d.from, a: d.to, testo: v.state.doc.textBetween(d.from, d.to) } : null;
+    },
     /** La tabella (il suo elemento a schermo) dove sta il cursore, o null. */
     tabella() {
       if (!editor.isActive('table')) return null;
