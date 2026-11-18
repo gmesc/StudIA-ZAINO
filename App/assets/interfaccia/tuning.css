@@ -74,3 +74,18 @@
 .tuning-sfondo :is(button,input,select):focus-visible{outline:2px solid var(--teal-strong);outline-offset:2px}
 .tuning-sfondo button:disabled{opacity:.45;cursor:default}
 @media(max-width:550px){.tuning-sfondo{padding:16px}.tuning-sfondo-campi{grid-template-columns:1fr}}
+
+/* L'editor dei preset (interfaccia/tuning-preset.js): la finestra è quella di «Aspetto», il corpo è la colonna
+   delle proprietà delle finestre Squig e Drawably (squig/ui.css). Qui solo dove sta e quanto è largo; l'anteprima
+   prende fondo e inchiostro del tema come le tessere della galleria (#tuningPane .tuning-campione), non il
+   bianco dei disegni di Squig: una tabella col testo nel colore del tema sparirebbe sul bianco, al buio. */
+.tuning-finestra>.tuning-preset-corpo{flex:1;min-height:0;overflow:auto;width:100%;max-width:960px;margin:0 auto;padding:0 24px 24px;box-sizing:border-box}
+.tuning-preset-corpo>.squig-anteprima{background:var(--bg);color:var(--ink)}
+.tuning-preset-corpo>.squig-anteprima>div{width:min(100%,640px)}
+/* Un bottone d'icona (la posizione nella cella) e una casella non si allargano a mezza riga come i campi. */
+.tuning-preset-corpo .squig-riga>.tuning-preset-stretto{flex:0 0 auto}
+/* Un numero da solo in una riga è largo quanto una delle quattro colonne sopra (tre spazi da 12 px fra quattro). */
+.tuning-preset-corpo .squig-riga>.tuning-preset-quarto{flex:0 0 calc((100% - 36px) / 4)}
+/* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */
+#tuningPane .tuning-campione .presenta-schema-modello{width:384px;height:216px;align-self:center}
+.tuning-preset-corpo .presenta-schema-modello{width:min(100%,560px);height:auto;aspect-ratio:16/9;margin:0 auto}

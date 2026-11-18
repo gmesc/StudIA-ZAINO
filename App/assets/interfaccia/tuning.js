@@ -4,6 +4,10 @@
  const R=ZainoRaccolta,M=PresentaModello,S=ZainoStili,host=document.getElementById('tuningPane');
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const nomi={mappa:'Mappe',slide:'Slide',navbar:'Navbar'};
+ /* I preset che non sono stili della community (stili delle tabelle, disposizioni delle slide): un file loro e un editor loro
+    (interfaccia/preset-tuning.js, tuning-preset.js), ma la stessa galleria, le stesse tessere e lo stesso
+    menu «…». Si aprono da fuori con ZainoTuning.apri('tabella') o ZainoTuning.apri('disposizione'). */
+ const NOMI_PRESET={tabella:'Tabelle',disposizione:'Disposizioni'},PAROLE={tabella:['stile','stili'],disposizione:['disposizione','disposizioni']},NUOVO={tabella:'Nuovo stile',disposizione:'Nuova disposizione'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
  let tipo='mappa',vista='visibili',ricerca='',corrente=null,caricamento=0,mostrato=false,daAprire=null;
  let righe=[],errori=new Map(),lista,stato,conta;
  const osservatore=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--tuning-scala',e.contentRect.width/520);});
@@ -12,22 +16,44 @@
  function bottone(txt,fn){const b=E('button',txt,'tbtn');b.type='button';b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(e=>stato.textContent=e.message);}catch(e){stato.textContent=e.message;}};return b;}
  async function verifica(p){const r=await vault.stili.verifica(p.tipo,JSON.stringify(p));if(!r.stile)throw Error(r.error||'Stile non valido.');return r.stile;}
  function messaggio(s){stato.textContent=s;}
- function campione(h,p){ZainoStiliUI.anteprima(h,p.tipo,p.stile);osservatore.observe(h);}
+ /* Una tessera della galleria: anteprima che apre, nome, provenienza e il menu «…». La prima voce del menu
+    è anche il clic sull'anteprima. Stili della community e preset passano tutti da qui. */
+ function tessera({id,nome,info,voci,disegna,errore}){
+  const card=E('article',undefined,'tuning-card');card.dataset.stileId=id;
+  const [primo,azione,spento]=voci[0],apri=bottone('',azione);apri.className='tbtn tuning-apri';apri.setAttribute('aria-label',primo+' · '+nome);apri.disabled=!!spento;
+  const img=E('div',undefined,'stili-campione tuning-campione');img.setAttribute('aria-hidden','true');apri.append(img);
+  const fondo=E('div',undefined,'tuning-card-fondo'),testi=E('div');testi.append(E('strong',nome),E('span',info,'tuning-card-info'));
+  const altro=bottone('…',()=>menu(nome,voci,altro));altro.setAttribute('aria-label','Comandi di '+nome);altro.setAttribute('aria-haspopup','menu');altro.setAttribute('aria-expanded','false');fondo.append(testi,altro);card.append(apri,fondo);lista.append(card);
+  if(errore)img.textContent=errore;else try{disegna(img);osservatore.observe(img);}catch(e){img.textContent=e.message;}
+ }
  function ridisegna(){
   for(const e of lista.querySelectorAll('.stili-campione'))osservatore.unobserve(e);
   lista.replaceChildren();
+  if(preset(tipo))return ridisegnaPreset();
   const filtrate=righe.filter(r=>r.pacchetto.tipo===tipo&&(vista==='tutti'||r.nascosto===(vista==='nascosti'))&&r.pacchetto.nome.toLocaleLowerCase('it').includes(ricerca.toLocaleLowerCase('it')));
   conta.textContent=filtrate.length+' '+(filtrate.length===1?'stile':'stili');
   for(const r of filtrate){
-   const card=E('article',undefined,'tuning-card');card.dataset.stileId=r.id;
-   const apri=bottone('',()=>seleziona(r.id));apri.className='tbtn tuning-apri';apri.setAttribute('aria-label','Aspetto · '+r.pacchetto.nome);apri.disabled=errori.has(r.id);
-   const img=E('div',undefined,'stili-campione tuning-campione');img.setAttribute('aria-hidden','true');apri.append(img);
-   const fondo=E('div',undefined,'tuning-card-fondo'),testi=E('div');testi.append(E('strong',r.pacchetto.nome),E('span',(R.preinstallato(r)?'Preinstallato':'Personale')+(r.nascosto?' · Nascosto':''),'tuning-card-info'));
-   const altro=bottone('…',()=>menu(r,altro));altro.setAttribute('aria-label','Comandi di '+r.pacchetto.nome);altro.setAttribute('aria-haspopup','menu');altro.setAttribute('aria-expanded','false');fondo.append(testi,altro);card.append(apri,fondo);lista.append(card);
-   if(errori.has(r.id))img.textContent=errori.get(r.id);else try{campione(img,r.pacchetto);}catch(e){img.textContent=e.message;}
+   const voci=[['Aspetto',()=>seleziona(r.id),errori.has(r.id)],['Esporta',()=>esporta(r)],[r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();}]];
+   if(!R.preinstallato(r))voci.push(['Elimina',()=>{if(confirm('Eliminare «'+r.pacchetto.nome+'» dalla raccolta?')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
+   tessera({id:r.id,nome:r.pacchetto.nome,info:(R.preinstallato(r)?'Preinstallato':'Personale')+(r.nascosto?' · Nascosto':''),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
   }
   if(!filtrate.length)lista.append(E('p',vista==='nascosti'?'Nessuno stile nascosto.':'Nessuno stile da mostrare. Crea un nuovo stile o importa un file.','tuning-vuoto'));
  }
+ /* I preset: i preinstallati si CLONANO soltanto (la logica che lo impone è ZainoPreset: qui il menu non
+    offre ciò che il modulo rifiuterebbe), quelli dell'utente si modificano, clonano ed eliminano. */
+ function ridisegnaPreset(){
+  let voci;try{voci=ZainoPreset.elenco(tipo);}catch(e){conta.textContent='';lista.append(E('p',e.message,'tuning-vuoto'));messaggio(e.message);return;}
+  const filtrate=voci.filter(v=>v.nome.toLocaleLowerCase('it').includes(ricerca.toLocaleLowerCase('it'))),[uno,molti]=PAROLE[tipo];
+  conta.textContent=filtrate.length+' '+(filtrate.length===1?uno:molti);
+  for(const v of filtrate){
+   const comandi=[['Clona',()=>apriPreset(ZainoPreset.clona(tipo,v.id),true)]];
+   if(!v.protetto)comandi.unshift(['Modifica',()=>apriPreset(v,false)]),comandi.push(['Elimina',()=>{if(confirm('Eliminare «'+v.nome+'»?'))ZainoPreset.elimina(tipo,v.id);}]);
+   tessera({id:v.id,nome:v.nome,info:v.protetto?'Preinstallato':'Personale',voci:comandi,disegna:img=>ZainoTuningPreset.campione(img,tipo,v.valore)});
+  }
+  if(!filtrate.length)lista.append(E('p','Nessun '+uno+' da mostrare.','tuning-vuoto'));
+ }
+ function apriPreset(bozza,nuova){if(finestra?.open||ZainoTuningPreset.aperta())return;ZainoTuningPreset.apri({tipo,bozza,nuova});}
+ window.addEventListener('zaino-preset-cambiati',e=>{if(mostrato&&e.detail?.tipo===tipo)ridisegna();});
  async function carica(){
   const n=++caricamento;messaggio('Caricamento degli stili…');
   try{
@@ -39,15 +65,13 @@
  function nuovo(p=R.nuovo(tipo)){
   if(finestra?.open||!consentiUscita())return;corrente={id:crypto.randomUUID(),pacchetto:p,nuovo:true,nascosto:false};apriAmbiente();
  }
+ function nuovoQui(){if(preset(tipo))apriPreset(ZainoPreset.nuovo(tipo),true);else nuovo();}
  function caricaSfondo(){ZainoSfondiUI.apri({tipo,conferma:s=>{const p=R.nuovo(tipo);p.nome=s.nome.replace(/\.[^.]+$/,'').slice(0,40)||p.nome;p.stile.sfondoPersonale=s;if(tipo==='mappa')p.stile.sfondo='personale';nuovo(p);}});}
  function seleziona(id){if(finestra?.open||!consentiUscita())return;corrente=righe.find(r=>r.id===id);if(!corrente)return;if(errori.has(id)){messaggio(errori.get(id));return;}apriAmbiente();}
  async function esporta(r){const p=await verifica(r.pacchetto),res=await vault.stili.esporta(p.tipo,JSON.stringify(p));if(res.error)throw Error(res.error);if(res.ok)messaggio('File esportato.');}
- function menu(r,ancora){
-  document.querySelector('.tuning-menu')?.remove();const pop=E('div',undefined,'popmenu tuning-menu tbar-ctl');pop.popover='auto';pop.setAttribute('role','menu');pop.setAttribute('aria-label','Comandi di '+r.pacchetto.nome);
-  function voce(nome,fn){const b=bottone(nome,()=>{pop.hidePopover();return fn();});b.setAttribute('role','menuitem');pop.append(b);return b;}
-  const aspetto=voce('Aspetto',()=>seleziona(r.id));aspetto.disabled=errori.has(r.id);voce('Esporta',()=>esporta(r));
-  voce(r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();});
-  if(!R.preinstallato(r))voce('Elimina',()=>{if(confirm('Eliminare «'+r.pacchetto.nome+'» dalla raccolta?')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}});
+ function menu(nome,voci,ancora){
+  document.querySelector('.tuning-menu')?.remove();const pop=E('div',undefined,'popmenu tuning-menu tbar-ctl');pop.popover='auto';pop.setAttribute('role','menu');pop.setAttribute('aria-label','Comandi di '+nome);
+  for(const [testo,fn,spento]of voci){const b=bottone(testo,()=>{pop.hidePopover();return fn();});b.setAttribute('role','menuitem');b.disabled=!!spento;pop.append(b);}
   host.append(pop);pop.showPopover();const box=ancora.getBoundingClientRect(),rect=pop.getBoundingClientRect();pop.style.left=Math.max(8,Math.min(innerWidth-rect.width-8,box.right-rect.width))+'px';pop.style.top=Math.max(8,Math.min(innerHeight-rect.height-8,box.bottom+4))+'px';ancora.setAttribute('aria-expanded','true');
   pop.addEventListener('toggle',e=>{if(e.newState==='closed'){ancora.setAttribute('aria-expanded','false');ancora.focus();pop.remove();}});
   pop.onkeydown=e=>{const bs=[...pop.querySelectorAll('button:not(:disabled)')],i=bs.indexOf(document.activeElement);if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();bs[e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowDown'?1:bs.length-1))%bs.length].focus();}};pop.querySelector('button:not(:disabled)')?.focus();
@@ -86,22 +110,22 @@
   let p;try{p=JSON.parse((await file.text()).replace(/^\uFEFF/,''));}catch(_){throw Error('JSON non leggibile.');}if(!p||!nomi[p.tipo])throw Error('Il file deve essere uno stile di mappa, slide o navbar.');p=await verifica(p);
   R.cambia({tipo:'salva',id:crypto.randomUUID(),pacchetto:p});tipo=p.tipo;vista='visibili';ricerca='';aggiornaFiltri();await carica();messaggio('Stile importato. Apri … → Aspetto per modificarlo.');
  }
- let filtri,tipoSelect,cerca,sfondoButton;
- function aggiornaFiltri(){sfondoButton.hidden=tipo==='navbar';for(const b of filtri.children)b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));tipoSelect.value=vista;cerca.value=ricerca;}
+ let filtri,tipoSelect,cerca,sfondoButton,nuovoButton,importaButton,mostraLabel;
+ function aggiornaFiltri(){sfondoButton.hidden=tipo==='navbar'||preset(tipo);importaButton.hidden=mostraLabel.hidden=preset(tipo);nuovoButton.textContent=NUOVO[tipo]||'Nuovo stile';for(const b of filtri.children)b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));tipoSelect.value=vista;cerca.value=ricerca;}
  function prepara(){
   const testa=E('div',undefined,'tuning-testa'),testi=E('div');testi.append(E('h2','Il tuo ZAINO, il tuo stile'),E('p','Scegli uno stile, personalizzalo e ritrovalo negli editor.','tuning-nota'));
   const az=E('div',undefined,'tuning-toolbar'),file=E('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.id='tuningFile';file.onchange=()=>{const f=file.files[0];file.value='';importa(f).catch(e=>messaggio(e.message));};
-  sfondoButton=bottone('Carica sfondo…',caricaSfondo);az.append(bottone('Nuovo stile',()=>nuovo()),sfondoButton,bottone('Importa stile…',()=>file.click()));
+  sfondoButton=bottone('Carica sfondo…',caricaSfondo);nuovoButton=bottone('Nuovo stile',nuovoQui);importaButton=bottone('Importa stile…',()=>file.click());az.append(nuovoButton,sfondoButton,importaButton);
   const kit=bottone('Scarica kit chatbot…',async()=>{kit.disabled=true;messaggio('Scegli dove salvare il kit…');try{const r=await vault.stili.kit();if(r.error)throw Error(r.error);messaggio(r.annullato?'Download annullato.':'Kit salvato. Scompatta lo ZIP: contiene schema, esempi, prompt e guida per la community.');}finally{kit.disabled=false;}});kit.id='tuningKit';kit.title='Schema, esempi, prompt multimodale e guida per la community · ZIP';az.append(kit);
   testa.append(testi,az);filtri=E('div',undefined,'tuning-tipi');filtri.setAttribute('role','group');filtri.setAttribute('aria-label','Tipo di stile');
-  for(const [k,n]of Object.entries(nomi)){const b=bottone(n,()=>{if(!consentiUscita())return;tipo=k;corrente=null;aggiornaFiltri();ridisegna();});b.dataset.tipo=k;filtri.append(b);}
+  for(const [k,n]of Object.entries({...nomi,...NOMI_PRESET})){const b=bottone(n,()=>{if(!consentiUscita())return;tipo=k;corrente=null;aggiornaFiltri();ridisegna();});b.dataset.tipo=k;filtri.append(b);}
   const ricercaBox=E('div',undefined,'tuning-filtri');cerca=E('input');cerca.type='search';cerca.oninput=()=>{ricerca=cerca.value;ridisegna();};
   tipoSelect=E('select');for(const [v,n]of [['visibili','Disponibili negli editor'],['nascosti','Nascosti'],['tutti','Tutti gli stili']])tipoSelect.add(new Option(n,v));tipoSelect.onchange=()=>{vista=tipoSelect.value;ridisegna();};
-  conta=E('span',undefined,'tuning-conteggio');ricercaBox.append(filtri,label('Cerca uno stile',cerca),label('Mostra',tipoSelect),conta);
+  conta=E('span',undefined,'tuning-conteggio');mostraLabel=label('Mostra',tipoSelect);ricercaBox.append(filtri,label('Cerca uno stile',cerca),mostraLabel,conta);
   const corpo=E('div',undefined,'tuning-corpo');lista=E('div',undefined,'tuning-gallery');lista.setAttribute('aria-label','Galleria degli stili');corpo.append(lista);stato=E('output',undefined,'tuning-stato');stato.setAttribute('role','status');host.append(testa,file,ricercaBox,stato,corpo);aggiornaFiltri();
  }
  function mostra(){if(!mostrato){prepara();mostrato=true;}if(!sporco())carica();}
- function apri(t,id){if(!consentiUscita())return;if(nomi[t])tipo=t;corrente=null;daAprire=id||null;vista='visibili';ricerca='';document.getElementById('settingsBtn').click();document.querySelector('[data-tab=tuning]').click();if(mostrato){aggiornaFiltri();ridisegna();}}
+ function apri(t,id){if(!consentiUscita()||ZainoTuningPreset.aperta())return;if(nomi[t]||preset(t))tipo=t;corrente=null;daAprire=id||null;vista='visibili';ricerca='';document.getElementById('settingsBtn').click();document.querySelector('[data-tab=tuning]').click();if(mostrato){aggiornaFiltri();ridisegna();}}
  window.ZainoTuning={mostra,apri,consentiUscita,datiAmbiente,framePresenta,vistaDemo,pronto,cambiato,metadati};
  new MutationObserver(()=>{if(!document.getElementById('settingsModal').hidden&&document.getElementById('settingsModal').dataset.tuning==='true')mostra();}).observe(document.getElementById('settingsModal'),{attributes:true,attributeFilter:['hidden']});
  if(document.getElementById('settingsModal').dataset.tuning==='true')mostra();

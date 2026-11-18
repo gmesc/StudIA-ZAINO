@@ -815,6 +815,8 @@ ipcMain.handle('crediti:notice',async()=>{
 });
 ipcMain.on('stili:raccolta-leggi',e=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggi(path.join(app.getPath('userData'),'tuning'))};}catch(error){e.returnValue={error:error.message};}});
 ipcMain.on('stili:raccolta-salva',(e,{testo}={})=>{try{e.returnValue=require('./lib/stili-archivio').salva(path.join(app.getPath('userData'),'tuning'),testo);}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:preset-leggi',(e,{tipo}={})=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggiPreset(path.join(app.getPath('userData'),'tuning'),tipo)};}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:preset-salva',(e,{tipo,testo}={})=>{try{e.returnValue=require('./lib/stili-archivio').salvaPreset(path.join(app.getPath('userData'),'tuning'),tipo,testo);}catch(error){e.returnValue={error:error.message};}});
 ipcMain.handle('stili:verifica',(_e,{tipo,testo})=>{
   try{return {stile:require('./lib/stili-community').leggi(testo,tipo)};}catch(e){return {error:e.message};}
 });
