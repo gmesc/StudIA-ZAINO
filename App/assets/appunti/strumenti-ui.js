@@ -190,6 +190,20 @@
   function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
   cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol')}));
   elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato o numerato (⌘L · ⌘⌥L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L':'Control+L Control+Alt+L');
+  /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
+     suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
+     l'elenco, la stessa di Obsidian (cancelletto del 18 novembre 2026). ⚠️ Il Tab di EasyMDE rientrava sempre di 2 spazi,
+     che sotto un numero non fanno più una figlia. Si cambia solo il rientro: il cursore resta sul suo testo. Fuori da un
+     elenco resta il comando di prima. */
+  const chiavi=cm.getOption('extraKeys')||{};
+  function rientroDaTastiera(verso,prima){return ed=>{
+   const r=intervallo(),righe=tutte(),nuove=s.cur?Elenchi.rientra(righe,r.da,r.a,verso):null;
+   if(!nuove)return typeof prima==='function'?prima(ed):prima?ed.execCommand(prima):undefined;
+   if(!testoScrivibile(s))return;
+   ed.operation(()=>{for(let i=r.da;i<nuove.length;i++)if(nuove[i]!==righe[i])ed.replaceRange(/^[ \t]*/.exec(nuove[i])[0],{line:i,ch:0},{line:i,ch:/^[ \t]*/.exec(righe[i])[0].length},'elenco');});
+   statoElenchi();
+  };}
+  cm.setOption('extraKeys',Object.assign({},chiavi,{Tab:rientroDaTastiera(1,chiavi.Tab),'Shift-Tab':rientroDaTastiera(-1,chiavi['Shift-Tab'])}));
   cm.on('cursorActivity',statoElenchi);cm.on('changes',statoElenchi);cm.on('focus',statoElenchi);statoElenchi();
   const sommario=bottone('Indice dell’appunto','list-ordered',()=>{
    const elenco=titoli(cm),versione=s.versione,originale=cm.getValue(),p=popup(sommario,'Indice dell’appunto');

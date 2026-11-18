@@ -11,7 +11,12 @@
                                          sono già pallini ovunque, e riassegnare `-` ai trattini
                                          avrebbe cambiato in silenzio la resa di ogni appunto scritto a mano
      · numerato            `1. voce`  — il numero si riscrive per livello (1, 2, 3 …), la resa lo compone coi livelli
-     · i livelli sono i rientri (spazi o tabulazioni): più rientrata = figlia della voce sopra.
+     · i livelli sono i rientri (spazi o tabulazioni), con la regola di Obsidian e di CommonMark: una voce è FIGLIA
+       della voce sopra solo se rientra almeno fino alla colonna del TESTO di quella voce — 2 spazi sotto «- », 3 sotto
+       «1. », 4 sotto «10. ». ⚠️ Prima bastava UNO spazio in più: «1. uno / ␠2. due» diventava «1., 1.1» mentre
+       Obsidian (e il main di prima) lo leggono piatto, e uno spazio rimasto dopo una cancellazione rompeva un elenco
+       (cancelletto del 18 novembre 2026). Il vault si legge uguale in ZAINO e in Obsidian (invariante 1). Tab e
+       Maiusc+Tab nell'editor (`rientra`) scrivono proprio quel rientro.
 
    COME SI DISEGNA (la resa sta nei CSS, qui si decide solo il markup)
      · `<ul>` pallino · `<ul class="el-trattino">` · `<ol>` (e `style="--inizio:N"` se non parte da 1)
@@ -26,25 +31,44 @@
 
   /* ⚠️ Una voce VUOTA è una voce: «3. » o «3.» appena battuto Invio. Prima la riga non contava come elenco e l'anteprima
      saltava il numero (e con lui il punto): chi sta scrivendo vede la voce che ha davanti. */
-  var RIGA = /^([ \t]*)([-*+]|\d+[.)])(?:[ \t]+(.*))?$/;
+  var RIGA = /^([ \t]*)([-*+]|\d+[.)])(?:([ \t]+)(.*))?$/;
   var SEGNO = { pallino: '*', trattino: '+' };
 
   /** La larghezza del rientro: una tabulazione vale quattro colonne. */
   function larghezza(rientro) { return rientro.replace(/\t/g, '    ').length; }
 
   /**
-   * Una riga come voce d'elenco, o null.
-   * @returns {{rientro:string,larghezza:number,tipo:'ul'|'ol',segno:string,tipoSegno:'pallino'|'trattino'|null,numero:number|null,testo:string}|null}
+   * Una riga come voce d'elenco, o null. `colonna` è la colonna del TESTO della voce (CommonMark): rientro + segno + gli
+   * spazi dopo il segno (da 1 a 4; con più di 4, o senza testo, conta 1). Una voce sotto è figlia se rientra almeno fin lì.
+   * @returns {{rientro:string,larghezza:number,colonna:number,tipo:'ul'|'ol',segno:string,tipoSegno:'pallino'|'trattino'|null,numero:number|null,testo:string}|null}
    */
   function leggi(riga) {
     var m = RIGA.exec(String(riga == null ? '' : riga));
     if (!m) return null;
-    var num = /^\d/.test(m[2]);
+    var num = /^\d/.test(m[2]), w = larghezza(m[1]), dopo = m[3] ? larghezza(m[3]) : 0;
     return {
-      rientro: m[1], larghezza: larghezza(m[1]), tipo: num ? 'ol' : 'ul', segno: m[2],
+      rientro: m[1], larghezza: w, colonna: w + m[2].length + (m[4] && dopo <= 4 ? dopo : 1),
+      tipo: num ? 'ol' : 'ul', segno: m[2],
       tipoSegno: num ? null : (m[2] === '+' ? 'trattino' : 'pallino'),
-      numero: num ? parseInt(m[2], 10) : null, testo: m[3] || ''
+      numero: num ? parseInt(m[2], 10) : null, testo: m[4] || ''
     };
+  }
+
+  /**
+   * Il livello di ogni voce di un gruppo (0 = primo livello). Si tiene la pila delle voci aperte: una voce chiude quelle
+   * la cui colonna del testo non raggiunge, e il suo livello è quante ne restano aperte sopra di lei. Così un salto di
+   * più livelli vale un livello solo, e UNO spazio non basta a fare una figlia.
+   * @param {Array<{larghezza:number,colonna:number}>} voci  quelle di `leggi`
+   * @returns {number[]}
+   */
+  function livelli(voci) {
+    var pila = [];
+    return voci.map(function (v) {
+      while (pila.length && v.larghezza < pila[pila.length - 1]) pila.pop();
+      var livello = pila.length;
+      pila.push(v.colonna);
+      return livello;
+    });
   }
 
   /** Che cosa sono le righe da `da` a `a` (comprese): 'ul', 'ol', 'misto' (di più cose) o null (nessun elenco). */
@@ -83,16 +107,19 @@
    * ogni voce madre. Le altre righe passano com'erano.
    */
   function rinumera(righe, da, a) {
-    var out = righe.slice(), pila = [], cont = {};
+    var out = righe.slice(), pila = [], cont = [];
     for (var i = da; i <= a; i++) {
       var v = leggi(out[i]);
-      if (!v) { pila = []; cont = {}; continue; }
-      while (pila.length && v.larghezza < pila[pila.length - 1]) { delete cont[pila.pop()]; }
-      if (!pila.length || v.larghezza > pila[pila.length - 1]) pila.push(v.larghezza);
+      if (!v) { pila = []; cont = []; continue; }
+      while (pila.length && v.larghezza < pila[pila.length - 1]) pila.pop();
+      var livello = pila.length;
+      cont.length = livello + 1; // i conteggi dei livelli più interni si chiudono con la loro madre
       if (v.tipo === 'ol') {
-        cont[v.larghezza] = (cont[v.larghezza] || 0) + 1;
-        out[i] = v.rientro + cont[v.larghezza] + '. ' + v.testo;
-      } else { delete cont[v.larghezza]; }
+        cont[livello] = (cont[livello] || 0) + 1;
+        out[i] = v.rientro + cont[livello] + '. ' + v.testo;
+        v = leggi(out[i]); // «9.» che diventa «10.» sposta la colonna del testo
+      } else { cont[livello] = 0; }
+      pila.push(v.colonna);
     }
     return out;
   }
@@ -136,22 +163,15 @@
   /**
    * L'albero degli elenchi di un gruppo di righe-voce (tutte devono essere voci). Ogni elenco: {tipo, segno, inizio, voci}
    * e ogni voce: {testo, figli:[elenchi]}. Un cambio di tipo (o di segno, nei puntati) allo stesso livello apre un elenco
-   * nuovo; più rientro = figlia della voce sopra; un salto di più livelli vale un livello solo.
+   * nuovo; i livelli sono quelli di `livelli` (figlia solo fino alla colonna del testo della voce sopra).
    */
   function albero(righe) {
     var voci = [];
     righe.forEach(function (r) { var v = leggi(r); if (v) voci.push(v); });
-    var pila = [], livelli = voci.map(function (v) {
-      while (pila.length && v.larghezza < pila[pila.length - 1]) pila.pop();
-      if (!pila.length || v.larghezza > pila[pila.length - 1]) pila.push(v.larghezza);
-      return pila.length - 1;
-    });
+    var liv = livelli(voci);
     function costruisci(i, livello) {
       var liste = [], lista = null;
-      while (i < voci.length && livelli[i] >= livello) {
-        if (livelli[i] > livello) { // figlio senza padre al livello giusto: lo si tratta come voce di questo livello
-          livelli[i] = livello;
-        }
+      while (i < voci.length && liv[i] >= livello) {
         var v = voci[i], segno = v.tipo === 'ul' ? v.tipoSegno : null;
         if (!lista || lista.tipo !== v.tipo || lista.segno !== segno) {
           lista = { tipo: v.tipo, segno: segno, inizio: v.tipo === 'ol' ? v.numero : null, voci: [] };
@@ -160,14 +180,48 @@
         var voce = { testo: v.testo, figli: [] };
         lista.voci.push(voce);
         i++;
-        if (i < voci.length && livelli[i] > livello) {
-          var r = costruisci(i, livelli[i]);
+        if (i < voci.length && liv[i] > livello) {
+          var r = costruisci(i, liv[i]);
           voce.figli = r.liste; i = r.i;
         }
       }
       return { liste: liste, i: i };
     }
     return costruisci(0, 0).liste;
+  }
+
+  /**
+   * Tab (verso 1) e Maiusc+Tab (verso -1) sulle voci `da`–`a`: con Tab la voce diventa FIGLIA della sorella sopra e rientra
+   * fino alla colonna del testo di quella (3 spazi sotto «1. », 2 sotto «- »), con Maiusc+Tab torna al rientro della madre.
+   * Le figlie delle voci spostate le seguono, con lo stesso scarto: la struttura sotto non cambia. Senza una sorella sopra
+   * (la prima voce) Tab non annida; al primo livello Maiusc+Tab non fa niente.
+   * ⚠️ Prima Tab era quello di EasyMDE, due spazi sempre: sotto «1. » non bastano più a fare una figlia.
+   * @returns {string[]|null} le righe nuove; null se fra `da` e `a` non c'è una voce (allora decide l'editor)
+   */
+  function rientra(righe, da, a, verso) {
+    var primo = -1;
+    for (var i = da; i <= a; i++) if (leggi(righe[i])) { primo = i; break; }
+    if (primo < 0) return null;
+    var b = blocco(righe, primo), voci = [];
+    for (var j = b.da; j <= b.a; j++) voci.push(leggi(righe[j]));
+    var liv = livelli(voci), k = primo - b.da, lv = liv[k], meta = null;
+    for (var h = k - 1; h >= 0; h--) {
+      if (verso > 0 ? liv[h] < lv : liv[h] < lv - 1) break;
+      if (liv[h] === (verso > 0 ? lv : lv - 1)) { meta = verso > 0 ? voci[h].colonna : voci[h].larghezza; break; }
+    }
+    var out = righe.slice();
+    if (meta == null) {
+      if (verso > 0 || !voci[k].larghezza) return out;
+      meta = 0; // al primo livello ma rientrata (una voce «orfana»): torna al margine
+    }
+    var scarto = meta - voci[k].larghezza, fine = Math.min(a, b.a);
+    while (fine < b.a && liv[fine + 1 - b.da] > lv) fine++; // le figlie seguono la madre
+    for (var r = primo; r <= fine; r++) {
+      var v = leggi(out[r]);
+      if (!v) continue;
+      out[r] = ' '.repeat(Math.max(0, v.larghezza + scarto)) + out[r].slice(v.rientro.length);
+    }
+    return out;
   }
 
   /** L'HTML di un gruppo di righe-voce. `inline(testo)` rende il markdown in linea (già con l'escape). */
@@ -185,5 +239,5 @@
     return albero(righe).map(function (l) { return lista(l, false); }).join('');
   }
 
-  return { leggi: leggi, tipoDi: tipoDi, segnoDi: segnoDi, blocco: blocco, rinumera: rinumera, applica: applica, cambiaSegno: cambiaSegno, albero: albero, html: html, SEGNO: SEGNO };
+  return { leggi: leggi, livelli: livelli, rientra: rientra, tipoDi: tipoDi, segnoDi: segnoDi, blocco: blocco, rinumera: rinumera, applica: applica, cambiaSegno: cambiaSegno, albero: albero, html: html, SEGNO: SEGNO };
 }));

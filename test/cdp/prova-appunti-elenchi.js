@@ -56,8 +56,19 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L di nuovo: lo toglie');
   await tastoL(5);A.equal(await valore(),'1. uno\n2. due','⌘⌥L: numerato');
   await seleziona('+ uno\n+ due',0,1);await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L su un elenco a trattini lo toglie, come il menu (EasyMDE rimetteva il pallino)');
+  // 5c. Tab e Maiusc+Tab su una voce: rientro fino alla colonna del testo della sorella sopra (3 spazi sotto «1. »), la regola
+  //     di Obsidian con cui l'anteprima legge l'elenco; uno spazio solo non fa una figlia (cancelletto del 18 novembre 2026).
+  const tab=async mod=>{for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',modifiers:mod,windowsVirtualKeyCode:9});await c.pausa(250);};
+  await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.setValue('1. uno\\n2. due\\n3. tre');cm.setCursor(1,5);cm.focus();})()`);await c.pausa(150);
+  await tab(0);A.equal(await valore(),'1. uno\n   2. due\n3. tre','Tab sotto «1. »: tre spazi, non i due di EasyMDE');
+  A.deepEqual(await c.val('NOTES.mde.codemirror.getCursor()'),{line:1,ch:8,sticky:null},'il cursore resta sul suo testo');
+  const annidata=await c.val(`renderNoteMd(NOTES.mde.codemirror.getValue(),{mappa:false})`);A.equal(annidata,'<ol><li>uno<ol><li>due</li></ol></li><li>tre</li></ol>','e l’anteprima la legge figlia');
+  await tab(8);A.equal(await valore(),'1. uno\n2. due\n3. tre','Maiusc+Tab la riporta al suo livello');
+  A.equal(await c.val(`renderNoteMd('1. uno\\n 2. due\\n3. tre',{mappa:false})`),'<ol><li>uno</li><li>due</li><li>tre</li></ol>','uno spazio rimasto (dopo una cancellazione) non fa una sotto-voce');
+  await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.setValue('testo');cm.setCursor(0,0);cm.focus();})()`);await c.pausa(150);await tab(0);
+  A.equal(await valore(),'  testo','fuori da un elenco Tab resta quello dell’editor');
   // 6. LA RESA: livelli del pallino, trattino, numeri composti.
-  const html=await c.val(`renderNoteMd(${q('* a\n  * b\n    * c\n      * d\n+ t\n  + u\n1. n\n  1. m\n  2. p\n2. q\n  1. r')},{mappa:false})`);
+  const html=await c.val(`renderNoteMd(${q('* a\n  * b\n    * c\n      * d\n+ t\n  + u\n1. n\n   1. m\n   2. p\n2. q\n   1. r')},{mappa:false})`);
   const pix=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=${q(html)};document.body.append(k);
    const st=(el)=>{const s=getComputedStyle(el,'::before');return {bg:s.backgroundColor,bw:s.borderTopWidth+'|'+s.borderLeftWidth,bs:s.borderTopStyle,w:s.width,h:s.height,c:s.content};};
    const uls=[...k.querySelectorAll('ul:not(.el-trattino)')],out={niv:uls.map(u=>st(u.querySelector(':scope>li'))),trat:[...k.querySelectorAll('ul.el-trattino')].map(u=>st(u.querySelector(':scope>li'))),num:[...k.querySelectorAll('ol')].map(o=>st(o.querySelector(':scope>li'))),ink:getComputedStyle(k).color,nesting:k.querySelectorAll('ul ul ul ul').length};k.remove();return out;})()`);
@@ -71,7 +82,7 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   const vuote=await c.val(`(()=>{const k=document.createElement('div');k.className='editor-preview';k.style.cssText='position:fixed;left:0;top:0;width:400px;z-index:-1';k.innerHTML=renderNoteMd(${q('1. a\n2.\n3. c')},{mappa:false});document.body.append(k);const lis=[...k.querySelectorAll('li')],r=lis.map(l=>l.getBoundingClientRect()),o={n:lis.length,h:r.map(x=>Math.round(x.height)),passo:[r[1].top-r[0].top,r[2].top-r[1].top].map(Math.round)};k.remove();return o;})()`);
   A.equal(vuote.n,3,'tre voci, anche con la vuota in mezzo');A(vuote.h[1]>=10,'la voce vuota occupa la sua riga: '+q(vuote));A(Math.abs(vuote.passo[0]-vuote.passo[1])<=2,'le righe sono equidistanti, nessuna saltata: '+q(vuote));
   // I numeri scritti nel file (2, 3, 4…) non contano sotto il primo livello: il markup non porta nessun «start» annidato.
-  const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n  2. erewrwer\n    3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
+  const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n   2. erewrwer\n      3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
   A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
   const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
   /* Sul FOGLIO A4 i numeri degli elenchi e il primo carattere di un paragrafo non si tagliano (prova a mano del 17 novembre
