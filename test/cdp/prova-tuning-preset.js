@@ -85,6 +85,10 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   // La galleria regge le finestre strette, e il file sopravvive al ricaricamento.
   for(const width of [700,390,1400]){await c.invia('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await c.pausa(80);A(await c.val('document.getElementById("tuningPane").scrollWidth<=innerWidth+1'),'TUNING senza scorrimento orizzontale a '+width);}
   await c.clicca('#settingsClose');await reload();A(await c.val('!!'+voce('Griglia (copia)')));A(!await c.val(voce('Tabella personale')));
+  /* Il file sta nel VAULT, in TUNING/ accanto a Zaini/ (decisione dell'utente del 18 novembre 2026: «Tutta la raccolta»), e non
+     nel profilo dell'app: qui il vault e il profilo sono quelli sintetici della prova (bin/prova-zaino.sh, vault/ e dati/). */
+  {const fs=require('node:fs'),path=require('node:path'),v=await c.val('vault.path'),nelVault=path.join(v,'TUNING','preset-tabella.json'),nelProfilo=path.join(path.dirname(v),'dati','tuning','preset-tabella.json');
+   A(fs.existsSync(nelVault)&&fs.readFileSync(nelVault,'utf8').includes('Griglia (copia)'),'gli stili delle tabelle stanno nel vault: '+nelVault);A(!fs.existsSync(nelProfilo),'e non nel profilo: '+nelProfilo);}
   console.log('✓ TUNING › Tabelle: preinstallati solo da clonare; nuovo, clona, modifica, elimina; nomi unici; guardia; ZainoTuning.apri("tabella"); file dopo il ricaricamento.');
  }finally{
   c.ws().off('message',dialoghi);

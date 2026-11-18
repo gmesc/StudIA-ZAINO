@@ -23404,6 +23404,13 @@ window.addEventListener('load', async function(){
   window.dispatchEvent(new Event('resize'));
   // Mostra il completamento per un fotogramma e lascia il banco interattivo.
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ velo.remove(); }); });
+  /* Gli stili di TUNING stanno nel vault, in TUNING/ (18 novembre 2026): la prima volta che un vault non li ha, il processo
+     principale ci copia quelli del profilo, e qui lo si dice una volta (il profilo resta com'era). */
+  try{
+    var av=window.vault&&window.vault.stili&&window.vault.stili.avviso&&window.vault.stili.avviso();
+    if(av&&av.copiati&&av.copiati.length)toast('Gli stili di TUNING ora stanno nel vault, nella cartella TUNING: ho copiato quelli che tenevi in ZAINO ('+av.copiati.length+' file). Da qui ogni vault ha i suoi.',true);
+    if(av&&av.illeggibili&&av.illeggibili.length)toast('Stili di TUNING del profilo non copiati perché illeggibili: '+av.illeggibili.join(', ')+'. Restano nel profilo, intatti.',false);
+  }catch(e){}
 }, {once:true});
 </script>
 </body>

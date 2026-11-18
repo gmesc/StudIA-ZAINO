@@ -105,7 +105,7 @@ const vaultApi = {
   /* La guida illustrata dello ZAINO, in una finestra sua. Sta dentro l'app
      (`App/guida-zaino/`) e non su disco accanto al vault: dev'esserci anche
      sul computer di chi installa il pacchetto e non ha mai visto questo repo. */
-  stili: { kit:()=>ipcRenderer.invoke('stili:kit'), raccoltaLeggi:()=>ipcRenderer.sendSync('stili:raccolta-leggi'), raccoltaSalva:testo=>ipcRenderer.sendSync('stili:raccolta-salva',{testo}), presetLeggi:tipo=>ipcRenderer.sendSync('stili:preset-leggi',{tipo}), presetSalva:(tipo,testo)=>ipcRenderer.sendSync('stili:preset-salva',{tipo,testo}), verifica: (tipo,testo) => ipcRenderer.invoke('stili:verifica',{tipo,testo}), esporta: (tipo,testo) => ipcRenderer.invoke('stili:esporta',{tipo,testo}) },
+  stili: { kit:()=>ipcRenderer.invoke('stili:kit'), raccoltaLeggi:()=>ipcRenderer.sendSync('stili:raccolta-leggi'),avviso:()=>ipcRenderer.sendSync('stili:avviso'), raccoltaSalva:testo=>ipcRenderer.sendSync('stili:raccolta-salva',{testo}), presetLeggi:tipo=>ipcRenderer.sendSync('stili:preset-leggi',{tipo}), presetSalva:(tipo,testo)=>ipcRenderer.sendSync('stili:preset-salva',{tipo,testo}), verifica: (tipo,testo) => ipcRenderer.invoke('stili:verifica',{tipo,testo}), esporta: (tipo,testo) => ipcRenderer.invoke('stili:esporta',{tipo,testo}) },
   guida: { apri: () => ipcRenderer.invoke('guida:apri') },
   schede: {
     stato: (corso) => ipcRenderer.invoke('schede:stato', { corso }),

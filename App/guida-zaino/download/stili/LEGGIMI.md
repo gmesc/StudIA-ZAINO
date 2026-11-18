@@ -71,7 +71,7 @@ Il menu **…** contiene **Modifica**, **Clona**, **Esporta**, **Nascondi** (o *
 
 La ricerca filtra i nomi. Nascondere uno stile lo toglie dai selettori senza cancellarlo: lo ritrovi nel filtro **Nascosti** o **Tutti gli stili** e puoi mostrarlo di nuovo. Modificare o eliminare uno stile nella raccolta non cambia retroattivamente i materiali già creati.
 
-La raccolta dei preset e le scelte di visibilità sono personali e locali al profilo di ZAINO. Gli stili salvati in precedenza nel pannello community e negli slot personali vengono recuperati. I preset eventualmente cancellati con una vecchia versione tornano **nascosti**. La distribuzione dalla piattaforma avviene tramite i file scaricati.
+La raccolta (gli stili, i preset, le scelte di visibilità e gli sfondi caricati) sta nel vault, nella cartella **TUNING**: viaggia col vault e ogni vault ha la sua. La prima volta che ZAINO apre un vault senza quella cartella ci copia la raccolta che teneva nel profilo, e lo dice. Gli stili salvati in precedenza nel pannello community e negli slot personali vengono recuperati. I preset eventualmente cancellati con una vecchia versione tornano **nascosti**. La distribuzione dalla piattaforma avviene tramite i file scaricati.
 
 ![TUNING: galleria degli stili con un menu per ogni tessera.](tuning.png)
 

@@ -90,7 +90,7 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  assert.equal(Dsp.PRESET['image-left'].nome,tutti[0].nome);
 }
 
-// ---- L'archivio nel profilo ---------------------------------------------------------------------
+// ---- L’archivio (nel vault, in TUNING/, dal 18 novembre 2026: qui una cartella qualunque) ------------------------------
 {
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-preset-'));
  try{
@@ -110,14 +110,16 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
 // ---- I confini del disco dei due canali IPC (lib/sicurezza-app.js) ------------------------------
 {
  const Disco=require('../lib/permessi-disco'),Sicurezza=require('../lib/sicurezza-app');
- const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-preset-ipc-')),profilo=path.join(dir,'dati'),archivio=path.join(profilo,'tuning'),ctx={appDir:path.resolve(__dirname,'..'),userData:profilo,temporanei:dir};
+ // I preset stanno nel VAULT, in TUNING/ (18 novembre 2026), non più nel profilo.
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-preset-ipc-')),profilo=path.join(dir,'dati'),vault=path.join(dir,'vault'),archivio=path.join(vault,'TUNING'),ctx={appDir:path.resolve(__dirname,'..'),userData:profilo,temporanei:dir,vault};
  const con=(canale,f)=>Disco.esegui(Sicurezza.privilegi(canale,{},ctx),f),testo=P.scrivi(P.salva(P.vuoto('tabella'),{id:'x1',nome:'Mia',valore:{}}));
  try{
-  fs.mkdirSync(profilo);
+  fs.mkdirSync(profilo);fs.mkdirSync(vault);
   assert.equal(con('stili:preset-leggi',()=>A.leggiPreset(archivio,'tabella')),null);
   assert(con('stili:preset-salva',()=>A.salvaPreset(archivio,'tabella',testo)).ok);assert.equal(con('stili:preset-leggi',()=>A.leggiPreset(archivio,'tabella')),testo);
   assert.throws(()=>con('stili:preset-leggi',()=>A.salvaPreset(archivio,'tabella',testo)),/negato/,'il canale di lettura non scrive');
-  assert.throws(()=>con('stili:preset-salva',()=>A.salvaPreset(path.join(dir,'altro'),'tabella',testo)),/negato/,'si scrive solo in userData/tuning');
+  assert.throws(()=>con('stili:preset-salva',()=>A.salvaPreset(path.join(dir,'altro'),'tabella',testo)),/negato/,'si scrive solo in TUNING/ del vault');
+  assert.throws(()=>con('stili:preset-salva',()=>A.salvaPreset(path.join(profilo,'tuning'),'tabella',testo)),/negato/,'e non più nel profilo');
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 console.log('✓ preset di TUNING: tabelle e disposizioni (validazione, protetti, nuovo, clona, nomi unici, file)');
