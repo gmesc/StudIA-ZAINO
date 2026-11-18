@@ -63,6 +63,21 @@ assert.deepEqual(M.valida(M.applica(d,{tipo:'guide',slideId:s1.id,guide:{x:[12.5
 // salvare e di disegnare) deve accettarle: senza, la slide mostrava «temaTesto must NOT have additional properties».
 assert.deepEqual(require('../lib/validate.js').schemaErrors('presentazione',M.applica(d,{tipo:'guide',slideId:s1.id,guide:{x:[12.5],y:[40]},tutte:true})),[]);
 
+/* ⚠️ La VERSIONE (cancelletto del 18 novembre 2026). Le guide sono un campo che una ZAINO di prima non conosce: portano la
+   presentazione in versione 2 come le tabelle ricche, e SOLO se ci sono. Senza, la presentazione restava 1 e lo schema di
+   prima la rifiutava con un errore tecnico sul campo («temaTesto must NOT have additional properties»), non sulla versione. */
+{
+  let p=M.crea('00000000-0000-4000-8000-000000000009','Versioni');const sv=M.posizioni(p)[0].slide;
+  p=M.applica(p,{tipo:'stilePresentazione',slideId:sv.id,tema,community:true,tutte:true});assert.equal(p.schemaVersion,1,'uno stile senza guide: versione 1');
+  const conG=M.applica(p,{tipo:'guide',slideId:sv.id,guide:{x:[30],y:[]},tutte:true});assert.equal(conG.schemaVersion,2,'con le guide: versione 2');assert.equal(M.versione(conG),2);
+  assert.equal(M.applica(conG,{tipo:'titolo',title:'Altro'}).schemaVersion,2,'le altre operazioni tengono la versione');
+  assert.equal(M.applica(conG,{tipo:'guide',slideId:sv.id,guide:{x:[],y:[]},tutte:true}).schemaVersion,1,'tolte le guide si torna a 1');
+  assert.equal(M.applica(p,{tipo:'stilePresentazione',slideId:sv.id,tema:{...tema,guide:{x:[50]}},community:true,tutte:true}).schemaVersion,2,'uno stile con le guide porta la 2');
+  assert.match(M.valida({...JSON.parse(JSON.stringify(conG)),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca o con le linee guida/);
+  assert.match(M.valida({...JSON.parse(JSON.stringify(p)),schemaVersion:2}).errors.join(' '),/Versione del documento incoerente/);
+  assert.deepEqual(require('../lib/validate.js').schemaErrors('presentazione',conG),[]);
+}
+
 // La navbar della demo: al centro, larga se orizzontale, alta se verticale; la slide copre l'area.
 for(const o of ['horizontal','vertical']){const b=D.boxNavbar(o);assert(Math.abs(b.x+b.width/2-50)<1e-9&&Math.abs(b.y+b.height/2-50)<1e-9);}
 assert(D.boxNavbar('horizontal').width>D.boxNavbar('vertical').width);
@@ -70,4 +85,20 @@ const dn=D.presentazione({tipo:'navbar',nome:'N',stile:{orientation:'vertical'}}
 assert.deepEqual(D.copertura({larghezza:1440,altezza:560}),{larghezza:1440,altezza:810,sinistra:0,sopra:-125});
 assert.deepEqual(D.copertura({larghezza:800,altezza:900}),{larghezza:1600,altezza:900,sinistra:-400,sopra:0});
 assert.equal(D.copertura({larghezza:0,altezza:10}),null);
-console.log('✓ Righelli esterni (unità, origine, tacche, aggancio), linee guida nello stile, navbar della demo al centro');
+// Apri e salva: una presentazione SENZA guide resta versione 1 e il file esce identico byte per byte (tolta la revisione).
+(async()=>{
+  const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),P=require('../lib/presentazioni.js');
+  const v=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-righelli-test-'));
+  try{
+    require('../lib/zaini').crea(v,'Scienze');let doc=await P.crea(v,'scienze','Lezione');const sd=M.posizioni(doc)[0].slide;
+    doc=await P.salva(v,'scienze',M.applica(doc,{tipo:'stilePresentazione',slideId:sd.id,tema,community:true,tutte:true}),doc.revision);
+    const file=path.join(v,'Zaini/scienze/PRESENTAZIONI',doc.id,'presentazione.json'),prima=fs.readFileSync(file,'utf8');
+    const riletta=P.leggi(v,'scienze',doc.id);await P.salva(v,'scienze',riletta,riletta.revision);
+    const dopo=fs.readFileSync(file,'utf8');
+    assert.equal(dopo,prima.replace('"revision": '+riletta.revision,'"revision": '+(riletta.revision+1)),'senza guide: versione 1, byte per byte');
+    assert.match(prima,/"schemaVersion": 1,/);
+    const conG=await P.salva(v,'scienze',M.applica(P.leggi(v,'scienze',doc.id),{tipo:'guide',slideId:sd.id,guide:{x:[25],y:[75]},tutte:true}),riletta.revision+1);
+    assert.equal(conG.schemaVersion,2);assert.match(fs.readFileSync(file,'utf8'),/"schemaVersion": 2,/,'con le guide il file dice 2');
+    console.log('✓ Righelli esterni (unità, origine, tacche, aggancio), linee guida nello stile (versione 2 solo se ci sono), navbar della demo al centro');
+  }finally{fs.rmSync(v,{recursive:true,force:true});}
+})().catch(e=>{console.error(e);process.exitCode=1;});

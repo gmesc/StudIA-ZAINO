@@ -118,9 +118,10 @@ const modifica=(d,cambia)=>{const b=blocco(d);let t=T.daBlocco(b,M.CARATTERI);co
  // Il numero non lo sceglie nessuno: uno che non corrisponde al contenuto si rifiuta, nei due versi.
  A.match(M.valida({...copia(ricca),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente/);A.match(M.valida({...copia(semplice),schemaVersion:2}).errors.join(' '),/Versione del documento incoerente/);
  A.match(M.valida({...copia(semplice),schemaVersion:3}).errors.join(' '),/Versione del documento non supportata/);
- /* ⚠️ Una ZAINO di prima controllava `schemaVersion === 1` (modello.js) e `"const": 1` (lo schema): davanti
-    a una presentazione con una tabella ricca dice «Versione del documento non supportata» e non la tocca.
-    Qui si tiene fermo ciò che glielo fa dire: il numero. */
+ /* ⚠️ Una ZAINO di prima controllava `"const": 1` (lo schema) e poi `schemaVersion === 1` (modello.js): lo schema
+    viene prima, e davanti a una presentazione con una tabella ricca dice «/schemaVersion must be equal to constant»
+    (più il campo che non conosce) e non la tocca — verificato col main del 18 novembre 2026, la frase «Versione del
+    documento non supportata» non arriva mai. Qui si tiene fermo ciò che la fa rifiutare: il numero. */
  A.equal(ricca.schemaVersion,2);A.equal(M.pubblica?M.pubblica(ricca).schemaVersion:2,2);
  const pubblicata=M.pubblica&&M.pubblica(ricca).stacks[0].slides[0].blocks.find(b=>b.table);if(pubblicata)A.deepEqual(pubblicata.tabella,{version:2,style:{borderMode:'grid'}},'la lista bianca della pubblicazione non mangia la tabella ricca');
  // Le altre operazioni tengono la versione: un titolo cambiato su una presentazione ricca resta 2.
