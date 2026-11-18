@@ -17,6 +17,15 @@ async function mouse(type,p,buttons=0){await c.invia('Input.dispatchMouseEvent',
      doveva restringersi ai tratti dentro l'immagine; dal 18 novembre è la figura stessa a nascere
      stretta ai segni (AppuntiAnnotazioni.ritaglia): piccola rispetto al foglio, e il riquadro la copre. */
   const controlli=await c.val(`(()=>{const h=document.querySelector('.note-figure-posizione').getBoundingClientRect(),i=document.querySelector(${q(img)}).getBoundingClientRect(),f=document.querySelector('#noteHost .note-a4-content').getBoundingClientRect();return {riquadro:i.width<f.width*.6&&i.height<f.height*.4&&Math.abs(h.width-i.width)<=4&&Math.abs(h.height-i.height)<=4,allineamenti:!document.querySelector('.note-figure-menu [data-allineamento]'),zoom:!!document.querySelector('#noteHost .note-a4-zoom input'),selezione:!!document.querySelector('#noteHost .ncb-seleziona-figure')};})()`);
+  /* Il menu della figura sul foglio (prova a mano del 18 novembre): «Dimensione» come nella Scrittura
+     visuale, niente scritta sopra la maniglia; col menu aperto le frecce spostano la figura (prima
+     sfogliavano le pagine), Esc non chiude, ✕ rimette com'era e ✓ tiene. */
+  Object.assign(controlli,await c.val(`({dimensione:[...document.querySelectorAll('.note-figure-menu label')].map(l=>l.firstChild.textContent.trim()).join()==='Dimensione,Pagina,Didascalia',scritta:getComputedStyle(document.querySelector('.note-figure-posizione'),'::before').content==='none',chiusura:[...document.querySelectorAll('.note-figure-head button')].map(b=>b.getAttribute('aria-label')).join()==='Annulla le modifiche,Applica'})`));
+  const xA4=()=>c.val("AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4.x"),md0=await c.val('NOTES.mde.value()'),x0=await xA4();
+  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await c.pausa(100);await wait(pronto);await c.pausa(60);
+  controlli.frecceMenu=(await xA4())>x0&&await c.val("document.querySelector('#noteHost .note-a4-paper').dataset.pagina==='1'&&!!document.querySelector('.note-figure-menu:popover-open')&&!!document.querySelector('.note-figure-posizione')");
+  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.pausa(80);controlli.escAperto=await c.val("!!document.querySelector('.note-figure-menu:popover-open')");
+  await c.clicca('.note-figure-menu [data-figura-annulla]');await wait(pronto);controlli.annulla=(await c.val('NOTES.mde.value()'))===md0&&await c.val("!document.querySelector('.note-figure-menu,.note-figure-posizione')");
   await c.val("AppuntiFigureUI.chiudi();document.querySelector('#noteHost .note-a4').focus()");await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await c.pausa(100);controlli.frecce=await c.val("document.querySelector('#noteHost .note-a4-paper').dataset.pagina==='2'");
   console.log('Controlli A4',controlli);A(Object.values(controlli).every(Boolean),'riquadro del tratto, selezione dietro al testo, zoom e navigazione disponibili');
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});
@@ -36,7 +45,7 @@ async function mouse(type,p,buttons=0){await c.invia('Input.dispatchMouseEvent',
   // Swipe reale, dall'esterno del disegno per non trascinare la figura.
   const touch=(x,y)=>({x,y,radiusX:3,radiusY:3,force:1,id:1});
   await c.invia('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[touch(p.x-160,p.y)]});await c.invia('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[touch(p.x-80,p.y+2)]});await c.invia('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.pausa(100);A.equal(await pagina(),1,'swipe a destra torna alla pagina precedente');
-  await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);await c.clicca('.note-figure-menu [data-livello=back]');await wait(pronto);
+  await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);await c.clicca('.note-figure-menu [data-livello=back]');await wait(pronto);await c.clicca('.note-figure-menu [data-figura-applica]');
   A.equal(await c.val("document.querySelector('#noteHost .ncb-seleziona-figure').getAttribute('aria-pressed')"),'true','portare sotto attiva la selezione delle figure');
   A(await c.val("getComputedStyle(document.querySelector('#noteHost .ncb-seleziona-figure')).backgroundColor!=='rgba(0, 0, 0, 0)'"),'la selezione delle figure ha uno stato visivo acceso');
   const punto=await c.val(`(()=>{const i=document.querySelector(${q(img)}),r=AppuntiFigureUI.rettangolo(i);return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);

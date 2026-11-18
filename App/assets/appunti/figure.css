@@ -19,7 +19,7 @@
 .note-visual[data-libera=true]:not([data-layer=inline]) .figura{text-align:left!important}
 :is(#noteHost,.note-host) .note-visual img{cursor:move;touch-action:none}
 .note-figure-posizione{position:fixed;box-sizing:border-box;border:2px dashed var(--teal-strong);background:transparent;cursor:move;touch-action:none;padding:0;min-height:24px}
-.note-figure-posizione::before{content:'Trascina · frecce per spostare · Esc per chiudere';position:absolute;bottom:100%;left:0;background:var(--panel);color:var(--ink);font:12px/1.5 var(--font-text);padding:4px 8px;white-space:nowrap}
+/* Niente scritta sopra la maniglia (prova a mano del 18 novembre): copriva il testo, e prometteva un Esc che ora non chiude. */
 @media print{.note-figure-posizione{display:none!important}}
 
 /* Annota occupa il contenuto del banco; nessuna finestra LIM sovrapposta. */
@@ -39,7 +39,15 @@
 .note-figure-menu{margin:0;inset:auto;border:1px solid var(--line);color:var(--ink);background:var(--panel);isolation:isolate}
 .note-figure-head{display:flex;align-items:center;justify-content:space-between;padding:0 4px 4px;font:var(--tb-fs)/1.4 var(--font-text)}
 /* I bottoni-icona quadrati del menu della figura: livelli, chiudi, e gli allineamenti del menu della Scrittura visuale. */
-.note-figure-menu [data-livello]:not([data-livello=inline]),.note-figure-head button,.note-figure-menu [data-allinea]{min-width:var(--tb-min);width:var(--tb-min);padding:0}
+.note-figure-menu [data-livello],.note-figure-head button,.note-figure-menu [data-allinea]{min-width:var(--tb-min);width:var(--tb-min);padding:0}
+/* Il menu della figura, uno per tutte le viste: ✕ e ✓ in alto a destra, poi azioni, misure e posizione in righe con il nome a sinistra. */
+.note-figure-menu{width:min(380px,95vw)}
+.note-figure-fine{display:flex;gap:2px}
+.note-figure-menu [data-figura-applica]{color:var(--teal-strong)}
+.note-figure-menu .note-figure-riga{align-items:center;padding:0 8px}
+.note-figure-menu .note-figure-nome{font-size:12px;min-width:6.5em}
+.note-figure-menu label input[type=text]{flex:1;min-width:0;height:var(--tb-h);box-sizing:border-box;padding:0 8px;font:inherit;font-size:14px}
+.note-figure-menu [data-allinea]:disabled{opacity:.35;cursor:not-allowed}
 .note-seleziona-figure :is(.note-a4-content,.editor-preview){cursor:crosshair}
 .note-figure-menu input[type=range]{width:120px;flex:none}
 .note-figure-icona-livelli{display:inline-flex;align-items:center;justify-content:center;width:24px;height:var(--tb-h)}

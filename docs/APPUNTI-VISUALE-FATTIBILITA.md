@@ -773,3 +773,28 @@ ancora una causa certa.
 
 Il ramo quindi **non è pronto per `main`**: la preferenza è spenta di serie e l'app senza di essa
 è quella di prima, ma l'utente non la vuole fusa con questi buchi.
+
+### Un menu solo per le figure, e la figura libera sopra il testo (prova a mano del 18 novembre, sera)
+
+L'utente ha visto ancora due mondi: nella superficie il disegno stava fra i paragrafi in un riquadro
+verde e si trascinava fra i blocchi, sul foglio A4 stava sopra il testo; e i due menu dicevano cose
+diverse («Larghezza» e «Dimensione»). Fatto:
+- **un menu solo** (`AppuntiFigureUI.menu`, invariante 6) per foglio A4, anteprima e superficie: la
+  superficie gli dà la riga della figura (`AppuntiVisuale.figuraRiga`/`figuraDiRiga`, e nel motore
+  `posizioneDi`). Righe: azioni (Modifica disegno, Mostra nell'album, Apri la fonte per le pagine
+  PDF, cestino), Dimensione, Pagina (sul foglio, se libera), Didascalia, Posizione, Allineamento;
+- la **posizione con tre icone** come Word e LibreOffice (fra i paragrafi, libera davanti, libera
+  dietro: icone locali `figura-*` in `bin/icone-ui.js`); libera, l'allineamento si spegne;
+- **✕ e ✓ in alto a destra**: le modifiche si vedono subito e il menu resta aperto; ✕ torna indietro
+  con l'annulla dell'appunto finché il testo è uno di quelli scritti dal menu (la cronologia resta
+  com'era), ✓ tiene. **Esc non chiude.** Un clic fuori chiude tenendo, come ✓;
+- la **figura libera nella superficie** sta sopra (o sotto) le righe, col suo blocco a altezza zero,
+  e si prende e si trascina come sul foglio; fra i paragrafi resta un blocco del testo;
+- sul foglio A4 **niente scritta** sopra la maniglia, e col menu aperto **le frecce spostano** la
+  figura (il fuoco va sulla maniglia; prima sfogliavano le pagine);
+- un **clic sotto l'ultimo blocco** mette il cursore su una riga nuova sotto (prima finiva in coda
+  all'ultima parola); finché non si scrive il testo non cambia.
+
+Visto per caso, fuori da questo lavoro: a metà banco il segnale di stato della barra («●», che si
+allarga di 8 px quando l'appunto diventa modificato) fa andare a capo la barra di EasyMDE, e tutto il
+testo scende di 35 px alla prima modifica. È la barra condivisa coi rami dell'interfaccia: da guardare là.

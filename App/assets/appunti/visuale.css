@@ -71,20 +71,25 @@
    nell'anteprima, con un bordo tratteggiato che dice «qui non si scrive». */
 .note-visuale .zv-atomo{ margin:.5rem 0; padding:.2rem .4rem; border:1px dashed var(--line); cursor:default; }
 .note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:1px; }
-/* La figura sta nel suo blocco, nel punto del testo dove si trova, e si prende per trascinarla.
-   ⚠️ Una figura «davanti» o «dietro» al testo, nell'anteprima, ha altezza zero e il contenuto in
-   posizione assoluta, per stare sopra le righe: qui il blocco restava un filo vuoto (il riquadro
-   verde, una volta scelto) e l'immagine copriva i blocchi seguenti, che finivano sotto la foto.
-   La posizione sulla pagina vale per l'A4 e si regola là; qui la figura scorre col testo. */
+/* La figura fra i paragrafi sta nel suo blocco, nel punto del testo dove si trova, e si prende per
+   trascinarla fra i blocchi. ⚠️ Nell'anteprima una figura ha il contenuto in posizione assoluta:
+   qui il blocco restava un filo vuoto e la foto copriva i blocchi seguenti. */
 .note-visuale .zv-atomo.zv-zainoFigura{ padding:0; border:0; cursor:grab; }
-.note-visuale .zv-zainoFigura .note-visual{ height:auto; min-height:0; margin:0!important; padding:0!important; }
-.note-visuale .zv-zainoFigura .note-visual>.note-visual-contenuto{ position:relative!important; inset:auto!important; left:auto!important; top:auto!important; width:100%!important; }
+.note-visuale .zv-zainoFigura .note-visual[data-layer=inline]{ height:auto; min-height:0; margin:0!important; padding:0!important; }
+.note-visuale .zv-zainoFigura .note-visual[data-layer=inline]>.note-visual-contenuto{ position:relative!important; inset:auto!important; left:auto!important; top:auto!important; width:100%!important; }
 /* Con la forza della regola delle figure (#noteHost), che sull'immagine mette la croce dello spostamento sulla pagina. */
-:is(#noteHost,.note-host) .note-visuale .zv-zainoFigura img{ cursor:grab; }
+:is(#noteHost,.note-host) .note-visuale .zv-zainoFigura .note-visual[data-layer=inline] img{ cursor:grab; }
 /* Scelta, si contorna la foto e non la riga intera in cui sta (un riquadro largo come il testo
    sembrava un'altra cornice verde). */
 .note-visuale .zv-atomo.zv-zainoFigura.ProseMirror-selectednode{ outline:none; }
-.note-visuale .zv-zainoFigura.ProseMirror-selectednode img{ outline:2px solid var(--teal); outline-offset:2px; }
+.note-visuale .zv-zainoFigura.ProseMirror-selectednode .note-visual[data-layer=inline] img{ outline:2px solid var(--teal); outline-offset:2px; }
+/* La figura LIBERA sta sopra (o sotto) le righe, come sul foglio A4 e nell'anteprima (prova a mano del
+   18 novembre: qui stava fra i paragrafi, in un riquadro verde, e si spostava fra i blocchi). Il suo
+   blocco non occupa spazio; la regola delle figure (figure.css) la mette al suo posto, e i paragrafi
+   stanno su un piano fra quella davanti e quella dietro. Si prende e si sposta come sul foglio. */
+.note-visuale .zv-atomo.zv-zainoFigura:has(> .note-visuale-resa .note-visual:not([data-layer=inline])){ margin:0; cursor:default; }
+.note-visuale .zv-doc{ isolation:isolate; }
+.note-visuale .zv-doc > :is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,pre,.ucallout){ position:relative; z-index:1; }
 .note-visuale .zv-atomo .note-visuale-resa > :first-child{ margin-top:0; }
 .note-visuale .zv-atomo .note-visuale-resa > :last-child{ margin-bottom:0; }
 .note-visuale .zv-doc .ProseMirror-gapcursor:after{ border-top-color:var(--ink); }
@@ -99,9 +104,3 @@
 .note-visuale{position:relative}
 .note-visuale .note-visuale-tabella{position:absolute;z-index:2;transform:translateY(-100%);background:var(--panel);border:1px solid var(--line)}
 .note-visuale .note-visuale-tabella[hidden]{display:none}
-/* Il menu della figura (tasto destro): ogni riga col suo nome a sinistra, come le etichette dei campi. */
-.note-visuale-figura{ width:min(360px,95vw); }
-.note-visuale-figura label input[type=text]{ flex:1; min-width:0; height:var(--tb-h); box-sizing:border-box; padding:0 8px; font:inherit; font-size:14px; }
-.note-visuale-figura .note-visuale-figura-riga{ align-items:center; padding:0 8px; }
-.note-visuale-figura .note-visuale-figura-nome{ font-size:12px; min-width:6.5em; }
-.note-visuale-figura-nota{ margin:4px 8px 0; font-size:12px; color:var(--muted); }

@@ -444,9 +444,13 @@ function crea(el, op) {
       return editor.chain().focus().wrapIn('zainoCallout', { tipo, titolo }).run();
     },
     /** Un clic sotto l'ultimo blocco: se non è un paragrafo se ne crea uno, e il cursore va in fondo. */
+    /* Un clic sotto l'ultimo blocco: il cursore su una riga nuova SOTTO (prova a mano del 18
+       novembre). Prima, dopo un paragrafo scritto, finiva in coda alla sua ultima parola: lì dove si
+       era cliccato non compariva. Una riga vuota già in fondo si riusa. */
     coda() {
       const st = editor.state, ultimo = st.doc.lastChild;
-      const tr = ultimo && ultimo.type.name !== 'paragraph' ? st.tr.insert(st.doc.content.size, st.schema.nodes.paragraph.create()) : st.tr;
+      const vuoto = ultimo && ultimo.type.name === 'paragraph' && ultimo.content.size === 0;
+      const tr = ultimo && !vuoto ? st.tr.insert(st.doc.content.size, st.schema.nodes.paragraph.create()) : st.tr;
       tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView();
       editor.view.dispatch(tr); editor.view.focus();
     },
@@ -506,10 +510,16 @@ function crea(el, op) {
      * la governa da qui: dimensione, didascalia, posizione, allineamento. ⚠️ Una figura cambiata si
      * scrive col suo commento `zaino-figura`: senza, didascalia e misura non si scriverebbero.
      */
-    figura(dom, nuovi) {
-      const v = editor.view; let pos = v.posAtDOM(dom, 0), n = editor.state.doc.nodeAt(pos);
+    /** Dove comincia nel documento la figura del blocco `dom`, senza sceglierla: null se non è una figura. */
+    posizioneDi(dom) {
+      let pos = editor.view.posAtDOM(dom, 0), n = editor.state.doc.nodeAt(pos);
       if (n?.type.name !== 'zainoFigura' && pos > 0) { pos--; n = editor.state.doc.nodeAt(pos); }
-      if (n?.type.name !== 'zainoFigura') return null;
+      return n?.type.name === 'zainoFigura' ? pos : null;
+    },
+    figura(dom, nuovi) {
+      const v = editor.view, pos = this.posizioneDi(dom);
+      if (pos == null) return null;
+      let n = editor.state.doc.nodeAt(pos);
       if (nuovi) {
         // Un passo d'annulla per modifica: due modifiche vicine nel tempo non si fondono in una.
         const tr = closeHistory(editor.state.tr).setNodeMarkup(pos, null, { ...n.attrs, ...nuovi, commento: true });

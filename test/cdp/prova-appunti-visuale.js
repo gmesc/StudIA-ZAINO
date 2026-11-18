@@ -163,6 +163,16 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     const giu=await c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),u=d.lastElementChild.getBoundingClientRect(),b=document.querySelector('#noteHost .note-visuale').getBoundingClientRect();return {x:u.left+40,y:Math.min(b.bottom-10,u.bottom+60)};})()`);
     await clic(giu);await c.invia('Input.insertText',{text:'giu'});await c.pausa(200);
     A.match(await c.val('NOTES.mde.value()'),/> ddfdf\n\ngiu\n$/,'un clic sotto l’ultimo blocco scrive sotto');
+    /* Anche dopo un paragrafo scritto (prova a mano del 18 novembre): il cursore compare su una riga
+       nuova sotto, dov'è il clic. ⚠️ Prima finiva in coda all'ultima parola. Finché non si scrive il
+       testo resta com'era. */
+    await apri('Visuale clic sotto il testo','Ciao.\n\nUltimo paragrafo.\n');
+    const giu2=await c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),u=d.lastElementChild.getBoundingClientRect(),b=document.querySelector('#noteHost .note-visuale').getBoundingClientRect();return {x:u.left+40,y:Math.min(b.bottom-10,u.bottom+60)};})()`);
+    await clic(giu2);await c.pausa(100);
+    const sotto=await c.val(`(()=>{const s=getSelection(),n=s.anchorNode,p=(n&&n.nodeType===1?n:n?.parentElement)?.closest('p'),u=[...document.querySelectorAll('#noteHost .zv-doc > p')].find(x=>x.textContent==='Ultimo paragrafo.');return {riga:!!p&&p!==u&&p.textContent===''&&p.getBoundingClientRect().top>=u.getBoundingClientRect().bottom-1,md:NOTES.mde.value(),sporco:NOTES.dirty};})()`);
+    A.deepEqual(sotto,{riga:true,md:'Ciao.\n\nUltimo paragrafo.\n',sporco:false},'un clic sotto il testo mette il cursore su una riga nuova, sotto, senza cambiare il testo');
+    await c.invia('Input.insertText',{text:'nuova'});await c.pausa(200);
+    A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\nUltimo paragrafo.\n\nnuova\n','e ciò che si scrive va lì');
     // Il menu ¶ su una voce d'elenco: la voce selezionata diventa titolo (esce dall'elenco), non l'ultima.
     await apri('Visuale elenco','- uno\n- inviare via piattaforma\n- tre\n- quattro\n');
     A.equal(await c.val('getComputedStyle(document.querySelector("#noteHost .zv-doc li p")).marginBottom'),'0px','le voci d’elenco senza lo stacco dei paragrafi');
@@ -293,34 +303,58 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     const misure=await c.val(`(()=>{const i=document.querySelector('#noteHost .zv-zainoFigura img').getBoundingClientRect(),d=document.querySelector('#noteHost .zv-doc').getBoundingClientRect();return {i:i.width,d:d.width};})()`);
     A(misure.i<misure.d*.4,'nella superficie la figura non è larga come il foglio: '+q(misure));
     await wait('document.querySelector("#noteHost .zv-zainoFigura img")?.naturalWidth>0');
-    await destroSu(await bottone('#noteHost .zv-zainoFigura img'));await wait("!!document.querySelector('.note-visuale-figura:popover-open')");
-    const voci=await c.val(`[...document.querySelectorAll('.note-visuale-figura button')].map(b=>b.getAttribute('aria-label')||b.textContent)`);
+    await destroSu(await bottone('#noteHost .zv-zainoFigura img'));await wait("!!document.querySelector('.note-figure-menu:popover-open')");
+    const voci=await c.val(`[...document.querySelectorAll('.note-figure-menu button')].map(b=>b.getAttribute('aria-label')||b.textContent)`);
     A(voci.includes('Modifica disegno · sul foglio A4')&&voci.some(v=>/^Elimina figura/.test(v)),'il menu della figura ha Modifica disegno ed Elimina, come quello dell’anteprima: '+q(voci));
-    await c.val(`[...document.querySelectorAll('.note-visuale-figura button')].find(b=>b.textContent==='Modifica disegno').click()`);
+    await c.val(`[...document.querySelectorAll('.note-figure-menu button')].find(b=>b.textContent==='Modifica disegno').click()`);
     await wait("document.querySelectorAll('#noteHost .note-annota-foglio svg [data-segno]').length===1");
     const telaA4=await c.val(`(()=>{const f=document.querySelector('#noteHost .note-annota-foglio'),a=f.parentElement.getBoundingClientRect(),r=f.getBoundingClientRect();return {l:Math.round(r.left-a.left),w:Math.round(r.width),aw:Math.round(a.width)};})()`);
     A(telaA4.l===0&&Math.abs(telaA4.w-telaA4.aw)<=1,'Modifica riapre il disegno sulla tela intera del foglio: '+q(telaA4));
     await c.val(`document.querySelector('#noteHost [data-annulla-disegno]').click()`);await wait("!document.querySelector('#noteHost .note-annota')");await c.pausa(200);
     A.equal((await vistaOra()).motore,'visuale','e Annulla torna alla superficie'); }
 
-    /* 11e. La figura nella superficie (terza prova a mano, 17 novembre): una figura «davanti» al
-       testo, fissata sulla pagina 2 dell'A4. ⚠️ Prima il suo blocco restava un filo (il «rettangolo
-       verde» una volta scelto), la foto copriva il riquadro seguente, e il gestore delle figure
-       dell'anteprima prendeva clic e trascinamento senza farne niente: la foto non si spostava. */
+    /* 11e. La figura LIBERA nella superficie (prova a mano del 18 novembre): sta sopra le righe come
+       sul foglio A4 e nell'anteprima, un clic la prende come là (menu e maniglia), e trascinata si
+       sposta dove si vuole, senza cambiare il testo. ⚠️ Prima (17 novembre) stava fra i paragrafi in
+       un riquadro verde e si trascinava fra i blocchi: qui in un posto, sul foglio in un altro. */
     const tela=await c.val(`(()=>{const k=document.createElement('canvas');k.width=300;k.height=180;const g=k.getContext('2d');g.fillStyle='#0f766e';g.fillRect(0,0,300,180);return k.toDataURL('image/png');})()`);
     // Il PNG di un disegno porta la scena di Excalidraw: qui un pezzo tEXt col suo tipo, prima della fine.
     const png=Buffer.from(tela.split(',')[1],'base64'),dati=Buffer.from('Description\0application/vnd.excalidraw+json'),pezzo=Buffer.alloc(12+dati.length);
     pezzo.writeUInt32BE(dati.length,0);pezzo.write('tEXt',4,'latin1');dati.copy(pezzo,8);pezzo.writeUInt32BE(require('node:zlib').crc32(pezzo.subarray(4,8+dati.length)),8+dati.length);
     const src=await c.val(`(()=>{const r=window.vault.disegni.salva('biologia',{png:${q('data:image/png;base64,'+Buffer.concat([png.subarray(0,png.length-12),pezzo,png.subarray(png.length-12)]).toString('base64'))}});if(r.error)throw Error(r.error);return r.src;})()`);
     const FIG=await c.val(`AppuntiFigure.scrivi({src:${q(src)},caption:'Foglia',percento:40,style:{align:'left',layer:'front',x:0,y:0,a4:{pagina:2,x:10,y:10,larghezza:60}}})`);
+    const figura=()=>c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.findIndex(x=>x.startsWith('![')),v=AppuntiFigure.leggi(r,i);return {riga:i,caption:v.caption,percento:v.percento,style:v.style,righe:v.fine-v.da+1};})()`);
+    const senzaFigura=t=>t.split('\n').filter(l=>!l.startsWith('![')&&!l.startsWith('<!-- zaino-figura')).join('\n');
     await apri('Visuale figura','Prima.\n\n'+FIG+'\n\n> [!nota] Nota\n> sotto la foto\n\nIn mezzo.\n\nUltimo.\n');
     await wait('!!document.querySelector("#noteHost .zv-zainoFigura img")?.complete&&document.querySelector("#noteHost .zv-zainoFigura img").naturalWidth>0');
-    const posa=await c.val(`(()=>{const b=s=>document.querySelector('#noteHost '+s).getBoundingClientRect(),a=b('.zv-zainoFigura'),i=b('.zv-zainoFigura img'),r=b('.zv-doc .ucallout');return {atomo:[a.top,a.bottom],img:[i.top,i.bottom],riquadro:r.top,bordo:getComputedStyle(document.querySelector('#noteHost .zv-zainoFigura')).borderTopStyle};})()`);
+    const posa=await c.val(`(()=>{const b=s=>document.querySelector('#noteHost '+s).getBoundingClientRect(),a=b('.zv-zainoFigura'),i=b('.zv-zainoFigura img'),r=b('.zv-doc .ucallout'),sopra=document.elementFromPoint(i.left+i.width/2,i.top+i.height/2);return {atomo:[a.top,a.bottom],img:[i.top,i.bottom],riquadro:r.top,davanti:!!sopra?.closest('.zv-zainoFigura'),bordo:getComputedStyle(document.querySelector('#noteHost .zv-zainoFigura')).borderTopStyle};})()`);
     A(posa.img[1]-posa.img[0]>20,'la foto si vede: '+q(posa));
-    A(posa.atomo[0]<=posa.img[0]+1&&posa.atomo[1]>=posa.img[1]-1,'la foto sta dentro il suo blocco: '+q(posa));
-    A(posa.riquadro>=posa.img[1]-1,'il riquadro seguente sta sotto la foto, non dietro: '+q(posa));A.equal(posa.bordo,'none','niente tratteggio intorno alla foto');
+    A(posa.atomo[1]-posa.atomo[0]<2,'il suo blocco non occupa spazio fra i paragrafi: '+q(posa));
+    A(posa.riquadro<posa.img[1]-5&&posa.davanti,'la foto sta davanti alle righe che seguono, come sul foglio: '+q(posa));A.equal(posa.bordo,'none','niente tratteggio intorno alla foto');
+    let casa=await bottone('#noteHost .zv-zainoFigura img');
+    await clic(casa);await c.pausa(150);
+    A(await c.val('!!document.querySelector(".note-figure-menu:popover-open")&&!!document.querySelector(".note-figure-posizione")'),'un clic sulla foto la prende come sul foglio: menu e maniglia');
+    A.equal(await c.val('getComputedStyle(document.querySelector("#noteHost .zv-zainoFigura img")).outlineStyle'),'none','e niente riquadro verde del testo');
+    await clic(await bottone('.note-figure-menu [data-figura-applica]'));A.equal(await c.val('document.querySelectorAll(".note-figure-menu,.note-figure-posizione").length'),0,'✓ chiude il menu');
+    const primaDrag=await figura(),testoPrima=await c.val('NOTES.mde.value()'),nelTesto=()=>c.val(`(()=>{const i=document.querySelector('#noteHost .zv-zainoFigura img').getBoundingClientRect(),d=document.querySelector('#noteHost .zv-doc').getBoundingClientRect();return {x:i.left-d.left,y:i.top-d.top};})()`),posto0=await nelTesto();casa=await bottone('#noteHost .zv-zainoFigura img');
+    await c.invia('Input.dispatchMouseEvent',{type:'mousePressed',x:casa.x,y:casa.y,button:'left',buttons:1,clickCount:1});
+    for(let i=1;i<=6;i++){await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:casa.x+10*i,y:casa.y+7*i,button:'left',buttons:1});await c.pausa(30);}
+    await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',x:casa.x+60,y:casa.y+42,button:'left',buttons:0,clickCount:1});await c.pausa(200);
+    // Rispetto al testo: diventato «modificato», l'appunto allarga il segnale nella barra, che a metà banco va a capo e sposta giù tutto.
+    const dopoDrag=await figura(),posto=await nelTesto();
+    A(dopoDrag.style.x>primaDrag.style.x&&dopoDrag.style.y>primaDrag.style.y&&dopoDrag.style.layer==='front','trascinata, la foto si sposta sulla pagina: '+q({primaDrag,dopoDrag}));
+    A(Math.abs(posto.x-posto0.x-60)<3&&Math.abs(posto.y-posto0.y-42)<3,'e la superficie la mostra dove la si è lasciata: '+q({posto0,posto}));
+    A.equal(senzaFigura(await c.val('NOTES.mde.value()')),senzaFigura(testoPrima),'il testo resta com’era');A.equal(dopoDrag.riga,primaDrag.riga,'e la figura resta alla sua riga');
+    A.equal(await c.val('document.querySelectorAll(".note-figure-menu").length'),0,'il trascinamento non apre il menu');
+    // Fra i paragrafi (menu, icona di Word, ✓): torna un blocco del testo, che si sceglie e si trascina fra i blocchi.
+    await destroSu(await bottone('#noteHost .zv-zainoFigura img'));await wait("!!document.querySelector('.note-figure-menu:popover-open')");
+    await clic(await bottone('.note-figure-menu [data-livello=inline]'));await c.pausa(150);await clic(await bottone('.note-figure-menu [data-figura-applica]'));
+    A.equal((await figura()).style.layer,'inline','«Fra i paragrafi»');
+    const FIG2=await c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.findIndex(x=>x.startsWith('!['));return r.slice(i,AppuntiFigure.leggi(r,i).fine+1).join('\\n');})()`);
+    const posa2=await c.val(`(()=>{const b=s=>document.querySelector('#noteHost '+s).getBoundingClientRect(),a=b('.zv-zainoFigura'),i=b('.zv-zainoFigura img'),r=b('.zv-doc .ucallout');return {atomo:[a.top,a.bottom],img:[i.top,i.bottom],riquadro:r.top};})()`);
+    A(posa2.atomo[0]<=posa2.img[0]+1&&posa2.atomo[1]>=posa2.img[1]-1&&posa2.riquadro>=posa2.img[1]-1,'fra i paragrafi la foto sta nel suo blocco, e il riquadro seguente sotto: '+q(posa2));
     await clic(await bottone('#noteHost .zv-zainoFigura img'));await c.pausa(150);
-    A.equal(await c.val('document.querySelectorAll(".note-figure-menu,.note-figure-posizione").length'),0,'un clic sulla foto nel testo non apre i comandi della pagina');
+    A.equal(await c.val('document.querySelectorAll(".note-figure-menu,.note-figure-posizione").length'),0,'un clic sulla foto fra i paragrafi non apre i comandi della pagina');
     A(await c.val('document.querySelector("#noteHost .zv-zainoFigura").classList.contains("ProseMirror-selectednode")'),'il clic sceglie la foto');
     /* Il cursore altrove: la foto si prende senza sceglierla prima. ⚠️ Una foto già scelta si trascina
        anche se il suo blocco non è trascinabile, e la prova restava verde col difetto. */
@@ -335,7 +369,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     }finally{await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',x:0,y:0,button:'left',buttons:0,clickCount:1});await c.invia('Input.setInterceptDrags',{enabled:false});c.ws().off('message',ascolta);}
     await c.pausa(200);
     const spostato=await c.val('NOTES.mde.value()');
-    A(spostato.indexOf('In mezzo.')<spostato.indexOf('![')&&spostato.split(FIG).length===2,'la foto lasciata in fondo ci arriva, una volta sola e intatta: '+spostato);
+    A(spostato.indexOf('In mezzo.')<spostato.indexOf('![')&&spostato.split(FIG2).length===2,'la foto lasciata in fondo ci arriva, una volta sola e intatta: '+spostato);
     A(spostato.startsWith('Prima.\n\n> [!nota] Nota\n> sotto la foto\n\nIn mezzo.\n\n'),'e il testo prima resta: '+spostato);
     // Il bottone «T» del banco e la colonna del foglio A4.
     const corpo=()=>c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),p=d.querySelector('p'),r=d.getBoundingClientRect(),v=document.querySelector('#noteHost .note-visuale'),h=v.getBoundingClientRect();return {fs:parseFloat(getComputedStyle(p).fontSize),w:r.width,sx:r.left-h.left-v.clientLeft,dx:h.left+v.clientLeft+v.clientWidth-r.right};})()`);
@@ -360,28 +394,47 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
       A.equal(await c.val('window.__fonte'),1,'⌘+clic apre la fonte');
     }finally{await c.val('document.removeEventListener("click",window.__spia);delete window.__spia')}
     await c.val('document.querySelectorAll(".popmenu:popover-open").forEach(p=>p.hidePopover())');
-    const figura=()=>c.val(`(()=>{const r=NOTES.mde.value().split('\\n'),i=r.findIndex(x=>x.startsWith('![')),v=AppuntiFigure.leggi(r,i);return {caption:v.caption,percento:v.percento,style:v.style,righe:v.fine-v.da+1};})()`);
-    const destro=async()=>{const p=await bottone('#noteHost .zv-zainoFigura img');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'right',clickCount:1});await wait("!!document.querySelector('.note-visuale-figura:popover-open')");};
+    /* Il tasto destro apre IL menu delle figure, lo stesso del foglio A4 e dell'anteprima (prova a mano
+       del 18 novembre: là diceva «Larghezza», qui «Dimensione»). La posizione con le icone di Word;
+       libera, l'allineamento si spegne. ✕ e ✓ in alto: ✕ annulla tutto ciò che si è fatto nel menu,
+       ✓ lo tiene; Esc non chiude. */
+    const destro=async()=>{const p=await bottone('#noteHost .zv-zainoFigura img');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'right',clickCount:1});await wait("!!document.querySelector('.note-figure-menu:popover-open')");};
     await destro();
     A.equal(await c.val('document.querySelectorAll(".note-figure-menu").length'),1,'il tasto destro apre il menu della figura, e solo quello');
-    const voci=await c.val(`[...document.querySelectorAll('.note-visuale-figura :is(label,.note-visuale-figura-nome)')].map(x=>x.firstChild.textContent.trim())`);
+    const voci=await c.val(`[...document.querySelectorAll('.note-figure-menu :is(label,.note-figure-nome)')].map(x=>x.firstChild.textContent.trim())`);
     A.deepEqual(voci,['Dimensione','Didascalia','Posizione','Allineamento'],'dimensione, didascalia, posizione e allineamento');
+    A.deepEqual(await c.val(`[...document.querySelectorAll('.note-figure-head button')].map(b=>b.getAttribute('aria-label'))`),['Annulla le modifiche','Applica'],'✕ e ✓ in alto');
+    A.deepEqual(await c.val(`[...document.querySelectorAll('.note-figure-menu [data-livello]')].map(b=>b.dataset.livello+':'+b.querySelector('svg')?.dataset.icona+':'+!b.textContent.trim())`),['inline:figura-fra-paragrafi:true','front:figura-davanti:true','back:figura-dietro:true'],'la posizione con tre icone, come in Word');
     fs.writeFileSync('/private/tmp/zaino-visuale-figura.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-    const passi0=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
-    await clic(await bottone('.note-visuale-figura [aria-label^="Fra i paragrafi"]'));await c.pausa(150);
-    let fv=await figura();A.equal(fv.style.layer,'inline','«Fra i paragrafi»: la figura scorre col testo');A.equal(fv.style.a4,undefined,'e non resta fissata sulla pagina 2 dell’A4');
-    await clic(await bottone('.note-visuale-figura [data-allinea="right"]'));await c.pausa(150);
+    const passi0=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),spenti=()=>c.val(`[...document.querySelectorAll('.note-figure-menu [data-allinea]')].map(b=>b.disabled)`);
+    A.deepEqual(await spenti(),[false,false,false],'fra i paragrafi l’allineamento si sceglie');
+    await clic(await bottone('.note-figure-menu [data-livello=front]'));await c.pausa(150);
+    A.equal((await figura()).style.layer,'front','«Libera, davanti al testo»');A.deepEqual(await spenti(),[true,true,true],'libera, l’allineamento si spegne');
+    A(await c.val('!!document.querySelector(".note-figure-posizione")'),'e compare la maniglia per spostarla');
+    await clic(await bottone('.note-figure-menu [data-livello=inline]'));await c.pausa(150);
+    let fv=await figura();A.equal(fv.style.layer,'inline','«Fra i paragrafi»: la figura scorre col testo');A.equal(fv.style.a4,undefined,'e non resta fissata sulla pagina dell’A4');
+    await clic(await bottone('.note-figure-menu [data-allinea="right"]'));await c.pausa(150);
     fv=await figura();A.equal(fv.style.align,'right','allineata a destra');
     A.equal(await c.val('document.querySelector("#noteHost .zv-zainoFigura .note-visual").dataset.align'),'right','e la superficie la mostra a destra');
-    await c.val(`(()=>{const x=document.querySelector('.note-visuale-figura input[type=range]');x.value='60';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
+    await c.val(`(()=>{const x=document.querySelector('.note-figure-menu input[type=range]');x.value='60';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
     A.equal((await figura()).percento,60,'la dimensione');
-    await c.val(`(()=>{const x=document.querySelector('.note-visuale-figura [aria-label="Didascalia della figura"]');x.value='Foglia verde';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
+    await c.val(`(()=>{const x=document.querySelector('.note-figure-menu [aria-label="Didascalia della figura"]');x.value='Foglia verde';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
     fv=await figura();A.equal(fv.caption,'Foglia verde','la didascalia');A.equal(fv.righe,2,'col suo commento zaino-figura');
-    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),passi0+4,'ogni modifica è un passo d’annulla');
-    A(await c.val('document.querySelector(".note-visuale-figura").matches(":popover-open")'),'il menu resta aperto fra una modifica e l’altra');
-    await tasto('Escape','Escape',27);A.equal(await c.val('document.querySelectorAll(".note-visuale-figura").length'),0,'Esc lo chiude');
+    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),passi0+5,'ogni modifica è un passo d’annulla');
+    A(await c.val('document.querySelector(".note-figure-menu").matches(":popover-open")'),'il menu resta aperto fra una modifica e l’altra');
+    await tasto('Escape','Escape',27);A(await c.val('!!document.querySelector(".note-figure-menu:popover-open")'),'Esc non lo chiude');
+    await clic(await bottone('.note-figure-menu [data-figura-applica]'));A.equal(await c.val('document.querySelectorAll(".note-figure-menu").length'),0,'✓ lo chiude');
     A(await c.val('document.activeElement.classList.contains("zv-doc")'),'e si torna al testo');
     await tasto('z','KeyZ',90,4);A.equal((await figura()).caption,'Foglia','⌘Z toglie la didascalia, e solo quella');
+    const tenuto=await c.val('NOTES.mde.value()'),passi1=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
+    await destro();
+    await c.val(`(()=>{const x=document.querySelector('.note-figure-menu input[type=range]');x.value='30';x.dispatchEvent(new Event('change'));})()`);await c.pausa(150);
+    await clic(await bottone('.note-figure-menu [data-livello=back]'));await c.pausa(150);
+    fv=await figura();A(fv.percento===30&&fv.style.layer==='back','nel menu le modifiche si vedono subito: '+q(fv));
+    await clic(await bottone('.note-figure-menu [data-figura-annulla]'));await c.pausa(150);
+    A.equal(await c.val('document.querySelectorAll(".note-figure-menu").length'),0,'✕ chiude il menu');
+    A.equal(await c.val('NOTES.mde.value()'),tenuto,'✕ annulla tutte le modifiche fatte nel menu');
+    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),passi1,'senza lasciare passi d’annulla');
     await clic(await punto('#noteHost','In mezzo.'));
     A.deepEqual(await c.val(`(()=>{const s=getComputedStyle(document.querySelector('#noteHost .zv-doc'));return [s.boxShadow,s.outlineStyle];})()`),['none','none'],'mentre si scrive niente cornice intorno al testo');
 

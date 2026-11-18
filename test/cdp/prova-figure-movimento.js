@@ -18,7 +18,8 @@ async function mouse(type,x,y){await c.invia('Input.dispatchMouseEvent',{type,x,
  await wait("!!document.querySelector('.note-figure-menu')");A(await c.val("[...document.querySelectorAll('.note-figure-menu [data-allineamento]')].every(b=>!!b.querySelector('svg')&&!b.textContent.trim())"));
  await c.clicca('.note-figure-head button');A.equal(await c.val("document.querySelectorAll('.note-figure-menu').length"),0);
  await c.val(`document.querySelector('#noteHost .note-visual img').click()`);
- await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});A.equal(await c.val("document.querySelectorAll('.note-figure-menu,.note-figure-posizione').length"),0);
+ await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});A.equal(await c.val("document.querySelectorAll('.note-figure-menu,.note-figure-posizione').length"),2,'Esc non chiude il menu: si sceglie ✕ o ✓');
+ await c.clicca('.note-figure-menu [data-figura-applica]');A.equal(await c.val("document.querySelectorAll('.note-figure-menu,.note-figure-posizione').length"),0,'✓ lo chiude');
  await c.val(`document.querySelector('#noteHost .note-visual img').click()`);await c.clicca('.topbar');A.equal(await c.val("document.querySelectorAll('.note-figure-menu').length"),0);
- console.log('✓ disegno e selezione seguono il mouse; icone, X, Esc e click fuori');c.ws().close();
+ console.log('✓ disegno e selezione seguono il mouse; icone, ✕, ✓ (Esc non chiude) e click fuori');c.ws().close();
 })().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});

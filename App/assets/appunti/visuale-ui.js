@@ -439,10 +439,10 @@
   }, true);
 
   /* ---- La figura nella superficie (quarta prova a mano, 17 novembre) -----------
-     Un clic la SCEGLIE (per trascinarla o cancellarla), ⌘+clic apre la fonte. ⚠️ Prima un clic
-     apriva subito la fonte (l'album, la pagina del PDF): la figura sta in un link, e i gestori
-     dell'app lo seguivano. Il tasto destro apre il suo menu: dimensione, didascalia, posizione,
-     allineamento. Il motore cambia la figura (`figura`), il testo segue come per ogni modifica. */
+     Fra i paragrafi, un clic la SCEGLIE (per trascinarla fra i blocchi o cancellarla), ⌘+clic apre
+     la fonte. ⚠️ Prima un clic apriva subito la fonte (l'album, la pagina del PDF): la figura sta in
+     un link, e i gestori dell'app lo seguivano. Libera, sta sopra (o sotto) le righe come sul foglio
+     A4, e un clic la prende come là (AppuntiFigureUI). Il tasto destro apre il menu delle figure. */
   function sopraFigura(e) {
     const f = e.target.closest && e.target.closest('.note-visuale .zv-zainoFigura'); if (!f) return null;
     for (const c of aperti) if (c.el.contains(f) && mostrata(c)) return { c, f };
@@ -492,82 +492,28 @@
     });
   }, true);
 
-  let figuraMenu = null;
-  function chiudiFigura() { if (!figuraMenu) return; figuraMenu.el.remove(); figuraMenu = null; }
+  /* Il menu della figura è quello di tutte le figure dell'appunto (AppuntiFigureUI.menu, prova a mano
+     del 18 novembre: due menu per la stessa figura dicevano cose diverse). Lavora sulla riga della
+     figura nel testo, e queste due funzioni gliela danno e gliela ritrovano. */
   document.addEventListener('contextmenu', e => {
     const x = sopraFigura(e); if (!x) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (!x.c.cm.getOption('readOnly')) menuFigura(x.c, x.f, e.clientX, e.clientY);
+    const img = x.f.querySelector('.note-visual img');
+    if (img && !x.c.cm.getOption('readOnly')) AppuntiFigureUI.menu(img);
   }, true);
-  document.addEventListener('mousedown', e => { if (figuraMenu && !figuraMenu.el.contains(e.target)) chiudiFigura(); }, true);
-  document.addEventListener('keydown', e => {
-    if (!figuraMenu || e.key !== 'Escape') return;
-    e.preventDefault(); e.stopImmediatePropagation(); const c = figuraMenu.c; chiudiFigura(); c.ad.focus();
-  }, true);
-  function menuFigura(c, f, x, y) {
-    chiudiFigura(); if (typeof closePops === 'function') closePops();
-    if (!c.ad.figura(f)) return;
-    const F = AppuntiFigure, m = E('div', 'popmenu note-figure-menu note-visuale-figura tbar-ctl');
-    // ⚠️ `open` come il menu delle figure dell'anteprima: un .popmenu senza resta display:none anche aperto.
-    m.popover = 'manual'; m.setAttribute('open', ''); m.setAttribute('role', 'dialog'); m.setAttribute('aria-label', 'Figura');
-    figuraMenu = { el: m, c, f };
-    const bottone = (testo, titolo, fn) => { const b = E('button', 'tbtn', testo); b.type = 'button'; b.title = titolo; b.setAttribute('aria-label', titolo); b.onclick = fn; return b; };
-    // Una modifica parte dalla figura com'è ADESSO nel motore, passa dalle regole delle figure e torna al motore.
-    function cambia(fn, poi) {
-      const a = c.ad.figura(f); if (!a) { chiudiFigura(); return; }
-      try {
-        const v = fn({ src: a.src, caption: a.didascalia || '', percento: a.percento || 0, style: { ...(a.stile || {}) } });
-        F.aspetto(v.style);
-        c.ad.figura(f, { percento: v.percento, didascalia: v.caption, stile: v.style });
-        disegna(); if (poi) poi();
-      } catch (err) { toast(err.message, false); }
-    }
-    function disegna() {
-      const a = c.ad.figura(f); if (!a) { chiudiFigura(); return; }
-      const st = a.stile || {}, img = f.querySelector('img'), libera = st.layer === 'front' || st.layer === 'back';
-      const misura = a.percento || Math.max(10, Math.min(100, Math.round((img ? img.getBoundingClientRect().width : 0) / Math.max(1, f.getBoundingClientRect().width) * 20) * 5));
-      const testa = E('div', 'note-figure-head'), chiudi = bottone('', 'Chiudi · Esc', () => { chiudiFigura(); c.ad.focus(); });
-      chiudi.innerHTML = UiIcone.svg('x'); testa.append(E('strong', null, 'Figura'), chiudi);
-      const dim = E('label', null, 'Dimensione '), slider = E('input'), quanto = E('output', null, misura + '%');
-      slider.type = 'range'; slider.className = 'zaino-slider'; slider.min = 10; slider.max = 100; slider.step = 5; slider.value = misura; slider.setAttribute('aria-label', 'Dimensione della figura');
-      slider.oninput = () => { quanto.textContent = slider.value + '%'; };
-      slider.onchange = () => cambia(v => F.dimensiona(v, +slider.value));
-      dim.append(slider, quanto);
-      const did = E('label', null, 'Didascalia '), campo = E('input');
-      campo.type = 'text'; campo.value = a.didascalia || ''; campo.placeholder = 'Nessuna'; campo.setAttribute('aria-label', 'Didascalia della figura');
-      const scrivi = () => { if (campo.value.trim() !== (a.didascalia || '')) cambia(v => ({ ...v, caption: campo.value.trim() }), () => m.querySelector('[aria-label="Didascalia della figura"]')?.focus()); };
-      campo.onchange = scrivi; campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); scrivi(); } };
-      did.append(campo);
-      const posizione = E('div', 'tbar note-visuale-figura-riga'); posizione.append(E('span', 'note-visuale-figura-nome', 'Posizione'));
-      const fra = bottone('Fra i paragrafi', 'Fra i paragrafi: occupa il suo spazio e scorre col testo, anche sul foglio A4', () => cambia(v => { const s2 = { ...v.style, layer: 'inline' }; delete s2.x; delete s2.y; delete s2.a4; return { ...v, style: s2 }; }));
-      const lib = bottone('Libera', 'Libera: sta dove la metti sulla pagina, davanti al testo', () => cambia(v => ({ ...v, style: { ...v.style, layer: libera ? st.layer : 'front' } })));
-      fra.setAttribute('aria-pressed', String(!libera)); lib.setAttribute('aria-pressed', String(libera)); posizione.append(fra, lib);
-      const allinea = E('div', 'tbar note-visuale-figura-riga'); allinea.append(E('span', 'note-visuale-figura-nome', 'Allineamento'));
-      for (const [k, n] of [['left', 'A sinistra'], ['center', 'Al centro'], ['right', 'A destra']]) {
-        const b = bottone('', 'Allinea ' + n.toLowerCase(), () => cambia(v => ({ ...v, style: { ...v.style, align: k } })));
-        b.innerHTML = ZainoTipografia.iconaAllineamento(k, false); b.dataset.allinea = k; b.setAttribute('aria-pressed', String((st.align || 'center') === k)); allinea.append(b);
-      }
-      /* Le azioni del menu delle figure dell'anteprima (AppuntiFigureUI), con le stesse parole e la stessa
-         strada: prima la superficie non sapeva modificare un disegno né eliminare una figura, e col tasto
-         destro si trovavano due menu diversi per la stessa figura (prova a mano del 18 novembre).
-         La figura si ritrova dalla sua riga nel testo, quella del blocco che la superficie ha scelto. */
-      const riga = () => { const b = ZainoMarkdownCodec.bloccoDiPosizione(c.sp.mappa, c.ad.selezione()); return b ? b.da : null; };
-      const azioni = E('div', 'tbar note-visuale-figura-riga');
-      if (String(a.src).startsWith('album:')) azioni.append(bottone('Mostra nell’album', 'Mostra nell’album', () => { chiudiFigura(); albumMostraCitata(String(a.src).slice(6)); }));
-      if (String(a.src).startsWith('_disegni/')) azioni.append(bottone('Modifica disegno', 'Modifica disegno · sul foglio A4', () => { const r = riga(); chiudiFigura(); if (r == null || !AppuntiFigureUI.modifica(c.s, r)) toast('Disegno non trovato nel testo.', false); }));
-      const via = bottone('', 'Elimina figura dall’appunto · ⌘Z per annullare', () => { const r = riga(); chiudiFigura(); if (r != null) AppuntiFigureUI.elimina(c.s, r); c.ad.focus(); });
-      via.innerHTML = UiIcone.svg('trash-2'); via.dataset.eliminaFigura = ''; azioni.append(via);
-      const parti = [testa, azioni, dim, did, posizione, allinea];
-      if (libera) parti.push(E('p', 'note-visuale-figura-nota', 'Il posto sulla pagina si sceglie nel foglio A4.'));
-      const link = f.querySelector('a');
-      if (link) { const fonte = E('div', 'tbar'); fonte.append(bottone('Apri la fonte', 'Apri la fonte · anche ⌘+clic sulla figura', () => { chiudiFigura(); link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true, ctrlKey: true })); })); parti.push(fonte); }
-      m.replaceChildren(...parti);
-    }
-    disegna(); document.body.append(m); m.showPopover();
-    const b = m.getBoundingClientRect();
-    m.style.left = Math.max(8, Math.min(x, innerWidth - b.width - 8)) + 'px';
-    m.style.top = Math.max(8, Math.min(y, innerHeight - b.height - 8)) + 'px';
-    m.querySelector('input[type=range]').focus();
+  /** La figura della superficie che contiene `el`, e la riga del testo dove comincia: { s, riga } o null. */
+  function figuraRiga(el) {
+    const f = el && el.closest && el.closest('.zv-zainoFigura'); if (!f) return null;
+    const c = [...aperti].find(x => x.el.contains(f) && mostrata(x));
+    if (!c || !c.s.cur || c.cm.getOption('readOnly')) return null;
+    const pos = c.ad.posizioneDi(f), b = pos == null ? null : ZainoMarkdownCodec.bloccoDiPosizione(c.sp.mappa, pos);
+    return b ? { s: c.s, riga: b.da } : null;
+  }
+  /** L'immagine della figura che comincia alla riga `riga`, nella superficie di `s` (ridisegnata dopo una modifica). */
+  function figuraDiRiga(s, riga) {
+    const c = stati.get(s); if (!c || !mostrata(c)) return null;
+    for (const f of c.el.querySelectorAll('.zv-zainoFigura')) { const x = figuraRiga(f); if (x && x.riga === riga) return f.querySelector('.note-visual img'); }
+    return null;
   }
 
   // La preferenza: Impostazioni › Zaino › Appunti.
@@ -577,5 +523,5 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta };
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();

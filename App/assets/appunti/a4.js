@@ -77,6 +77,8 @@
   c.timer=setTimeout(()=>{c.pronto=prepara(s).then(layout=>{if(c.giro!==giro)return;c.layout=layout;mostra(c);c.box.removeAttribute('aria-busy');const selezione=c.riseleziona;c.riseleziona=null;if(selezione&&document.activeElement===selezione.maniglia){const img=c.paper.querySelector('.mdb[data-da="'+selezione.da+'"] .note-visual img');if(img){const box=AppuntiFigureUI.posiziona(img);if(selezione.angolo)box.querySelector('[data-ridimensiona="'+selezione.angolo+'"]')?.focus({preventScroll:true});}}}).catch(e=>{if(c.giro!==giro)return;c.box.removeAttribute('aria-busy');toast('Impaginazione A4: '+e.message,false);});},40);
  }
  function riseleziona(s,da,maniglia,angolo){const c=stati.get(s);if(c)c.riseleziona={da,maniglia,angolo};}
+ // Quando il foglio ha finito di ridisegnarsi: il menu della figura ritrova lì la figura appena scritta.
+ function pronta(s){const c=stati.get(s);return new Promise(ok=>{const guarda=()=>{if(!c||!c.box.hasAttribute('aria-busy'))ok();else setTimeout(guarda,30);};guarda();});}
  async function risorse(el){
   // L'area di misura è fuori schermo: immagini lazy non inizierebbero mai il
   // caricamento e decode() resterebbe in attesa. Anche le copie PDF sono eager.
@@ -200,6 +202,6 @@
  }
  function posizione(c){const f=figura(c);return f?{...f.pos}:null;}
  function pagine(s){return stati.get(s)?.layout?.totale||1;}
- window.AppuntiA4={installa,scegli,attiva,aggiorna,prepara,documento,stampa,geometria,muovi,riseleziona,regolaFigura,annota,pagina,posizione,pagine};
+ window.AppuntiA4={installa,scegli,attiva,aggiorna,prepara,documento,stampa,geometria,muovi,riseleziona,pronta,regolaFigura,annota,pagina,posizione,pagine};
  noteStati().filter(s=>s.mde).forEach(installa);
 }());

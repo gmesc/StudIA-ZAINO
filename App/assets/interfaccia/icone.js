@@ -3,6 +3,9 @@
  var dati={
  "circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/>",
  "laser-pointer": "<path d=\"m4 20 9-9m-7 8-1-1M14 4V2m4 4 2-2m0 6h2\"/><circle cx=\"14\" cy=\"10\" r=\"2\"/>",
+ "figura-fra-paragrafi": "<path d=\"M3 4h18M3 20h18\"/><rect x=\"7\" y=\"8\" width=\"10\" height=\"8\" rx=\"1\"/>",
+ "figura-davanti": "<path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/><rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\"/>",
+ "figura-dietro": "<rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\" fill-opacity=\".25\" stroke=\"none\"/><path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/>",
  "mouse-pointer-2": "<path d=\"m5 3 14 9-7 1-3 7Z\"/>",
  "pencil-draw": "<path d=\"m15 3 5 5-8 8-5 1 1-5z\"/><path d=\"m13 5 5 5\"/><path d=\"M3 21c3-5 6 3 9-1s5 3 9-1\"/>",
  "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" />\n  <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />",

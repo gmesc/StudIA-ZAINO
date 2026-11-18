@@ -7,6 +7,10 @@ dati['pencil-draw']="<path d=\"m15 3 5 5-8 8-5 1 1-5z\"/><path d=\"m13 5 5 5\"/>
 dati['mouse-pointer-2']='<path d="m5 3 14 9-7 1-3 7Z"/>';
 dati['circle']='<circle cx="12" cy="12" r="9"/>';
 dati['laser-pointer']='<path d="m4 20 9-9m-7 8-1-1M14 4V2m4 4 2-2m0 6h2"/><circle cx="14" cy="10" r="2"/>';
+// La figura e il testo, come le icone di Word e LibreOffice: fra i paragrafi, davanti, dietro.
+dati['figura-fra-paragrafi']="<path d=\"M3 4h18M3 20h18\"/><rect x=\"7\" y=\"8\" width=\"10\" height=\"8\" rx=\"1\"/>";
+dati['figura-davanti']="<path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/><rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\"/>";
+dati['figura-dietro']="<rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\" fill-opacity=\".25\" stroke=\"none\"/><path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/>";
 const helper=`
  function attributo(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
  function svg(nome,titolo){if(!dati[nome])throw Error('Icona non disponibile: '+nome);return '<svg class="ui-icon" data-icona="'+nome+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+(titolo?'<title>'+attributo(titolo)+'</title>':'')+dati[nome]+'</svg>';}
