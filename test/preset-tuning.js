@@ -13,8 +13,14 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  assert(tutti.every(v=>!v.valore.headerBackground===!v.valore.headerColor),'un fondo dell’intestazione porta il suo testo, e viceversa');
  // Ogni preinstallato è uno stile che una tabella accetta e disegna.
  for(const v of tutti){assert.deepEqual(Object.keys(v.valore).filter(k=>!P.CHIAVI_TABELLA.includes(k)),[]);T.html({version:1,rows:[['a','b'],['c','d']],style:v.valore});}
- // Le chiavi sono quelle della tabella e basta: niente voci di testo.
- assert.deepEqual([...P.CHIAVI_TABELLA].sort(),['background','borderColor','borderGap','borderMode','borderStyle','borderWidth','code','headerBackground','headerColor','verticalAlign']);
+ // Le chiavi sono quelle della tabella, più l'allineamento orizzontale (18 novembre 2026); niente altre voci di testo.
+ assert.deepEqual([...P.CHIAVI_TABELLA].sort(),['align','background','borderColor','borderGap','borderMode','borderStyle','borderWidth','code','headerBackground','headerColor','verticalAlign']);
+ // Dopo la fusione col ramo delle tabelle: ogni chiave di STILE_TABELLA è anche una chiave dei preset.
+ if(T.STILE_TABELLA)assert.deepEqual(T.STILE_TABELLA.filter(k=>!P.CHIAVI_TABELLA.includes(k)),[],'STILE_TABELLA ha una chiave che i preset non conoscono');
+ // «Allineamento»: sinistra, centro, destra; la tabella lo disegna in ogni cella.
+ assert.deepEqual(P.valida('tabella',{align:'center',borderMode:'grid'}),{borderMode:'grid',align:'center'});
+ assert(T.html({version:1,rows:[['a','b'],['c','d']],style:P.valida('tabella',{align:'right'})}).includes('text-align:right'));
+ assert.throws(()=>P.valida('tabella',{align:'justify'}),/non supportato/);
  assert.throws(()=>P.valida('tabella',{font:'Arial'}),/non fa parte dello stile/);
  assert.throws(()=>P.valida('tabella',{borderWidth:9}),/non supportato/,'il giudice dei valori è valida() delle tabelle');
  assert.throws(()=>P.valida('tabella',{background:'rosso'}),/non supportato/);
@@ -70,9 +76,9 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  assert(tutti.every(v=>v.protetto));
  assert.throws(()=>P.salva(s0,{id:'image-top',nome:'Immagine sopra',valore:tutti[2].valore}),/non si modificano/);
  assert.throws(()=>P.elimina(s0,'image-left'),/non si eliminano/);
- const n=P.nuovo(s0);assert.equal(n.nome,'Disposizione personale');assert.deepEqual(n.valore,tutti[0].valore);
+ const n=P.nuovo(s0);assert.equal(n.nome,'Layout personale');assert.deepEqual(n.valore,tutti[0].valore);
  const mia={...n.valore,testi:{...n.valore.testi,x:50,width:43},spazio:6},s1=P.salva(s0,{id:'d1',nome:n.nome,valore:mia});
- assert.equal(P.clona(s1,'image-top').nome,'Immagine sopra (copia)');assert.equal(P.nuovo(s1).nome,'Disposizione personale 2');
+ assert.equal(P.clona(s1,'image-top').nome,'Immagine sopra (copia)');assert.equal(P.nuovo(s1).nome,'Layout personale 2');
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'testo a sinistra',valore:mia}),/Esiste già/);
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'Larga',valore:{...mia,testi:{x:50,y:29,width:60,height:59}}}),/esce dalla slide/);
  assert.throws(()=>P.leggi('disposizione',P.scrivi(s1).replace('"spazio": 6','"spazio": 6, "colonne": 2')),/serve una ZAINO più recente/);

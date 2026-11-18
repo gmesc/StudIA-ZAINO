@@ -61,9 +61,9 @@ Nel kit trovi un [output di esempio già verificato](taccuino-blu.zaino-stile.js
 
 1. Apri **Impostazioni → TUNING → Importa stile…** e scegli il file `.zaino-stile.json`, non lo ZIP, l’immagine o il `.squig.json`.
 2. Nella categoria **Navbar** compare la tessera **Taccuino blu**. L’importazione lo ha già aggiunto alla tua raccolta; una presentazione aperta mantiene il suo aspetto finché non applichi lo stile.
-3. Apri **… → Aspetto** sulla tessera. La demo contiene tre argomenti principali con due approfondimenti ciascuno. Per confrontarla con i tre riquadri del bozzetto, scegli **Step → Solo principali**, poi seleziona la seconda slide principale nella scaletta. Questa scelta dei passi riguarda la demo o la presentazione, non il file di stile. Seleziona slide diverse per confrontare lo stato attivo e quello inattivo.
+3. Apri **… → Modifica** sulla tessera. La demo contiene tre argomenti principali con due approfondimenti ciascuno. Per confrontarla con i tre riquadri del bozzetto, scegli **Step → Solo principali**, poi seleziona la seconda slide principale nella scaletta. Questa scelta dei passi riguarda la demo o la presentazione, non il file di stile. Seleziona slide diverse per confrontare lo stato attivo e quello inattivo.
 4. Controlla contrasto, etichette lunghe e ingombro. I titoli, i numeri dei passi e le dimensioni dei riquadri della demo possono differire dal bozzetto: lo stile non contiene i testi né la posizione della navbar.
-5. Regola colori, font e distanze, poi premi **Salva stile** per conservare le modifiche e **Chiudi**.
+5. Regola colori, font e distanze, poi premi la spunta **Salva stile**: conserva le modifiche e chiude la finestra.
 
 ![Taccuino blu importato in ZAINO e aperto nell’editor della demo TUNING.](taccuino-blu-zaino.png)
 
