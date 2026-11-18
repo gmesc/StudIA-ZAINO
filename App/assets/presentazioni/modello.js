@@ -65,6 +65,11 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE]);
+ /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
+    stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
+ const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
+ function nonSiApre(n){return n.motivo==='nonPresentazione'?'Non è una presentazione: '+n.nome:'Non si apre: '+(n.titolo?'“'+n.titolo+'”':n.nome)+' — '+(MOTIVI[n.motivo]||MOTIVI.nonValida);}
  function versione(d){return (d.stacks||[]).some(p=>(p.slides||[]).some(s=>s.temaTesto?.guide!==undefined||(s.blocks||[]).some(b=>b.tabella!==undefined)))?VERSIONE_TABELLE:VERSIONE;}
  function crea(zaino,title='Nuova presentazione',id=nuovoId){return {schemaVersion:VERSIONE,id:id(),zainoId:zaino,title,revision:0,settings:{width:1280,height:720,theme:'zaino-light',navigationMode:'default',reducedMotion:false},assets:{},stacks:[{id:id(),slides:[slide(id)]}]};}
  function posizioni(d){return d.stacks.flatMap((p,h)=>p.slides.map((s,v)=>({slide:s,stack:p,h,v})));}
@@ -452,5 +457,5 @@
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {versione,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });
