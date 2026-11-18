@@ -42,7 +42,7 @@ app.whenReady().then(async()=>{
  const nomeTuning=await preparaTuning(false);win.close();await wait(()=>esitoTuning!==null||win.isDestroyed());
  assert(!win.isDestroyed(),'rifiutare lo scarto dello stile impedisce la chiusura nativa');assert.deepEqual(esitoTuning,{conferme:1,nome:'Stile non salvato',salvato:nomeTuning});
  assert(await run('!!document.querySelector(".tuning-finestra[open]")'),'la demo resta aperta e correggibile');assert.equal(await run('__chiusuraTuning.errori.length'),0,'annullare la chiusura non mostra un errore');
- await run('__chiusuraTuning.accetta=true;[...document.querySelector(".tuning-finestra").querySelectorAll("button")].find(b=>b.textContent==="Chiudi").click()');await wait(()=>run('!document.querySelector(".tuning-finestra")'));
+ await run('__chiusuraTuning.accetta=true;[...document.querySelector(".tuning-finestra").querySelectorAll("button")].find(b=>b.getAttribute("aria-label")==="Chiudi").click()');await wait(()=>run('!document.querySelector(".tuning-finestra")'));
  assert.equal(await run('__chiusuraTuning.conferme'),2,'il rifiuto mantiene le modifiche non salvate per il tentativo successivo');
  await run('void(window.confirm=__chiusuraTuning.confermaOriginale);void(window.toast=__chiusuraTuning.toastOriginale)');controllaTuning=false;await run('document.getElementById("settingsClose").click()');
 

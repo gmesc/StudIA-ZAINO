@@ -104,7 +104,12 @@
  function cambia(stato,o){
   const s=leggi(JSON.stringify(stato)),i=s.stili.findIndex(r=>r.id===o.id);
   if(o.tipo==='salva'){
-   if(i>=0){if(s.stili[i].pacchetto.tipo!==o.pacchetto.tipo)throw Error('Il tipo di uno stile non si cambia.');s.stili[i].pacchetto=M.copia(o.pacchetto);}
+   if(i>=0){if(s.stili[i].pacchetto.tipo!==o.pacchetto.tipo)throw Error('Il tipo di uno stile non si cambia.');
+    /* I preinstallati si CLONANO soltanto, come i preset delle tabelle e dei layout (18 novembre 2026). Riscriverne
+       uno identico non è un cambio: «Salva nella raccolta» di stili-ui.js lo fa quando lo stile è già lì. ⚠️ Chi
+       aveva già modificato un preinstallato lo ritrova com'era; da lì in poi lo clona. */
+    if(preinstallato(s.stili[i])&&!uguale(s.stili[i].pacchetto,o.pacchetto))throw Error('Gli stili preinstallati non si modificano: clonalo e cambia la copia.');
+    s.stili[i].pacchetto=M.copia(o.pacchetto);}
    else s.stili.push(riga(o.id,M.copia(o.pacchetto)));
   }else{
    if(i<0)throw Error('Stile non più disponibile.');

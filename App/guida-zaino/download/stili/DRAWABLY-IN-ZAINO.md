@@ -4,7 +4,7 @@ ZAINO include **23 elementi grafici adattati da Drawably** e un preset Drawably 
 
 ## Scegli lo stile
 
-Apri **Impostazioni → TUNING** e cerca **Drawably**. Apri **… → Modifica** sulla tessera della categoria che ti interessa, modifica la demo e premi la spunta **Salva stile**.
+Apri **Impostazioni → TUNING** e cerca **Drawably**. Apri **… → Clona** sulla tessera della categoria che ti interessa, modifica la demo e premi la spunta **Salva stile**.
 
 - **Mappe:** riquadri con il tratto disegnato a mano di Drawably, carta chiara e testo scuro. Il bordo di un nodo colorato usa il colore del nodo o del suo gruppo; i bordi neutri partono da gray-400. Il preset non aggiunge barre colorate. Puoi regolare **Angoli dei nodi**, **Spessore dei tratti** e **Dimensione delle frecce**. Nei nodi con immagine gli angoli superiori restano retti.
 - **Slide:** fondo chiaro, testo scuro e titoli blu. Lo stile imposta l’aspetto di titoli e testi; per aggiungere le figure Drawably usa la libreria descritta sotto.

@@ -39,10 +39,10 @@
   conta.textContent=filtrate.length+' '+(filtrate.length===1?'stile':'stili');
   for(const r of filtrate){
    /* Le stesse voci, nello stesso ordine, dei preset (Modifica, Clona, Elimina): in mezzo le due che solo gli
-      stili della community hanno, Esporta e Nascondi. ⚠️ Un preinstallato qui si MODIFICA ancora (la raccolta
-      lo permette, stili-raccolta.js); non si elimina, si nasconde. */
-   const voci=[['Modifica',()=>seleziona(r.id),errori.has(r.id)],['Clona',()=>nuovo(R.clona(righe,r.id)),errori.has(r.id)],['Esporta',()=>esporta(r)],[r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();}]];
-   if(!R.preinstallato(r))voci.push(['Elimina',()=>{if(confirm('Eliminare «'+r.pacchetto.nome+'» dalla raccolta?')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
+      stili della community hanno, Esporta e Nascondi. Un preinstallato si CLONA soltanto (la raccolta rifiuta
+      di modificarlo, stili-raccolta.js) e non si elimina: si nasconde. */
+   const voci=[['Clona',()=>nuovo(R.clona(righe,r.id)),errori.has(r.id)],['Esporta',()=>esporta(r)],[r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();}]];
+   if(!R.preinstallato(r))voci.unshift(['Modifica',()=>seleziona(r.id),errori.has(r.id)]),voci.push(['Elimina',()=>{if(confirm('Eliminare «'+r.pacchetto.nome+'» dalla raccolta?')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
    tessera({id:r.id,nome:r.pacchetto.nome,info:(R.preinstallato(r)?'Preinstallato':'Personale')+(r.nascosto?' · Nascosto':''),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
   }
   if(!filtrate.length)lista.append(E('p',vista==='nascosti'?'Nessuno stile nascosto.':'Nessuno stile da mostrare. Crea un nuovo stile o importa un file.','tuning-vuoto'));
@@ -75,7 +75,8 @@
  }
  function nuovoQui(){if(preset(tipo))apriPreset(ZainoPreset.nuovo(tipo),true);else nuovo();}
  function caricaSfondo(){ZainoSfondiUI.apri({tipo,conferma:s=>{const p=R.nuovo(tipo);p.nome=s.nome.replace(/\.[^.]+$/,'').slice(0,40)||p.nome;p.stile.sfondoPersonale=s;if(tipo==='mappa')p.stile.sfondo='personale';nuovo(p);}});}
- function seleziona(id){if(finestra?.open||!consentiUscita())return;corrente=righe.find(r=>r.id===id);if(!corrente)return;if(errori.has(id)){messaggio(errori.get(id));return;}apriAmbiente();}
+ // Un preinstallato non si modifica: chi lo apre da fuori (ZainoTuning.apri, «Personalizza in TUNING») trova la sua copia da salvare.
+ function seleziona(id){if(finestra?.open||!consentiUscita())return;const r=righe.find(r=>r.id===id);if(!r)return;if(errori.has(id)){messaggio(errori.get(id));return;}if(R.preinstallato(r))return nuovo(R.clona(righe,id));corrente=r;apriAmbiente();}
  async function esporta(r){const p=await verifica(r.pacchetto),res=await vault.stili.esporta(p.tipo,JSON.stringify(p));if(res.error)throw Error(res.error);if(res.ok)messaggio('File esportato.');}
  function menu(nome,voci,ancora){
   document.querySelector('.tuning-menu')?.remove();const pop=E('div',undefined,'popmenu tuning-menu tbar-ctl');pop.popover='auto';pop.setAttribute('role','menu');pop.setAttribute('aria-label','Comandi di '+nome);
