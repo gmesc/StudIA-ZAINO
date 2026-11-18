@@ -66,7 +66,7 @@ Uno stile con sfondo personale richiede una versione di ZAINO che mostri **Caric
 4. Usa i comandi sotto l’anteprima e seleziona gli elementi della demo per modificarne l’aspetto. La scaletta permette di controllare slide principali e approfondimenti. Per lo stile slide, il salvataggio ricava l’aspetto dalla slide selezionata. La spunta **Salva stile** conserva le modifiche nella raccolta e chiude la finestra; la **x** (**Chiudi**) chiede conferma per scartare quelle non salvate. Nome, autore e licenza sono nella sezione in alto.
 5. Chiudi la finestra e applica lo stile nel tuo editor, come indicato nella tabella seguente. Gli stili applicati sono incorporati nei file di mappe e presentazioni: **viaggiano con lo zaino**, anche se chi lo apre non li ha importati nella propria raccolta. Le demo di TUNING non scrivono nei materiali personali.
 
-Il menu **…** contiene **Aspetto**, **Esporta**, **Nascondi** (o **Mostra**, se lo stile è nascosto). Per gli stili **personali o importati** compare anche **Elimina**, con conferma. Gli stili **preinstallati** possono essere modificati e nascosti, ma non cancellati.
+Il menu **…** contiene **Modifica**, **Clona**, **Esporta**, **Nascondi** (o **Mostra**, se lo stile è nascosto) ed **Elimina**, con conferma. Gli stili **preinstallati** si clonano soltanto: **Clona** apre una copia da salvare, che poi modifichi o elimini. Un preinstallato si può nascondere, non modificare né cancellare.
 
 La ricerca filtra i nomi. Nascondere uno stile lo toglie dai selettori senza cancellarlo: lo ritrovi nel filtro **Nascosti** o **Tutti gli stili** e puoi mostrarlo di nuovo. Modificare o eliminare uno stile nella raccolta non cambia retroattivamente i materiali già creati.
 
