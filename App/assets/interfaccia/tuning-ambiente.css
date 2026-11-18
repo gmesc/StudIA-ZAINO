@@ -3,7 +3,28 @@ body{padding:0;display:flex;flex-direction:column;isolation:isolate}
 /* Un testo d'errore: --err-ink, come figure.css, tabelle.css e la chat (--err è per i fondi). */
 #demoErrore{color:var(--err-ink);font-size:13px;padding-inline:12px}#demoErrore:empty{display:none}
 #gobboPane{display:none}
-#presentaPane{flex:1;min-height:0}
+/* ⚠️ `main` dell'app ha un margine di pagina (StudIA.html, `main{padding:…}`): qui sarebbe lo spazio vuoto attorno
+   alla mappa e a sinistra delle miniature. Gli editor di TUNING vanno da bordo a bordo. */
+body>main{padding:0;margin:0;max-width:none}
+#presentaPane{flex:1;min-height:0;display:flex;flex-direction:column}
+/* L'editor di PRESENTA dentro TUNING (18 novembre 2026): la colonna delle miniature alta quanto tutta la sezione, a
+   destra l'anteprima fino al bordo della finestra, sotto le schede e i campi, alti in tutto --tuning-impostazioni
+   come l'area delle impostazioni degli altri editor. L'anteprima (iframe) la posa tuning-ambiente.js nella prima riga. */
+#presentaPane>.presenta-corpo{flex:1;min-height:0;overflow:clip}
+#presentaPane .presenta-editor{height:100%;min-height:0;grid-template-rows:minmax(0,1fr)}
+#presentaPane .presenta-navigazione{position:static;align-self:stretch;max-height:none;height:100%;overflow:auto}
+#presentaPane .presenta-lavoro{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto calc(var(--tuning-impostazioni) - var(--tuning-schede));gap:0;padding:0;min-height:0;overflow:clip}
+#presentaPane .presenta-lavoro>.presenta-anteprima{position:absolute;grid-row:1;grid-column:1;aspect-ratio:auto;max-width:none}
+#presentaPane .presenta-lavoro>.presenta-tabs{grid-row:2;height:var(--tuning-schede);box-sizing:border-box;margin:0;flex-wrap:nowrap;overflow-x:auto}
+#presentaPane .presenta-lavoro>.presenta-aiuto{grid-row:3;margin:0;padding:4px 16px}
+#presentaPane .presenta-lavoro>.presenta-campi{grid-row:4;min-height:0;overflow:auto;margin:0;padding:12px 16px 16px;box-sizing:border-box}
+#presentaPane .presenta-lavoro>.tuning-angolo{grid-row:1;grid-column:1}
+/* La navbar si prova senza la colonna delle miniature: Indietro e Avanti stanno nell'angolo dell'anteprima, e
+   l'anteprima (solo la navbar) è un'immagine da guardare, non da trascinare. */
+body[data-demo=navbar] #presentaPane .presenta-editor{grid-template-columns:minmax(0,1fr)}
+body[data-demo=navbar] #presentaPane .presenta-navigazione{display:none}
+body[data-demo=navbar] #presentaPane .presenta-lavoro{border-left:0}
+body[data-demo=navbar] #presentaPane .presenta-anteprima{pointer-events:none}
 /* Stessi strumenti di PRESENTA, con la sola demo e senza gestione dei materiali. */
 #presentaPane>.presenta-bar,#presentaPane>.presenta-stato,.presenta-scaletta>[aria-label="Nuova slide"],.presenta-tabs [data-oggetto-id="@disposizione"],.presenta-tabs [data-oggetto-id="@stile"],.presenta-tabs [aria-label="Comandi dell’oggetto"]{display:none}
 .presenta-slide-mini{cursor:pointer}.presenta-slide-mini .presenta-mini{pointer-events:none}
@@ -11,14 +32,10 @@ body[data-demo=navbar] .presenta-tabs [data-oggetto-id]:not([aria-label=Navbar])
 body[data-demo=slide] .presenta-tabs [aria-label=Navbar]{display:none}
 body[data-demo=slide] .presenta-blocco-editor .presenta-campo-breve,body[data-demo=slide] .presenta-sfondo-tipi{display:none}
 .tuning-mappa{display:flex;flex-direction:column;height:100%;min-height:0;isolation:isolate}
-.tuning-mappa>.mtoolbar{flex:none;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-.tuning-mappa .mtoolbar label{display:flex;gap:8px;align-items:center;font-size:12px;padding:8px}
-.tuning-mappa .mtoolbar input{width:56px}
-.tuning-mappa .mtela{flex:1;min-height:220px;overflow:hidden;background:var(--bg)}
+.tuning-mappa .mtela{position:relative;flex:1;min-height:0;overflow:hidden;background:var(--bg)}
 .tuning-mappa svg{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-.tuning-mappa-comandi{flex:none;max-height:40%;overflow:auto;border-top:1px solid var(--line);padding:16px}
 .tuning-mappa #mAspetto{border:0;margin:0;padding:0}
-.tuning-mappa .mappa-aspetto-campi{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px 24px}
+.tuning-mappa .mappa-aspetto-campi{grid-template-columns:repeat(auto-fit,minmax(var(--tuning-colonna),1fr));gap:12px 24px}
 .tuning-mappa select{font:inherit;color:var(--ink);border:1px solid var(--line)}
 @media(max-width:600px){.presenta-editor{grid-template-columns:100px minmax(0,1fr)}.tuning-mappa .mappa-aspetto-campi{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

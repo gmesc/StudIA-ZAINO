@@ -1,3 +1,13 @@
+/* L'AREA DELLE IMPOSTAZIONI di tutti gli editor di TUNING (mappe, slide, navbar, tabelle, layout) sta in basso, da
+   bordo a bordo, alta --tuning-impostazioni: la misura di riferimento è quella dell'editor delle MAPPE, che ci sta
+   intero su tre righe a 1440 px (richiesta dell'utente del 18 novembre 2026). Anche le colonne dei campi sono le sue
+   (--tuning-colonna): in tabelle e layout le righe sono griglie con le stesse colonne, così i campi si incolonnano. Sopra resta l'anteprima, che prende
+   tutto il resto. Nella slide e nella navbar l'area comprende le schede (--tuning-schede). Chi la tiene ferma:
+   test/cdp/prova-tuning-impaginazione.js. ⚠️ Questo foglio lo copia anche l'iframe delle demo (tuning-ambiente.js). */
+:root{--tuning-impostazioni:240px;--tuning-schede:36px;--tuning-colonna:180px}
+.tuning-impostazioni{flex:none;box-sizing:border-box;height:var(--tuning-impostazioni);overflow:auto;padding:16px;border-top:1px solid var(--line);background:var(--panel)}
+/* Nell'angolo in alto a sinistra dell'anteprima: Adatta, Annulla e Ripeti della mappa, Indietro e Avanti della navbar. */
+.tuning-angolo{position:absolute;top:8px;left:8px;z-index:1;width:max-content;background:var(--panel);border:1px solid var(--line);border-radius:6px}
 #settingsModal[data-tuning=true]{padding:0;isolation:isolate}
 #settingsModal[data-tuning=true]>.media-card{width:100%;height:100%;max-height:none;border:0;box-shadow:none}
 #settingsModal[data-tuning=true] .set-body{flex:1;min-height:0;padding:0;overflow:hidden}
@@ -79,13 +89,17 @@
    delle proprietà delle finestre Squig e Drawably (squig/ui.css). Qui solo dove sta e quanto è largo; l'anteprima
    prende fondo e inchiostro del tema come le tessere della galleria (#tuningPane .tuning-campione), non il
    bianco dei disegni di Squig: una tabella col testo nel colore del tema sparirebbe sul bianco, al buio. */
-.tuning-finestra>.tuning-preset-corpo{flex:1;min-height:0;overflow:auto;width:100%;max-width:960px;margin:0 auto;padding:0 24px 24px;box-sizing:border-box}
-.tuning-preset-corpo>.squig-anteprima{background:var(--bg);color:var(--ink)}
-.tuning-preset-corpo>.squig-anteprima>div{width:min(100%,640px)}
-/* Un bottone d'icona (la posizione nella cella) e una casella non si allargano a mezza riga come i campi. */
-.tuning-preset-corpo .squig-riga>.tuning-preset-stretto{flex:0 0 auto}
-/* Un numero da solo in una riga è largo quanto una delle quattro colonne sopra (tre spazi da 12 px fra quattro). */
-.tuning-preset-corpo .squig-riga>.tuning-preset-quarto{flex:0 0 calc((100% - 36px) / 4)}
+/* Come gli altri editor: anteprima sopra, da bordo a bordo, e l'area delle impostazioni in basso (.tuning-impostazioni). */
+.tuning-finestra>.tuning-preset-corpo{flex:1;min-height:0;overflow:hidden;width:100%;max-width:none;margin:0;padding:0;box-sizing:border-box}
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima{flex:1 1 0;min-height:0;margin:0;border:0;border-radius:0;background:var(--bg);color:var(--ink)}
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div{width:min(100%,640px);max-height:100%}
+/* Le tre righe del layout, tutte di numeri (65 px l'una), ci stanno intere nell'area solo con 6 px fra le righe e 12 in
+   alto: con 12 e 16, come nelle mappe, sforavano di 8 px (misurato il 18 novembre 2026). */
+.tuning-finestra .tuning-preset-corpo>.squig-campi{display:flex;flex-direction:column;gap:6px;padding-top:12px}
+.tuning-finestra .tuning-preset-corpo .squig-riga{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tuning-colonna),1fr));gap:12px 24px;align-items:end}
+/* Ogni campo è largo quanto il suo contenuto, dall'inizio della colonna: i bottoni d'icona (allineamento, posizione) non si allargano. */
+.tuning-finestra .tuning-preset-corpo .squig-riga>*{justify-self:start;max-width:100%}
 /* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */
 #tuningPane .tuning-campione .presenta-schema-modello{width:384px;height:216px;align-self:center}
-.tuning-preset-corpo .presenta-schema-modello{width:min(100%,560px);height:auto;aspect-ratio:16/9;margin:0 auto}
+.tuning-preset-corpo .presenta-schema-modello{width:auto;height:min(100%,315px);max-width:100%;aspect-ratio:16/9;margin:0 auto}
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div:has(>.presenta-schema-modello){height:100%;display:flex;align-items:center;justify-content:center}

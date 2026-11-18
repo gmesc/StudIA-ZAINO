@@ -57,11 +57,33 @@ console.log('✓ TUNING: migrazione dei precedenti stili, modifica, visibilità,
 
 const D=require('../App/assets/interfaccia/tuning-demo'),M=require('../App/assets/presentazioni/modello'),S=require('../App/assets/interfaccia/stili');
 const g=D.mappa();assert.equal(g.nodi.length,7);assert.equal(g.nodi.filter(n=>n.immagine).length,2);assert.equal(g.archi.filter(a=>a.rel).length,3);assert.equal(g.archi.filter(a=>!a.rel).length,3);
-for(const r of s.stili.filter(r=>r.pacchetto.tipo!=='mappa')){const d=D.presentazione(r.pacchetto);assert.equal(d.stacks.length,3);assert(d.stacks.every(s=>s.slides.length===3));V.demo(d);V.leggi(JSON.stringify(D.estrai(r.pacchetto,d,d.stacks[0].slides[0])),r.pacchetto.tipo);}
+// La slide si prova su 3×3 slide; la navbar su un giro solo: una principale e due di approfondimento (18 novembre 2026).
+for(const r of s.stili.filter(r=>r.pacchetto.tipo!=='mappa')){const d=D.presentazione(r.pacchetto);assert.equal(d.stacks.length,r.pacchetto.tipo==='navbar'?1:3,r.pacchetto.nome);assert(d.stacks.every(s=>s.slides.length===3));V.demo(d);V.leggi(JSON.stringify(D.estrai(r.pacchetto,d,d.stacks[0].slides[0])),r.pacchetto.tipo);}
 let d=D.presentazione(p);d.stacks[0].slides[0].blocks[0].style.italic=true;const completo=D.estrai(p,d,d.stacks[0].slides[0]);V.leggi(JSON.stringify(completo),'slide');const altro=D.presentazione(completo);assert(altro.stacks[2].slides[2].blocks[0].style.italic,'il formato conserva le modifiche grafiche del vero editor');
 let vuota=M.crea(crypto.randomUUID());const sid=vuota.stacks[0].slides[0].id;vuota=M.applica(vuota,{tipo:'stilePresentazione',slideId:sid,community:true,tema:{...completo.stile,nome:completo.nome}});vuota=M.applica(vuota,{tipo:'titoloSlide',slideId:sid,title:'Titolo nuovo'});assert(vuota.stacks[0].slides[0].blocks[0].style.italic,'anche un titolo aggiunto dopo eredita lo stile importato');assert(require('../lib/validate').validatePresentazione(vuota).ok);
 assert.throws(()=>V.demo({...d,assets:{externa:{}}}));
-console.log('✓ Demo reali: 3×3 slide, 7 nodi, 2 immagini, 3 legami etichettati; aspetti incorporati e anteprima senza risorse esterne.');
+{ // Indietro e Avanti della navbar: in tondo, nell'ordine della presentazione.
+ const nav=D.presentazione({...p,tipo:'navbar',stile:S.navbar(M.modelloComune('navbar'))}),ids=M.posizioni(nav).map(x=>x.slide.id);
+ assert.equal(ids.length,3);assert.deepEqual(M.posizioni(nav).map(x=>x.v),[0,1,2],'una principale e due approfondimenti');
+ assert.equal(D.vicina(nav,ids[0],1),ids[1]);assert.equal(D.vicina(nav,ids[2],1),ids[0],'dopo l’ultima si torna alla prima');assert.equal(D.vicina(nav,ids[0],-1),ids[2],'prima della prima c’è l’ultima');assert.equal(D.vicina(nav,'sparita',1),ids[0]);
+ assert.throws(()=>D.vicina({...nav,stacks:[]},ids[0],1),/senza slide/);
+ // Il ritaglio: la navbar più il margine sta tutta nell'area, centrata, e il taglio lascia vedere solo lei.
+ const box={x:7,y:90,width:74,height:8},area={larghezza:1440,altezza:560},r=D.ritaglio(box,area);
+ assert(Math.abs(r.altezza-r.larghezza*9/16)<.2,'la slide resta 16:9');
+ const vista={x:r.sinistra+r.taglio.sinistra,y:r.sopra+r.taglio.alto,w:r.larghezza-r.taglio.sinistra-r.taglio.destra,h:r.altezza-r.taglio.alto-r.taglio.basso};
+ assert(vista.x>=-.2&&vista.y>=-.2&&vista.x+vista.w<=area.larghezza+.2&&vista.y+vista.h<=area.altezza+.2,'il ritaglio sta nell’area: '+JSON.stringify(vista));
+ assert(Math.abs(vista.x+vista.w/2-area.larghezza/2)<.5&&Math.abs(vista.y+vista.h/2-area.altezza/2)<.5,'ed è centrato');
+ assert(Math.abs(vista.w-area.larghezza)<.5,'una navbar orizzontale riempie la larghezza');
+ const nx=r.sinistra+box.x/100*r.larghezza,ny=r.sopra+box.y/100*r.altezza;assert(nx>=vista.x&&ny>=vista.y&&nx+box.width/100*r.larghezza<=vista.x+vista.w+.2&&ny+box.height/100*r.altezza<=vista.y+vista.h+.2,'la navbar intera è nel ritaglio');
+ const v=D.ritaglio({x:2,y:10,width:8,height:80},area);assert(Math.abs(v.altezza-v.taglio.alto-v.taglio.basso-area.altezza)<.5,'una navbar verticale riempie l’altezza');
+ assert(D.ritaglio({x:40,y:40,width:1,height:1},area).larghezza<=area.larghezza*3,'l’ingrandimento ha un tetto');
+ const bordo=D.ritaglio({x:0,y:92,width:100,height:8},area);assert(bordo.taglio.sinistra>=0&&bordo.taglio.basso>=0,'il margine non esce dalla slide');
+ assert.equal(D.ritaglio(box,{larghezza:0,altezza:300}),null,'area nascosta: niente ritaglio');
+ assert.throws(()=>D.ritaglio({x:1,y:2,width:0,height:5},area),/non valido/);
+ // Tutta la slide, margine 0: l'anteprima della slide adattata all'area (la più stretta delle due misure), centrata, senza tagli.
+ const s=D.ritaglio({x:0,y:0,width:100,height:100},area,{margine:0});assert(Math.abs(s.altezza-area.altezza)<.2&&Math.abs(s.sinistra-(area.larghezza-s.larghezza)/2)<.2&&s.sopra===0,'slide adattata: '+JSON.stringify(s));assert.deepEqual(Object.values(s.taglio),[0,0,0,0]);
+}
+console.log('✓ Demo reali: 3×3 slide (navbar: un giro di 3, Indietro e Avanti in tondo, ritaglio della sola navbar), 7 nodi, 2 immagini, 3 legami etichettati; aspetti incorporati e anteprima senza risorse esterne.');
 // Trasferire lo zaino deve bastare: nessuna raccolta del profilo sul computer ricevente.
 (async()=>{
  const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),P=require('../lib/presentazioni'),Mappe=require('../lib/mappe');

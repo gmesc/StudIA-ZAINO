@@ -4,7 +4,7 @@
  * DOM, si chiama `ZainoPreset` e si fa quello che dice.
  *
  * Niente di disegnato qui. Inventario, controllo → componente dell'app che lo disegna già:
- *  · la finestra: `.tuning-finestra` con la testata `.tbar.media-head` e `details.tuning-identita`, quella
+ *  · la finestra: `.tuning-finestra` con la testata `.tbar.media-head` e `details.tuning-identita` («Nome», chiuso), quella
  *    di «Aspetto» (tuning.js, `apriAmbiente`): stesso titolo «Tipo · nome», stessa x e stessa spunta di sola
  *    icona di «Componenti Squig» (`ZainoSquigUI.comuni.icona`); la spunta salva e chiude;
  *  · anteprima e campi: `.squig-proprieta` › `.squig-anteprima` + `.squig-campi` a righe `.squig-riga`
@@ -51,7 +51,8 @@
   const d=finestra=E('dialog',undefined,'tuning-finestra tbar-ctl'),bar=E('div',undefined,'tbar media-head'),titolo=E('strong');
   function intesta(){titolo.textContent=TITOLI[tipo]+' · '+voce.nome;d.setAttribute('aria-label',titolo.textContent);}intesta();
   const output=E('output');output.setAttribute('role','status');
-  const corpo=E('div',undefined,'squig-proprieta tuning-preset-corpo'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi');corpo.append(anteprima,campi);
+  // Come gli altri editor di TUNING: anteprima sopra, impostazioni in basso nell'area comune (.tuning-impostazioni).
+  const corpo=E('div',undefined,'squig-proprieta tuning-preset-corpo'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi tuning-impostazioni');corpo.append(anteprima,campi);
   function chiudi(){if(modificato&&!confirm('Ci sono modifiche non salvate. Vuoi scartarle?'))return;modificato=false;d.close();}
   // Di sola icona, come «Componenti Squig»: x che chiude (chiedendo se c'è da scartare) e spunta che salva e chiude.
   const conErrore=fn=>()=>{try{fn();}catch(e){output.textContent=e.message;}};
@@ -78,21 +79,23 @@
   function popup(classe,contenuto,x,y){aperto?.remove();const p=E('div',undefined,'popmenu presenta-menu '+classe);p.popover='auto';p.append(contenuto);d.append(p);p.showPopover();const r=p.getBoundingClientRect();p.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';p.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';p.addEventListener('toggle',e=>{if(e.newState==='closed')p.remove();});aperto=p;return p;}
   const typo=ZainoTipografia.crea({popup,contesto:()=>()=>d.open});
   let ritocca=()=>{};
-  // Il nome è il primo campo (un preset ha solo quello: niente «Nome, autore e licenza» da ripiegare).
-  const campoNome=campo(NOMI_CAMPO[tipo],voce.nome,()=>{}),nome=campoNome.querySelector('input');nome.maxLength=40;nome.oninput=()=>{modificato=true;};campi.append(riga(campoNome));
+  /* Il nome sta nel riquadro «Nome» sotto la testata, chiuso all'apertura: lo stesso «Nome e autore» degli stili
+     della community (ZainoTuning.identitaStile), così i cinque editor hanno le stesse parti negli stessi posti. */
+  const nome=E('input');nome.value=voce.nome;nome.maxLength=40;nome.setAttribute('aria-label',NOMI_CAMPO[tipo]);
+  const identita=window.ZainoTuning.identitaStile([['Nome',nome]],()=>{modificato=true;});
   if(tipo==='tabella'){
    const distanza=campo('Distanza',valore.borderGap,x=>cambia('borderGap',x),{tipo:'number',min:1,max:20,step:1,unita:'px'});
    // «Sinistra» e «In alto» sono quelli di una tabella senza stile: scriverli non cambierebbe niente, quindi non si scrivono.
    const allineamento=typo.sceltaAllineamento('Allineamento',valore.align||'left',false,x=>cambia('align',x==='left'?undefined:x));allineamento.prepend(E('span','Allineamento'));
    const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));posizione.prepend(E('span','Posizione nella cella'));
+   // Tutto su DUE righe (richiesta dell'utente del 18 novembre 2026): i bordi e la posizione del testo, poi i colori.
    campi.append(
     riga(campo('Bordi',valore.borderMode||'rows',x=>cambia('borderMode',x),{opzioni:[['rows','Fra le righe'],['grid','Griglia'],['none','Nessuno']]}),
      campo('Tratto',valore.borderStyle||'solid',x=>cambia('borderStyle',x),{opzioni:[['solid','Continuo'],['dashed','Tratteggiato'],['dotted','Puntinato']]}),
-     campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza),
+     campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza,allineamento,posizione),
     riga(campoColore('Colore del bordo',valore.borderColor,x=>cambia('borderColor',x),{nessuno:false,base:'#999999'}),campoColore('Sfondo',valore.background,x=>cambia('background',x)),
-     campoColore('Fondo dell’intestazione',valore.headerBackground,x=>cambia('headerBackground',x)),campoColore('Testo dell’intestazione',valore.headerColor,x=>cambia('headerColor',x))),
-    riga(allineamento,posizione,campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox'})));
-   for(const e of [allineamento,posizione,posizione.nextElementSibling])e?.classList.add('tuning-preset-stretto');
+     campoColore('Fondo dell’intestazione',valore.headerBackground,x=>cambia('headerBackground',x)),campoColore('Testo dell’intestazione',valore.headerColor,x=>cambia('headerColor',x)),
+     campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox'})));
    // La distanza fra i tratti vale solo per un tratto tratteggiato o puntinato (come nel dialogo delle tabelle).
    ritocca=()=>{const i=distanza.querySelector('input');i.disabled=!['dashed','dotted'].includes(valore.borderStyle)||valore.borderMode==='none';};
   }
@@ -103,16 +106,18 @@
    const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
    const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'}));
    const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
-   propria.classList.add('tuning-preset-stretto');
-   const spazio=campo('Spazio fra gli oggetti',valore.spazio,x=>{valore.spazio=x;modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'});spazio.classList.add('tuning-preset-quarto');
-   // La casella su una riga sua: nella riga dei numeri spostava le quattro colonne delle immagini rispetto alle altre.
-   campi.append(riga(...zona('titolo')),riga(propria),riga(...immagini),riga(...zona('testi')),riga(spazio));
+   const spazio=campo('Spazio fra gli oggetti',valore.spazio,x=>{valore.spazio=x;modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'});
+   /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026): la prima colonna ha la
+      casella della zona delle immagini nella riga delle immagini e lo spazio fra gli oggetti in quella dei testi;
+      i quattro numeri di ogni zona restano incolonnati con quelli delle altre (cinque colonne uguali: .squig-riga). */
+   const vuoto=E('span');vuoto.setAttribute('aria-hidden','true');
+   campi.append(riga(vuoto,...zona('titolo')),riga(propria,...immagini),riga(spazio,...zona('testi')));
    ritocca=()=>{for(const l of immagini)l.querySelector('input').disabled=!valore.immagini;};
   }
-  d.append(bar,output,corpo);
+  d.append(bar,identita,output,corpo);
   d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();if(!ZainoPalette.aperta())chiudi();});
   d.addEventListener('close',()=>{d.remove();if(finestra===d)finestra=null;ultimo?.focus?.();});
-  document.body.append(d);d.showModal();aggiorna();ritocca();modificato=!!nuova;if(nuova){nome.focus();nome.select();}
+  document.body.append(d);d.showModal();aggiorna();ritocca();modificato=!!nuova;
  }
  window.ZainoTuningPreset={apri,aperta,campione,TITOLI};
 })();

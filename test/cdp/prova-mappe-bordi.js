@@ -9,7 +9,7 @@ async function campione(){const p=await c.val(`(()=>{const f=document.querySelec
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});await c.val('ZainoTuning.apri("mappa","mappa-essenziale")');await wait('!!'+W+'?.ZainoTuningAmbiente');
   await c.val(W+'.MAPPA.vista.aspetto={...'+W+'.MAPPA.vista.aspetto,sfondo:"pieno",carta:"#808080",nodo:"#ffffff",raggio:0};'+W+'.mappaRidisegna()');
   await valore('fusione','normal');A.deepEqual(await campione(),[255,255,255]);await valore('fusione','multiply');A.deepEqual(await campione(),[128,128,128],'il bianco dei nodi si fonde davvero con lo sfondo in TUNING');
-  await c.val(`${W}.document.querySelectorAll('.mtoolbar button')[1].click()`);A.deepEqual(await campione(),[255,255,255],'Annulla ripristina anche la resa');await valore('fusione','multiply');
+  await c.val(`${W}.document.querySelector('.tuning-angolo [aria-label=Annulla]').click()`);A.deepEqual(await campione(),[255,255,255],'Annulla ripristina anche la resa');await valore('fusione','multiply');
   // La foto prima della spunta: la spunta (sola icona, nome in aria-label) salva e CHIUDE la finestra.
   fs.writeFileSync('/private/tmp/zaino-mappe-multiply-tuning.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.val('[...document.querySelectorAll(".tuning-finestra button")].find(e=>e.getAttribute("aria-label")==="Salva stile").click()');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');
