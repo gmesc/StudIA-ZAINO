@@ -13,24 +13,18 @@
    modale grande, un filo di margine chiaro, titoletto, piede con Annulla e Applica). Le regole qui
    sotto scritte con :is() sono quella superficie; chi apre un altro modale grande prende la classe,
    non ricopia le misure. */
-/* ⚠️ LA CORNICE DELLE FINESTRE GRANDI è UNA, qui e solo qui: il dialogo delle tabelle (APPUNTI e PRESENTA),
-   «Sistema la slide» e le finestre «Componenti Squig» e «Componenti Drawably» (.squig-dialog). L'utente ha
-   chiesto per le tabelle la veste di Squig e Drawably (17 novembre 2026): centrata sul viewport (i margini del
-   foglio degli appunti non ne spostano il centro), 1120×800 al più 94%×90%, angoli di 12 px, 20 px di
-   margine e il velo scuro dietro. Prima erano due copie con misure diverse (1240 px e 12 px di margine qui,
-   1120 e 20 in squig/ui.css). La finestra del Disegno di PRESENTA (.presenta-disegno-dialog) ha ancora una
-   copia sua, con il fondo --bg: da riassorbire. */
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden;isolation:isolate}
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)[open]{display:flex;flex-direction:column;gap:12px}
-/* Il titolo più in alto (17 novembre 2026: sera 14 px, tarda sera 6): poco spazio vuoto sopra il titolo e le icone. */
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog){padding-top:6px}
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)::backdrop{background:rgb(0 0 0 / .35)}
-:is(.note-tabella-dialog,.zaino-modale)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
-/* La barra del titolo è quella di Squig e Drawably: la barra dell'app (filetto sotto, titolo, comandi) con 8 px fra i pezzi. */
-:is(.note-tabella-dialog,.zaino-modale,.squig-dialog)>.tbar:first-child{flex:none;margin:0;gap:8px}
-:is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
-:is(.note-tabella-dialog,.zaino-modale) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
-.note-tabella-dialog .tbtn[aria-selected=true]{background:var(--hover);color:var(--ink)}
+/* ⚠️ LA CORNICE (angoli, bordo, margini, velo, misura 1120×800, barra del titolo) è quella di TUTTE le finestre:
+   .zaino-modale.zaino-modale-grande in interfaccia/finestra.css (18 novembre 2026; prima stava qui, scritta per le
+   tabelle, «Sistema la slide» e Squig/Drawably). Qui restano le regole proprie del dialogo delle tabelle e di
+   «Sistema la slide»: la seconda barra (le schede) col filetto sotto e i filetti fra i comandi. */
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
+/* ⚠️ LA SCHEDA ACCESA si distingue (18 novembre 2026: «oggi non si distingue dalle altre»). La regola di prima,
+   .note-tabella-dialog .tbtn[aria-selected=true] (0,3,0), perdeva contro il riposo dei comandi di comandi.css (0,4,1) e la
+   scheda accesa restava trasparente come le altre. Ora ha il fondo e il segno dei comandi premuti dell'app
+   (--comando-selezionato-bg, --comando-ink: comandi.css), con un peso che vince. */
+:root .note-tabella-dialog .note-tabella-sezioni>.tbtn[role=tab][aria-selected=true]{background:var(--comando-selezionato-bg);color:var(--comando-ink)}
 .note-tabella-opzioni{flex:none;max-height:35vh;overflow:auto}
 .note-tabella-opzioni .presenta-tipografia{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .note-tabella-opzioni .presenta-formati{padding:0;border:0;min-height:var(--tb-h)}
@@ -185,8 +179,8 @@
 /* ---- La barra del titolo come quella di Squig e Drawably --------------------------------------------
    Il titolo, «Stile», e a destra Annulla e Applica di sola icona: senza i filetti fra un bottone e l'altro
    (quelli restano fra le schede, nella seconda barra). */
-:is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn::before{content:none}
-:is(.note-tabella-dialog,.zaino-modale)>.tbar:first-child>.tbtn~.tbtn{margin-left:0}
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:first-child>.tbtn~.tbtn::before{content:none}
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:first-child>.tbtn~.tbtn{margin-left:0}
 /* ---- I pallini lasciano lo spazio ai segni + e × (17 novembre 2026, sera) ------------------------------------
    Quelli delle colonne stanno in basso nella prima riga, quelli delle righe a destra nella prima colonna: sopra e
    a sinistra resta il posto del «×». */

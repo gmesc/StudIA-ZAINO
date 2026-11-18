@@ -30,7 +30,7 @@
      il valore conservato resta in mm, cambia l'unità che si legge e si scrive. */
   // `iniziale`: la tabella com'era all'apertura, per sapere se uscendo verso TUNING si perde qualcosa.
   let tab=o.tabella;const iniziale=JSON.stringify(tab),sa=k=>o.supporta[k]!==false,A=o.altezza,virgola=x=>String(x).replace('.',',');
-  const dialog=E('dialog',null,'note-tabella-dialog tbar-ctl'+(o.classe?' '+o.classe:'')),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
+  const dialog=E('dialog',null,'note-tabella-dialog zaino-modale zaino-modale-grande tbar-ctl'+(o.classe?' '+o.classe:'')),bar=E('div',null,'tbar note-tabella-bar'),sezioni=E('div',null,'tbar note-tabella-sezioni'),opzioni=E('div',null,'note-tabella-opzioni'),griglia=E('div',null,'note-tabella-celle'),errore=E('output');errore.setAttribute('role','status');
   const M=PresentaModello,aiuto='Puoi usare la formattazione Markdown nelle celle. Il numero di una riga o di una colonna la sceglie tutta.';
   /* `scelta` e `modifica`: che cosa è scelto e quale cella è aperta per scrivere (AppuntiTabelleScelta, provato
      in Node). r, c = l'ultima cella toccata: da lì partono «Applica a» e le misure della scheda Tabella. */
@@ -325,7 +325,8 @@
      verde al passaggio lo dà .tbtn:hover. Prima stavano in un piede, a parola. */
   const icona=(nome,simbolo,fn)=>{const b=bottone('',fn);UiIcone.imposta(b,simbolo,nome);b.setAttribute('aria-label',nome);return b;};
   const applica=icona('Applica','check',()=>{try{o.applica(tab);dialog.close();}catch(e){errore.textContent=e.message;}});
-  bar.append(E('strong','Tabella'));if(sa('stile'))bar.append(stile);const annulla=icona('Annulla','x',()=>dialog.close());annulla.classList.add('zaino-annulla');bar.append(E('span',null,'tbspazio'),annulla,applica);
+  // La barra del titolo di tutte le finestre (interfaccia/finestra.js): il titolo, «Stile», e in alto a destra la x e la spunta.
+  ZainoFinestra.barra({dentro:bar,titolo:'Tabella',prima:[sa('stile')&&stile],chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});
   sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
   dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore);dialog.addEventListener('close',()=>dialog.remove(),{once:true});

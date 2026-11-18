@@ -7,13 +7,14 @@
  const E=(tag,testo,cls)=>{const e=document.createElement(tag);if(testo!==undefined)e.textContent=testo;if(cls)e.className=cls;return e;};
  const {icona,riga,campoColore,conUnita}=window.ZainoSquigUI.comuni;// i componenti sono quelli di Squig (squig/ui.js): stessi pezzi, un solo disegno
  async function apri(disegno){
-  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog drawably-dialog tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima drawably-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
+  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog drawably-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima drawably-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
   dialog.setAttribute('aria-label','Componenti Drawably');errore.setAttribute('role','status');
   let config=disegno?.drawably?S.esigi(disegno.drawably):S.nuova(),risultato=null;
   const b=(nome,fn)=>{const e=E('button',nome,'tbtn');e.type='button';e.onclick=fn;return e;};
   const salva=icona(disegno?'Aggiorna componente':'Inserisci componente','check',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
-  // Annulla col rosso al passaggio (.zaino-annulla, appunti/tabelle.css): la stessa regola di tutte le finestre grandi.
-  const annulla=icona('Annulla','x',()=>dialog.close());annulla.classList.add('zaino-annulla');bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),annulla,salva);
+  // La cornice e la barra del titolo sono quelle di tutte le finestre (interfaccia/finestra.css e finestra.js): il titolo, e in
+  // alto a destra la x (Annulla, rossa al passaggio) e la spunta.
+  ZainoFinestra.barra({dentro:bar,titolo:'Componenti Drawably',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:salva});
   const ricerca=E('input'),gruppo=E('select');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
   function campo(nome,valore,fn,{tipo='text',opzioni,min,max,step,unita,segnaposto,largo}={}){
    const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='textarea'?'textarea':'input');input.setAttribute('aria-label',nome);if(segnaposto)input.placeholder=segnaposto;

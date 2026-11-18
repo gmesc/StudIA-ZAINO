@@ -463,15 +463,15 @@
  async function sistemaSlide(){
   fineScrittura();const d=D.documento,s=posizione().slide,boxes=M.sistema(s),proposta=M.applica(d,{tipo:'posizionaBlocchi',slideId:s.id,boxes}),prima=JSON.stringify({...d,revision:0}),z=corso;
   const r=await call({azione:'vista',documento:proposta});if(corso!==z||D.documento?.id!==d.id)return;
-  /* La superficie è quella del dialogo delle tabelle (.zaino-modale, appunti/tabelle.css): la cornice comune
+  /* La superficie è quella di tutte le finestre (.zaino-modale, interfaccia/finestra.css): la cornice comune
      delle finestre grandi, il titoletto in alto con Annulla e Applica di sola icona a destra (la veste di
      Squig e Drawably, 17 novembre 2026), la slide nel mezzo. ⚠️ La larghezza della slide si calcola
      dall'altezza che resta (la finestra meno la barra e i margini): con width:100% e basta, su una finestra
      bassa la slide usciva dal modale o si schiacciava. */
-  const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((min(800px,90vh) - 120px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
+  const dialog=E('dialog',null,'zaino-modale zaino-modale-grande tbar-ctl presenta-sistema-dialog'),bar=E('div',null,'tbar'),anteprima=E('iframe',null,'presenta-sistema-anteprima'),canaleProva=crypto.randomUUID();anteprima.title='Proposta di disposizione';anteprima.setAttribute('sandbox','allow-scripts');anteprima.style.aspectRatio=d.settings.width+'/'+d.settings.height;anteprima.style.width='min(100%,calc((min(800px,90vh) - 120px) * '+(d.settings.width/d.settings.height).toFixed(4)+'))';anteprima.src=frame.src;
   const ascolta=e=>{if(e.source===anteprima.contentWindow&&e.data?.tipo==='presenta-caricato')anteprima.contentWindow.postMessage({presenta:canaleProva,tipo:'quadro',documento:r.documento,posizione:coordinate()},'*');};window.addEventListener('message',ascolta);
   const annulla=b('Annulla proposta','x',()=>dialog.close()),applica=b('Applica disposizione','check',()=>{if(corso!==z||JSON.stringify({...D.documento,revision:0})!==prima)throw Error('La presentazione è cambiata. Riapri la proposta.');op({tipo:'posizionaBlocchi',boxes},{struttura:true});dialog.close();});
-  annulla.classList.add('zaino-annulla');bar.append(E('strong','Sistema la slide'),E('span',null,'tbspazio'),annulla,applica);
+  ZainoFinestra.barra({dentro:bar,titolo:'Sistema la slide',chiudi:annulla,conferma:applica});
   dialog.setAttribute('aria-label','Sistema la slide');dialog.append(bar,anteprima);document.body.append(dialog);dialog.addEventListener('close',()=>{window.removeEventListener('message',ascolta);dialog.remove();},{once:true});dialog.showModal();
  }
  function bloccoCampi(block,destinazione,inizio=null){
@@ -581,7 +581,7 @@
   if(block?.drawing?.squig)return componenteSquig(block);
   if(block?.drawing?.drawably)return componenteSquig(block,'Drawably');
   fineScrittura();nascondiBubble();const documento=D.documento.id,sid=slideId;await LavagnaUI.carica();if(D.documento?.id!==documento||slideId!==sid)return;
-  const dialog=E('dialog',null,'presenta-disegno-dialog tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'presenta-disegno-tela'),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Disegno');errore.setAttribute('role','status');let disegno,busy=false;
+  const dialog=E('dialog',null,'presenta-disegno-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'presenta-disegno-tela'),errore=E('output',null,'presenta-stato');dialog.setAttribute('aria-label','Disegno');errore.setAttribute('role','status');let disegno,busy=false;
   const annulla=b('Annulla disegno','x',()=>dialog.close()),salva=b(block?'Aggiorna disegno':'Inserisci disegno','check',async()=>{
    if(busy||!disegno?.api)return;busy=true;salva.disabled=true;try{
     if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata. Chiudi e riapri il disegno.');
@@ -595,7 +595,7 @@
     if(!dialog.open)return;if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata.');
     if(block)cambiaBlocco(block.id,{drawing});else{const d=op({tipo:'inserisciBlocco',block:{type:'drawing',slot:'body',drawing,style:{box:{x:15,y:25,width:70,height:60}}}},{struttura:true});scegliBlocco(M.trova(d,slideId).slide.blocks.at(-1).id);}dialog.close();campiSlide();
    }catch(e){errore.textContent=e.message;}finally{busy=false;salva.disabled=false;}
-  });salva.disabled=true;bar.append(E('strong','Disegno'),E('span',null,'tbspazio'),annulla,salva);dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Arial.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();
+  });salva.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:annulla,conferma:salva});dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Arial.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();
   dialog.addEventListener('close',()=>{disegno?.smonta();dialog.remove();},{once:true});
   disegno=LimEditor.monta(tela,{data:{elements:block?.drawing.scene||[],appState:{viewBackgroundColor:'#fbfbfa',currentItemFontFamily:2,exportBackground:false},scrollToContent:true},ready:()=>{salva.disabled=false;},onChange:()=>{},link:()=>{}});
  }

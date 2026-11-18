@@ -1,0 +1,26 @@
+/* ==== LA FINESTRA DI ZAINO: la veste di Squig, per tutte le finestre ==================================================
+   Richiesta dell'utente del 17 novembre 2026: «tutti i modali […] devono avere lo stile uguale ai modali 'Componente squig'
+   e 'componente drawably': angoli arrotondati e bottoni con le icone annulla e usa in alto a destra. Questo stile deve
+   essere lo stile di default per tutte le finestre, per esempio anche quella di 'IMPOSTAZIONI'».
+   UNA regola, qui. Prima stava in appunti/tabelle.css come :is(.note-tabella-dialog,.zaino-modale,.squig-dialog), e il
+   Disegno di PRESENTA ne aveva una copia sua (col fondo --bg).
+   · .zaino-modale — la cornice: angoli di 12 px, bordo --line, fondo --panel, 20 px di margine (6 sopra: il titolo e le
+     icone stanno in alto), il velo .35 dietro. Vale per un <dialog> (centrato sul viewport, al più 94% × 90%) e per la
+     «carta» di un velo <div> — le finestre scritte in HTML (Impostazioni, riquadri, guida…) —, il cui velo prende
+     .zaino-modale-velo. ⚠️ :root davanti: la carta di quelle finestre ha regole sue di una classe (.media-card,
+     .guida-card…), e la cornice deve vincere.
+   · .zaino-modale-grande — la misura delle finestre grandi, 1120×800 (Squig, Drawably, tabelle, Sistema la slide, i
+     Disegni). Le altre tengono la loro larghezza.
+   · La barra del titolo è la prima .tbar (interfaccia/finestra.js, ZainoFinestra.barra): il titolo, i comandi della
+     finestra, e in alto a destra la x (.zaino-annulla, rossa al passaggio: comandi.css) e la spunta, di sola icona. Una
+     finestra senza «conferma» (salva da sola, o scegliere è già confermare) ha la sola x. */
+:root .zaino-modale{box-sizing:border-box;padding:6px 20px 20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:auto;isolation:isolate;max-width:94vw;max-height:90vh;box-shadow:none}
+:root dialog.zaino-modale{position:fixed;inset:0;margin:auto}
+:root dialog.zaino-modale[open]{display:flex;flex-direction:column;gap:12px}
+:root .zaino-modale-grande{width:min(1120px,94vw);height:min(800px,90vh);overflow:hidden}
+.zaino-modale::backdrop{background:rgb(0 0 0 / .35)}
+:root .zaino-modale-velo{background:rgb(0 0 0 / .35)}
+/* La barra del titolo: quella dell'app (filetto sotto, comandi da 40 px con .tbar-ctl), 8 px fra i pezzi, senza filetti fra
+   un bottone e l'altro. Il titolo è il <strong> della barra. */
+:root .zaino-modale>.tbar:first-child{flex:none;margin:0;gap:8px;position:static}
+:root .zaino-modale>.tbar:first-child>strong{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
