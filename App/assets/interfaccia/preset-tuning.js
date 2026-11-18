@@ -42,12 +42,15 @@
  const FORMATO='zaino-preset',VERSIONE=1,NOME_MAX=40,ID=/^[\w-]{1,64}$/;
  const copia=v=>JSON.parse(JSON.stringify(v));
  /* Le chiavi dello stile di una TABELLA: quelle che sono della tabella e basta (sfondi, intestazione,
-    bordo, allineamento verticale, codice), non quelle del testo, che in PRESENTA veste il blocco.
-    ⚠️ Sono STILE_TABELLA di appunti/tabelle.js, che entra in `main` col ramo del dialogo delle tabelle
-    (claude/ui-zaino-average-44188d). Finché non c'è, vale la stessa lista scritta qui: chi fonde quel
-    ramo vede questa riga usare la sua e può togliere la copia. I VALORI li giudica sempre `valida` delle
-    tabelle: uno stile che una tabella rifiuterebbe, il preset lo rifiuta. */
- const CHIAVI_TABELLA=Object.freeze((T.STILE_TABELLA||['background','headerBackground','headerColor','borderMode','borderStyle','borderWidth','borderColor','borderGap','code','verticalAlign']).slice());
+    bordo, allineamento verticale, codice), più l'allineamento orizzontale (`align`), chiesto dall'utente
+    il 18 novembre 2026 («Allineamento» prima di «Posizione nella cella»).
+    ⚠️ `align` è anche una voce del TESTO: in PRESENTA veste il blocco (VOCI_PRESENTA di appunti/tabelle.js,
+    ramo claude/ui-zaino-average-44188d), e la STILE_TABELLA di quel ramo non la elenca ancora. Per questo
+    la lista è scritta QUI e non presa da là: un file di preset con «align» resta leggibile anche dopo la
+    fusione. test/preset-tuning.js controlla che ogni chiave di STILE_TABELLA, se c'è, stia anche qui.
+    I VALORI li giudica sempre `valida` delle tabelle: uno stile che una tabella rifiuterebbe, il preset
+    lo rifiuta. */
+ const CHIAVI_TABELLA=Object.freeze(['background','headerBackground','headerColor','borderMode','borderStyle','borderWidth','borderColor','borderGap','code','align','verticalAlign']);
  function stileTabella(v){
   if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Stile della tabella non valido.');
   const k=Object.keys(v).find(k=>!CHIAVI_TABELLA.includes(k));if(k)throw Error('La voce «'+k+'» non fa parte dello stile di una tabella.');
@@ -67,7 +70,7 @@
    ['tratteggiata','Tratteggiata',{borderMode:'grid',borderStyle:'dashed',borderWidth:1,borderGap:4,borderColor:'#64748b'}],
    ['codice','Codice',{borderMode:'grid',borderStyle:'solid',borderWidth:1,borderColor:'#d4d4d8',headerBackground:'#e4e4e7',headerColor:'#18181b',verticalAlign:'middle',code:true}]
   ]},
-  disposizione:{nomeBase:'Disposizione personale',valida:D.valida,preset:D.OFFERTE.map(id=>[id,D.PRESET[id].nome,D.PRESET[id].valore])}
+  disposizione:{nomeBase:'Layout personale',valida:D.valida,preset:D.OFFERTE.map(id=>[id,D.PRESET[id].nome,D.PRESET[id].valore])}
  };
  const TIPI=Object.freeze(Object.keys(DEFINIZIONI));
  function def(tipo){if(!Object.hasOwn(DEFINIZIONI,tipo))throw Error('Tipo di preset non valido.');return DEFINIZIONI[tipo];}

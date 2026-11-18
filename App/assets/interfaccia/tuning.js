@@ -6,14 +6,19 @@
  const nomi={mappa:'Mappe',slide:'Slide',navbar:'Navbar'};
  /* I preset che non sono stili della community (stili delle tabelle, disposizioni delle slide): un file loro e un editor loro
     (interfaccia/preset-tuning.js, tuning-preset.js), ma la stessa galleria, le stesse tessere e lo stesso
-    menu «…». Si aprono da fuori con ZainoTuning.apri('tabella') o ZainoTuning.apri('disposizione'). */
- const NOMI_PRESET={tabella:'Tabelle',disposizione:'Disposizioni'},PAROLE={tabella:['stile','stili'],disposizione:['disposizione','disposizioni']},NUOVO={tabella:'Nuovo stile',disposizione:'Nuova disposizione'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
+    menu «…». Si aprono da fuori con ZainoTuning.apri('tabella') o ZainoTuning.apri('disposizione').
+    Le disposizioni l'utente le chiama LAYOUT (18 novembre 2026, come la sezione di PRESENTA): il tipo
+    interno e il file restano «disposizione», le parole sullo schermo dicono «layout». */
+ const NOMI_PRESET={tabella:'Tabelle',disposizione:'Layout'},PAROLE={tabella:['stile','stili'],disposizione:['layout','layout']},NUOVO={tabella:'Nuovo stile',disposizione:'Nuovo layout'},NESSUNO={tabella:'Nessuno stile da mostrare.',disposizione:'Nessun layout da mostrare.'},SALVATO={tabella:'Stile salvato.',disposizione:'Layout salvato.'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
  let tipo='mappa',vista='visibili',ricerca='',corrente=null,caricamento=0,mostrato=false,daAprire=null;
  let righe=[],errori=new Map(),lista,stato,conta;
  const osservatore=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--tuning-scala',e.contentRect.width/520);});
  const sporco=()=>modificato;
  function consentiUscita(){if(!modificato)return true;if(!confirm('Ci sono modifiche allo stile non salvate. Vuoi scartarle?'))return false;modificato=false;return true;}
  function bottone(txt,fn){const b=E('button',txt,'tbtn');b.type='button';b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(e=>stato.textContent=e.message);}catch(e){stato.textContent=e.message;}};return b;}
+ /* Chiudi e salva nella testata degli editor: di SOLA ICONA (x e spunta), come «Componenti Squig»
+    (squig/ui.js, `icona`): un .tbtn con l'icona di UiIcone, il nome in aria-label e tooltip. */
+ function icona(nome,simbolo,fn){const b=bottone('',fn);UiIcone.imposta(b,simbolo,nome);b.setAttribute('aria-label',nome);return b;}
  async function verifica(p){const r=await vault.stili.verifica(p.tipo,JSON.stringify(p));if(!r.stile)throw Error(r.error||'Stile non valido.');return r.stile;}
  function messaggio(s){stato.textContent=s;}
  /* Una tessera della galleria: anteprima che apre, nome, provenienza e il menu «…». La prima voce del menu
@@ -33,7 +38,10 @@
   const filtrate=righe.filter(r=>r.pacchetto.tipo===tipo&&(vista==='tutti'||r.nascosto===(vista==='nascosti'))&&r.pacchetto.nome.toLocaleLowerCase('it').includes(ricerca.toLocaleLowerCase('it')));
   conta.textContent=filtrate.length+' '+(filtrate.length===1?'stile':'stili');
   for(const r of filtrate){
-   const voci=[['Aspetto',()=>seleziona(r.id),errori.has(r.id)],['Esporta',()=>esporta(r)],[r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();}]];
+   /* Le stesse voci, nello stesso ordine, dei preset (Modifica, Clona, Elimina): in mezzo le due che solo gli
+      stili della community hanno, Esporta e Nascondi. ⚠️ Un preinstallato qui si MODIFICA ancora (la raccolta
+      lo permette, stili-raccolta.js); non si elimina, si nasconde. */
+   const voci=[['Modifica',()=>seleziona(r.id),errori.has(r.id)],['Clona',()=>nuovo(R.clona(righe,r.id)),errori.has(r.id)],['Esporta',()=>esporta(r)],[r.nascosto?'Mostra':'Nascondi',()=>{R.cambia({tipo:'visibilita',id:r.id,nascosto:!r.nascosto});righe=R.elenco(null,true);ridisegna();}]];
    if(!R.preinstallato(r))voci.push(['Elimina',()=>{if(confirm('Eliminare «'+r.pacchetto.nome+'» dalla raccolta?')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
    tessera({id:r.id,nome:r.pacchetto.nome,info:(R.preinstallato(r)?'Preinstallato':'Personale')+(r.nascosto?' · Nascosto':''),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
   }
@@ -50,9 +58,9 @@
    if(!v.protetto)comandi.unshift(['Modifica',()=>apriPreset(v,false)]),comandi.push(['Elimina',()=>{if(confirm('Eliminare «'+v.nome+'»?'))ZainoPreset.elimina(tipo,v.id);}]);
    tessera({id:v.id,nome:v.nome,info:v.protetto?'Preinstallato':'Personale',voci:comandi,disegna:img=>ZainoTuningPreset.campione(img,tipo,v.valore)});
   }
-  if(!filtrate.length)lista.append(E('p','Nessun '+uno+' da mostrare.','tuning-vuoto'));
+  if(!filtrate.length)lista.append(E('p',NESSUNO[tipo],'tuning-vuoto'));
  }
- function apriPreset(bozza,nuova){if(finestra?.open||ZainoTuningPreset.aperta())return;ZainoTuningPreset.apri({tipo,bozza,nuova});}
+ function apriPreset(bozza,nuova){if(finestra?.open||ZainoTuningPreset.aperta())return;const t=tipo;ZainoTuningPreset.apri({tipo,bozza,nuova,salvata:()=>messaggio(SALVATO[t])});}
  window.addEventListener('zaino-preset-cambiati',e=>{if(mostrato&&e.detail?.tipo===tipo)ridisegna();});
  async function carica(){
   const n=++caricamento;messaggio('Caricamento degli stili…');
@@ -84,10 +92,11 @@
  function pronto(w){datiAmbiente(w);for(const b of finestra.querySelectorAll('[data-attendi-editor]'))b.disabled=false;}
  function cambiato(w){datiAmbiente(w);modificato=true;}
  function chiudiAmbiente(){if(!consentiUscita())return;finestra.close();}
+ // La spunta salva e CHIUDE, come nelle altre finestre; se lo stile non si salva, la finestra resta aperta con l'errore.
  async function salvaAmbiente(){
   const w=ambienteFrame.contentWindow,p=await verifica(await w.ZainoTuningAmbiente.leggi());
   if(!finestra?.open||w!==ambienteFrame.contentWindow)return;
-  R.cambia({tipo:'salva',id:corrente.id,pacchetto:p});corrente={...corrente,pacchetto:p,nuovo:false};modificato=false;finestra.querySelector('output').textContent='Stile salvato.';await carica();
+  R.cambia({tipo:'salva',id:corrente.id,pacchetto:p});corrente={...corrente,pacchetto:p,nuovo:false};modificato=false;finestra.close();await carica();messaggio('Stile salvato.');
  }
  function apriAmbiente(){
   ultimoFocus=document.activeElement;origine=M.copia(corrente.pacchetto);modificato=!!corrente.nuovo;
@@ -97,7 +106,7 @@
   const output=E('output',corrente.pacchetto.tipo==='slide'?'Lo stile viene ricavato dalla slide selezionata.':'');output.setAttribute('role','status');
   if(corrente.nuovo)identita.open=true;
   const carica=bottone('Carica sfondo…',async()=>{const w=ambienteFrame.contentWindow,p=await w.ZainoTuningAmbiente.leggi();ZainoSfondiUI.apri({tipo:corrente.pacchetto.tipo,valore:p.stile.sfondoPersonale,conferma:s=>{if(w!==ambienteFrame?.contentWindow)throw Error('L’editor è cambiato. Riapri lo sfondo.');w.ZainoTuningAmbiente.sfondo(s);modificato=true;}});});carica.hidden=corrente.pacchetto.tipo==='navbar';carica.disabled=true;carica.dataset.attendiEditor='';
-  const salva=bottone('Salva stile',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';bar.append(titolo,E('span',undefined,'tbspazio'),carica,salva,bottone('Chiudi',chiudiAmbiente));
+  const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';bar.append(titolo,E('span',undefined,'tbspazio'),carica,icona('Chiudi','x',chiudiAmbiente),salva);
   ambienteFrame=E('iframe');ambienteFrame.title='Editor demo · '+nomi[corrente.pacchetto.tipo];ambienteFrame.src='assets/interfaccia/tuning-ambiente.html';
   finestra.append(bar,identita,output,ambienteFrame);finestra.addEventListener('cancel',e=>{e.preventDefault();chiudiAmbiente();});finestra.addEventListener('close',()=>{finestra.remove();finestra=ambienteFrame=null;modificato=false;ultimoFocus?.focus();});
   finestra.metadati=()=>({nome:nome.value,...(autore.value.trim()?{autore:autore.value.trim()}:{}),...(licenza.value.trim()?{licenza:licenza.value.trim()}:{} )});
@@ -108,7 +117,7 @@
  async function importa(file){
   if(!file||!consentiUscita())return;if(file.size>3*1024*1024)throw Error('Il file supera 3 MiB.');
   let p;try{p=JSON.parse((await file.text()).replace(/^\uFEFF/,''));}catch(_){throw Error('JSON non leggibile.');}if(!p||!nomi[p.tipo])throw Error('Il file deve essere uno stile di mappa, slide o navbar.');p=await verifica(p);
-  R.cambia({tipo:'salva',id:crypto.randomUUID(),pacchetto:p});tipo=p.tipo;vista='visibili';ricerca='';aggiornaFiltri();await carica();messaggio('Stile importato. Apri … → Aspetto per modificarlo.');
+  R.cambia({tipo:'salva',id:crypto.randomUUID(),pacchetto:p});tipo=p.tipo;vista='visibili';ricerca='';aggiornaFiltri();await carica();messaggio('Stile importato. Apri … → Modifica per modificarlo.');
  }
  let filtri,tipoSelect,cerca,sfondoButton,nuovoButton,importaButton,mostraLabel;
  function aggiornaFiltri(){sfondoButton.hidden=tipo==='navbar'||preset(tipo);importaButton.hidden=mostraLabel.hidden=preset(tipo);nuovoButton.textContent=NUOVO[tipo]||'Nuovo stile';for(const b of filtri.children)b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));tipoSelect.value=vista;cerca.value=ricerca;}

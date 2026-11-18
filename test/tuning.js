@@ -33,6 +33,18 @@ assert.throws(()=>R.cambia(n,{tipo:'elimina',id:'slide-essenziale'}),/preinstall
 n=R.cambia(n,{tipo:'elimina',id:'importato-slide-0'});assert(!R.leggi(JSON.stringify(n)).stili.some(r=>r.id==='importato-slide-0'),'la cancellazione degli importati resta alla riapertura');
 const vecchia={versione:1,stili:s.stili.filter(r=>r.id!=='slide-lavagna')},recuperata=R.leggi(JSON.stringify(vecchia));assert(recuperata.stili.find(r=>r.id==='slide-lavagna').nascosto,'un preset cancellato nella vecchia raccolta torna nascosto');
 assert.equal(JSON.stringify(s),prima,'il nuovo stato non muta quello letto');
+// Clona (menu «…» di mappe, slide e navbar): lo stesso pacchetto, un nome nuovo, la raccolta intatta.
+{
+ const righe=R.iniziale(()=>null).stili,base=righe.find(r=>r.id==='mappa-lavagna'),c1=R.clona(righe,'mappa-lavagna');
+ assert.equal(c1.nome,base.pacchetto.nome+' (copia)');assert.deepEqual({...c1,nome:base.pacchetto.nome},base.pacchetto);assert.notEqual(c1.stile,base.pacchetto.stile,'una copia, non lo stesso oggetto');
+ const con=[...righe,{id:'x1',nascosto:false,pacchetto:{...c1}}];
+ assert.equal(R.clona(con,'mappa-lavagna').nome,base.pacchetto.nome+' (copia) 2','nome già usato: si numera');
+ assert.equal(R.clona(con,'x1').nome,base.pacchetto.nome+' (copia) 2','la copia di una copia non è «(copia) (copia)»');
+ const lungo={id:'l',nascosto:false,pacchetto:{...c1,nome:'N'.repeat(40)}},cl=R.clona([...righe,lungo],'l').nome;
+ assert.equal(cl.length,40);assert(cl.endsWith(' (copia)'));
+ assert.throws(()=>R.clona(righe,'non-esiste'),/non più disponibile/);
+ R.leggi(JSON.stringify({...R.iniziale(()=>null),stili:[...righe,{id:'c',nascosto:false,pacchetto:c1}]}));
+}
 assert.throws(()=>R.cambia(s,{tipo:'salva',id:'mappa-originale',pacchetto:p}));
 assert.throws(()=>R.iniziale(()=>'{'));
 assert.throws(()=>R.leggi('{"versione":2,"stili":[]}'));

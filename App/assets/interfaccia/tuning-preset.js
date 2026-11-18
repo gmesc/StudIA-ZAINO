@@ -5,7 +5,8 @@
  *
  * Niente di disegnato qui. Inventario, controllo → componente dell'app che lo disegna già:
  *  · la finestra: `.tuning-finestra` con la testata `.tbar.media-head` e `details.tuning-identita`, quella
- *    di «Aspetto» (tuning.js, `apriAmbiente`): stesso titolo «Tipo · nome», stessi «Salva …» e «Chiudi»;
+ *    di «Aspetto» (tuning.js, `apriAmbiente`): stesso titolo «Tipo · nome», stessa x e stessa spunta di sola
+ *    icona di «Componenti Squig» (`ZainoSquigUI.comuni.icona`); la spunta salva e chiude;
  *  · anteprima e campi: `.squig-proprieta` › `.squig-anteprima` + `.squig-campi` a righe `.squig-riga`
  *    (squig/ui.css), come nelle finestre Squig e Drawably;
  *  · tendine e caselle: `label.presenta-campo` col `select` (chevron unico di tendine.css) o la casella,
@@ -14,7 +15,8 @@
  *    `conUnita` di `ZainoSquigUI.comuni` (classi note-tabella-* di appunti/tabelle.css);
  *  · colori: il bottone `.zaino-colore` con la palette Tailwind (`ZainoPalette.campione`/`apri`), come il
  *    `campoColore` di Squig, che però non offre «Nessuno»: qui sì, perché uno sfondo può mancare;
- *  · posizione nella cella: `ZainoTipografia.sceltaAllineamento` verticale, quella del dialogo delle tabelle;
+ *  · allineamento e posizione nella cella: `ZainoTipografia.sceltaAllineamento`, orizzontale e verticale,
+ *    quelle del dialogo delle tabelle;
  *  · l'anteprima di una tabella è la tabella VERA: `AppuntiTabelle.html`, la stessa che disegnano gli appunti;
  *  · l'anteprima di una disposizione è lo schema dei riquadri della finestra «Nuova slide» di PRESENTA
  *    (`.presenta-schema-modello`, presentazioni/editor.css), calcolato da `PresentaDisposizioni.esempio`: gli
@@ -23,7 +25,8 @@
  'use strict';
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;};
  const copia=v=>JSON.parse(JSON.stringify(v));
- const TITOLI={tabella:'Stile della tabella',disposizione:'Disposizione'},NOMI_CAMPO={tabella:'Nome dello stile',disposizione:'Nome della disposizione'},SALVA={tabella:'Salva stile',disposizione:'Salva disposizione'},SALVATO={tabella:'Stile salvato.',disposizione:'Disposizione salvata.'};
+ // Le disposizioni sullo schermo si chiamano LAYOUT (18 novembre 2026); il tipo interno resta «disposizione».
+ const TITOLI={tabella:'Stile della tabella',disposizione:'Layout'},NOMI_CAMPO={tabella:'Nome dello stile',disposizione:'Nome del layout'},SALVA={tabella:'Salva stile',disposizione:'Salva layout'};
  const ESEMPIO=Object.freeze({version:1,header:true,rows:[['Organo','Funzione','Quanti'],['Cuore','Pompa il sangue','1'],['Polmoni','Scambiano i gas','2'],['Reni','Filtrano il sangue','2']]});
  // L'anteprima di una tessera e dell'editor: la stessa funzione, così la galleria non mente sull'editor.
  function campione(host,tipo,valore){
@@ -43,18 +46,19 @@
  function aperta(){return !!finestra?.open;}
  function apri({tipo,bozza,nuova=false,salvata=()=>{}}){
   if(aperta())return;
-  const {conUnita,riga}=window.ZainoSquigUI.comuni,ultimo=document.activeElement;
+  const {conUnita,riga,icona}=window.ZainoSquigUI.comuni,ultimo=document.activeElement;
   const voce={id:bozza.id||crypto.randomUUID(),nome:bozza.nome};let valore=copia(bozza.valore),modificato=!!nuova;
   const d=finestra=E('dialog',undefined,'tuning-finestra tbar-ctl'),bar=E('div',undefined,'tbar media-head'),titolo=E('strong');
   function intesta(){titolo.textContent=TITOLI[tipo]+' · '+voce.nome;d.setAttribute('aria-label',titolo.textContent);}intesta();
   const output=E('output');output.setAttribute('role','status');
   const corpo=E('div',undefined,'squig-proprieta tuning-preset-corpo'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi');corpo.append(anteprima,campi);
-  const bottone=(t,fn)=>{const b=E('button',t,'tbtn');b.type='button';b.onclick=()=>{try{fn();}catch(e){output.textContent=e.message;}};return b;};
   function chiudi(){if(modificato&&!confirm('Ci sono modifiche non salvate. Vuoi scartarle?'))return;modificato=false;d.close();}
-  const salva=bottone(SALVA[tipo],()=>{
-   ZainoPreset.salva(tipo,{id:voce.id,nome:nome.value,valore});voce.nome=nome.value.trim();nome.value=voce.nome;modificato=false;intesta();output.textContent=SALVATO[tipo];salvata(voce.id);
-  });
-  bar.append(titolo,E('span',undefined,'tbspazio'),salva,bottone('Chiudi',chiudi));
+  // Di sola icona, come «Componenti Squig»: x che chiude (chiedendo se c'è da scartare) e spunta che salva e chiude.
+  const conErrore=fn=>()=>{try{fn();}catch(e){output.textContent=e.message;}};
+  const salva=icona(SALVA[tipo],'check',conErrore(()=>{
+   ZainoPreset.salva(tipo,{id:voce.id,nome:nome.value,valore});modificato=false;d.close();salvata(voce.id);
+  }));
+  bar.append(titolo,E('span',undefined,'tbspazio'),icona('Chiudi','x',conErrore(chiudi)),salva);
   function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;}catch(e){output.textContent=e.message;salva.disabled=true;}}
   function cambia(k,v){if(v===undefined||v===null||v===''||v===false)delete valore[k];else valore[k]=v;modificato=true;aggiorna();ritocca();}
   // La forma del `campo` di squig/ui.js: etichetta sopra, `select` o casella o numero dentro `.presenta-campo`.
@@ -78,6 +82,8 @@
   const campoNome=campo(NOMI_CAMPO[tipo],voce.nome,()=>{}),nome=campoNome.querySelector('input');nome.maxLength=40;nome.oninput=()=>{modificato=true;};campi.append(riga(campoNome));
   if(tipo==='tabella'){
    const distanza=campo('Distanza',valore.borderGap,x=>cambia('borderGap',x),{tipo:'number',min:1,max:20,step:1,unita:'px'});
+   // «Sinistra» e «In alto» sono quelli di una tabella senza stile: scriverli non cambierebbe niente, quindi non si scrivono.
+   const allineamento=typo.sceltaAllineamento('Allineamento',valore.align||'left',false,x=>cambia('align',x==='left'?undefined:x));allineamento.prepend(E('span','Allineamento'));
    const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));posizione.prepend(E('span','Posizione nella cella'));
    campi.append(
     riga(campo('Bordi',valore.borderMode||'rows',x=>cambia('borderMode',x),{opzioni:[['rows','Fra le righe'],['grid','Griglia'],['none','Nessuno']]}),
@@ -85,15 +91,15 @@
      campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza),
     riga(campoColore('Colore del bordo',valore.borderColor,x=>cambia('borderColor',x),{nessuno:false,base:'#999999'}),campoColore('Sfondo',valore.background,x=>cambia('background',x)),
      campoColore('Fondo dell’intestazione',valore.headerBackground,x=>cambia('headerBackground',x)),campoColore('Testo dell’intestazione',valore.headerColor,x=>cambia('headerColor',x))),
-    riga(posizione,campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox'})));
-   posizione.classList.add('tuning-preset-stretto');posizione.nextElementSibling?.classList.add('tuning-preset-stretto');
+    riga(allineamento,posizione,campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox'})));
+   for(const e of [allineamento,posizione,posizione.nextElementSibling])e?.classList.add('tuning-preset-stretto');
    // La distanza fra i tratti vale solo per un tratto tratteggiato o puntinato (come nel dialogo delle tabelle).
    ritocca=()=>{const i=distanza.querySelector('input');i.disabled=!['dashed','dotted'].includes(valore.borderStyle)||valore.borderMode==='none';};
   }
   if(tipo==='disposizione'){
    /* Tre zone, quattro numeri ciascuna, in percentuali della slide; la zona delle immagini si può spegnere
       (le immagini stanno allora coi testi). Un numero vuoto o una zona che esce dalla slide è un errore
-      DETTO sotto la testata, e «Salva disposizione» si spegne: ZainoPreset non salverebbe comunque. */
+      DETTO sotto la testata, e la spunta «Salva layout» si spegne: ZainoPreset non salverebbe comunque. */
    const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
    const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'}));
    const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});

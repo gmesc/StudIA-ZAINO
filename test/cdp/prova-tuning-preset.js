@@ -1,15 +1,16 @@
 'use strict';
 /* TUNING › Tabelle: preinstallati protetti (solo «Clona»), nuovo, clona, modifica ed elimina per quelli
-   dell'utente, l'editor composto dai campi dell'app, il punto d'ingresso ZainoTuning.apri('tabella'), la
-   guardia sulle modifiche non salvate e il file che sopravvive al ricaricamento. */
+   dell'utente, l'editor composto dai campi dell'app (x e spunta di sola icona, «Allineamento» prima di
+   «Posizione nella cella»), il punto d'ingresso ZainoTuning.apri('tabella'), la guardia sulle modifiche
+   non salvate e il file che sopravvive al ricaricamento. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 const F='document.querySelector(".tuning-finestra[open]")';
 async function wait(e,n=160){for(let i=0;i<n;i++){if(await c.val(e))return;await c.pausa(70);}throw Error('Attesa '+e+' · '+await c.val('(document.querySelector(".tuning-finestra[open] output")?.textContent||document.querySelector(".tuning-stato")?.textContent||"")+" · galleria: "+(document.querySelector(".tuning-gallery")?.textContent||"").slice(0,200)'));}
 async function puntaEPremi(e,nome){await wait('!!('+e+')&&!('+e+').disabled');await c.val('('+e+').scrollIntoView({block:"center",behavior:"instant"})');
  const r=await c.val('(()=>{const e='+e+',r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,ok:e.contains(document.elementFromPoint(x,y)),hit:document.elementFromPoint(x,y)?.outerHTML?.slice(0,160)};})()');
  if(!r.ok)throw Error(nome+' coperto: '+r.hit);for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:r.x,y:r.y,button:'left',clickCount:1});}
-// Un bottone per nome, nel livello più alto aperto: il menu, poi la finestra dell'editor, poi la pagina.
-const bottone=nome=>'[...(document.querySelector(".tuning-menu:popover-open")||'+F+'||document).querySelectorAll("button")].find(b=>b.textContent.trim()==='+q(nome)+'&&b.getClientRects().length)';
+// Un bottone per nome (il testo, o l'aria-label dei bottoni di sola icona), nel livello più alto aperto: il menu, poi la finestra dell'editor, poi la pagina.
+const bottone=nome=>'[...(document.querySelector(".tuning-menu:popover-open")||'+F+'||document).querySelectorAll("button")].find(b=>(b.textContent.trim()||b.getAttribute("aria-label"))==='+q(nome)+'&&b.getClientRects().length)';
 const premi=nome=>puntaEPremi(bottone(nome),nome);
 const tessera=nome=>'[...document.querySelectorAll(".tuning-card")].find(t=>t.querySelector("strong")?.textContent==='+q(nome)+')';
 async function menu(nome){await puntaEPremi(tessera(nome)+'?.querySelector("[aria-haspopup=menu]")','… di '+nome);await wait('!!document.querySelector(".tuning-menu:popover-open")');return c.val('[...document.querySelectorAll(".tuning-menu:popover-open button")].map(b=>b.textContent)');}
@@ -19,8 +20,8 @@ async function imposta(nome,valore){await c.val('(()=>{const i='+campo(nome)+';i
 const voce=nome=>'ZainoPreset.elenco("tabella").find(v=>v.nome==='+q(nome)+')';
 let accetta=true,conferme=0;
 const dialoghi=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening'){conferme++;c.invia('Page.handleJavaScriptDialog',{accept:accetta});}};
-async function salva(){await c.val(F+'.querySelector("output").textContent=""');await premi('Salva stile');await wait(F+'?.querySelector("output").textContent==="Stile salvato."');}
-async function chiudi(){await premi('Chiudi');await wait('!document.querySelector(".tuning-finestra")');}
+// La spunta salva e CHIUDE; il «salvato» lo dice la galleria.
+async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!'+F+'&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');}
 async function reload(){const t=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait('performance.timeOrigin!=='+t+'&&!!window.ZainoTuning');}
 (async()=>{
  await c.collega();await wait('!!window.ZainoTuning');A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
@@ -46,19 +47,23 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
 
   // Nuovo: l'editor si apre su una bozza col primo preinstallato; diventa un preset solo con «Salva stile».
   await premi('Nuovo stile');await wait('!!'+F);A.equal(await c.val(campo('Nome dello stile')+'.value'),'Tabella personale');
+  // Testata: x e spunta di SOLA ICONA, in quest'ordine, come «Componenti Squig»; nessun bottone di testo.
+  A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>({nome:b.getAttribute("aria-label"),testo:b.textContent.trim(),icona:!!b.querySelector("svg"),tbtn:b.classList.contains("tbtn")}))'),[{nome:'Chiudi',testo:'',icona:true,tbtn:true},{nome:'Salva stile',testo:'',icona:true,tbtn:true}]);
+  // «Allineamento» sta subito prima di «Posizione nella cella», nella stessa riga.
+  A.deepEqual(await c.val('[...'+campo('Posizione nella cella')+'.closest(".squig-riga").children].map(e=>e.querySelector("span")?.textContent)'),['Allineamento','Posizione nella cella','Testo come codice']);
   A(!await c.val(voce('Tabella personale')),'la bozza non è ancora un preset');
   A(await c.val(F+'.querySelector(".squig-anteprima table.note-tabella")!==null'),'anteprima con la tabella vera');
   await imposta('Bordi','grid');await imposta('Spessore','2');
   A(await c.val(F+'.querySelector(".squig-anteprima td").style.border.startsWith("2px")'),'l’anteprima segue i campi');
-  await salva();A.deepEqual(await c.val(voce('Tabella personale')+'.valore'),{borderMode:'grid',borderStyle:'solid',borderWidth:2,borderColor:'#a3a3a3'});await chiudi();
+  await salva();A.deepEqual(await c.val(voce('Tabella personale')+'.valore'),{borderMode:'grid',borderStyle:'solid',borderWidth:2,borderColor:'#a3a3a3'});
   await wait('!!'+tessera('Tabella personale'));A.equal(await c.val(tessera('Tabella personale')+'.querySelector(".tuning-card-info").textContent'),'Personale');
 
   // Clona un preinstallato: nome unico, valore del preinstallato.
-  await menu('Griglia');await premi('Clona');await wait('!!'+F);A.equal(await c.val(campo('Nome dello stile')+'.value'),'Griglia (copia)');await salva();await chiudi();
+  await menu('Griglia');await premi('Clona');await wait('!!'+F);A.equal(await c.val(campo('Nome dello stile')+'.value'),'Griglia (copia)');await salva();
   A.deepEqual(await c.val(voce('Griglia (copia)')+'.valore'),await c.val('ZainoPreset.elenco("tabella").find(v=>v.id==="griglia").valore'));
   // Un nome già usato si rifiuta e si dice: niente doppioni.
   await menu('Griglia (copia)');await premi('Clona');await wait('!!'+F);A.equal(await c.val(campo('Nome dello stile')+'.value'),'Griglia (copia) 2');
-  await imposta('Nome dello stile','griglia');await premi('Salva stile');await wait(F+'?.querySelector("output").textContent.includes("Esiste già")');
+  await imposta('Nome dello stile','griglia');await premi('Salva stile');await wait(F+'?.querySelector("output").textContent.includes("Esiste già")');A(await c.val('!!'+F),'un salvataggio rifiutato lascia aperta la finestra');
   accetta=true;conferme=0;await premi('Chiudi');await wait('!document.querySelector(".tuning-finestra")');A.equal(conferme,1,'una bozza mai salvata chiede conferma prima di sparire');
 
   // Modifica di uno dell'utente: menu completo, campi diversi, guardia sulle modifiche non salvate.
@@ -66,10 +71,12 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   await imposta('Tratto','dashed');await imposta('Distanza','5');await imposta('Testo come codice',true);
   await puntaEPremi(campo('Sfondo'),'Sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await puntaEPremi('document.querySelector(\'.zaino-palette:popover-open [data-colore="#ffffff"]\')','Bianco');
   await wait(campo('Sfondo')+'.value==="#ffffff"');
+  await puntaEPremi(campo('Allineamento'),'Allineamento');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Allineamento · Centro"]\')','Centro');
+  await wait(F+'.querySelector(".squig-anteprima td").style.textAlign==="center"');
   await puntaEPremi(campo('Posizione nella cella'),'Posizione nella cella');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Posizione nella cella · In basso"]\')','In basso');
   accetta=false;conferme=0;await premi('Chiudi');for(let i=0;i<30&&!conferme;i++)await c.pausa(50);A.equal(conferme,1,'modifiche non salvate: si chiede prima di chiudere');A(await c.val('!!'+F));
-  await salva();A.deepEqual(await c.val(voce('Tabella personale')+'.valore'),{background:'#ffffff',borderMode:'grid',borderStyle:'dashed',borderWidth:2,borderColor:'#a3a3a3',borderGap:5,code:true,verticalAlign:'bottom'});
-  accetta=true;conferme=0;await chiudi();A.equal(conferme,0,'salvato: si chiude senza domande');
+  conferme=0;await salva();A.deepEqual(await c.val(voce('Tabella personale')+'.valore'),{background:'#ffffff',borderMode:'grid',borderStyle:'dashed',borderWidth:2,borderColor:'#a3a3a3',borderGap:5,code:true,align:'center',verticalAlign:'bottom'});
+  A.equal(conferme,0,'salvato: si chiude senza domande');
 
   // Elimina, con conferma.
   await menu('Tabella personale');accetta=true;await premi('Elimina');await wait('!'+voce('Tabella personale'));await wait('!'+tessera('Tabella personale'));
@@ -80,7 +87,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   console.log('✓ TUNING › Tabelle: preinstallati solo da clonare; nuovo, clona, modifica, elimina; nomi unici; guardia; ZainoTuning.apri("tabella"); file dopo il ricaricamento.');
  }finally{
   c.ws().off('message',dialoghi);
-  await c.val('document.querySelectorAll(".tuning-finestra").forEach(d=>d.remove());document.querySelector(".tuning-menu")?.remove()');
+  await c.val('document.querySelectorAll(".tuning-finestra").forEach(d=>{d.close();d.remove();});document.querySelector(".tuning-menu")?.remove()');
   // Il file torna com'era: se non c'era, una raccolta senza voci (i preinstallati non stanno nel file).
   await c.val('vault.stili.presetSalva("tabella",'+q(filePrima)+'??JSON.stringify({formato:"zaino-preset",versione:1,tipo:"tabella",voci:[]},null,1)+"\\n")');
   await c.invia('Emulation.clearDeviceMetricsOverride');if(await c.val('!document.getElementById("settingsModal").hidden'))await c.clicca('#settingsClose');
