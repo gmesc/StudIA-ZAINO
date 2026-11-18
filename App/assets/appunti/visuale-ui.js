@@ -167,7 +167,18 @@
       avviso: m => toast(m, false),
       bolla: rect => bolla(c, rect),
       alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
-      tasti: { 'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); } },
+      tasti: {
+        'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); },
+        /* ⚠️ I tasti della tabella dei tasti (`TASTI`) erano quelli di EasyMDE, e con la superficie in
+           vista CodeMirror è nascosto: non arrivavano (prova a mano del 18 novembre: ⇧⌘H non faceva
+           niente). Stessi tasti, stessa cosa del bottone della barra; ⇧⌘H e ⌘⌥C un bottone non ce
+           l'hanno, e il motore li fa come EasyMDE. Il collegamento passa dal suo bottone, che scrive
+           in CodeMirror al cursore come fa già a clic. */
+        'Mod-h': () => c.ad.comando('heading'), 'Mod-Shift-h': () => c.ad.comando('heading-bigger'),
+        'Mod-l': () => c.ad.comando('unordered-list'), 'Mod-Alt-l': () => c.ad.comando('ordered-list'),
+        "Mod-'": () => c.ad.comando('quote'), 'Mod-Alt-c': () => c.ad.comando('code-block'),
+        'Mod-k': () => { const b = host.querySelector('.editor-toolbar button.link'); if (b) { cursoreAlTesto(c); b.click(); } },
+      },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
       callout: (k, titolo) => { const d = calloutDef(k); return { classe: 'uc-' + d.k, testa: calloutIcona(d) + escHtml(String(titolo || '').trim() || d.label) }; },
       evidenza: id => (typeof evidenzaAspetto === 'function' ? evidenzaAspetto(id) : null),

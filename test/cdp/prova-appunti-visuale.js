@@ -197,6 +197,26 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(vest.fondo,'rgb(15, 118, 110)','l’intestazione col suo fondo');A.notEqual(vest.allinea,'center','l’intestazione non centrata');
     A(Math.abs(vest.alta-12*96/25.4)<3,'la riga alta 12 mm: '+vest.alta);A.equal(vest.destra,'right','la colonna allineata a destra');A.equal(vest.griglia,'0px','bordi a righe, non a griglia');
 
+    /* 11g. I tasti della tabella dei tasti (? nella barra) valgono anche qui. Prova a mano del 18
+       novembre: ⇧⌘H non faceva niente. Erano tasti di EasyMDE, e con la superficie in vista CodeMirror
+       è nascosto: i suoi tasti non arrivano. Gli stessi tasti, la stessa cosa del bottone. */
+    await apri('Visuale tasti','Primo.\n');
+    const riga=()=>c.val('NOTES.mde.value().split("\\n")[0]');
+    await clic(await punto('#noteHost','Primo'));
+    const H=[4,'h','KeyH',72],SH=[4|8,'H','KeyH',72],dai=async([m,k,cd,vk])=>{await tasto(k,cd,vk,m);await c.pausa(80);};
+    await dai(H);A.equal(await riga(),'# Primo.','⌘H: il testo diventa titolo 1');
+    await dai(H);A.equal(await riga(),'## Primo.','⌘H: titolo più piccolo');
+    await dai(SH);A.equal(await riga(),'# Primo.','⇧⌘H: titolo più grande');
+    await dai(SH);A.equal(await riga(),'Primo.','⇧⌘H dal titolo 1 torna testo, come in Markdown');
+    await dai(SH);A.equal(await riga(),'###### Primo.','⇧⌘H dal testo dà il titolo 6, come in Markdown');
+    await dai(H);A.equal(await riga(),'Primo.','⌘H dal titolo 6 torna testo');
+    for(const [m,k,cd,vk,atteso,nome] of [[4,'l','KeyL',76,'- Primo.','⌘L: elenco puntato'],[4|1,'l','KeyL',76,'1. Primo.','⌘⌥L: elenco numerato'],[4,"'",'Quote',222,'> Primo.','⌘\': citazione'],[4|1,'c','KeyC',67,'```','⌘⌥C: blocco di codice']]){
+      await dai([m,k,cd,vk]);A.equal(await riga(),atteso,nome+': '+q(await c.val('NOTES.mde.value()')));
+      await dai([m,k,cd,vk]);A.equal(await riga(),'Primo.',nome+', di nuovo: torna testo');
+    }
+    await dai([4,'k','KeyK',75]);A.match(await c.val('NOTES.mde.value()'),/\]\(https?:\/\//,'⌘K: il collegamento, come il bottone');
+    await tasto('z','KeyZ',90,4);await c.pausa(80);A.equal(await c.val('NOTES.mde.value()'),'Primo.\n','e ⌘Z lo toglie');
+
     /* 11e. La figura nella superficie (terza prova a mano, 17 novembre): una figura «davanti» al
        testo, fissata sulla pagina 2 dell'A4. ⚠️ Prima il suo blocco restava un filo (il «rettangolo
        verde» una volta scelto), la foto copriva il riquadro seguente, e il gestore delle figure

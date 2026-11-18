@@ -683,8 +683,15 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
 - **⇧⌘H non fa niente.** È «Titoletto più grande» della tabella dei tasti (`TASTI` in
   `App/StudIA.html`), una scorciatoia di EasyMDE: con la superficie, CodeMirror è nascosto e i
   suoi tasti non arrivano. Nella superficie mancano per la stessa ragione anche ⌘H, ⌘K, ⌘L, ⌘⌥L
-  e ⌘' (lo StarterKit di Tiptap ha i suoi, diversi: ⌘⇧7, ⌘⇧8, ⌘⇧B). Le scorciatoie della tabella
-  vanno date alla superficie, con gli stessi tasti.
+  e ⌘' (lo StarterKit di Tiptap ha i suoi, diversi: ⌘⇧7, ⌘⇧8, ⌘⇧B). **Riparato il 18 novembre:**
+  la superficie ha i tasti della tabella (⌘H, ⇧⌘H, ⌘L, ⌘⌥L, ⌘', ⌘⌥C, ⌘K) e fanno la stessa cosa del
+  bottone; ⇧⌘H e ⌘⌥C il motore li fa come EasyMDE (`heading-bigger`, `code-block`). Prova 11g di
+  `prova-appunti-visuale.js`, vista rossa. ⚠️ ⌘H nell'app vera non arriva mai all'appunto, né qui né
+  in Markdown, già su `main`: l'app non imposta un menu suo, e quello di serie del Mac ha ⌘H =
+  «Nascondi». La prova lo preme via CDP, che il menu non lo attraversa. Da decidere con l'utente:
+  un altro tasto per «titolo più piccolo», o un menu dell'app senza «Nascondi» su ⌘H.
+  Notato strada facendo: il bottone `</>` della barra nella superficie fa il codice IN LINEA, in
+  Markdown il blocco di codice.
 
 **Che cosa ha descritto poi l'utente, e che cosa si è trovato:**
 - **Elenco numerato.** Nella superficie i sottolivelli si vedono giusti; chiuso il blocco (anteprima,

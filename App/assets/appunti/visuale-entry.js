@@ -323,6 +323,7 @@ function normalizza(json) { return schema().nodeFromJSON(json).toJSON(); }
 const COMANDI = {
   bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(), code: c => c.toggleCode(),
   quote: c => c.toggleBlockquote(), 'unordered-list': c => c.toggleBulletList(), 'ordered-list': c => c.toggleOrderedList(),
+  'code-block': c => c.toggleCodeBlock(),
 };
 
 /**
@@ -383,14 +384,18 @@ function crea(el, op) {
     /** I bottoni della barra di APPUNTI che il motore sa fare da sé. */
     comando(nome) {
       const c = editor.chain().focus();
+      const n = editor.isActive('heading') ? editor.getAttributes('heading').level : 0;
       if (nome === 'heading') {
-        // Come il bottone di EasyMDE: paragrafo → titolo 1 → … → titolo 6 → paragrafo.
-        const n = editor.isActive('heading') ? editor.getAttributes('heading').level : 0;
+        // Come il bottone (e ⌘H) di EasyMDE: paragrafo → titolo 1 → … → titolo 6 → paragrafo.
         return (n >= 6 ? c.setParagraph() : c.setHeading({ level: n + 1 })).run();
+      }
+      if (nome === 'heading-bigger') {
+        // ⇧⌘H di EasyMDE, il verso opposto: paragrafo → titolo 6 → … → titolo 1 → paragrafo.
+        return (n === 1 ? c.setParagraph() : c.setHeading({ level: n ? n - 1 : 6 })).run();
       }
       return COMANDI[nome] ? COMANDI[nome](c).run() : false;
     },
-    sa: nome => nome === 'heading' || !!COMANDI[nome],
+    sa: nome => nome === 'heading' || nome === 'heading-bigger' || !!COMANDI[nome],
     /**
      * Il menu ¶: 0 = testo, 1–6 = titolo, sul blocco dove sta la selezione. ⚠️ Una voce d'elenco che
      * diventa titolo ESCE dall'elenco (che si divide in due): nel dialetto un titolo dentro una voce
