@@ -27,7 +27,11 @@ assert.deepEqual(s.stili.filter(r=>r.id.includes('-drawably')).map(r=>r.pacchett
 for(const r of s.stili)V.leggi(JSON.stringify(r.pacchetto),r.pacchetto.tipo);
 assert.equal(s.stili.find(r=>r.id==='slot-0').pacchetto.nome,'Personale');
 let n=R.cambia(s,{tipo:'visibilita',id:'slide-essenziale',nascosto:true});assert(n.stili.find(r=>r.id==='slide-essenziale').nascosto);
-n=R.cambia(n,{tipo:'salva',id:'slide-essenziale',pacchetto:p});assert(n.stili.find(r=>r.id==='slide-essenziale').nascosto,'personalizzare non rende visibile uno stile nascosto');
+// I preinstallati si clonano soltanto (18 novembre 2026): riscriverne uno identico va, cambiarlo no.
+assert.throws(()=>R.cambia(n,{tipo:'salva',id:'slide-essenziale',pacchetto:p}),/non si modificano: clonalo/);
+n=R.cambia(n,{tipo:'salva',id:'slide-essenziale',pacchetto:n.stili.find(r=>r.id==='slide-essenziale').pacchetto});
+n=R.cambia(n,{tipo:'salva',id:'mia-slide',pacchetto:R.clona(n.stili,'slide-essenziale')});n=R.cambia(n,{tipo:'visibilita',id:'mia-slide',nascosto:true});
+n=R.cambia(n,{tipo:'salva',id:'mia-slide',pacchetto:{...p,nome:'Mia slide'}});assert(n.stili.find(r=>r.id==='mia-slide').nascosto,'personalizzare non rende visibile uno stile nascosto');
 n=R.cambia(n,{tipo:'visibilita',id:'slide-essenziale',nascosto:false});assert(!n.stili.find(r=>r.id==='slide-essenziale').nascosto);
 assert.throws(()=>R.cambia(n,{tipo:'elimina',id:'slide-essenziale'}),/preinstallati/);
 n=R.cambia(n,{tipo:'elimina',id:'importato-slide-0'});assert(!R.leggi(JSON.stringify(n)).stili.some(r=>r.id==='importato-slide-0'),'la cancellazione degli importati resta alla riapertura');

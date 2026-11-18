@@ -47,7 +47,10 @@ async function frame(espressione='document.querySelector("#presentaPane iframe")
   await c.val('vault.presentazioni.comando({azione:"sessione",corso:"biologia",sessionId:ZainoPresenta.regia.stato.sessionId,comando:"chiudi"})');await aspetta('!ZainoPresenta.regia');
   await c.val('ZainoPresenta.chiudi()');await c.val("ZainoTuning.apri('mappa','mappa-squig-graphite')");
   const W='document.querySelector(".tuning-finestra>iframe")?.contentWindow';await aspetta('!!'+W+'?.ZainoTuningAmbiente');A.equal(await c.val(W+'.document.querySelectorAll(".mcontorno-squig").length'),7);await foto('mappa');
-  await c.val('[...document.querySelectorAll(".tuning-finestra button")].find(e=>e.getAttribute("aria-label")==="Chiudi").click()');await aspetta('!document.querySelector(".tuning-finestra")');await clic('#settingsClose');
+  // Squig è preinstallato: TUNING ne apre una copia mai salvata, e la x chiede se scartarla. Si scarta.
+  {await c.invia('Page.enable');const sì=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:true});};c.ws().on('message',sì);
+   try{await c.val('[...document.querySelectorAll(".tuning-finestra button")].find(e=>e.getAttribute("aria-label")==="Chiudi").click()');await aspetta('!document.querySelector(".tuning-finestra")');}finally{c.ws().off('message',sì);}}
+  await clic('#settingsClose');
   await c.val('ZainoTuning.apri("navbar")');const root=(await c.invia('DOM.getDocument')).result.root.nodeId,nodeId=(await c.invia('DOM.querySelector',{nodeId:root,selector:'#tuningFile'})).result.nodeId;
   await c.invia('DOM.setFileInputFiles',{nodeId,files:[path.resolve(__dirname,'../../App/guida-zaino/download/stili/taccuino-blu.zaino-stile.json')]});await aspetta('ZainoRaccolta.elenco("navbar").some(r=>r.pacchetto.nome==="Taccuino blu")');
   const importato=await c.val('ZainoRaccolta.elenco("navbar").find(r=>r.pacchetto.nome==="Taccuino blu").id');await clic('.tuning-card[data-stile-id="'+importato+'"] [aria-haspopup=menu]');await c.val('[...document.querySelectorAll(".tuning-menu button")].find(e=>e.textContent==="Modifica").click()');await aspetta('!!'+W+'?.ZainoTuningAmbiente');
