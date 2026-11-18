@@ -21,7 +21,7 @@
    bolla non si apre, si apre l'elenco nativo, le voci non sono quelle, Esc o fuoco o valore sbagliati,
    l'oggetto si sposta) o una differenza di vestito, di posto o di scala dal riferimento.
    (MENU_BOLLA_SEVERO=0 lascia rossi solo i guasti di funzione: serve a fotografare un ramo in corso.)
-   Una superficie che non si apre viene scritta fra le non raggiunte, con ciò che si è provato.
+   Una superficie che non si apre viene scritta fra le non raggiunte, con ciò che si è provato, e fa ROSSA la prova.
 
    ⚠️ L'altezza della voce (la scala dei comandi, --tb-h) è tenuta distinta dal resto del vestito, e
    la tabella la scrive accanto a quella del campo: al primo giro (commit b018a1d) la bolla prendeva la
@@ -456,7 +456,7 @@ async function supTabella(){
 async function supComponenti(){
  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')&&!!ZainoPresenta.documento`,'PRESENTA con la presentazione di prova');
  const dopo=async()=>{await due();await c.pausa(300);};
- for(const [N,voce,D,scelta] of [['Dialogo «Componenti Squig»','Componenti Squig…','.squig-dialog:not(.drawably-dialog)','.squig-scelta'],['Dialogo «Componenti Drawably»','Componenti Drawably…','.drawably-dialog','.drawably-scelta']]){
+ for(const [N,voce,D,scelta] of [['Dialogo «Componenti Squig»','Da Squig','.squig-dialog:not(.drawably-dialog)','.squig-scelta'],['Dialogo «Componenti Drawably»','Da Drawably','.drawably-dialog','.drawably-scelta']]){
   try{
    await chiudiTutto();await c.val(`ZainoPresenta.selezionaOggetto('@titolo')`);await comando('Inserisci');await comando(voce);await wait(`!!document.querySelector(${q(D+'[open] '+scelta)})`,'il dialogo «'+voce+'»',60);await c.pausa(300);
    /* Il gruppo e le proprietà del componente scelto in apertura. */
@@ -717,7 +717,7 @@ function scriviRapporto(conto){
  const testo=['# Giro del menu a bolla — tabella scritta dalla prova','',
   'Scritta da `test/cdp/prova-menu-bolla-app.js` il '+new Date().toLocaleString('it-IT')+'. Finestra '+conto.finestra+'. Riferimento del vestito: la bolla di «Interlinea» nel dialogo delle tabelle di APPUNTI.','',
   '**'+conto.provate+' tendine provate** su '+conto.superfici+' superfici · '+conto.ok+' senza differenze · '+conto.rosse+' con un guasto di funzione o di voci · '+conto.posto+' con una differenza di posto · '+conto.vestito+' con una differenza di vestito o di contorno · '+conto.scala+' con la sola differenza di scala (voce alta 27 px invece di 40) · '+conto.nonProvate+' trovate ma non provate · '+NON_RAGGIUNTE.length+' non raggiunte.','',
-  'La scala, tendina per tendina: '+conto.scalaRiferimento+' hanno campo e voci alla scala del riferimento (40 px) · '+conto.scalaDensaCoerente+' hanno campo e voci alla scala densa (27 px): diverse dal riferimento, coerenti fra loro · **'+conto.scalaStonata+' hanno il campo alto 40 (o 32) px e le voci alte 27**. Anello di fuoco (:focus-visible) sulla voce all’apertura col mouse: '+conto.anelli+' aperture.','',
+  'La scala, tendina per tendina: '+conto.scalaRiferimento+' hanno campo e voci alla scala del riferimento (40 px) · '+conto.scalaDensaCoerente+' hanno campo e voci alla scala densa (27 px): diverse dal riferimento, coerenti fra loro · **'+conto.scalaStonata+' hanno il campo e le voci di altezze diverse** (quali e quanto: la colonna «campo → voce»). Anello di fuoco (:focus-visible) sulla voce all’apertura col mouse: '+conto.anelli+' aperture.','',
   '## Il riferimento','','```json',JSON.stringify(RIF,null,1),'```','','## Tendine provate','',...righe,'','## Non raggiunte','',...non,'',
   '## Iframe di TUNING','','```json',JSON.stringify(S.iframe||null,null,1),'```','','## Note del giro','',...NOTE.map(n=>'- '+n),''].join('\n');
  fs.writeFileSync(path.join(FOTO,'tabella.md'),testo);
@@ -782,12 +782,15 @@ async function principale(){
  const rosse=ESITI.filter(e=>e.differenze.some(d=>d.tipo==='funzione'||d.tipo==='voci'));
  console.log('');
  console.log(conto.provate+' tendine provate su '+conto.superfici+' superfici, '+conto.foto+' foto in '+FOTO);
- console.log('  scala: '+conto.scalaRiferimento+' come il riferimento (40 px) · '+conto.scalaDensaCoerente+' dense e coerenti col campo (27 px) · '+conto.scalaStonata+' con campo alto e voci basse · anello di fuoco in '+conto.anelli+' aperture');
+ console.log('  scala: '+conto.scalaRiferimento+' come il riferimento (40 px) · '+conto.scalaDensaCoerente+' dense e coerenti col campo (27 px) · '+conto.scalaStonata+' con campo e voci di altezze diverse · anello di fuoco in '+conto.anelli+' aperture');
  console.log('  senza differenze: '+conto.ok+' · guasti di funzione o di voci: '+conto.rosse+' · differenze di posto: '+conto.posto+' · di vestito: '+conto.vestito+' · di sola scala (27 px invece di 40): '+conto.scala+' · non raggiunte: '+NON_RAGGIUNTE.length);
  for(const e of rosse)for(const d of e.differenze.filter(d=>d.tipo==='funzione'||d.tipo==='voci'))console.log('  ✗ '+e.superficie+' › '+e.tendina+(d.tema?' ['+d.tema+']':'')+': '+d.che+' — atteso '+q(d.atteso)+', trovato '+q(d.trovato));
  for(const n of NON_RAGGIUNTE)console.log('  – non raggiunta: '+n.superficie+' › '+n.tendine);
  const severo=process.env.MENU_BOLLA_SEVERO!=='0'&&ESITI.some(e=>e.esito==='differenza');
- if(rosse.length||severo){console.log('✗ Menu a bolla, giro dell’app: '+rosse.length+' tendine con un guasto (tabella.md accanto alle foto)');process.exitCode=1;}
+ /* ⚠️ Una superficie NON raggiunta fa rossa la prova (cancelletto del 18 novembre 2026): i dialoghi di Squig e Drawably
+    erano finiti fra le non raggiunte quando le voci erano diventate «Da Squig» e «Da Drawably», e la prova restava verde
+    guardando 74 tendine su 87. Un verde che non ha guardato non prova niente. */
+ if(rosse.length||severo||NON_RAGGIUNTE.length){console.log('✗ Menu a bolla, giro dell’app: '+rosse.length+' tendine con un guasto, '+NON_RAGGIUNTE.length+' superfici non raggiunte (tabella.md accanto alle foto)');process.exitCode=1;}
  else console.log('✓ Menu a bolla, giro dell’app: ogni tendina provata apre la bolla, con le voci del select, e si chiude con Esc senza cambiare niente');
  c.ws().close();
 }
