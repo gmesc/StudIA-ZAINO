@@ -4,7 +4,7 @@ ZAINO include **155 componenti di Squig**, disponibili senza connessione. La lor
 
 ## Scegli uno stile coordinato
 
-Apri **Impostazioni → TUNING** e cerca **Squig**. Trovi una tessera Squig in Mappe, una in Slide e una in Navbar. Apri **… → Aspetto**, prova la demo e salva una variante personale con il nome che preferisci.
+Apri **Impostazioni → TUNING** e cerca **Squig**. Trovi una tessera Squig in Mappe, una in Slide e una in Navbar. Apri **… → Modifica**, prova la demo e salva una variante personale con il nome che preferisci.
 
 - **Mappe:** palette neutra color grafite, Patrick Hand e contorni disegnati a mano. Il preset non usa toni blu: il colore del bordo serve a distinguere le parentele dei nodi. Un nodo senza colore usa il neutro dello stile, inizialmente gray-400. Nel pannello Aspetto puoi scegliere **Tratto dei riquadri → Squig · a mano** anche per uno stile personale. Nei nodi con immagine gli angoli superiori restano retti; il raggio si applica a quelli inferiori.
 - **Slide:** sfondo chiaro e tipografia con il blu originale di Squig. Applica lo stile da **Stili e layout → Stili della community…** in PRESENTA. Per aggiungere riquadri, schede e altre figure Squig usa la libreria descritta sotto.

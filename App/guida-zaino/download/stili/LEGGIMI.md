@@ -9,7 +9,7 @@ Usa una copia di ZAINO che mostri **Impostazioni → TUNING**. La galleria occup
 1. Apri **Impostazioni → TUNING → Navbar → Nuovo stile**.
 2. Dai un nome, per esempio **Percorso bosco**. La demo contiene tre argomenti, ciascuno con due approfondimenti: non serve una presentazione personale.
 3. Scegli la variante **Schede** (`tabs`), font Atkinson, testo scuro e uno sfondo attivo verde chiaro. Prova i passi della demo e regola bordi, spaziature e ingrandimento attivo.
-4. Premi **Salva stile** e **Chiudi**. Lo stile compare nella raccolta. Se chiudi prima di salvare puoi scartare la bozza: non rimane una tessera vuota.
+4. Premi la spunta **Salva stile**: salva e chiude la finestra. Lo stile compare nella raccolta. Se chiudi prima di salvare puoi scartare la bozza: non rimane una tessera vuota.
 5. In una nuova presentazione inserisci la Navbar, apri **Aspetto → Intera navbar → Stili della community…** e applica **Percorso bosco**. Per distribuirlo scegli **… → Esporta** in TUNING.
 
 **Nuovo stile** è disponibile anche per Mappe e Slide. Parte da una base inclusa nell’app e crea una variante indipendente: i preset esistenti restano disponibili.
@@ -40,11 +40,11 @@ Il **bordo del nodo** indica il colore assegnato al nodo o al suo gruppo di pare
 
 In **Stile e sfondo** puoi scegliere il tratto **Regolare**, **Squig · a mano** o **Drawably · a mano**. **Angoli dei nodi** regola il raggio; nei nodi con immagine gli angoli superiori restano retti e quelli inferiori seguono il valore scelto. **Spessore dei tratti** cambia anche la resa delle punte; **Dimensione delle frecce** permette di regolarle separatamente. Queste opzioni sono disponibili sia nella demo TUNING sia nella mappa.
 
-**Fusione dei contenuti → Moltiplica (Multiply)** fonde nodi, immagini, testi e collegamenti con lo sfondo. Per osservarne l’effetto usa uno sfondo con texture o una tinta e un’immagine con zone bianche. Dopo aver modificato una demo, premi **Salva stile** per conservarne l’aspetto.
+**Fusione dei contenuti → Moltiplica (Multiply)** fonde nodi, immagini, testi e collegamenti con lo sfondo. Per osservarne l’effetto usa uno sfondo con texture o una tinta e un’immagine con zone bianche. Dopo aver modificato una demo, premi la spunta **Salva stile** per conservarne l’aspetto.
 
 ## Carica uno sfondo
 
-In **TUNING → Mappe** o **Slide**, scegli **Carica sfondo…**. Seleziona un file **SVG, PNG, JPEG o WebP** entro **10 MiB**, controlla l’anteprima e premi **Usa sfondo**. Si apre una nuova bozza di stile: assegna il nome e premi **Salva stile**. Nella finestra **Aspetto** di uno stile esistente trovi lo stesso pulsante per sostituire lo sfondo conservando gli altri dettagli.
+In **TUNING → Mappe** o **Slide**, scegli **Carica sfondo…**. Seleziona un file **SVG, PNG, JPEG o WebP** entro **10 MiB**, controlla l’anteprima e premi **Usa sfondo**. Si apre una nuova bozza di stile: assegna il nome e premi la spunta **Salva stile**. Nella finestra **Aspetto** di uno stile esistente trovi lo stesso pulsante per sostituire lo sfondo conservando gli altri dettagli.
 
 - **Slide:** il frame standard è **1280 × 720, rapporto 16:9**. Per esempio, un’immagine **1920 × 1080** riempie il frame senza deformazioni. **Riempi** conserva le proporzioni e taglia i bordi quando il rapporto è diverso; **Immagine intera** conserva tutto e può lasciare margini. Per presentazioni con misure diverse usa il loro rapporto larghezza/altezza.
 - **Mappe, Pattern:** il tassello si ripete e si muove insieme ai nodi durante spostamento e zoom. Regola la larghezza del tassello; l’altezza mantiene il rapporto originale. È adatto a reticoli e texture ripetibili.
@@ -62,8 +62,8 @@ Uno stile con sfondo personale richiede una versione di ZAINO che mostri **Caric
 
 1. Scarica un file `.zaino-stile.json` dalla piattaforma della community. Per la prima prova puoi usare [Bosco](bosco.zaino-stile.json), incluso in questo kit. Se hai scaricato uno ZIP, scompattalo prima.
 2. Apri **Impostazioni → TUNING → Importa stile…**. ZAINO riconosce il tipo, verifica il formato e aggiunge il file alla galleria.
-3. Apri **… → Aspetto** sulla tessera. Per slide e navbar compare l’editor PRESENTA con **3 slide principali e 2 approfondimenti ciascuna**. Per le mappe compare l’editor MAPPE con **7 nodi, 2 immagini e 6 collegamenti, di cui 3 con parole di collegamento**.
-4. Usa i comandi sotto l’anteprima e seleziona gli elementi della demo per modificarne l’aspetto. La scaletta permette di controllare slide principali e approfondimenti. Per lo stile slide, il salvataggio ricava l’aspetto dalla slide selezionata. **Salva stile** conserva le modifiche nella raccolta; **Chiudi** chiede conferma per scartare quelle non salvate. Nome, autore e licenza sono nella sezione in alto.
+3. Apri **… → Modifica** sulla tessera. Per slide e navbar compare l’editor PRESENTA con **3 slide principali e 2 approfondimenti ciascuna**. Per le mappe compare l’editor MAPPE con **7 nodi, 2 immagini e 6 collegamenti, di cui 3 con parole di collegamento**.
+4. Usa i comandi sotto l’anteprima e seleziona gli elementi della demo per modificarne l’aspetto. La scaletta permette di controllare slide principali e approfondimenti. Per lo stile slide, il salvataggio ricava l’aspetto dalla slide selezionata. La spunta **Salva stile** conserva le modifiche nella raccolta e chiude la finestra; la **x** (**Chiudi**) chiede conferma per scartare quelle non salvate. Nome, autore e licenza sono nella sezione in alto.
 5. Chiudi la finestra e applica lo stile nel tuo editor, come indicato nella tabella seguente. Gli stili applicati sono incorporati nei file di mappe e presentazioni: **viaggiano con lo zaino**, anche se chi lo apre non li ha importati nella propria raccolta. Le demo di TUNING non scrivono nei materiali personali.
 
 Il menu **…** contiene **Aspetto**, **Esporta**, **Nascondi** (o **Mostra**, se lo stile è nascosto). Per gli stili **personali o importati** compare anche **Elimina**, con conferma. Gli stili **preinstallati** possono essere modificati e nascosti, ma non cancellati.
