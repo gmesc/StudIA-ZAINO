@@ -7,11 +7,24 @@
      approfondimento, che Indietro e Avanti percorrono in tondo (`vicina`). Le slide restano 3×3. */
   d.stacks=(p.tipo==='navbar'?['La foresta']:['La foresta','Le piante','Gli animali']).map((nome,h)=>({id:id(),slides:[nome,'Osserviamo da vicino','Colleghiamo le idee'].map((titolo,v)=>{
    const s=M.slide(id);s.title=v?nome+' · '+titolo:titolo;
-   s.blocks=[{id:id(),type:'title',slot:'title',markdown:s.title,style:{box:{x:8,y:12,width:84,height:18},fontSize:54,color:'#0f766e'}},{id:id(),type:'text',slot:'body',markdown:['Ogni elemento della foresta è collegato agli altri.','La luce, l’acqua e il suolo permettono alla vita di crescere.','Osserva i dettagli e scopri nuove relazioni.'][v],style:{box:{x:8,y:36,width:84,height:42},fontSize:32,color:'#20242b'}},{...M.modelloComune('navbar'),id:id()}];return s;
+   s.blocks=[{id:id(),type:'title',slot:'title',markdown:s.title,style:{box:{x:8,y:12,width:84,height:18},fontSize:54,color:'#0f766e'}},{id:id(),type:'text',slot:'body',markdown:['Ogni elemento della foresta è collegato agli altri.','La luce, l’acqua e il suolo permettono alla vita di crescere.','Osserva i dettagli e scopri nuove relazioni.'][v],style:{box:{x:8,y:36,width:84,height:42},fontSize:32,color:'#20242b'}},navbarDemo(p,id)];
+   // Nella demo della navbar si vedono solo lo sfondo e la navbar (18 novembre 2026): i suoi step prendono il nome dal titolo della slide, non dal blocco.
+   if(p.tipo==='navbar')s.blocks=s.blocks.filter(b=>b.type==='navbar');return s;
   })}));
   if(p.tipo==='slide')d=M.applica(d,{tipo:'stilePresentazione',slideId:d.stacks[0].slides[0].id,tema:{...p.stile,nome:p.nome},community:true,tutte:true});
   else for(const pos of M.posizioni(d))pos.slide.blocks=pos.slide.blocks.map(b=>b.type==='navbar'?S.bloccoNavbar(b,p.stile):b);
   return M.esigi(d);
+ }
+ /* La navbar della demo sta AL CENTRO della slide (richiesta dell'utente del 18 novembre 2026: «metti la navbar al
+    centro dello schermo con lo sfondo visibile a schermo intero»), larga se orizzontale e alta se verticale. Il
+    riquadro non fa parte dello stile (ZainoStili.navbar non lo legge): è solo dove la demo la mostra. */
+ function boxNavbar(orientamento){return orientamento==='vertical'?{x:38,y:20,width:24,height:60}:{x:4,y:42,width:92,height:16};}
+ function navbarDemo(p,id){const b={...M.modelloComune('navbar'),id:id()};if(p.tipo==='navbar')b.style={...b.style,box:boxNavbar(p.stile?.orientation)};return b;}
+ /* La slide che COPRE l'area (come uno sfondo «Riempi»): 16:9, centrata, tagliata ai lati che avanzano. */
+ function copertura(area){
+  if(!area||!(area.larghezza>0)||!(area.altezza>0))return null;
+  const larghezza=Math.max(area.larghezza,area.altezza*16/9),altezza=larghezza*9/16,t=v=>Math.round(v*10)/10;
+  return {larghezza:t(larghezza),altezza:t(altezza),sinistra:t((area.larghezza-larghezza)/2),sopra:t((area.altezza-altezza)/2)};
  }
  function mappa(){return {nodi:[
   {id:'foresta',testo:'La foresta'},{id:'piante',testo:'Piante'},{id:'animali',testo:'Animali'},
@@ -42,5 +55,5 @@
   return {larghezza:t(larghezza),altezza:t(altezza),sinistra:t((area.larghezza-px.w)/2-px.x),sopra:t((area.altezza-px.h)/2-px.y),
    taglio:{alto:t(px.y),destra:t(larghezza-px.x-px.w),basso:t(altezza-px.y-px.h),sinistra:t(px.x)}};
  }
- return {presentazione,mappa,estrai,vicina,ritaglio};
+ return {presentazione,mappa,estrai,vicina,ritaglio,boxNavbar,copertura};
 });

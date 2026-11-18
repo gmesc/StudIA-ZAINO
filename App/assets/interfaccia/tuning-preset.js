@@ -63,8 +63,9 @@
   function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;}catch(e){output.textContent=e.message;salva.disabled=true;}}
   function cambia(k,v){if(v===undefined||v===null||v===''||v===false)delete valore[k];else valore[k]=v;modificato=true;aggiorna();ritocca();}
   // La forma del `campo` di squig/ui.js: etichetta sopra, `select` o casella o numero dentro `.presenta-campo`.
-  function campo(nomeCampo,v,fn,{opzioni,tipo:t='text',min,max,step,unita}={}){
-   const label=E('label',undefined,'presenta-campo'),input=E(opzioni?'select':'input');input.setAttribute('aria-label',nomeCampo);label.append(E('span',nomeCampo));
+  function campo(nomeCampo,v,fn,{opzioni,tipo:t='text',min,max,step,unita,etichetta}={}){
+   // etichetta: il testo a schermo, quando è più corto del nome accessibile (i numeri di una zona, sotto il suo titoletto).
+   const label=E('label',undefined,'presenta-campo'),input=E(opzioni?'select':'input');input.setAttribute('aria-label',nomeCampo);label.append(E('span',etichetta||nomeCampo));
    if(opzioni)for(const [x,testo]of opzioni)input.add(new Option(testo,x));else{input.type=t;if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;}
    if(t==='checkbox')input.checked=!!v;else input.value=v??'';
    input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(t==='checkbox'?input.checked:t==='number'?(input.value===''?undefined:Number(input.value)):input.value);};
@@ -103,15 +104,16 @@
    /* Tre zone, quattro numeri ciascuna, in percentuali della slide; la zona delle immagini si può spegnere
       (le immagini stanno allora coi testi). Un numero vuoto o una zona che esce dalla slide è un errore
       DETTO sotto la testata, e la spunta «Salva layout» si spegne: ZainoPreset non salverebbe comunque. */
-   const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
-   const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'}));
+   const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],maiuscola=t=>t[0].toUpperCase()+t.slice(1),NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
+   const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%',etichetta:maiuscola(n)}));
    const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
    const spazio=campo('Spazio fra gli oggetti',valore.spazio,x=>{valore.spazio=x;modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'});
-   /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026): la prima colonna ha la
-      casella della zona delle immagini nella riga delle immagini e lo spazio fra gli oggetti in quella dei testi;
-      i quattro numeri di ogni zona restano incolonnati con quelli delle altre (cinque colonne uguali: .squig-riga). */
-   const vuoto=E('span');vuoto.setAttribute('aria-hidden','true');
-   campi.append(riga(vuoto,...zona('titolo')),riga(propria,...immagini),riga(spazio,...zona('testi')));
+   /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026). Ogni riga comincia col
+      TITOLETTO della sua zona, e i quattro numeri si chiamano solo X, Y, Larghezza, Altezza (il nome accessibile resta
+      «Titolo · X»…); in fondo la casella della zona delle immagini e lo spazio fra gli oggetti. I numeri restano
+      incolonnati con quelli delle altre zone (colonne uguali: .squig-riga). */
+   const titoletto=t=>{const e=E('strong',t,'note-tabella-titoletto tuning-titoletto-riga');e.setAttribute('role','heading');e.setAttribute('aria-level','3');return e;};
+   campi.append(riga(titoletto('Titolo'),...zona('titolo')),riga(titoletto('Immagini'),...immagini,propria),riga(titoletto('Testi'),...zona('testi'),spazio));
    ritocca=()=>{for(const l of immagini)l.querySelector('input').disabled=!valore.immagini;};
   }
   d.append(bar,identita,output,corpo);

@@ -92,6 +92,12 @@
 
  function pronto(w){datiAmbiente(w);for(const b of finestra.querySelectorAll('[data-attendi-editor]'))b.disabled=false;}
  function cambiato(w){datiAmbiente(w);modificato=true;}
+ /* «Carica sfondo…» non sta più nella testata (richiesta dell'utente del 18 novembre 2026): è un bottone delle
+    impostazioni, nell'iframe (la sezione Sfondo della slide, la griglia della mappa), che chiama questo. */
+ async function sfondoAmbiente(w){
+  const p=await w.ZainoTuningAmbiente.leggi();datiAmbiente(w);
+  ZainoSfondiUI.apri({tipo:corrente.pacchetto.tipo,valore:p.stile.sfondoPersonale,conferma:s=>{if(w!==ambienteFrame?.contentWindow)throw Error('L’editor è cambiato. Riapri lo sfondo.');w.ZainoTuningAmbiente.sfondo(s);modificato=true;}});
+ }
  function chiudiAmbiente(){if(!consentiUscita())return;finestra.close();}
  // La spunta salva e CHIUDE, come nelle altre finestre; se lo stile non si salva, la finestra resta aperta con l'errore.
  async function salvaAmbiente(){
@@ -109,8 +115,7 @@
   const identita=identitaStile([['Nome',nome],['Autore',autore]],()=>{modificato=true;});
   // ⚠️ Niente avviso fisso sotto la testata («Lo stile viene ricavato dalla slide selezionata.», tolto il 18 novembre 2026): qui solo gli errori.
   const output=E('output');output.setAttribute('role','status');
-  const carica=bottone('Carica sfondo…',async()=>{const w=ambienteFrame.contentWindow,p=await w.ZainoTuningAmbiente.leggi();ZainoSfondiUI.apri({tipo:corrente.pacchetto.tipo,valore:p.stile.sfondoPersonale,conferma:s=>{if(w!==ambienteFrame?.contentWindow)throw Error('L’editor è cambiato. Riapri lo sfondo.');w.ZainoTuningAmbiente.sfondo(s);modificato=true;}});});carica.hidden=corrente.pacchetto.tipo==='navbar';carica.disabled=true;carica.dataset.attendiEditor='';
-  const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';bar.append(titolo,E('span',undefined,'tbspazio'),carica,icona('Chiudi','x',chiudiAmbiente),salva);
+  const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';bar.append(titolo,E('span',undefined,'tbspazio'),icona('Chiudi','x',chiudiAmbiente),salva);
   ambienteFrame=E('iframe');ambienteFrame.title='Editor demo · '+nomi[corrente.pacchetto.tipo];ambienteFrame.src='assets/interfaccia/tuning-ambiente.html';
   finestra.append(bar,identita,output,ambienteFrame);finestra.addEventListener('cancel',e=>{e.preventDefault();chiudiAmbiente();});finestra.addEventListener('close',()=>{finestra.remove();finestra=ambienteFrame=null;modificato=false;ultimoFocus?.focus();});
   finestra.metadati=()=>({nome:nome.value,...(autore.value.trim()?{autore:autore.value.trim()}:{}),...(origine.licenza?{licenza:origine.licenza}:{})});
@@ -145,7 +150,7 @@
  }
  function mostra(){if(!mostrato){prepara();mostrato=true;}if(!sporco())carica();}
  function apri(t,id){if(!consentiUscita()||ZainoTuningPreset.aperta())return;if(nomi[t]||preset(t))tipo=t;corrente=null;daAprire=id||null;vista='visibili';ricerca='';document.getElementById('settingsBtn').click();document.querySelector('[data-tab=tuning]').click();if(mostrato){aggiornaFiltri();ridisegna();}}
- window.ZainoTuning={mostra,apri,consentiUscita,datiAmbiente,framePresenta,vistaDemo,pronto,cambiato,metadati,identitaStile};
+ window.ZainoTuning={mostra,apri,consentiUscita,datiAmbiente,framePresenta,vistaDemo,pronto,cambiato,sfondoAmbiente,metadati,identitaStile};
  new MutationObserver(()=>{if(!document.getElementById('settingsModal').hidden&&document.getElementById('settingsModal').dataset.tuning==='true')mostra();}).observe(document.getElementById('settingsModal'),{attributes:true,attributeFilter:['hidden']});
  if(document.getElementById('settingsModal').dataset.tuning==='true')mostra();
 })();

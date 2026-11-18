@@ -49,6 +49,8 @@
    const griglia=aspetto.querySelector('.mappa-aspetto-campi');
    griglia.querySelector('[data-aspetto=font]').closest('label').after(cursore('fsNodo','Testo dei nodi',9,20),cursore('fsRel','Testo dei legami',8,18));
    griglia.querySelector('[data-aspetto=legame]').closest('label').after(tendina('linee','Stile delle linee',[['curva','Curve'],['dritto','Dritte'],['orto','A squadra']]));sincronizzaLeve();
+   // «Carica sfondo…» accanto allo Sfondo, non più nella testata della finestra (18 novembre 2026).
+   const personale=E('label','Sfondo personale'),carica=E('button',undefined,'tbtn tuning-carica-sfondo');carica.type='button';UiIcone.imposta(carica,'image','Carica sfondo…');carica.append(E('span','Carica sfondo…'));carica.onclick=()=>ponte.sfondoAmbiente(window).catch(e=>toast(e.message));personale.append(carica);griglia.querySelector('[data-aspetto=sfondo]').closest('label').after(personale);
    adatta();let drag=null;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:[...vb]};svg.setPointerCapture(e.pointerId);});svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),scale=Math.max(vb[2]/r.width,vb[3]/r.height);vb=[drag.vb[0]-(e.clientX-drag.x)*scale,drag.vb[1]-(e.clientY-drag.y)*scale,vb[2],vb[3]];svg.setAttribute('viewBox',vb.join(' '));for(const r of svg.querySelectorAll('.msfondo>rect'))['x','y','width','height'].forEach((k,i)=>r.setAttribute(k,vb[i]));});svg.addEventListener('pointerup',()=>drag=null);svg.addEventListener('wheel',e=>{e.preventDefault();const s=e.deltaY>0?1.1:1/1.1;vb=[vb[0]+vb[2]*(1-s)/2,vb[1]+vb[3]*(1-s)/2,vb[2]*s,vb[3]*s];svg.setAttribute('viewBox',vb.join(' '));for(const r of svg.querySelectorAll('.msfondo>rect'))['x','y','width','height'].forEach((k,i)=>r.setAttribute(k,vb[i]));},{passive:false});
    window.ZainoTuningAmbiente={sfondo:s=>{ZainoSfondi.esigi(s);mappaAnnullabile();MAPPA.vista.aspetto={...MAPPA.vista.aspetto,sfondo:'personale',sfondoPersonale:M.copia(s)};mappaSincronizzaComandi();adatta();cambiata();},leggi:async()=>conMetadati(S.mappa(MAPPA.vista)),get demo(){return grafo;}};
   }else{
@@ -56,7 +58,11 @@
    for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/tipografia.js'])await script(f);
    let documento=D.presentazione(p),misura=()=>{};window.zainoAttivo=()=> 'tuning-demo';window.bancoVisibile=k=>k==='presenta';window.bancoMostra=()=>{};
    // Ogni cambio del documento rimisura l'anteprima: il riquadro della navbar può essersi spostato.
-   window.ZainoTuningDemo={tipo:p.tipo,cambiata:()=>{cambiata();misura();}};
+   /* Che cosa l'editor di PRESENTA fa diverso dentro TUNING (presentazioni/editor.js legge window.ZainoTuningDemo):
+      sezioni affiancate al posto delle schede e i righelli esterni (slide), la selezione invisibile (navbar), il
+      bottone «Carica sfondo…» nella sezione Sfondo. */
+   if(p.tipo==='slide')await script('assets/interfaccia/righelli.js');
+   window.ZainoTuningDemo={tipo:p.tipo,sezioni:p.tipo==='slide',righelli:p.tipo==='slide',selezioneNascosta:p.tipo==='navbar',caricaSfondo:()=>ponte.sfondoAmbiente(window).catch(e=>toast(e.message)),cambiata:()=>{cambiata();centraNavbar();misura();}};let centraNavbar=()=>{};
    window.vault={presentazioni:{async comando(o){
     if(o.azione==='frame')return {ok:true,url:await ponte.framePresenta(window)};
     if(o.azione==='vista')return ponte.vistaDemo(window,o.documento);
@@ -68,22 +74,36 @@
    },onCambiata:()=>{},onSessione:()=>{},onChiudi:()=>{}}};
    await script('assets/squig/ui.js');await script('assets/drawably/ui.js');await script('assets/presentazioni/editor.js');await ZainoPresenta.apri(documento.id);
    if(p.tipo==='navbar')ZainoPresenta.selezionaOggetto(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='navbar').id);
-   /* L'ANTEPRIMA (richieste dell'utente del 18 novembre 2026). Sta nella prima riga del lavoro, le impostazioni (schede
-      e campi) in basso, alte come in tutti gli editor di TUNING (tuning-ambiente.css). La slide resta 16:9 e si
-      adatta all'area; per la navbar si vede SOLO la navbar: la slide vera, ingrandita e ritagliata attorno al suo
-      riquadro (ZainoTuningDemoModello.ritaglio, provato in test/tuning.js), e Indietro e Avanti nell'angolo
-      percorrono il giro di slide della demo per vedere come si comporta. ⚠️ L'iframe dell'anteprima non si sposta
-      nel DOM (si ricaricherebbe): si posa con position:absolute nella sua riga della griglia. */
-   const lavoro=document.querySelector('.presenta-lavoro'),frame=lavoro.querySelector('.presenta-anteprima'),schede=lavoro.querySelector('.presenta-tabs');
+   /* L'ANTEPRIMA (richieste dell'utente del 18 novembre 2026). In alto la colonna delle miniature (solo slide) e
+      l'anteprima fino al bordo destro; sotto, da bordo a bordo, i campi: l'area delle impostazioni, alta come in
+      tutti gli editor di TUNING (.tuning-impostazioni). Niente schede: nella slide le sezioni stanno affiancate,
+      nella navbar ci sono solo i suoi campi. ⚠️ L'iframe dell'anteprima non si sposta nel DOM (si ricaricherebbe):
+      si posa con position:absolute nel lavoro; i campi invece si spostano sotto, nella griglia dell'editor.
+      - slide: la slide 16:9 adattata all'area, coi righelli esterni in basso e a sinistra (interfaccia/righelli.js);
+      - navbar: la slide COPRE l'area, con la navbar al centro (ZainoTuningDemoModello.copertura e boxNavbar), e
+        Indietro e Avanti nell'angolo percorrono il giro di slide della demo. */
+   const editor=document.querySelector('#presentaPane .presenta-editor'),lavoro=editor.querySelector('.presenta-lavoro'),frame=lavoro.querySelector('.presenta-anteprima'),campi=lavoro.querySelector('.presenta-campi');
+   campi.classList.add('tuning-impostazioni');editor.append(lavoro.querySelector('.presenta-aiuto'),campi);
+   const slideCorrente=()=>M.posizioni(ZainoPresenta.documento).find(x=>x.slide.id===ZainoPresenta.slideSelezionata)?.slide,R=p.tipo==='slide'?ZainoRighelli.SPESSORE:0;let rettangolo=null,righelli=null;
    misura=()=>{
-    const area={larghezza:lavoro.clientWidth,altezza:schede.offsetTop},pos=M.posizioni(ZainoPresenta.documento).find(x=>x.slide.id===ZainoPresenta.slideSelezionata);
-    const box=p.tipo==='navbar'?pos?.slide.blocks.find(b=>b.type==='navbar')?.style?.box:null,r=D.ritaglio(box||{x:0,y:0,width:100,height:100},area,box?{}:{margine:0});if(!r)return;
-    const t=r.taglio;Object.assign(frame.style,{width:r.larghezza+'px',height:r.altezza+'px',left:r.sinistra+'px',top:r.sopra+'px',clipPath:box?'inset('+t.alto+'px '+t.destra+'px '+t.basso+'px '+t.sinistra+'px)':''});frame.dataset.ritaglio=box?'navbar':'slide';
+    const area={larghezza:lavoro.clientWidth-R,altezza:lavoro.clientHeight-R};
+    if(p.tipo==='navbar'){const c=D.copertura(area);if(!c)return;Object.assign(frame.style,{width:c.larghezza+'px',height:c.altezza+'px',left:c.sinistra+'px',top:c.sopra+'px'});frame.dataset.ritaglio='navbar';return;}
+    const r=D.ritaglio({x:0,y:0,width:100,height:100},area,{margine:0});if(!r)return;
+    rettangolo={left:R+r.sinistra,top:r.sopra,width:r.larghezza,height:r.altezza};Object.assign(frame.style,{width:r.larghezza+'px',height:r.altezza+'px',left:rettangolo.left+'px',top:rettangolo.top+'px'});frame.dataset.ritaglio='slide';righelli?.aggiorna();
    };
    /* Si rimisura quando cambia l'area e quando l'editor ridisegna i campi (cambio di slide, di oggetto, Annulla anche
       quando riporta il documento pulito: lì `cambiata` non arriva). */
-   new ResizeObserver(()=>misura()).observe(lavoro);new MutationObserver(()=>misura()).observe(lavoro.querySelector('.presenta-campi'),{childList:true});
+   new ResizeObserver(()=>misura()).observe(lavoro);new MutationObserver(()=>misura()).observe(campi,{childList:true});
+   if(p.tipo==='slide'){
+    // Le linee guida sono dello stile: valgono per tutte le slide della demo, e si annullano con Annulla.
+    righelli=ZainoRighelli.crea({host:lavoro,rettangolo:()=>rettangolo,leggi:()=>slideCorrente()?.temaTesto?.guide||{x:[],y:[]},
+     scrivi:g=>{try{ZainoPresenta.modifica({tipo:'guide',slideId:ZainoPresenta.slideSelezionata,guide:g,tutte:true});}catch(e){toast(e.message);}misura();},
+     selezione:()=>slideCorrente()?.blocks.find(b=>b.id===ZainoPresenta.bloccoSelezionato)?.style?.box||null,
+     oggetti:()=>(slideCorrente()?.blocks||[]).filter(b=>!b.hidden&&b.style?.box).map(b=>b.style.box)});
+   }
    if(p.tipo==='navbar'){
+    // Cambiato l'orientamento, la navbar torna al centro con il riquadro adatto (in un passo che Annulla disfa).
+    centraNavbar=()=>{const s=slideCorrente(),b=s?.blocks.find(b=>b.type==='navbar');if(!b)return;const g=D.boxNavbar(b.orientation),x=b.style?.box||{};if(['x','y','width','height'].some(k=>x[k]!==g[k]))ZainoPresenta.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:{...b,style:{...b.style,box:g}}},{struttura:true});};
     const angolo=E('div',undefined,'tbar tuning-angolo');angolo.setAttribute('role','toolbar');angolo.setAttribute('aria-label','Prova la navbar');
     // Testo e icona, come Indietro e Avanti di «Prova la slide» (presentazioni/editor.js, testoBottone).
     for(const [nome,simbolo,passo]of [['Indietro','chevron-left',-1],['Avanti','chevron-right',1]]){const e=E('button',undefined,'tbtn');e.type='button';UiIcone.imposta(e,simbolo,nome);e.append(E('span',nome));e.onclick=()=>{ZainoPresenta.selezionaSlide(D.vicina(ZainoPresenta.documento,ZainoPresenta.slideSelezionata,passo));misura();};angolo.append(e);}

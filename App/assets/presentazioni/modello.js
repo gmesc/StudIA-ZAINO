@@ -76,9 +76,20 @@
   else if(!r.slots.some(c=>c?.toLowerCase()===r.ultimo)){const libero=r.slots.indexOf(null);if(libero>=0)r.slots[libero]=r.ultimo;else{r.slots.shift();r.slots.push(r.ultimo);}}
   return r;
  }
+ /* Le LINEE GUIDA di uno stile di slide (richiesta dell'utente del 18 novembre 2026): posizioni in percentuale della slide,
+    x le verticali e y le orizzontali, al più 40 per asse, arrotondate al centesimo, in ordine e senza doppioni. Si
+    creano coi righelli di TUNING, stanno nello stile (temaTesto.guide, così viaggiano con lo stile, con «Copia stile» e
+    con le slide nuove) e in PRESENTA si vedono e agganciano gli oggetti. */
+ const MAX_GUIDE=40;
+ function guide(v){
+  if(v==null)return {x:[],y:[]};if(typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>k!=='x'&&k!=='y'))throw Error('Linee guida non valide.');
+  const asse=a=>{if(a==null)return [];if(!Array.isArray(a)||a.length>MAX_GUIDE||a.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<0||n>100))throw Error('Linee guida non valide.');return [...new Set(a.map(n=>Math.round(n*100)/100))].sort((p,q)=>p-q);};
+  return {x:asse(v.x),y:asse(v.y)};
+ }
  function temaPersonale(v){
+  let g=null;if(v&&v.guide!==undefined){try{g=guide(v.guide);}catch(_){return null;}}
   if(!v||typeof v.nome!=='string'||!v.nome.trim()||v.nome.length>40||!Object.hasOwn(CARATTERI,v.font)||!['sfondo','colore','accento'].every(k=>typeof v[k]==='string'&&/^#[a-fA-F0-9]{6}$/.test(v[k]))||!['titolo','testo'].every(k=>Number.isFinite(v[k])&&v[k]>=12&&v[k]<=120))return null;
-  return {nome:v.nome.trim(),font:v.font,sfondo:v.sfondo,colore:v.colore,accento:v.accento,titolo:v.titolo,testo:v.testo,...(v.stileTitolo?{stileTitolo:copia(v.stileTitolo)}:{}),...(v.stileTesto?{stileTesto:copia(v.stileTesto)}:{}),...(v.carta?{carta:v.carta}:{}),...(v.sfondoPersonale?{sfondoPersonale:copia(F.esigi(v.sfondoPersonale))}:{})};
+  return {nome:v.nome.trim(),font:v.font,sfondo:v.sfondo,colore:v.colore,accento:v.accento,titolo:v.titolo,testo:v.testo,...(v.stileTitolo?{stileTitolo:copia(v.stileTitolo)}:{}),...(v.stileTesto?{stileTesto:copia(v.stileTesto)}:{}),...(v.carta?{carta:v.carta}:{}),...(v.sfondoPersonale?{sfondoPersonale:copia(F.esigi(v.sfondoPersonale))}:{}),...(g&&(g.x.length||g.y.length)?{guide:g}:{})};
  }
  // Anche una slide ancora vuota deve ricordare la tipografia importata.
  function baseTesto(s,type){
@@ -291,12 +302,19 @@
    d.settings.fontFamily=o.fontFamily;for(const {slide} of posizioni(d))if(slide.temaTesto){slide.temaTesto.font=o.fontFamily;for(const k of ['stileTitolo','stileTesto'])if(slide.temaTesto[k])delete slide.temaTesto[k].fontFamily;}for(const p of posizioni(d))for(const b of p.slide.blocks){if(b.style)b.style=senzaCarattere(b.style,o.fontFamily);if(b.richText)b.richText=carattereEreditato(b.richText,o.fontFamily);for(const i of b.items||[])if(i.richText)i.richText=carattereEreditato(i.richText,o.fontFamily);}
    return chiudi(d);
   }
+  // Le linee guida dello stile, su una slide o su tutte; vivono nel temaTesto, quindi serve uno stile applicato.
+  if(o.tipo==='guide'){
+   const g=guide(o.guide),slide=o.tutte?posizioni(d).map(p=>p.slide):[trova(d,o.slideId).slide];
+   if(slide.some(s=>!s.temaTesto))throw Error('Le linee guida appartengono a uno stile: applica prima uno stile alla slide.');
+   for(const s of slide){if(g.x.length||g.y.length)s.temaTesto.guide=g;else delete s.temaTesto.guide;}
+   return chiudi(d);
+  }
   if(o.tipo==='stilePresentazione'){
    const t=o.tema?temaPersonale(o.tema):STILI[o.stile];if(!t)throw Error('Stile non disponibile.');
    const slide=o.tutte?posizioni(d).map(p=>p.slide):[trova(d,o.slideId).slide];if(o.tutte)d.settings.fontFamily=t.font;
    if(o.community&&o.tutte&&(d.backgroundCommon||t.sfondoPersonale))d.backgroundCommon={background:t.sfondo,...(t.sfondoPersonale?{backgroundCustom:copia(F.esigi(t.sfondoPersonale))}:{})};
    for(const s of slide){
-    if(o.community||s.temaTesto)s.temaTesto={font:t.font,colore:t.colore,accento:t.accento,titolo:t.titolo||54,testo:t.testo||32,...(t.stileTitolo?{stileTitolo:copia(t.stileTitolo)}:{}),...(t.stileTesto?{stileTesto:copia(t.stileTesto)}:{})};
+    if(o.community||s.temaTesto)s.temaTesto={font:t.font,colore:t.colore,accento:t.accento,titolo:t.titolo||54,testo:t.testo||32,...(t.stileTitolo?{stileTitolo:copia(t.stileTitolo)}:{}),...(t.stileTesto?{stileTesto:copia(t.stileTesto)}:{}),...(t.guide?{guide:copia(t.guide)}:{})};
     if(o.community){if(!o.tutte&&sfondoCondiviso(d,s))s.backgroundIndependent=true;delete s.backgroundMedia;delete s.backgroundPattern;delete s.backgroundCustom;}
     s.background=t.sfondo;if(o.community&&t.carta){s.backgroundPattern=t.carta;if(o.tutte&&d.backgroundCommon)d.backgroundCommon={background:t.sfondo,backgroundPattern:t.carta};}if(o.community&&t.sfondoPersonale){delete s.backgroundPattern;if(o.tutte)delete s.backgroundIndependent;else s.backgroundCustom=copia(F.esigi(t.sfondoPersonale));}for(const b of s.blocks){if(o.community&&comune(b))continue;b.style={...T.aggiornaStile(b.style,{fontFamily:t.font}),color:b.type==='title'?t.accento:t.colore,fontSize:b.type==='title'?(t.titolo||54):(t.testo||32),lineHeight:b.type==='title'?1.15:1.4,...(o.community?(b.type==='title'?t.stileTitolo:['text','list'].includes(b.type)?t.stileTesto:{})||{}:{})};if(b.richText)b.richText=T.comune(carattereEreditato(b.richText,t.font),'color');for(const i of b.items||[])if(i.richText)i.richText=T.comune(carattereEreditato(i.richText,t.font),'color');}}
    sincronizzaComuni(d,trova(d,o.slideId).slide,id);return chiudi(d);
@@ -439,5 +457,5 @@
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {versione,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,ricordaColore,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,coloriPersonali,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {versione,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,ricordaColore,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,coloriPersonali,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });

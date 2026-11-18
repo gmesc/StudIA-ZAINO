@@ -36,8 +36,8 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.match(await c.val('(()=>{try{ZainoRaccolta.cambia({tipo:"salva",id:"mappa-lavagna",pacchetto:{...'+riga('mappa-lavagna')+'.pacchetto,nome:"Altro nome"}});return "salvato";}catch(e){return e.message;}})()'),/non si modificano: clonalo/,'la raccolta rifiuta di cambiare un preinstallato');
   const lavagna=await c.val(riga('mappa-lavagna')+'.pacchetto'),quanti=await c.val('ZainoRaccolta.elenco(null,true).length');
   await clona('mappa-lavagna');
-  // Testata: «Carica sfondo…», poi x e spunta di SOLA ICONA come «Componenti Squig».
-  A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-finestra .media-head button")].filter(b=>!b.hidden).map(b=>[b.getAttribute("aria-label")||b.textContent,b.textContent.trim(),!!b.querySelector("svg")])'),[['Carica sfondo…','Carica sfondo…',false],['Chiudi','',true],['Salva stile','',true]]);
+  // Testata: x e spunta di SOLA ICONA come «Componenti Squig»; «Carica sfondo…» sta nelle impostazioni (18 novembre 2026).
+  A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-finestra .media-head button")].filter(b=>!b.hidden).map(b=>[b.getAttribute("aria-label")||b.textContent,b.textContent.trim(),!!b.querySelector("svg")])'),[['Chiudi','',true],['Salva stile','',true]]);
   // La copia si chiama «… (copia)», e finché non la salvi non c'è: chiudere chiede se scartarla.
   A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia)');A.equal(await scarta(),1,'una copia mai salvata chiede conferma');A.equal(await c.val('ZainoRaccolta.elenco(null,true).length'),quanti,'scartata, la copia non entra nella raccolta');
   await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await foto('tuning-mappa');await salva();

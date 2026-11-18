@@ -101,5 +101,10 @@
 .tuning-finestra .tuning-preset-corpo .squig-riga>*{justify-self:start;max-width:100%}
 /* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */
 #tuningPane .tuning-campione .presenta-schema-modello{width:384px;height:216px;align-self:center}
-.tuning-preset-corpo .presenta-schema-modello{width:auto;height:min(100%,315px);max-width:100%;aspect-ratio:16/9;margin:0 auto}
-.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div:has(>.presenta-schema-modello){height:100%;display:flex;align-items:center;justify-content:center}
+/* L'anteprima del layout prende tutto lo spazio sopra le impostazioni (18 novembre 2026): 16:9, alta quanto l'area. */
+.tuning-preset-corpo .presenta-schema-modello{width:auto;height:100%;max-width:100%;aspect-ratio:16/9;margin:0 auto}
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div:has(>.presenta-schema-modello){width:100%;height:100%;box-sizing:border-box;padding:0;display:flex;align-items:center;justify-content:center}
+/* La tabella d'esempio ingrandita (18 novembre 2026): il campione è quello delle tessere, qui al doppio circa. */
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div:has(>table){width:auto;zoom:1.75}
+/* Il titoletto di una riga del layout: in testa alla riga, all'altezza delle etichette dei campi. */
+.tuning-finestra .tuning-preset-corpo .squig-riga>.tuning-titoletto-riga{align-self:start;padding-top:2px}

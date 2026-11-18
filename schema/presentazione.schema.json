@@ -254,6 +254,31 @@
                     },
                     "stileTesto": {
                       "$ref": "#/properties/stacks/items/properties/slides/items/properties/blocks/items/properties/style"
+                    },
+                    "guide": {
+                      "description": "Linee guida dello stile della slide, in percentuale: x le verticali, y le orizzontali (PresentaModello.guide).",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "type": "array",
+                          "maxItems": 40,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "y": {
+                          "type": "array",
+                          "maxItems": 40,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        }
+                      }
                     }
                   }
                 },
