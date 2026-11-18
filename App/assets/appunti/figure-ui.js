@@ -142,8 +142,23 @@
  function apriDisegno(s,c){
   try{const id=c.v.src.match(/([0-9a-f-]{36})\.(?:png|svg)$/)[1],r=window.vault.disegni.leggi(s.courseId,id);if(r.error)throw Error(r.error);if(r.annotazioni)annota(s,c,r.annotazioni);else disegno(s,c);}catch(e){toast(e.message,false);}
  }
+ /* «Modifica disegno» dal menu della figura della Scrittura visuale: la figura che comincia alla riga `riga`. */
+ function modifica(s,riga){
+  const cm=s?.mde?.codemirror,v=cm&&F.leggi(cm.getValue().split('\n'),riga);
+  if(!s.cur||!v||!v.src.startsWith('_disegni/'))return false;
+  apriDisegno(s,{s,cm,v,file:s.cur.file,versione:s.versione,originale:cm.getValue()});return true;
+ }
  function annota(s,c,scena){
   s=s||noteStatoAttivo();if(!s?.cur||!s.mde){toast('Apri un appunto per annotare.',false);return;}via();mdbChiudi(true,s);
+  /* ⚠️ Dalla Scrittura visuale si disegna sul foglio A4, con i margini in vista, e alla fine si torna
+     a scrivere (prova a mano del 18 novembre). Prima si passava dall'anteprima di EasyMDE, che restava
+     accesa dopo Applica: la superficie spariva, la copia del testo sotto la tela si stendeva per tutta
+     la larghezza (righe che non andavano a capo) e la superficie le restava sotto. */
+  if(typeof AppuntiVisuale!=='undefined'&&AppuntiVisuale.attiva(s)){
+   if(!AppuntiA4.scegli(s,'a4'))return;
+   const torna=()=>{if(AppuntiA4.scegli(s,'scrittura'))s.mde.codemirror.focus();};
+   return AppuntiA4.annota(s,c,scena,torna).catch(e=>{toast(e.message,false);torna();});
+  }
   if(AppuntiA4.attiva(s))return AppuntiA4.annota(s,c,scena).catch(e=>toast(e.message,false));
   const cm=s.mde.codemirror,originale=cm.getValue(),versione=s.versione,file=s.cur.file,z=s.courseId,cursor=cm.getCursor('from');
   if(!s.mde.isPreviewActive())noteAlternaAnteprima(s);
@@ -154,8 +169,13 @@
   const ancora=c?.v.da??(blocco?+blocco.dataset.da:cursor.line);
   const from={line:ancora,ch:0},to=from;
   function verifica(){if(s.cur?.file!==file||s.courseId!==z||s.versione!==versione||cm.getValue()!==originale)throw Error('L’appunto è cambiato. Annulla e riapri il disegno.');}
-  AppuntiAnnotaUI.apri({s,scena,verifica,ancora,figura:c?.v,preview,conferma(src){
-   verifica();const v=c?{...c.v,src}:{src,caption:'Disegno',percento:100,style:{align:'left',layer:'front',x:0,y:0}};
+  AppuntiAnnotaUI.apri({s,scena,verifica,ancora,figura:c?.v,preview,conferma(src,ritaglio){
+   verifica();const base=c?c.v:{src,caption:'Disegno',percento:100,style:{align:'left',layer:'front',x:0,y:0}};let v={...base,src};
+   // La figura stretta ai segni: la larghezza in percento della colonna, il posto in percento e in em.
+   if(ritaglio){
+    const p=base.percento||100,x0=base.style.x??(base.style.align==='right'?100-p:base.style.align==='center'?(100-p)/2:0),percento=Math.max(10,Math.min(100,Math.round((ritaglio.r-ritaglio.l)*p)));
+    v={...v,percento,style:base.style.layer==='inline'?base.style:{...base.style,x:Math.max(-100,Math.min(100,x0+ritaglio.l*p)),y:(base.style.y||0)+ritaglio.t*(ritaglio.altezzaEm||0)}};
+   }
    if(c)sostituisci(c,v);else{cm.changeGeneration(true);cm.replaceRange('\n\n'+F.scrivi(v)+'\n\n',from,to,'+disegno');noteAnteprimaRidisegna(s);}
   }});
  }
@@ -190,5 +210,5 @@
  document.addEventListener('dblclick',e=>{const el=figuraDi(e.target),c=el&&contesto(el);if(c&&c.v.src.startsWith('_disegni/')){e.preventDefault();e.stopImmediatePropagation();apriDisegno(c.s,c);}},true);
  document.addEventListener('contextmenu',e=>{const el=figuraDi(e.target);if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}},true);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&annullaDrag){e.preventDefault();annullaDrag();return;}if(e.key==='Escape'&&(bubble||maniglia)){e.preventDefault();e.stopImmediatePropagation();via();return;}if(e.key==='Escape'){const s=noteStatoAttivo();if(s&&noteHost(s).classList.contains('note-seleziona-figure')){e.preventDefault();e.stopImmediatePropagation();seleziona(s,false);}}},true);window.addEventListener('resize',()=>{annullaDrag?.();via();});document.addEventListener('scroll',()=>{if(!trascinamento)via();},true);
- window.AppuntiFigureUI={installa,seleziona,annota,disegno,menu,posiziona,rettangolo,chiudi:via};
+ window.AppuntiFigureUI={installa,seleziona,annota,disegno,menu,posiziona,rettangolo,chiudi:via,modifica,elimina:(s,riga)=>{const cm=s?.mde?.codemirror,v=cm&&F.leggi(cm.getValue().split('\n'),riga);if(s?.cur&&v)elimina({s,cm,v,file:s.cur.file,versione:s.versione,originale:cm.getValue()});}};
 }());

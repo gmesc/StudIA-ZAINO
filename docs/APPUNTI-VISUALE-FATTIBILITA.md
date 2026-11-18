@@ -747,7 +747,22 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
 Non toccato: in `prova-appunti-barra.js` sei controlli sono rossi (altezze, l'ordine in coda alla
 barra, «F9» nella barra), uguali sul commit di prima di queste modifiche.
 
-**Il disegno nella superficie** (rapporto di un agente in sola lettura, 18 novembre; da provare):
+**Il disegno nella superficie, riparato il 18 novembre.** Riprodotto prima con una sonda nell'app di
+prova: dopo Applica la vista restava l'anteprima di EasyMDE e la superficie spariva; durante Annota la
+copia del testo sotto la tela occupava tutta la larghezza (righe senza a capo) e la superficie restava
+sotto; un rettangolo piccolo diventava una figura larga 683 px, quanto la tela. Ora:
+- Annota dalla superficie passa al foglio A4 (con i margini in vista) e, applicato o annullato, torna
+  a scrivere (`AppuntiFigureUI.annota` → `AppuntiA4.annota` con `alChiudere`);
+- Applica stringe la figura ai segni di quella sessione (`AppuntiAnnotazioni.ritaglia`, provato in
+  `test/appunti-ritaglio.js`): la scena, lo SVG e il PNG sono grandi quanto l'ingombro, e la figura
+  prende quel posto sulla pagina (o nella colonna, dall'anteprima Markdown);
+- Modifica disegno riapre la scena sulla tela intera del foglio, coi segni al loro posto
+  (`allarga`), e Applica la ristringe; una figura ridimensionata a mano si modifica nel suo riquadro;
+- il menu della figura nella superficie ha le azioni di quello dell'anteprima: Modifica disegno,
+  Mostra nell'album, Elimina.
+Sezione 11i di `prova-appunti-visuale.js`, vista rossa coi file di prima.
+
+Il rapporto di partenza (agente in sola lettura, 18 novembre):
 Annota con la superficie accesa accende l'anteprima di EasyMDE e non la spegne più dopo Applica:
 la superficie si nasconde e si resta in un altro mondo. La figura nasce grande quanto la tela
 (800×420 o l'intera area del foglio A4); anteprima e A4 restringono il riquadro ai tratti

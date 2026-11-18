@@ -274,6 +274,35 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await wait("!document.querySelector('#noteHost .note-visuale .note-errore-ortografico')");
     await tasto('z','KeyZ',90,4);await c.pausa(120);A.equal(await c.val('NOTES.mde.value()'),'La conoscienza offre conoscenza.\n','⌘Z la rimette, in un passo');
 
+    /* 11i. Il disegno dalla superficie (prova a mano del 18 novembre). Prima Annota passava
+       dall'anteprima di EasyMDE e la lasciava accesa: la superficie spariva, la copia del testo sotto
+       la tela non andava a capo, e la figura nasceva grande quanto tutta la tela (il riquadro verde
+       largo come il foglio, il testo spinto giù). Ora si disegna sul foglio A4, Applica stringe la
+       figura ai segni, e si torna a scrivere. */
+    { const tracciaSu=async(sel,a,b)=>{const r=await c.val(`(()=>{const r=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()`),p=t=>({x:r.x+t[0]*r.w,y:r.y+t[1]*r.h});await c.invia('Input.dispatchMouseEvent',{type:'mousePressed',button:'left',buttons:1,clickCount:1,...p(a)});for(let i=1;i<=5;i++)await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',buttons:1,...p([a[0]+(b[0]-a[0])*i/5,a[1]+(b[1]-a[1])*i/5])});await c.invia('Input.dispatchMouseEvent',{type:'mouseReleased',button:'left',clickCount:1,...p(b)});};
+    const vistaOra=()=>c.val('({vista:document.querySelector("#noteHost").dataset.noteVista,motore:document.querySelector("#noteHost").dataset.noteMotore,anteprima:NOTES.mde.isPreviewActive(),annota:!!document.querySelector("#noteHost .note-annota")})');
+    await apri('Visuale disegno','Primo paragrafo, abbastanza lungo da andare a capo quando la riga del banco finisce.\n\nSecondo paragrafo.\n');
+    await clic(await punto('#noteHost','Secondo'));
+    await c.val(`document.querySelector('#noteHost .ncb-disegno').click()`);await wait("!!document.querySelector('#noteHost .note-annota-frame[data-a4] .note-annota-foglio svg')");
+    A.deepEqual(await vistaOra(),{vista:'a4',motore:'markdown',anteprima:false,annota:true},'dalla superficie si disegna sul foglio A4, non nell’anteprima');
+    await c.val(`document.querySelector('#noteHost .note-annota-bar [data-tool=rettangolo]').click()`);await tracciaSu('#noteHost .note-annota-foglio svg',[.3,.2],[.45,.3]);await c.pausa(150);
+    await c.val(`document.querySelector('#noteHost [data-applica-disegno]').click()`);await wait("!document.querySelector('#noteHost .note-annota')");await c.pausa(300);
+    A.deepEqual(await vistaOra(),{vista:'scrittura',motore:'visuale',anteprima:false,annota:false},'dopo Applica si torna alla superficie');
+    const fig=await c.val(`(()=>{const l=NOTES.mde.value().split('\\n'),i=l.findIndex(x=>AppuntiFigure.inizio(x));return AppuntiFigure.leggi(l,i);})()`);
+    A(fig&&fig.style.a4&&fig.style.a4.larghezza<60&&fig.style.a4.x>20,'la figura è stretta ai segni e sta dove sono stati disegnati: '+q(fig&&fig.style));
+    const misure=await c.val(`(()=>{const i=document.querySelector('#noteHost .zv-zainoFigura img').getBoundingClientRect(),d=document.querySelector('#noteHost .zv-doc').getBoundingClientRect();return {i:i.width,d:d.width};})()`);
+    A(misure.i<misure.d*.4,'nella superficie la figura non è larga come il foglio: '+q(misure));
+    await wait('document.querySelector("#noteHost .zv-zainoFigura img")?.naturalWidth>0');
+    await destroSu(await bottone('#noteHost .zv-zainoFigura img'));await wait("!!document.querySelector('.note-visuale-figura:popover-open')");
+    const voci=await c.val(`[...document.querySelectorAll('.note-visuale-figura button')].map(b=>b.getAttribute('aria-label')||b.textContent)`);
+    A(voci.includes('Modifica disegno · sul foglio A4')&&voci.some(v=>/^Elimina figura/.test(v)),'il menu della figura ha Modifica disegno ed Elimina, come quello dell’anteprima: '+q(voci));
+    await c.val(`[...document.querySelectorAll('.note-visuale-figura button')].find(b=>b.textContent==='Modifica disegno').click()`);
+    await wait("document.querySelectorAll('#noteHost .note-annota-foglio svg [data-segno]').length===1");
+    const telaA4=await c.val(`(()=>{const f=document.querySelector('#noteHost .note-annota-foglio'),a=f.parentElement.getBoundingClientRect(),r=f.getBoundingClientRect();return {l:Math.round(r.left-a.left),w:Math.round(r.width),aw:Math.round(a.width)};})()`);
+    A(telaA4.l===0&&Math.abs(telaA4.w-telaA4.aw)<=1,'Modifica riapre il disegno sulla tela intera del foglio: '+q(telaA4));
+    await c.val(`document.querySelector('#noteHost [data-annulla-disegno]').click()`);await wait("!document.querySelector('#noteHost .note-annota')");await c.pausa(200);
+    A.equal((await vistaOra()).motore,'visuale','e Annulla torna alla superficie'); }
+
     /* 11e. La figura nella superficie (terza prova a mano, 17 novembre): una figura «davanti» al
        testo, fissata sulla pagina 2 dell'A4. ⚠️ Prima il suo blocco restava un filo (il «rettangolo
        verde» una volta scelto), la foto copriva il riquadro seguente, e il gestore delle figure

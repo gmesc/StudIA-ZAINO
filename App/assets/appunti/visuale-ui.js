@@ -547,7 +547,17 @@
         const b = bottone('', 'Allinea ' + n.toLowerCase(), () => cambia(v => ({ ...v, style: { ...v.style, align: k } })));
         b.innerHTML = ZainoTipografia.iconaAllineamento(k, false); b.dataset.allinea = k; b.setAttribute('aria-pressed', String((st.align || 'center') === k)); allinea.append(b);
       }
-      const parti = [testa, dim, did, posizione, allinea];
+      /* Le azioni del menu delle figure dell'anteprima (AppuntiFigureUI), con le stesse parole e la stessa
+         strada: prima la superficie non sapeva modificare un disegno né eliminare una figura, e col tasto
+         destro si trovavano due menu diversi per la stessa figura (prova a mano del 18 novembre).
+         La figura si ritrova dalla sua riga nel testo, quella del blocco che la superficie ha scelto. */
+      const riga = () => { const b = ZainoMarkdownCodec.bloccoDiPosizione(c.sp.mappa, c.ad.selezione()); return b ? b.da : null; };
+      const azioni = E('div', 'tbar note-visuale-figura-riga');
+      if (String(a.src).startsWith('album:')) azioni.append(bottone('Mostra nell’album', 'Mostra nell’album', () => { chiudiFigura(); albumMostraCitata(String(a.src).slice(6)); }));
+      if (String(a.src).startsWith('_disegni/')) azioni.append(bottone('Modifica disegno', 'Modifica disegno · sul foglio A4', () => { const r = riga(); chiudiFigura(); if (r == null || !AppuntiFigureUI.modifica(c.s, r)) toast('Disegno non trovato nel testo.', false); }));
+      const via = bottone('', 'Elimina figura dall’appunto · ⌘Z per annullare', () => { const r = riga(); chiudiFigura(); if (r != null) AppuntiFigureUI.elimina(c.s, r); c.ad.focus(); });
+      via.innerHTML = UiIcone.svg('trash-2'); via.dataset.eliminaFigura = ''; azioni.append(via);
+      const parti = [testa, azioni, dim, did, posizione, allinea];
       if (libera) parti.push(E('p', 'note-visuale-figura-nota', 'Il posto sulla pagina si sceglie nel foglio A4.'));
       const link = f.querySelector('a');
       if (link) { const fonte = E('div', 'tbar'); fonte.append(bottone('Apri la fonte', 'Apri la fonte · anche ⌘+clic sulla figura', () => { chiudiFigura(); link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, metaKey: true, ctrlKey: true })); })); parti.push(fonte); }
