@@ -7,10 +7,10 @@
  /* ⚠️ DUE VERSIONI, e la seconda solo quando serve — la stessa forma delle tabelle degli appunti. Una
     presentazione è versione 2 se, e solo se, ha un campo che una ZAINO di prima non conosce: almeno una tabella
     «ricca» (un blocco `table` col campo `tabella`: bordi, colori di cella, larghezze, celle unite… vedi
-    appunti/tabelle.js) o le LINEE GUIDA di uno stile (`temaTesto.guide`, i righelli di TUNING; cancelletto del 18
+    appunti/tabelle.js), le LINEE GUIDA di uno stile (`temaTesto.guide`, i righelli di TUNING; cancelletto del 18
     novembre 2026: senza, la presentazione restava 1 e lo schema di prima la rifiutava per il campo, non per la
-    versione). Tutte le altre restano versione 1, scritte byte per byte come prima, e le ZAINO più vecchie continuano
-    ad aprirle.
+    versione) o un disegno Drawably «senza colore». Tutte le altre restano versione 1, scritte byte per byte come prima,
+    e le ZAINO più vecchie continuano ad aprirle.
     Una ZAINO vecchia davanti a una versione 2 dice «Versione del documento non supportata» e non la
     tocca: si vede, non si perde. La versione non la sceglie nessuno: la CALCOLA `versione(d)` a ogni
     modifica (`applica`), e `valida` rifiuta un numero che non corrisponde al contenuto. */
@@ -70,7 +70,10 @@
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
  function nonSiApre(n){return n.motivo==='nonPresentazione'?'Non è una presentazione: '+n.nome:'Non si apre: '+(n.titolo?'“'+n.titolo+'”':n.nome)+' — '+(MOTIVI[n.motivo]||MOTIVI.nonValida);}
- function versione(d){return (d.stacks||[]).some(p=>(p.slides||[]).some(s=>s.temaTesto?.guide!==undefined||(s.blocks||[]).some(b=>b.tabella!==undefined)))?VERSIONE_TABELLE:VERSIONE;}
+ /* Un disegno Drawably «senza colore» (Carta o Contorno a 'none', cancelletto del 18 novembre 2026) è un valore che lo
+    schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
+ const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
+ function versione(d){return (d.stacks||[]).some(p=>(p.slides||[]).some(s=>s.temaTesto?.guide!==undefined||(s.blocks||[]).some(b=>b.tabella!==undefined||senzaColore(b))))?VERSIONE_TABELLE:VERSIONE;}
  function crea(zaino,title='Nuova presentazione',id=nuovoId){return {schemaVersion:VERSIONE,id:id(),zainoId:zaino,title,revision:0,settings:{width:1280,height:720,theme:'zaino-light',navigationMode:'default',reducedMotion:false},assets:{},stacks:[{id:id(),slides:[slide(id)]}]};}
  function posizioni(d){return d.stacks.flatMap((p,h)=>p.slides.map((s,v)=>({slide:s,stack:p,h,v})));}
  function trova(d,id){const p=posizioni(d).find(p=>p.slide.id===id);if(!p)throw Error('Slide non più disponibile.');return p;}
@@ -212,7 +215,7 @@
  function valida(d){
   const errors=[];if(!d||typeof d!=='object'||Array.isArray(d))return {ok:false,errors:['Documento non valido.']};
   if(![VERSIONE,VERSIONE_TABELLE].includes(d.schemaVersion))errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
-  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca o con le linee guida, e solo di quelle.');
+  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca, con le linee guida o con un disegno Drawably senza colore, e solo di quelle.');
   if(!ID.test(d.id||'')||typeof d.zainoId!=='string'||!d.zainoId||/[\\/\x00]/.test(d.zainoId))errors.push('Identità del documento non valida.');
   if(typeof d.title!=='string'||!d.title.trim()||d.title.length>140)errors.push('Titolo non valido.');
   if(!Number.isSafeInteger(d.revision)||d.revision<0)errors.push('Revisione non valida.');

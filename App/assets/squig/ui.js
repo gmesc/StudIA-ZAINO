@@ -19,8 +19,11 @@
  const icona=(nome,simbolo,fn)=>{const e=E('button',undefined,'tbtn');e.type='button';UiIcone.imposta(e,simbolo,nome);e.setAttribute('aria-label',nome);e.onclick=fn;return e;};
  const conUnita=(...a)=>ZainoCampi.conUnita(...a);
  const riga=(...campi)=>{const r=E('div',undefined,'squig-riga');r.append(...campi);return r;};
- function campoColore(nome,valore,fn){const lab=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nome);bt.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(bt,valore);
-  bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome,valore:bt.value,onSelect:v=>{ZainoPalette.campione(bt,v);fn(v);ZainoPalette.chiudi();}});lab.append(E('span',nome),bt);return lab;}
+ /* `nessuno`: il nome della voce «senza colore» del menu comune (la stessa delle tabelle, «Senza colore»), dove il colore
+    può mancare; il campo allora la mostra col campione barrato e lo stesso nome. */
+ function campoColore(nome,valore,fn,{nessuno}={}){const lab=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nome);bt.setAttribute('aria-haspopup','dialog');
+  const mostra=v=>{ZainoPalette.campione(bt,v);if(v==='none'&&nessuno)bt.querySelector('span').textContent=nessuno;};mostra(valore);
+  bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome,valore:bt.value,nessuno,onSelect:v=>{mostra(v);fn(v);ZainoPalette.chiudi();}});lab.append(E('span',nome),bt);return lab;}
  const etichette={Label:'Testo',Title:'Titolo',Subtitle:'Sottotitolo',Description:'Descrizione',Variant:'Variante',Size:'Dimensione',Icon:'Icona',Text:'Testo',Value:'Valore',Placeholder:'Segnaposto',Disabled:'Disabilitato',Checked:'Selezionato',Selected:'Selezionato',Items:'Voci',Rows:'Righe',Columns:'Colonne',Count:'Quantità',Progress:'Avanzamento',Color:'Colore','Icon side':'Posizione dell’icona',Initials:'Iniziali',Shape:'Forma',Content:'Contenuto',Direction:'Direzione'};
  const cercaItaliano={pulsante:'button',scheda:'card',freccia:'arrow',grafico:'chart',tabella:'table',modulo:'form',navigazione:'nav',immagine:'image',icona:'icon'};
  async function apri(disegno){

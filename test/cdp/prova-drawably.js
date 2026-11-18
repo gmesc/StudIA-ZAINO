@@ -45,7 +45,19 @@ async function frame(espressione='document.querySelector("#presentaPane iframe")
   A(await pubblico.val(`document.fonts.load('16px "Patrick Hand"').then(f=>f.length===1&&f[0].status==="loaded")`));
   await c.val('vault.presentazioni.comando({azione:"sessione",corso:"biologia",sessionId:ZainoPresenta.regia.stato.sessionId,comando:"chiudi"})');await aspetta('!ZainoPresenta.regia');
   for(let i=0;i<120;i++){const t=await(await fetch('http://localhost:'+(process.env.STUDIA_PORTA||8999)+'/json')).json();if(!t.some(t=>t.type==='page'&&t.url.endsWith('/presentazioni-player/index.html')))break;if(i===119)throw Error('Player pubblico rimasto aperto');await c.pausa(100);}
-  console.log('✓ Drawably UI: 23 elementi, galleria responsive, testo/colore/variante, SVG reale, modifica, annulla/ripeti, riapertura e player pubblico.');
+  /* «Senza colore» (cancelletto del 18 novembre 2026): Contorno e Carta lo offrono nel menu dei colori comune — la stessa voce
+     del dialogo delle tabelle —, Tratto e testo no. Scelto, il campo lo dice col campione barrato, il componente si disegna
+     senza carta e la presentazione passa in versione 2 (un valore che lo schema di una ZAINO di prima non conosce). */
+  A.equal(await c.val('ZainoPresenta.documento.schemaVersion'),1);
+  await c.val('ZainoPresenta.selezionaOggetto('+q(blocco)+')');await comando('Modifica componente Drawably');await aspetta('!!document.querySelector(".drawably-dialog[open]")');
+  const senza=async nome=>{await clic('.drawably-dialog [aria-label='+q(nome)+']');await aspetta('!!document.querySelector(".drawably-dialog .zaino-palette")');const v=await c.val('[...document.querySelectorAll(".drawably-dialog .zaino-palette .zaino-palette-azioni [data-colore=none]")].map(b=>b.textContent)');await c.val('ZainoPalette.chiudi()');await aspetta('!document.querySelector(".drawably-dialog .zaino-palette")');return v;};
+  A.deepEqual(await senza('Tratto e testo'),[],'Tratto e testo non può mancare');A.deepEqual(await senza('Contorno'),['Senza colore']);A.deepEqual(await senza('Carta'),['Senza colore']);
+  await colore('Carta','none');
+  A.deepEqual(await c.val('(()=>{const b=document.querySelector(".drawably-dialog [aria-label=Carta]");return [b.dataset.colore,b.textContent.trim()];})()'),['none','Senza colore'],'il campo dice «Senza colore», col campione barrato');
+  await foto('senza-colore');await bottone('Aggiorna componente');await aspetta('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.id==='+q(blocco)+').drawing.drawably.proprieta.carta==="none"');
+  A.equal(await c.val('ZainoPresenta.documento.schemaVersion'),2,'un disegno senza colore porta la presentazione in versione 2');
+  await c.val('ZainoPresenta.flush()');A.equal(await c.val('vault.presentazioni.comando({azione:"apri",corso:"biologia",id:'+q(doc)+'}).then(r=>r.documento.schemaVersion)'),2,'e sul disco');
+  console.log('✓ Drawably UI: 23 elementi, galleria responsive, testo/colore/variante, SVG reale, modifica, annulla/ripeti, riapertura, player pubblico e «Senza colore» per Contorno e Carta.');
  }finally{
   await c.val('ZainoPresenta.regia&&vault.presentazioni.comando({azione:"sessione",corso:"biologia",sessionId:ZainoPresenta.regia.stato.sessionId,comando:"chiudi"})');
   await c.val('document.querySelector(".drawably-dialog")?.close();ZainoPresenta.chiudi()');if(doc)await c.val('vault.presentazioni.comando({azione:"elimina",corso:"biologia",id:'+q(doc)+'})');await c.invia('Emulation.clearDeviceMetricsOverride');await c.val('localStorage.clear();Object.entries('+q(prima.storage)+').forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato='+q(prima.banco)+';BANCO.attivo='+q(prima.attivo)+';bancoDisegna()');socket?.close();const avvio=await c.val('performance.timeOrigin');await c.invia('Page.reload');await aspetta('performance.timeOrigin!=='+avvio+'&&!!window.ZainoPresenta');

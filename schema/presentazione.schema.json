@@ -1743,11 +1743,13 @@
             },
             "fondo": {
               "type": "string",
-              "pattern": "^#[a-fA-F0-9]{6}$"
+              "pattern": "^(#[a-fA-F0-9]{6}|none)$",
+              "description": "«Senza colore» vale none (Carta e Contorno; Tratto e testo no). Una presentazione che lo usa è versione 2."
             },
             "carta": {
               "type": "string",
-              "pattern": "^#[a-fA-F0-9]{6}$"
+              "pattern": "^(#[a-fA-F0-9]{6}|none)$",
+              "description": "«Senza colore» vale none (Carta e Contorno; Tratto e testo no). Una presentazione che lo usa è versione 2."
             },
             "spessore": {
               "type": "number",

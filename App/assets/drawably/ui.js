@@ -34,10 +34,11 @@
    if(['checkbox','radio','toggle','chip','tabs','pager'].includes(k))campi.append(prop(['tabs','pager'].includes(k)?'Seconda voce attiva':'Selezionato','attivo',{tipo:'checkbox'}));
    // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga (la prima riga, con le misure, il tratto e «Ridisegna», sta più su).
    // ⚠️ «Contorno» è il nome scelto dall'utente per il colore che il catalogo chiama «riempimento» (proprieta.fondo).
-   // ⚠️ La palette non offre «Senza colore»: il catalogo accetta solo esadecimali (esigi/disegno rifiutano «none»).
+   // «Senza colore» (cancelletto del 18 novembre 2026): Contorno e Carta possono mancare — la voce del menu dei colori comune,
+   // la stessa del dialogo delle tabelle —, e il catalogo accetta 'none'; Tratto e testo no, senza il componente sparirebbe.
    // La variante sta nella riga dei colori, dopo «Contorno» (dove il componente ce l'ha).
-   const colore=([chiave,nome])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();}),variante=['button','badge','kbd','chip'].includes(k)?[prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]})]:[];
-   campi.append(riga(colore(['colore','Tratto e testo']),colore(['fondo','Contorno']),...variante,colore(['carta','Carta'])));disegna();
+   const colore=([chiave,nome,nessuno])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();},{nessuno}),variante=['button','badge','kbd','chip'].includes(k)?[prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]})]:[];
+   campi.append(riga(colore(['colore','Tratto e testo']),colore(['fondo','Contorno','Senza colore']),...variante,colore(['carta','Carta','Senza colore'])));disegna();
   }
   function elenco(){
    griglia.replaceChildren();const q=ricerca.value.trim().toLowerCase(),defs=S.catalogo.filter(d=>(!gruppo.value||d.group===gruppo.value)&&[d.name,d.kind,d.group].join(' ').toLowerCase().includes(q));
