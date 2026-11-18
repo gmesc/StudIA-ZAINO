@@ -212,9 +212,13 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const conStile=await c.val('NOTES.mde.codemirror.getValue()');
   A(/"borderMode":"grid"/.test(conStile)&&/"borderStyle":"dashed"/.test(conStile)&&/"borderColor":"#7c3aed"/.test(conStile)&&!/"font"/.test(conStile),'lo stile di TUNING arriva alla tabella, e il font resta quello dell’appunto: '+conStile.slice(conStile.indexOf('```zaino-tabella'),conStile.indexOf('```zaino-tabella')+300));
   // «Apri TUNING» senza modifiche nel dialogo: il dialogo si chiude e si apre IMPOSTAZIONI › TUNING › Tabelle.
+  // ⚠️ Poi le Impostazioni tornano sulla scheda di prima: lasciate su TUNING, prova-campi (tre posti dopo) le riapriva
+  // e trovava 1 campo invece di 12 (cancelletto del 18 novembre 2026). Una prova lascia tutto come l'ha trovato.
+  const schedaPrima=await c.val(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab||'utente'`);
   await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector(${q(D+'[open]')})`);await c.val(STILE+'.click()');await wait(`!!document.querySelector(${q(MENU)})`);
   await c.clicca(MENU+' .note-tabella-apri-tuning');await wait(`!document.querySelector(${q(D)})`,'«Apri TUNING» chiude il dialogo');
   await wait('document.querySelector("[data-tab=tuning]")?.getAttribute("aria-selected")==="true"','IMPOSTAZIONI › TUNING');await wait('document.querySelector(".tuning-tipi [data-tipo=tabella]")?.getAttribute("aria-pressed")==="true"','la sezione delle tabelle');
+  await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=${schedaPrima}]').click()`);await wait(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab===${q(schedaPrima)}`,'le Impostazioni tornano sulla scheda di prima');
   await c.clicca('#settingsClose');await c.val(`ZainoPreset.elimina('tabella','prova-mia-griglia')`);
   await c.val('void ZainoSquigUI.apri()');await wait(`!!document.querySelector('.squig-dialog[open] .squig-scelta')`,'la finestra Squig');
   const corniceSquig=await c.val(CORNICE('.squig-dialog'));await c.val(`document.querySelector('.squig-dialog').close()`);await wait(`!document.querySelector('.squig-dialog')`);
