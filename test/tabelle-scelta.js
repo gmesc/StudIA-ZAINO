@@ -103,4 +103,10 @@ A.deepEqual(stilizzata.style,{font:'Georgia, serif',size:20,bold:true,align:'cen
 A.equal(stilizzata.rows[1][1],'2','il contenuto non si tocca');
 A.throws(()=>T.applicaStile(conTesto,{font:'Arial'}),/non fa parte dello stile di una tabella/,'uno stile non porta il font: è del testo');
 A.throws(()=>T.applicaStile(conTesto,{borderWidth:99}),/./,'un valore che una tabella rifiuterebbe, lo stile lo rifiuta');
+// L'allineamento orizzontale negli stili di TUNING (18 novembre 2026): vale per tutta la tabella e toglie quelli di colonne e celle; senza, resta quello che c'è.
+const allineata=T.coloraCelle(T.allineaColonna(conTesto,1,'right'),[[1,0]],{align:'left'});
+const conAlign=T.applicaStile(allineata,{borderMode:'rows',align:'center'});
+A.deepEqual([conAlign.style.align,conAlign.aligns,conAlign.cells?.[1]?.[0]?.align],['center',undefined,undefined],'«align» dello stile: tutta la tabella al centro, senza gli allineamenti propri di colonne e celle');
+A.equal(T.applicaStile(conTesto,{borderMode:'rows'}).style.align,'center','uno stile senza «align» lascia l’allineamento della tabella');
+A.throws(()=>T.applicaStile(conTesto,{align:'diagonale'}),/./,'un allineamento che una tabella rifiuterebbe, lo stile lo rifiuta');
 console.log('tabelle-scelta: pallini che si spengono, clic e doppio clic, Esc che spegne la scelta e non chiude, più celle (⌘/Ctrl e Maiuscolo), righe e colonne coperte, font e colori della scelta, stile di TUNING OK');

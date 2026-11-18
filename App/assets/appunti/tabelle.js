@@ -410,8 +410,14 @@
  function applicaStile(t,valore){
   const v=valida(t),s={...v.style};if(!valore||typeof valore!=='object'||Array.isArray(valore))throw Error('Stile della tabella non valido.');
   for(const k of STILE_TABELLA)delete s[k];
-  for(const [k,x] of Object.entries(valore)){if(!STILE_TABELLA.includes(k))throw Error('La voce «'+k+'» non fa parte dello stile di una tabella.');s[k]=x;}
-  return valida({...v,style:s});
+  /* ⚠️ «align» (l'allineamento orizzontale) sta negli stili delle tabelle di TUNING dal 18 novembre 2026, chiesto dall'utente là:
+     non è una chiave di STILE_TABELLA (in PRESENTA è una voce di testo del blocco, e aBlocco ce la porta da sé), quindi non si
+     toglie quando lo stile non ce l'ha. Quando ce l'ha vale per TUTTA la tabella, come «Allineamento» nel dialogo senza scelta:
+     allineaTutta toglie anche gli allineamenti propri di colonne e celle, che lo coprirebbero. */
+  const {align,...resto}=valore;
+  for(const [k,x] of Object.entries(resto)){if(!STILE_TABELLA.includes(k))throw Error('La voce «'+k+'» non fa parte dello stile di una tabella.');s[k]=x;}
+  const n=valida({...v,style:s});
+  return align===undefined?n:allineaTutta(n,'align',align);
  }
  /* Ciò che la tavolozza risponde diventa un colore della tabella: il campione «senza colore»
     (`none`) TOGLIE il colore, non ne scrive uno. */
