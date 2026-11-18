@@ -25,8 +25,8 @@
  function apri({tipo,nome,stile,destinazione,valido,applica}){
   const api=window.vault.stili;
   const corrente={formato:'zaino-stile',versione:1,tipo,nome,stile};
-  const d=el('dialog');d.className='stili-community';d.setAttribute('aria-label','Stili della community · '+tipo);
-  const titolo=el('h2','Stili della community · '+tipo),info=el('p',destinazione),selettore=el('select'),file=el('input'),preview=el('div'),errore=el('output'),azioni=el('div'),campi=el('div');
+  const d=el('dialog');d.className='stili-community zaino-modale tbar-ctl';d.setAttribute('aria-label','Stili della community · '+tipo);
+  const titolo='Stili della community · '+tipo,info=el('p',destinazione),selettore=el('select'),file=el('input'),preview=el('div'),errore=el('output'),azioni=el('div'),campi=el('div');
   errore.setAttribute('role','status');preview.className='stili-campione';preview.setAttribute('aria-label','Anteprima dello stile');campi.className='stili-metadati';azioni.className='stili-azioni';
   function etichetta(n,input){const l=el('label',n);l.append(input);return l;}
   const metadati={};for(const [k,label,max]of [['nome','Nome',40],['autore','Autore (facoltativo)',80],['licenza','Licenza (facoltativa)',80]]){const i=el('input');i.maxLength=max;metadati[k]=i;campi.append(etichetta(label,i));}
@@ -51,7 +51,8 @@
    const esistente=raccolta.find(r=>stesso(r.pacchetto,p)),id=esistente?.id||crypto.randomUUID();
    ZainoRaccolta.cambia({tipo:'salva',id,pacchetto:p});raccolta=ZainoRaccolta.elenco(tipo);elenco();selettore.value=String(raccolta.findIndex(r=>r.id===id));scelto=p;visibilita();errore.textContent='Stile salvato in TUNING.';
   })),esporta=bottone('Esporta stile…',esegui(async p=>{const r=await api.esporta(tipo,JSON.stringify(p));if(r?.error)throw Error(r.error);if(r?.ok)errore.textContent='File di stile esportato.';})),
-  usa=bottone('Applica stile',esegui(p=>{if(!valido())throw Error('La destinazione è cambiata. Chiudi e riapri il pannello.');applica(p);d.close();}));
+  // La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): «Applica stile» è la spunta in alto a destra, «Chiudi» la x.
+  usa=ZainoFinestra.icona('Applica stile','check',esegui(p=>{if(!valido())throw Error('La destinazione è cambiata. Chiudi e riapri il pannello.');applica(p);d.close();}));
   const rimuovi=bottone('Rimuovi dalla raccolta',()=>{const i=selettore.value;if(!/^\d+$/.test(i))return;try{ZainoRaccolta.cambia({tipo:'elimina',id:raccolta[Number(i)].id});raccolta=ZainoRaccolta.elenco(tipo);elenco();selettore.onchange();}catch(e){errore.textContent=e.message;}});
   function visibilita(){rimuovi.hidden=!/^\d+$/.test(selettore.value)||ZainoRaccolta.preinstallato(raccolta[Number(selettore.value)]);}
   selettore.onchange=()=>{const i=selettore.value;if(i==='file')return;selettore.querySelector('[value="file"]')?.remove();visibilita();mostra(()=>JSON.stringify(i===''?corrente:raccolta[Number(i)].pacchetto));};
@@ -61,7 +62,7 @@
    if(!esistente)ZainoRaccolta.cambia({tipo:'salva',id,pacchetto:p});
    d.close();document.querySelector('.presenta-tema-dialog[open]')?.close();window.closePops?.();ZainoTuning.apri(tipo,id);
   }));
-  azioni.append(usa,personalizza,salva,rimuovi,esporta,bottone('Chiudi',()=>d.close()));d.append(titolo,info,etichetta('Stile',selettore),importa,file,preview,campi,errore,azioni);
+  azioni.append(personalizza,salva,rimuovi,esporta);d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Chiudi',fn:()=>d.close()},conferma:usa}).barra,info,etichetta('Stile',selettore),importa,file,preview,campi,errore,azioni);
   d.addEventListener('keydown',e=>e.stopPropagation());
   d.addEventListener('close',()=>d.remove(),{once:true});document.body.append(d);elenco();visibilita();d.showModal();selettore.onchange();
  }

@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const dir=path.resolve(__dirname,'../../App/guida-zaino/download/stili'),dlg='dialog.stili-community[open]';
 async function wait(expr){for(let i=0;i<120;i++){if(await c.val(expr))return;await c.pausa(75);}throw Error('Attesa: '+expr+' · '+await c.val('document.querySelector(".stili-community output")?.textContent'));}
 async function click(sel){await wait('!!document.querySelector('+q(sel)+')');await c.val('document.querySelector('+q(sel)+').click()');}
-const bt=n=>`[...document.querySelectorAll('${dlg} button')].find(b=>b.textContent===${q(n)})`;
+// I comandi si cercano per testo o, quelli di sola icona (la x e la spunta in alto a destra, 18 novembre 2026), per nome.
+const bt=n=>`[...document.querySelectorAll('${dlg} button')].find(b=>(b.textContent||b.getAttribute('aria-label'))===${q(n)})`;
 async function clicVero(expr){
  const pos=await c.val('(()=>{const e='+expr+';e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,ok:r.width>0&&e.contains(document.elementFromPoint(x,y))};})()');
  assert(pos.ok,'Comando visibile e raggiungibile: '+expr);

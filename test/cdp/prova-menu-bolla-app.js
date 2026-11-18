@@ -493,7 +493,11 @@ async function supImpostazioni(){
   for(const id of ['zchatSettingsProvider','zchatSettingsModel'])if(!ESITI.some(e=>e.tendina===id)){const k=await c.val(`__mb.campo(document.getElementById(${q(id)}))`);nonRaggiunta('Impostazioni · AI','#'+id,k?(k.spento?'è disabled (senza chiave API non c’è niente da scegliere): un clic vero non apre niente '+q(await clicSpento(sel('#'+id))):'non è a schermo'):'non esiste');}
  }catch(e){nonRaggiunta('Impostazioni · AI','fornitore e modello','la scheda non si è lasciata provare: '+String(e&&e.message||e).slice(0,300));}
  try{await apriImpostazioni('tuning');await wait(`document.querySelectorAll('.tuning-card').length>=3`,'le carte di TUNING',60);
+  /* «Mostra» c'è solo sui tipi che non sono preset: si sceglie Mappe (una prova di prima poteva lasciare TUNING sulle tabelle, e la
+     tendina spariva senza che nessuno lo dicesse). Zero tendine provate qui è una superficie non raggiunta. */
+  await c.val(`document.querySelector('#tuningPane .tuning-tipi [data-tipo=mappa]')?.click()`);await due();
   await provaTutte('Impostazioni · TUNING','#tuningPane .tuning-filtri',{scegli:true,porta:()=>apriImpostazioni('tuning'),dopo});
+  if(!ESITI.some(e=>e.superficie==='Impostazioni · TUNING'))nonRaggiunta('Impostazioni · TUNING','filtro «Mostra»','nessuna tendina visibile nei filtri');
  }catch(e){nonRaggiunta('Impostazioni · TUNING','filtro «Mostra»','la scheda non si è lasciata provare: '+String(e&&e.message||e).slice(0,300));}
 }
 /* «Carica sfondo»: il dialogo di TUNING, aperto dal suo bottone. */

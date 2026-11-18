@@ -7,5 +7,5 @@
 .stili-community output{display:block;margin-block:8px}
 .stili-metadati{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .stili-azioni{display:flex;flex-wrap:wrap;gap:8px}
-.stili-community .tbtn{width:auto;padding-inline:8px}
+.stili-community .tbtn:not(.zaino-modale-barra>.tbtn){width:auto;padding-inline:8px}/* non la x e la spunta in alto a destra: quelle sono della barra di tutte le finestre */
 .stili-community [hidden]{display:none}

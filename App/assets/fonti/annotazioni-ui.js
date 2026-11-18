@@ -66,9 +66,11 @@
   const pos=M.posiziona({x:r.x-x,y:r.y-y,width:r.width,height:r.height},b,v);c.bubble.style.left=(pos.x+x)+'px';c.bubble.style.top=(pos.y+y)+'px';
  }
  function chiediPostit(valore){return new Promise(resolve=>{
-  const d=E('dialog',null,'pdf-postit-editor'),titolo=E('strong','Testo del post-it'),input=E('textarea'),azioni=E('div',null,'tbar');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');d.append(titolo,input,azioni);
+  /* La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): il titolo nella barra e, in alto a destra, la
+     x (Annulla) e la spunta (Applica); niente piede. ⌘/Ctrl+Invio applica ancora. */
+  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
   function fine(v){d.close();d.remove();resolve(v);}
-  azioni.append(bottone('Annulla',()=>fine(null)),bottone('Applica',()=>fine(input.value)));d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();input.focus();
+  d.append(ZainoFinestra.barra({titolo:'Testo del post-it',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:()=>fine(input.value)}}).barra,input);d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();input.focus();
  });}
 
  let raf=0;
