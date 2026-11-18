@@ -48,6 +48,15 @@ const P=require('../lib/presentazioni'),M=require('../App/assets/presentazioni/m
   ]);
   // Non si riscrive né si sposta niente.
   assert.deepEqual(fotografia(),prima,'l’elenco non tocca i file che non si aprono');
+  /* ⚠️ La VERSIONE si guarda PRIMA dello schema (ADMIN, 18 novembre 2026): una ZAINO davanti a una presentazione di una
+     versione più nuova della sua deve dirlo — «creata da una ZAINO più nuova» nell'elenco, «Versione del documento non
+     supportata» all'apertura —, non un errore tecnico dello schema («/schemaVersion must be equal to one of the allowed
+     values»), che era quello che usciva. E non la riscrive. */
+  const V=require('../lib/validate');
+  for(const futuro of [{...P.leggi(v,'scienze',a.id),schemaVersion:3},{...P.leggi(v,'scienze',a.id),schemaVersion:3,campoNuovo:{x:1}},{...P.leggi(v,'scienze',a.id),schemaVersion:'3'}])
+   assert.deepEqual(V.validatePresentazione(futuro).errors,['Versione del documento non supportata: nessuna riscrittura consentita.'],'la versione prima dello schema: '+JSON.stringify(futuro.schemaVersion));
+  assert.throws(()=>P.leggi(v,'scienze',futura),/Versione del documento non supportata/,'aperta direttamente lo dice');
+  await assert.rejects(P.salva(v,'scienze',{...JSON.parse(fs.readFileSync(path.join(dir,futura,'presentazione.json'),'utf8'))},1),/Versione del documento non supportata/,'e non si riscrive');
   // Le buone si aprono ancora; quella del collegamento no (anche aperta direttamente).
   assert.equal(P.leggi(v,'scienze',a.id).title,'Botanica');assert.throws(()=>P.leggi(v,'scienze',link));
   // Senza la cartella: niente, e la lettura non la crea.
