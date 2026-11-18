@@ -178,7 +178,7 @@
   function testo(){const blocco=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),celle=SC.tutta(scelta)?null:posizioni();
    const idDi=css=>Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===css||M.CARATTERI[k].nome===css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
    /* Il bottone del font è largo quanto il nome più lungo del catalogo, ognuno nel suo font (ZainoCampi.adattaMenu). */
-   const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});requestAnimationFrame(()=>ZainoCampi.adattaMenu(font.querySelector('.tbtn'),Object.values(M.CARATTERI).map(f=>[f.nome,f.css])));
+   const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});queueMicrotask(()=>ZainoCampi.adattaMenu(font.querySelector('.tbtn'),Object.values(M.CARATTERI).map(f=>[f.nome,f.css])));
    box.append(font,typo.sceltaPeso('Peso',fontTabella,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:o.dimensione.base,min:o.dimensione.min,max:o.dimensione.max,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');
    /* «Codice» (<>) dopo «S»: la tabella intera a spaziatura fissa. ⚠️ Il blocco «Nel testo della

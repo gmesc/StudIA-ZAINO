@@ -43,16 +43,24 @@
     del numero la spinge subito dopo le cifre. ⚠️ Mai un riquadro e due frecce disegnati a mano. */
  function conUnita(lab,input,unita){const sopra=E('span',null,'note-tabella-sovrimpresso'),specchio=E('span',null,'note-tabella-specchio');sopra.setAttribute('aria-hidden','true');sopra.append(specchio,E('span',unita,'note-tabella-unita'));
   const posa=()=>{const st=getComputedStyle(input);sopra.style.font=st.font;sopra.style.letterSpacing=st.letterSpacing;sopra.style.paddingLeft=(px(st.paddingLeft)+px(st.borderLeftWidth))+'px';sopra.style.height=input.offsetHeight+'px';specchio.textContent=input.value||input.placeholder||'';};
-  input.addEventListener('input',posa);lab.classList.add('note-tabella-valore');lab.append(input,sopra);requestAnimationFrame(()=>{taglia(input,unita);posa();});return lab;}
+  /* ⚠️ La larghezza si prende SUBITO, appena il campo è nella pagina (un microtask: chi lo crea lo aggiunge nella stessa funzione),
+     non al fotogramma dopo: prima la riga si allargava o stringeva un istante dopo essere disegnata, e un clic calcolato in
+     quell'istante cadeva sul bottone accanto (il «G» del dialogo delle tabelle, rosso a corse alterne in prova-presenta-editor). */
+  const fai=()=>{if(!input.isConnected){requestAnimationFrame(fai);return;}taglia(input,unita);posa();};
+  input.addEventListener('input',posa);lab.classList.add('note-tabella-valore');lab.append(input,sopra);queueMicrotask(fai);return lab;}
  /* Un bottone che apre un menu largo quanto la voce più lunga del menu, ognuna nel suo font se ne ha uno
     ([testo, font css]), più il suo margine (dove sta anche il chevron). I font si caricano PRIMA di misurare:
     misurati col font di riserva sarebbero un'altra larghezza. */
  async function adattaMenu(bottone,voci){
-  const st=getComputedStyle(bottone),corpo=st.fontSize,peso=st.fontWeight;
-  await Promise.all(voci.map(([,f])=>f&&document.fonts?.load(peso+' '+corpo+' '+f).catch(()=>{})));
+  /* ⚠️ Prima la misura coi font che ci sono già (di solito tutti): la larghezza è giusta da subito e la riga non salta. Poi, se
+     qualche font arriva dopo, si rimisura e si ritocca solo se cambia. */
   if(!bottone.isConnected)return;
-  const testo=Math.max(...voci.map(([t,f])=>larghezzaTesto(t,peso+' '+corpo+' '+(f||st.fontFamily))));
-  bottone.style.width=Math.ceil(px(st.paddingLeft)+px(st.paddingRight)+px(st.borderLeftWidth)+px(st.borderRightWidth)+testo)+'px';
+  const st=getComputedStyle(bottone),corpo=st.fontSize,peso=st.fontWeight;
+  const misura=()=>{const testo=Math.max(...voci.map(([t,f])=>larghezzaTesto(t,peso+' '+corpo+' '+(f||st.fontFamily))));return Math.ceil(px(st.paddingLeft)+px(st.paddingRight)+px(st.borderLeftWidth)+px(st.borderRightWidth)+testo)+'px';};
+  bottone.style.width=misura();
+  const mancanti=voci.filter(([,f])=>f&&document.fonts&&!document.fonts.check(peso+' '+corpo+' '+f));if(!mancanti.length)return;
+  await Promise.all(mancanti.map(([,f])=>document.fonts.load(peso+' '+corpo+' '+f).catch(()=>{})));
+  if(!bottone.isConnected)return;const w=misura();if(bottone.style.width!==w)bottone.style.width=w;
  }
  /* La larghezza di TUTTI i campi colore (.zaino-colore): una sola, quella dell'etichetta Tailwind più larga,
     nel token --campo-colore-larghezza (interfaccia/palette.css). Si misura una volta, su un campo vero fuori

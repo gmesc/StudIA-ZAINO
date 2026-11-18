@@ -37,7 +37,7 @@
    const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='text'&&String(valore).includes('\n')?'textarea':'input');input.setAttribute('aria-label',nome);
    if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{input.type=tipo;if(tipo==='text')input.maxLength=10000;if(tipo==='number')input.step='any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
-   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==='number')requestAnimationFrame(()=>ZainoCampi.taglia(input));}return label;
+   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==="number")queueMicrotask(()=>ZainoCampi.taglia(input));}return label;
   }
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'squig-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){

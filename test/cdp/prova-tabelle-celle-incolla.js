@@ -37,7 +37,12 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
      pallino dell'angolo (una casella col fuoco si sceglierebbe da sola). */
   const STATO=`(()=>{const d=document.querySelector(${q(D)}),aree=[...d.querySelectorAll('.note-tabella-celle textarea')];return {scelte:aree.filter(a=>a.parentElement.classList.contains('attiva')).map(a=>a.getAttribute('aria-label')),aperte:aree.filter(a=>!a.readOnly).map(a=>a.getAttribute('aria-label')),pallini:[...d.querySelectorAll('.note-tabella-pallino[aria-pressed=true]')].map(p=>p.getAttribute('aria-label')),segni:[...d.querySelectorAll('.note-tabella-segno')].map(b=>b.getAttribute('aria-label')),cornice:!!d.querySelector('.note-tabella-selezione'),aperto:d.open};})()`;
   const VUOTO={scelte:[],aperte:[],pallini:[],segni:[],cornice:false,aperto:true};
-  await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);
+  /* ⚠️ La riga della scheda Testo non salta dopo essere stata disegnata: le larghezze tarate (il font, i campi numerici) si prendono
+     subito, non al fotogramma dopo. Prima un clic calcolato appena aperta la scheda cadeva accanto al «G» (prova-presenta-editor). */
+  await c.val(`document.querySelector(${q(D+' [data-sezione="tabella"]')}).click()`);
+  await c.val(`document.querySelector(${q(D+' [data-sezione="testo"]')}).click()`);const subito=await c.val(`Math.round(document.querySelector(${q(D+' [data-formato="bold"]')}).getBoundingClientRect().left)`);
+  // Un pixel di ritocco resta quando un font del catalogo arriva dopo (il bottone del font si rimisura): non sposta un clic. Prima: 45 px.
+  await c.pausa(500);const dopo=await c.val(`Math.round(document.querySelector(${q(D+' [data-formato="bold"]')}).getBoundingClientRect().left)`);A(Math.abs(dopo-subito)<=2,'il «G» sta dove stava appena aperta la scheda Testo, la riga non salta: '+subito+' → '+dopo);
   A.deepEqual(await c.val(STATO),VUOTO,'all’apertura niente è scelto');
   A.equal(await c.val(`document.activeElement.getAttribute('aria-label')`),'Tutta la tabella','il fuoco sul pallino dell’angolo');
   // La scheda Testo: UN blocco su una riga, senza titoletto; un Font solo; niente «Applica a» (17 novembre, sera).
