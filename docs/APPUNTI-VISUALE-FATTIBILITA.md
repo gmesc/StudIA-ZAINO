@@ -688,8 +688,11 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
   bottone; ⇧⌘H e ⌘⌥C il motore li fa come EasyMDE (`heading-bigger`, `code-block`). Prova 11g di
   `prova-appunti-visuale.js`, vista rossa. ⚠️ ⌘H nell'app vera non arriva mai all'appunto, né qui né
   in Markdown, già su `main`: l'app non imposta un menu suo, e quello di serie del Mac ha ⌘H =
-  «Nascondi». La prova lo preme via CDP, che il menu non lo attraversa. Da decidere con l'utente:
-  un altro tasto per «titolo più piccolo», o un menu dell'app senza «Nascondi» su ⌘H.
+  «Nascondi». La prova lo preme via CDP, che il menu non lo attraversa. L'utente ha scelto di
+  togliere ⌘H da «Nascondi»: `lib/menu-app.js` posa sul Mac il menu di serie con la voce «Hide»
+  fatta a mano, senza tasto (il ruolo `hide` porta ⌘H con sé); ⌥⌘H «Hide Others» resta.
+  `test/menu-app.js` guarda il modello del menu, vista rossa col ruolo di serie. ⚠️ Che ⌘H vero,
+  premuto sulla tastiera, arrivi all'appunto si vede solo a mano: nessuna prova attraversa il menu.
   Notato strada facendo: il bottone `</>` della barra nella superficie fa il codice IN LINEA, in
   Markdown il blocco di codice.
 
