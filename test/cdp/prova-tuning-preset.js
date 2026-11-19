@@ -24,7 +24,7 @@ const dialoghi=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialo
 async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!'+F+'&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');}
 async function reload(){const t=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait('performance.timeOrigin!=='+t+'&&!!window.ZainoTuning');}
 (async()=>{
- await c.collega();await wait('!!window.ZainoTuning');A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
+ await c.collega();await wait('!!window.ZainoTuning');const impostazioni=await c.impostazioniPrima();/* le Impostazioni come le si è trovate (cancelletto del 19 novembre 2026) */A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
  const filePrima=await c.val('vault.stili.presetLeggi("tabella").testo??null');
  await c.invia('Page.enable');c.ws().on('message',dialoghi);
  try{
@@ -90,7 +90,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   {const fs=require('node:fs'),path=require('node:path'),v=await c.val('vault.path'),nelVault=path.join(v,'TUNING','preset-tabella.json'),nelProfilo=path.join(path.dirname(v),'dati','tuning','preset-tabella.json');
    A(fs.existsSync(nelVault)&&fs.readFileSync(nelVault,'utf8').includes('Griglia (copia)'),'gli stili delle tabelle stanno nel vault: '+nelVault);A(!fs.existsSync(nelProfilo),'e non nel profilo: '+nelProfilo);}
   console.log('✓ TUNING › Tabelle: preinstallati solo da clonare; nuovo, clona, modifica, elimina; nomi unici; guardia; ZainoTuning.apri("tabella"); file dopo il ricaricamento.');
- }finally{
+ }finally{await c.impostazioniRimetti(impostazioni).catch(()=>{});
   c.ws().off('message',dialoghi);
   await c.val('document.querySelectorAll(".tuning-finestra").forEach(d=>{d.close();d.remove();});document.querySelector(".tuning-menu")?.remove()');
   // Il file torna com'era: se non c'era, una raccolta senza voci (i preinstallati non stanno nel file).

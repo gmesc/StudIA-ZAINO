@@ -22,7 +22,7 @@ let conferme=0;const dialoghi=raw=>{const m=JSON.parse(raw);if(m.method==='Page.
 // La spunta salva e CHIUDE; il «salvato» lo dice la galleria.
 async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva layout');await wait('!'+F+'&&document.querySelector(".tuning-stato").textContent==="Layout salvato."');}
 (async()=>{
- await c.collega();await wait('!!window.ZainoTuning&&!!window.ZainoPresenta');const v=await c.val('vault.path');A(v.includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
+ await c.collega();await wait('!!window.ZainoTuning&&!!window.ZainoPresenta');const impostazioni=await c.impostazioniPrima();/* le Impostazioni come le si è trovate (cancelletto del 19 novembre 2026) */const v=await c.val('vault.path');A(v.includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
  const filePrima=await c.val('vault.stili.presetLeggi("disposizione").testo??null'),banco=await c.val('bancoStato()');let docId=null;
  await c.invia('Page.enable');c.ws().on('message',dialoghi);
  try{
@@ -88,7 +88,7 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   await c.val('ZainoTuning.apri("disposizione")');await wait('!!'+tessera('Immagine sopra (copia)'));
   await menu('Immagine sopra (copia)');conferme=0;await premi('Elimina');await wait('!'+voce('Immagine sopra (copia)'));A.equal(conferme,1,'eliminare chiede conferma');await wait('!'+tessera('Immagine sopra (copia)'));
   console.log('✓ TUNING › Layout: preinstallati solo da clonare; nuovo, clona, modifica, elimina; x e spunta; zona sbagliata detta; scheda «Disposizione» di PRESENTA che lo usa.');
- }finally{
+ }finally{await c.impostazioniRimetti(impostazioni).catch(()=>{});
   c.ws().off('message',dialoghi);
   await c.val('document.querySelectorAll(".tuning-finestra").forEach(d=>{d.close();d.remove();});document.querySelector(".tuning-menu")?.remove()');
   await c.val('vault.stili.presetSalva("disposizione",'+q(filePrima)+'??JSON.stringify({formato:"zaino-preset",versione:1,tipo:"disposizione",voci:[]},null,1)+"\\n")');

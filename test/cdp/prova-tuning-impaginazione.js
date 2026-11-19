@@ -47,7 +47,7 @@ const misure=()=>c.val(`(()=>{const f=document.querySelector('.tuning-finestra')
 const vicino=(a,b,m)=>A(Math.abs(a-b)<=1.5,m+': '+a+' invece di '+b);
 async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
 (async()=>{
- await c.collega();await c.invia('Page.enable');await wait('!!window.ZainoTuning&&!!window.ZainoPresenta');A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
+ await c.collega();await c.invia('Page.enable');await wait('!!window.ZainoTuning&&!!window.ZainoPresenta');const impostazioni=await c.impostazioniPrima();/* le Impostazioni come le si è trovate (cancelletto del 19 novembre 2026) */A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
  const raccoltaPrima=await c.val('JSON.stringify(ZainoRaccolta.leggi())'),dialoghi=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:true});};c.ws().on('message',dialoghi);
  try{
   await c.val('document.getElementById("settingsBtn").click()');await c.val('document.querySelector("[data-tab=tuning]").click()');await wait('document.querySelectorAll(".tuning-card").length>=3');
@@ -136,6 +136,6 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
   await apri('mappa',squig.id);await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');
   const copia=await c.val('ZainoRaccolta.elenco("mappa",true).find(r=>r.pacchetto.nome==='+q(squig.pacchetto.nome+' (copia)')+').pacchetto');A.equal(copia.licenza,'MIT','la licenza resta');A.equal(copia.autore,squig.pacchetto.autore,'e l’autore pure');
   console.log('✓ TUNING, impaginazione: impostazioni in basso alte come quelle delle mappe in tutti e cinque gli editor (due larghezze), anteprima da bordo a bordo, «Nome e autore» chiuso e senza licenza (che resta nel file), comandi della mappa nell’angolo e campi del testo in basso, miniature fino alle impostazioni e impostazioni da bordo a bordo, sezioni affiancate e righelli esterni nella slide, navbar sola e al centro con Indietro e Avanti in tondo, tabelle su due righe e layout su tre coi titoletti, sfondo dalle impostazioni.');
- }finally{await c.val('document.querySelector(".tuning-finestra")?.remove();vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');await c.invia('Emulation.clearDeviceMetricsOverride');const t=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait('performance.timeOrigin!=='+t+'&&!!window.ZainoTuning');c.ws().off('message',dialoghi);}
+ }finally{await c.impostazioniRimetti(impostazioni).catch(()=>{});await c.val('document.querySelector(".tuning-finestra")?.remove();vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');await c.invia('Emulation.clearDeviceMetricsOverride');const t=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait('performance.timeOrigin!=='+t+'&&!!window.ZainoTuning');c.ws().off('message',dialoghi);}
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
