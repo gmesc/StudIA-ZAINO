@@ -170,7 +170,11 @@
     scelta('Misura della slide',RISOLUZIONI.map(([w,h])=>[w+'x'+h,w+'×'+h+' px']),st.risoluzione.join('x'),v=>{st=stato({...st,risoluzione:v.split('x').map(Number)});}),
     scelta('Passo delle tacche',PASSI.map(p=>[String(p),p+' px']),String(st.passo),v=>{st=stato({...st,passo:Number(v)});}));
    host.ownerDocument.body.append(menu);menu.showPopover();const b=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(x,innerWidth-b.width-8))+'px';menu.style.top=Math.max(8,Math.min(y-b.height,innerHeight-b.height-8))+'px';
-   angolo.setAttribute('aria-expanded','true');menu.addEventListener('toggle',e=>{if(e.newState==='closed'){angolo.setAttribute('aria-expanded','false');menu?.remove();menu=null;}});menu.querySelector('select').focus();
+   angolo.setAttribute('aria-expanded','true');menu.addEventListener('toggle',e=>{if(e.newState==='closed'){angolo.setAttribute('aria-expanded','false');menu?.remove();menu=null;}});
+   /* Il fuoco va al menu, non alla prima tendina (gesti 2: è un pannello per regolare, non per scrivere; la regola è in
+      interfaccia/finestra.js). Un Tab porta alla prima tendina. Nell'ambiente di TUNING, dove finestra.js non c'è, il menu
+      prende il fuoco da solo. */
+   if(window.ZainoFinestra)ZainoFinestra.fuoco(menu);else{menu.tabIndex=-1;menu.style.outline='none';menu.focus({preventScroll:true});}
   }
   /* ⚠️ Il menu si apre al RILASCIO del tasto destro: aperto alla pressione (quando arriva contextmenu su macOS), il
      rilascio fuori dal menu appena nato lo richiudeva subito (chiusura automatica dei popover, vista nella prova). */

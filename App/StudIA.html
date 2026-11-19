@@ -11956,7 +11956,10 @@ function zainoPopApri(ancora){
   var stato=document.getElementById('zainoStato'); if(stato){ stato.textContent=''; stato.className='zp-stato'; }
   popAt(pop, ancora || document.getElementById('zainoScegli'));
   var campo=document.getElementById('zainoNome');
-  if(campo){ campo.value=''; campo.focus(); }
+  if(campo) campo.value='';
+  /* Il fuoco va al pannello, non al campo (gesti 2, decisione dell'utente): un Tab porta al «Nome della materia», e Invio nel
+     campo crea come prima. La regola è in interfaccia/finestra.js. */
+  ZainoFinestra.fuoco(pop);
 }
 
 /** Crea uno zaino, e ci entra. */

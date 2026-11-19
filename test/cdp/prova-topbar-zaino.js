@@ -23,6 +23,10 @@ async function scegli(val){await c.val('closePops()');await c.clicca('#zainoSceg
  assert.equal(await c.val(`document.getElementById('zainoEtichetta').textContent`),'Storia');
  await scegli('__nuovo__');
  assert.equal(await c.val(`document.getElementById('zainoPop').hasAttribute('open')`),true);
+ /* Gesti 2 (decisione dell'utente): il fuoco va al pannello, non al campo; un Tab porta al «Nome della materia». */
+ assert.equal(await c.val(`document.activeElement.id`),'zainoPop','all’apertura il fuoco è sul pannello «Crea uno zaino»');
+ for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+ assert.equal(await c.val(`document.activeElement.id`),'zainoNome','un Tab porta al campo del nome');
  assert.equal(await c.val(`zainoAttivo()`),'storia');
  await c.val(`document.getElementById('zainoNome').value='Geografia & società';`);await c.clicca('#zainoCrea');
  await wait(`document.getElementById('zainoEtichetta').textContent==='Geografia & società'`);

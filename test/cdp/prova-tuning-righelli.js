@@ -64,6 +64,10 @@ async function frameVal(expr){
   // 6. Il clic destro: misura della slide e passo delle tacche, con le tendine dell'app.
   await mouse('mouseMoved',qd.x,qd.y);await mouse('mousePressed',qd.x,qd.y,{button:'right',buttons:2});await mouse('mouseReleased',qd.x,qd.y,{button:'right',buttons:0});
   await wait(`!!${W}.document.querySelector('.zaino-righelli-menu:popover-open')`);
+  // Gesti 2 (decisione dell'utente): il fuoco va al menu, non alla prima tendina; un Tab porta alla prima tendina.
+  A.equal(await c.val(`${W}.document.activeElement?.classList.contains('zaino-righelli-menu')`),true,'all’apertura il fuoco è sul menu dei righelli');
+  for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  A.equal(await c.val(`${W}.document.activeElement?.getAttribute('aria-label')`),'Misura della slide','un Tab porta alla prima tendina');
   A.deepEqual(await c.val(`[...${W}.document.querySelectorAll('.zaino-righelli-menu select')].map(s=>s.getAttribute('aria-label')+': '+[...s.options].map(o=>o.text).join(', '))`),['Misura della slide: 1280×720 px, 1920×1080 px, 3840×2160 px','Passo delle tacche: 1 px, 5 px, 10 px, 50 px']);
   await c.val(`(()=>{const s=${W}.document.querySelector('.zaino-righelli-menu select');s.value='1280x720';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   A.match(await c.val(`${W}.document.querySelector('.zaino-righelli-angolo').title`),/1280×720/,'la misura cambia');

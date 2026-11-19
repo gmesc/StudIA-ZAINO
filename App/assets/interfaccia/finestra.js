@@ -28,7 +28,14 @@
   else if(mio){t.removeAttribute('title');t.removeAttribute('data-titolo-intero');}
  },true);
  /* IL FUOCO ALL'APERTURA VA ALLA FINESTRA, mai a un campo né a un bottone (decisione dell'utente del 19 novembre 2026, gesti 2:
-    «Sì, ovunque»; il modello sono gli editor di TUNING). Si clicca nel campo prima di scrivere. Il browser, da solo, mette il
+    «Sì, ovunque»; il modello sono gli editor di TUNING). Si clicca nel campo prima di scrivere.
+    ⚠️ DA CHE PARTE STA UN PANNELLO NUOVO (decisione dell'utente, gesti 2). Il fuoco automatico in un campo c'è SOLO dove il
+    pannello esiste per scrivere o per cercare:
+    - le cinque ricerche: «Cerca nel corso», «Cerca nel documento», «Cerca nell'album», le emoji, «Cita un materiale»;
+    - «Modifica testo» e i campi brevi di PRESENTA;
+    - la chat.
+    Nelle finestre e in tutti gli altri pannelli (anche a comparsa: «Crea uno zaino», il menu dei righelli…) il fuoco va al
+    contenitore, con ZainoFinestra.fuoco. I menu e le liste mettono il fuoco sulla loro voce, come vuole il disegno dei menu. Il browser, da solo, mette il
     fuoco sul primo elemento della finestra, cioè quasi sempre sulla x della barra: e Invio la premeva.
     Chi usa solo la tastiera arriva al primo campo con UN Tab: dalla finestra il Tab salta i comandi della barra del titolo e
     va al primo elemento del contenuto (o a quello segnato `data-primo-campo`). Maiusc+Tab fa il giro normale. */
