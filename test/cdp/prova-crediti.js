@@ -86,11 +86,23 @@ async function schermoPulito() {
     `/LGPL/.test(document.getElementById('creditsBody').textContent + document.getElementById('creditsTesta').textContent)`));
   vero('il bottone del NOTICE c\'è', await val(`!!document.getElementById('creditsNotice')`));
 
-  // la ricerca: filtra e non perde il fuoco
+  /* la ricerca: filtra e non perde il fuoco.
+     ⚠️ Si aspetta il FATTO, non il tempo (punto 17 dei gesti 2, 19 novembre 2026): il numero di voci che cambia, e poi che
+     resti fermo per due letture. Prima la prova contava dopo 150 ms, e una volta nella sintetica ha visto 1 voce invece di 2.
+     Se il numero non torna, la prova dice che cosa c'è nella lista e nel campo. */
+  const voci = () => val(`document.querySelectorAll('#creditsBody li:not(.cred-gruppo)').length`);
+  async function dopoIlCambio(prima) {
+    let n = prima;
+    for (let i = 0; i < 100 && n === prima; i++) { await pausa(30); n = await voci(); }
+    for (let i = 0; i < 100; i++) { await pausa(30); const m = await voci(); if (m === n) break; n = m; }
+    return n;
+  }
+  const lista = () => val(`'campo «'+(document.getElementById('creditsCerca')?.value??'assente')+'», lista: '+document.getElementById('creditsBody').textContent.replace(/\s+/g,' ').slice(0,300)`);
+  const tutte = await voci();
   await val(`(()=>{const c=document.getElementById('creditsCerca');
     c.focus(); c.value='openmoji'; c.dispatchEvent(new Event('input',{bubbles:true})); return 1;})()`);
-  await pausa(150);
-  const filtrate = await val(`document.querySelectorAll('#creditsBody li:not(.cred-gruppo)').length`);
+  const filtrate = await dopoIlCambio(tutte);
+  if (filtrate !== 2) console.log('   ' + await lista());
   /* «openmoji» trova DUE voci dal 15 agosto: la libreria di emoji e l'icona
      dell'app (graduation cap 1F393), che è una voce a sé perché ha un'altra
      storia di licenza. La prova era stata scritta quando la voce era una. */
@@ -99,8 +111,9 @@ async function schermoPulito() {
 
   await val(`(()=>{const c=document.getElementById('creditsCerca');
     c.value=''; c.dispatchEvent(new Event('input',{bubbles:true})); return 1;})()`);
-  await pausa(150);
-  vero('svuotare la ricerca rimette tutto', await val(`document.querySelectorAll('#creditsBody li:not(.cred-gruppo)').length`) > 50);
+  const rimesse = await dopoIlCambio(filtrate);
+  if (rimesse !== tutte) console.log('   ' + await lista());
+  ok('svuotare la ricerca rimette tutto', tutte, rimesse);
 
   // il NOTICE si scrive davvero: l'app chiede dove, e il runner risponde al posto del dialogo
   const fs = require('fs'), path = require('path');
