@@ -30,3 +30,15 @@
    finiva più in alto e più a destra della x di Squig. */
 :root .zaino-modale>.tbar:first-child{flex:none;margin:0;gap:8px;position:static;min-height:var(--tb-bar-h);padding:var(--tb-bar-pad-y) var(--tb-bar-pad-x);border:0;border-bottom:1px solid var(--line);background:var(--panel)}
 :root .zaino-modale>.tbar:first-child>strong{font-size:var(--fs);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}/* il corpo del testo dell'app, come il titolo di Squig: alcune finestre (i dizionari) avevano 13 px */
+/* ⚠️ A FINESTRA STRETTA IL TITOLO SI RIMPICCIOLISCE (decisione dell'utente del 19 novembre 2026: «Si rimpicciolisce»). Sotto i
+   400 px di barra il titolo di TUTTE le finestre passa al corpo delle testate, --tb-fs della radice, così nessun titolo si
+   taglia e la veste resta una («Citazione» a 390 px chiedeva 366 px a 17 px, e ne aveva 283). La misura è quella della
+   FINESTRA, non dello schermo: la barra del titolo è un contenitore (container query). ⚠️ --finestra-titolo-stretto si
+   calcola alla radice: .tbar-ctl ridefinisce --tb-fs (12 px) dentro la finestra, e il corpo delle testate è quello di fuori. */
+:root{--finestra-titolo-stretto:var(--tb-fs)}
+:root .zaino-modale>.tbar:first-child{container:barra-finestra / inline-size;flex-wrap:nowrap}
+/* A finestra stretta la barra resta su una riga e il titolo intero: si restringono prima i sottotitoli e gli stati (.mh-sub,
+   output), coi puntini; il titolo non si restringe. */
+:root .zaino-modale>.tbar:first-child>strong{flex:0 0 auto;max-width:100%}
+:root .zaino-modale>.tbar:first-child>:is(.mh-sub,output){min-width:0;flex:0 100000 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@container barra-finestra (max-width: 400px){:root .zaino-modale>.tbar:first-child>strong{font-size:var(--finestra-titolo-stretto)}}

@@ -8,7 +8,8 @@
    finestra «Componenti Squig» — misurata nello stesso giro: angoli, bordo, fondo, margini, velo, la barra del titolo (prima
    nella finestra, alta uguale, col filetto), il titolo, e in alto a destra la x (sola icona, 40×40, .zaino-annulla) e la
    spunta, agli stessi pixel dal bordo. Una finestra senza «conferma» ha la sola x, dove il riferimento ha la spunta.
-   In più: la scheda accesa del dialogo delle tabelle si distingue dalle altre.
+   In più: la scheda accesa del dialogo delle tabelle si distingue dalle altre; nessun titolo è tagliato; e a finestra stretta
+   (390 px) il titolo di ogni finestra sta intero nel corpo delle testate (decisione dell'utente del 19 novembre 2026).
    Foto di ogni finestra nei due temi in /private/tmp/zaino-finestre/. */
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp'),q=JSON.stringify;
 const FOTO='/private/tmp/zaino-finestre';
@@ -18,7 +19,7 @@ const MISURA=sel=>`(()=>{const d=document.querySelector(${q(sel)});if(!d)return 
  const ico=b=>{if(!b)return null;const q=b.getBoundingClientRect();return {icona:b.querySelector('svg')?.dataset.icona||null,testo:b.textContent.trim(),misura:Math.round(q.width)+'×'+Math.round(q.height),destra:Math.round(r.right-q.right),sopra:Math.round(q.top-r.top)};};
  return {raggio:s.borderRadius,bordo:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,fondo:s.backgroundColor,margine:s.padding,velo,
   barra:{tbar:bar.classList.contains('tbar'),alta:Math.round(br.height),filetto:bs.borderBottomWidth+' '+bs.borderBottomStyle+' '+bs.borderBottomColor},
-  titolo:t?[getComputedStyle(t).fontSize,getComputedStyle(t).fontWeight].join(' '):null,x:ico(x),conferma:ok&&ok.matches('.tbtn')?ico(ok):null,
+  titolo:t?[getComputedStyle(t).fontSize,getComputedStyle(t).fontWeight].join(' '):null,tagliato:!!t&&t.scrollWidth>t.clientWidth+1,barraLarga:Math.round(br.width),testate:getComputedStyle(document.documentElement).getPropertyValue('--tb-fs').trim(),x:ico(x),conferma:ok&&ok.matches('.tbtn')?ico(ok):null,
   dentro:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight};})()`;
 async function foto(nome,sel){fs.mkdirSync(FOTO,{recursive:true});const r=await c.val(`(()=>{const r=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:Math.max(0,r.x-16),y:Math.max(0,r.y-16),width:Math.min(innerWidth,r.width+32),height:Math.min(innerHeight,r.height+32),scale:1};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});fs.writeFileSync(path.join(FOTO,nome+'.png'),Buffer.from(f.result.data,'base64'));}
 const call=o=>c.val(`vault.presentazioni.comando(${q({corso:'biologia',...o})})`);
@@ -80,6 +81,11 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
      await chiudi();if(f.prima)await f.prima();await c.val(f.apri);if(f.dopo){await c.pausa(300);await c.val(f.dopo);}
      await wait(`!!document.querySelector(${q(f.sel)})`,'la finestra «'+f.nome+'»',100);await c.pausa(350);
      esiti[tema][f.nome]=await c.val(MISURA(f.sel));await foto(tema+'-'+f.nome.replace(/[^\wàèéìòù]+/gi,'-').toLowerCase(),f.sel);
+     /* A FINESTRA STRETTA (decisione dell'utente del 19 novembre 2026, «Si rimpicciolisce»): la finestra larga 390 px, il titolo
+        intero nel corpo delle testate, la barra su una riga, il titolo che non copre la x. Poi la finestra torna com'era. */
+     esiti[tema][f.nome].stretta=await c.val(`(async()=>{const d=document.querySelector(${q(f.sel)}),prima=d.style.width,primaMin=d.style.minWidth,altaLarga=d.firstElementChild.getBoundingClientRect().height;d.style.width='390px';d.style.minWidth='0';await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const bar=d.firstElementChild,t=bar.querySelector(':scope>strong'),x=bar.querySelector('.zaino-annulla'),bs=getComputedStyle(bar),esito={tagliato:t.scrollWidth>t.clientWidth+1,font:getComputedStyle(t).fontSize,unaRiga:bar.getBoundingClientRect().height<=altaLarga+1,sopra:!!x&&t.getBoundingClientRect().right>x.getBoundingClientRect().left+1};
+      d.style.width=prima;d.style.minWidth=primaMin;return esito;})()`);
      if(f.chiudi){await c.val(f.chiudi);await wait(`!document.querySelector(${q(f.sel)})`,'«'+f.nome+'» si chiude');}
      if(f.nome==='Tabella (APPUNTI)'){
       // La scheda accesa si distingue (fondo e segno dei comandi premuti), le altre no.
@@ -95,7 +101,11 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
    const rif=esiti[tema]['Componenti Squig'];A(rif&&rif.x&&rif.conferma,'il riferimento: '+q(rif));
    for(const f of FINESTRE){
     const m=esiti[tema][f.nome];if(!m)continue;const dove=tema+' · '+f.nome+': ';
-    for(const k of ['raggio','bordo','fondo','margine','velo','titolo'])if(m[k]!==rif[k])err.push(dove+k+' '+q(m[k])+' invece di '+q(rif[k]));
+    for(const k of ['raggio','bordo','fondo','margine','velo'])if(m[k]!==rif[k])err.push(dove+k+' '+q(m[k])+' invece di '+q(rif[k]));
+    /* Il titolo: quello del riferimento; sotto i 400 px di barra quello delle testate (--tb-fs della radice), per tutte. */
+    const titoloAtteso=m.barraLarga<=400?m.testate+' 700':rif.titolo;if(m.titolo!==titoloAtteso)err.push(dove+'titolo '+q(m.titolo)+' invece di '+q(titoloAtteso)+' (barra '+m.barraLarga+' px)');
+    if(m.tagliato)err.push(dove+'il titolo è tagliato');
+    const s=m.stretta;if(s&&(s.tagliato||s.font!==m.testate||!s.unaRiga||s.sopra))err.push(dove+'a 390 px il titolo deve stare intero, nel corpo delle testate ('+m.testate+'), su una riga e senza coprire la x: '+q(s));
     if(!m.barra.tbar||m.barra.alta!==rif.barra.alta||m.barra.filetto!==rif.barra.filetto)err.push(dove+'barra del titolo '+q(m.barra)+' invece di '+q(rif.barra));
     if(!m.dentro)err.push(dove+'esce dallo schermo');
     if(!m.x)err.push(dove+'manca la x (.zaino-annulla)');
