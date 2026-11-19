@@ -180,7 +180,7 @@
   document.getElementById('citazioneTitolo').textContent='Citazione PDF';
   document.getElementById('citazioneTitolo').removeAttribute('title');
   document.getElementById('citazioneTitolo').removeAttribute('aria-label');
-  if(!dialog.open)dialog.showModal();menuNelDialogo(true);messaggio('Controllo la fonte…');controlli();
+  if(!dialog.open){dialog.showModal();ZainoFinestra.fuoco(dialog);}menuNelDialogo(true);messaggio('Controllo la fonte…');controlli();
   try{
    var r=await window.vault.citazioni.risolvi(rimando);
    if(turno!==sequenza||!dialog.open)return;

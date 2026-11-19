@@ -114,7 +114,7 @@
   });};
   $('zragIndexOptions').addEventListener('toggle',()=>{if($('zragIndexOptions').open)stato().catch(e=>status(e.message,true));});
   let ritornoAI=null;
-  function configuraAI(target){ritornoAI=target;$('settingsBtn').click();document.querySelector('.set-tab[data-tab="ai"]').click();$('zchatCloudSettings')?.scrollIntoView({block:'start'});$('zchatSettingsProvider')?.focus();}
+  function configuraAI(target){ritornoAI=target;$('settingsBtn').click();document.querySelector('.set-tab[data-tab="ai"]').click();$('zchatCloudSettings')?.scrollIntoView({block:'start'});}
   async function ensureAI(area,returnFocus){
    const z=state.zaino;const [config,keys]=await Promise.all([window.vault.chat.settings(),window.vault.chat.keysStatus()]);
    if(z!==state.zaino)return null;

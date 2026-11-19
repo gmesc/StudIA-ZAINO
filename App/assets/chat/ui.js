@@ -670,7 +670,7 @@
     function askName(session) {
       const title = datedTitle(session.createdAt);
       $('zchatRenameInput').value = session.title || title; $('zchatRenameDefault').onclick = () => dismissNaming(title);
-      return new Promise(resolve => { state.naming = resolve; renameDialog.showModal(); $('zchatRenameInput').focus(); $('zchatRenameInput').select(); });
+      return new Promise(resolve => { state.naming = resolve; renameDialog.showModal(); ZainoFinestra.fuoco(renameDialog); });
     }
     $('zchatRenameForm').addEventListener('submit', event => { event.preventDefault(); dismissNaming($('zchatRenameInput').value.trim() || datedTitle(state.session?.createdAt)); });
     renameDialog.addEventListener('cancel', event => { event.preventDefault(); dismissNaming(null); });

@@ -18,5 +18,32 @@
   x?.classList.add('zaino-annulla');bar.append(t,...prima.filter(Boolean),spazio,...destra.filter(Boolean),...[x,ok].filter(Boolean));
   return {barra:bar,titolo:t,chiudi:x,conferma:ok};
  }
- window.ZainoFinestra={barra,icona};
+ /* Il titolo tagliato coi puntini (finestra.css: sempre 17 px) dice il nome intero nel suggerimento, al passaggio del
+    puntatore, in TUTTE le finestre: anche in quelle scritte in HTML e in quelle che cambiano titolo mentre sono aperte. Un
+    suggerimento che la finestra mette da sé (la Citazione, col nome completo della fonte) non si tocca. */
+ document.addEventListener('pointerover',e=>{
+  const t=e.target instanceof Element&&e.target.closest('.zaino-modale>.tbar:first-child>strong');if(!t)return;
+  const mio=t.hasAttribute('data-titolo-intero');if(t.hasAttribute('title')&&!mio)return;
+  if(t.scrollWidth>t.clientWidth+1){t.title=t.textContent.trim();t.setAttribute('data-titolo-intero','');}
+  else if(mio){t.removeAttribute('title');t.removeAttribute('data-titolo-intero');}
+ },true);
+ /* IL FUOCO ALL'APERTURA VA ALLA FINESTRA, mai a un campo né a un bottone (decisione dell'utente del 19 novembre 2026, gesti 2:
+    «Sì, ovunque»; il modello sono gli editor di TUNING). Si clicca nel campo prima di scrivere. Il browser, da solo, mette il
+    fuoco sul primo elemento della finestra, cioè quasi sempre sulla x della barra: e Invio la premeva.
+    Chi usa solo la tastiera arriva al primo campo con UN Tab: dalla finestra il Tab salta i comandi della barra del titolo e
+    va al primo elemento del contenuto (o a quello segnato `data-primo-campo`). Maiusc+Tab fa il giro normale. */
+ const FOCALIZZABILI='input:not([type=hidden]),select,textarea,button,a[href],summary,iframe,[tabindex]:not([tabindex="-1"]),[contenteditable=""],[contenteditable=true]';
+ function fuoco(f){if(!f)return;f.tabIndex=-1;f.setAttribute('data-fuoco-finestra','');f.focus({preventScroll:true});}
+ function primoCampo(f){
+  const segnato=f.querySelector('[data-primo-campo]');if(segnato&&segnato.getClientRects().length)return segnato;
+  return [...f.querySelectorAll(FOCALIZZABILI)].find(e=>!e.closest('.zaino-modale>.tbar:first-child')&&!e.disabled&&!e.closest('[hidden],[inert]')&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden')||null;
+ }
+ document.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||e.shiftKey||e.altKey||e.ctrlKey||e.metaKey)return;
+  const f=document.activeElement;if(!(f instanceof Element)||!f.hasAttribute('data-fuoco-finestra'))return;
+  const p=primoCampo(f);if(!p)return;e.preventDefault();p.focus();
+  // come il Tab del browser: un campo di testo raggiunto col Tab ha il suo testo selezionato
+  if(p.matches('input:is([type=text],[type=search],[type=url],[type=email],[type=number],:not([type])),textarea'))p.select?.();
+ },true);
+ window.ZainoFinestra={barra,icona,fuoco};
 })();

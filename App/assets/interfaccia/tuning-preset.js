@@ -120,7 +120,7 @@
   d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();if(!ZainoPalette.aperta())chiudi();});
   d.addEventListener('close',()=>{d.remove();if(finestra===d)finestra=null;ultimo?.focus?.();});
   // Il fuoco all'apertura va alla finestra, non alla x: lo stesso nei cinque editor di TUNING (tuning.js, apriAmbiente).
-  document.body.append(d);d.showModal();d.tabIndex=-1;d.focus({preventScroll:true});aggiorna();ritocca();modificato=!!nuova;
+  document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);aggiorna();ritocca();modificato=!!nuova;
  }
  window.ZainoTuningPreset={apri,aperta,campione,TITOLI};
 })();

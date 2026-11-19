@@ -176,7 +176,7 @@
     if(c)sostituisci(c,v);else{cm.replaceRange('\n\n'+F.scrivi(v)+'\n\n',from,to,'+disegno');noteAnteprimaRidisegna(s);}dialog.close();
    }catch(e){errore.textContent=e.message;}finally{busy=false;applica.disabled=false;}
   });
-  applica.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});dialog.append(bar,tela,errore);document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>{editor?.smonta();dialog.remove();},{once:true});
+  applica.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});dialog.append(bar,tela,errore);document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);dialog.addEventListener('close',()=>{editor?.smonta();dialog.remove();},{once:true});
   try{
    await LavagnaUI.carica();verifica();let data={elements:[],appState:{viewBackgroundColor:'#ffffff',currentItemFontFamily:2},files:{}};
    if(c){const id=c.v.src.match(/([0-9a-f-]{36})\.(?:png|svg)$/)[1],r=window.vault.disegni.leggi(z,id);if(r.error)throw Error(r.error);const blob=new Blob([Uint8Array.from(atob(r.dati.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'});data=await LimEditor.loadFromBlob(blob,null,null);LimModello.scena(data);verifica();}

@@ -67,7 +67,7 @@
   const filtro=E('div',undefined,'squig-filtri'),cerca=E('label'),categoria=E('label');cerca.append(E('span','Cerca componenti'),ricerca);categoria.append(E('span','Gruppo'),gruppo);filtro.append(cerca,categoria);sinistra.append(filtro,griglia,paginazione);
   const lista=E('datalist');lista.id='squig-icone';for(const nome of S.icone)lista.append(new Option(nome,nome));
   destra.append(E('h3'),anteprima,campi,lista);corpo.append(sinistra,destra);dialog.append(bar,E('p','Elementi grafici modificabili: testi, varianti e colori. I pulsanti e i moduli inseriti nelle slide sono illustrazioni.','squig-aiuto'),corpo,errore,E('small','Squig © 2026 Pablo Stanley · MIT. Icone Phosphor · MIT. Patrick Hand · SIL OFL 1.1.'));
-  document.body.append(dialog);proprieta();elenco();dialog.showModal();ricerca.focus();
+  document.body.append(dialog);proprieta();elenco();dialog.showModal();ZainoFinestra.fuoco(dialog);
   return new Promise(resolve=>dialog.addEventListener('close',()=>{dialog.remove();prima?.focus({preventScroll:true});resolve(risultato);},{once:true}));
  }
  window.ZainoSquigUI={apri,comuni:{icona,conUnita,riga,campoColore}};

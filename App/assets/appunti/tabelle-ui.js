@@ -341,13 +341,13 @@
      `blur` della casella non arriva (document.hasFocus() falso), e la cella restava aperta. */
   // Solo Tab porta il fuoco su una casella per sceglierla: Invio o Spazio in un menu che si chiude non contano.
   dialog.addEventListener('keydown',e=>{tastiera=e.key==='Tab';},true);
-  dialog.addEventListener('pointerdown',e=>{tastiera=false;if(modifica&&!e.target.closest?.('.note-tabella-cella.scrive')){modifica=null;aggiornaCelle();}},true);document.body.append(dialog);disegna();mostra();dialog.showModal();
+  dialog.addEventListener('pointerdown',e=>{tastiera=false;if(modifica&&!e.target.closest?.('.note-tabella-cella.scrive')){modifica=null;aggiornaCelle();}},true);document.body.append(dialog);disegna();mostra();dialog.showModal();ZainoFinestra.fuoco(dialog);
   /* ⚠️ Le celle si misurano ADESSO, a dialogo aperto: `disegna` le ha misurate quando il dialogo era ancora
      chiuso (altezza zero). Prima ci pensava solo l'evento di fuoco della prima cella, che una finestra senza
      il fuoco del sistema non riceve: lì il testo restava tagliato in caselle alte 12 px (misurato). */
   /* All'apertura nessuna cella è scelta: il fuoco va al primo pallino, non a una casella (che col fuoco si
      sceglierebbe). */
-  aggiornaCelle();griglia.querySelector('.note-tabella-pallino').focus();return dialog;
+  aggiornaCelle();return dialog;
  }
  function incolla(e){
   const s=noteStatoDaNodo(e.target);if(!s?.cur||!s.mde||e.target.closest('.editor-toolbar'))return;

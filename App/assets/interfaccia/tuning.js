@@ -121,7 +121,7 @@
   finestra.metadati=()=>({nome:nome.value,...(autore.value.trim()?{autore:autore.value.trim()}:{}),...(origine.licenza?{licenza:origine.licenza}:{})});
   /* Il fuoco all'apertura va alla FINESTRA, non alla x (cancelletto del 19 novembre 2026: in Mappe, Slide e Navbar cadeva sulla
      x, in Tabella e Layout no). Lo stesso nei cinque editor: Invio o Spazio non chiudono per sbaglio, Tab entra nei comandi. */
-  document.body.append(finestra);finestra.showModal();finestra.tabIndex=-1;finestra.focus({preventScroll:true});
+  document.body.append(finestra);finestra.showModal();ZainoFinestra.fuoco(finestra);
  }
  function label(nome,input){const l=E('label',nome);l.append(input);return l;}
  /* Il riquadro «Nome e autore» (stili della community) o «Nome» (preset, tuning-preset.js): uno solo per tutti gli

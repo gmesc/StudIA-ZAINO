@@ -21,7 +21,7 @@
   document.querySelectorAll('.note-dizionari-menu:popover-open').forEach(p=>p.hidePopover());
   const d=document.createElement('dialog');d.className='note-dizionari-dialog zaino-modale tbar-ctl';d.setAttribute('aria-label',titolo);
   d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Chiudi',fn:()=>d.close()},conferma}).barra);document.body.append(d);
-  d.addEventListener('close',()=>d.remove());d.showModal();return d;
+  d.addEventListener('close',()=>d.remove());d.showModal();ZainoFinestra.fuoco(d);return d;
  }
  async function scarica(){
   const d=finestra('Scarica dizionari'),stato=document.createElement('p'),lista=document.createElement('div');stato.setAttribute('role','status');d.append(stato,lista);stato.textContent='Caricamento catalogo…';
@@ -43,7 +43,6 @@
    const r=document.createElement('label');r.textContent='ITA + ';select=document.createElement('select');select.setAttribute('aria-label','Secondo dizionario');
    for(const l of lingue.filter(l=>l.installato&&l.id!=='it')){const o=document.createElement('option');o.value=l.id;o.textContent=l.sigla+' · '+l.nome;select.append(o);}select.value=seconda();r.append(select);d.append(r);
    stato.textContent='Italiano resta il primo dizionario. Scegli il secondo fra quelli installati.';
-   select.focus();
   }catch(e){stato.textContent=e.message;}
  }
  function installa(bar){

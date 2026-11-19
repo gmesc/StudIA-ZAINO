@@ -53,7 +53,7 @@
   modo.onchange=adatta.onchange=passo.onchange=()=>{try{mostra();}catch(e){stato.textContent=e.message;}};
   if(corrente){nome.value=corrente.nome;modo.value=corrente.modo;adatta.value=corrente.adatta;passo.value=corrente.passo;}
   az.append(bottone('Scegli immagine…',()=>file.click()));
-  d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Annulla',fn:()=>d.close()},conferma:usa}).barra,nota,E('p','SVG, PNG, JPEG, WebP · fino a 10 MiB. Lato massimo incorporato: 2560 px.'),file,campi,preview,descrizione,stato,az);d.addEventListener('close',()=>{giro++;d.remove();},{once:true});document.body.append(d);d.showModal();nome.focus();mostra();// il fuoco sul primo campo, non sulla x della barra
+  d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Annulla',fn:()=>d.close()},conferma:usa}).barra,nota,E('p','SVG, PNG, JPEG, WebP · fino a 10 MiB. Lato massimo incorporato: 2560 px.'),file,campi,preview,descrizione,stato,az);d.addEventListener('close',()=>{giro++;d.remove();},{once:true});document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);mostra();// il fuoco alla finestra (gesti 2): si clicca nel campo, o un Tab ci porta
  }
  window.ZainoSfondiUI={apri,immagine};
 })();

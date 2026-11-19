@@ -91,6 +91,7 @@
   function apriPromemoria() {
     impostaForm();
     dialogo.showModal();
+    ZainoFinestra.fuoco(dialogo);
     aggiorna().catch(errore);
   }
   apri.onclick = apriPromemoria;

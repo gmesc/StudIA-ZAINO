@@ -48,7 +48,7 @@
   }
   ricerca.oninput=gruppo.onchange=elenco;const filtro=E('div',undefined,'squig-filtri'),cerca=E('label'),categoria=E('label');cerca.append(E('span','Cerca componenti'),ricerca);categoria.append(E('span','Gruppo'),gruppo);filtro.append(cerca,categoria);sinistra.append(filtro,griglia);destra.append(E('h3'),anteprima,campi);corpo.append(sinistra,destra);
   dialog.append(bar,E('p','23 adattamenti vettoriali dei controlli e delle decorazioni Drawably. Pulsanti e moduli sono illustrazioni statiche; per navigare usa la Navbar.','squig-aiuto'),corpo,errore,E('small','Drawably © 2026 Daniel Belyi · MIT. Carattere Patrick Hand · SIL OFL 1.1.'));
-  document.body.append(dialog);proprieta();elenco();dialog.showModal();ricerca.focus();return new Promise(resolve=>dialog.addEventListener('close',()=>{dialog.remove();prima?.focus({preventScroll:true});resolve(risultato);},{once:true}));
+  document.body.append(dialog);proprieta();elenco();dialog.showModal();ZainoFinestra.fuoco(dialog);return new Promise(resolve=>dialog.addEventListener('close',()=>{dialog.remove();prima?.focus({preventScroll:true});resolve(risultato);},{once:true}));
  }
  window.ZainoDrawablyUI={apri};
 })();
