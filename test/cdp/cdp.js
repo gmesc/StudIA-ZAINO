@@ -61,12 +61,27 @@ async function clicca(sel) {
     if(!r.width||!r.height) return null;
     return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)};})()`);
   if (!p) throw new Error('non cliccabile: ' + sel);
+  await punta(sel, p);
   for (const type of ['mousePressed', 'mouseReleased']) {
-    /* `buttons` come il mouse vero: 1 mentre il sinistro è premuto, 0 al rilascio (punto 16 dei gesti 2: la sonda di
-       prova-presenta-editor ha visto del clic sinistro il solo `pointerup`). */
+    /* `buttons` come il mouse vero: 1 mentre il sinistro è premuto, 0 al rilascio. */
     await invia('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
   }
   return p;
+}
+/* Porta il puntatore sul punto e aspetta che il bersaglio lo senta sopra di sé (`:hover`), come la mano prima del clic.
+   ⚠️ Punto 16 dei gesti 2 (19 novembre 2026). In prova-presenta-editor il clic su una voce del menu delle miniature si perdeva
+   una volta ogni 10-20 corse: del clic il documento vedeva il solo rilascio, o niente. Il menu si era appena aperto SOPRA
+   l'anteprima della slide, un iframe in sandbox che gira in un altro processo, e il browser smista il mouse fra i processi
+   con una mappa che si aggiorna un fotogramma dopo: la pressione andava all'iframe. Non era `buttons` (con e senza, stessa
+   caduta). Il movimento passa dalla stessa strada della pressione: quando il bersaglio è `:hover`, la mappa lo conosce e la
+   pressione arriva a lui. Al più una ventina di tentativi, poi si preme comunque (un bersaglio coperto apposta). */
+async function punta(sel, p) {
+  for (let i = 0; i < 20; i++) {
+    await invia('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y, button: 'none', buttons: 0 });
+    if (await val(`!!document.querySelector(${JSON.stringify(sel)})?.matches(':hover')`)) return true;
+    await val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  }
+  return false;
 }
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -360,5 +375,5 @@ async function impostazioniRimetti(p) {
     if(${p.chiuse}&&!document.getElementById('settingsModal').hidden)document.getElementById('settingsClose').click();return true;})()`);
 }
 
-module.exports = { collega, invia, val, clicca, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
+module.exports = { collega, invia, val, clicca, punta, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
   wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, sceltaVisibile, ws: () => ws };
