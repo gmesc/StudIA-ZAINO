@@ -36,7 +36,10 @@
  function righeTesto(s){const ctx=document.createElement('canvas').getContext('2d');ctx.font=s.fontSize+'px '+M.fontCss(s.fontUi);return M.righe(s,t=>ctx.measureText(t).width);}
  function boxSegno(c,s){const node=c.frame.querySelector('[data-segno="'+s.id+'"]');return M.limiti(s,s.tipo==='postit'?righeTesto(s).length:s.tipo==='testo'?node?.querySelector('text')?.getBBox():null);}
  function aggiornaBubble(c){
-  const sel=selezionato(c);if(!c.attivo||c.gesto||(sel&&c.bubbleNascosta===sel.id)||(!sel&&!c.preferenze)||!c.stato){chiudiBubble(c);return;}
+  /* ⚠️ Mentre la finestra del testo è aperta la bolla non c'è (gesti 2, 19 novembre 2026: la matita apriva la finestra «nascosta
+     sotto il menu»). Una bolla rifatta DOPO la finestra modale (uno scroll, la misura del foglio che cambia) va nello strato
+     in cima sopra la finestra. */
+  const sel=selezionato(c);if(!c.attivo||c.gesto||c.scrivendo||(sel&&c.bubbleNascosta===sel.id)||(!sel&&!c.preferenze)||!c.stato){chiudiBubble(c);return;}
   const s=sel||{...c.stile,tipo:c.tool==='seleziona'?'penna':c.tool},key=JSON.stringify([sel?.id||'preferenze',s]);
   if(c.bubbleKey!==key){
    chiudiBubble(c);c.bubbleKey=key;const p=c.bubble=E('div',null,'pdf-segni-bubble tbar-ctl');p.popover='manual';p.setAttribute('role','dialog');p.setAttribute('aria-label','Aspetto '+nomi[s.tipo]);
@@ -70,7 +73,7 @@
      x (Annulla) e la spunta (Applica); niente piede. ⌘/Ctrl+Invio applica ancora. */
   const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
   function fine(v){d.close();d.remove();resolve(v);}
-  d.append(ZainoFinestra.barra({titolo:'Testo del post-it',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:()=>fine(input.value)}}).barra,input);d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();input.focus();
+  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:()=>fine(input.value)}}).barra,input);d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);
  });}
 
  let raf=0;
@@ -101,7 +104,11 @@
  function modifica(c,delta){if(c.bloccata)return;Object.assign(c.stile,delta);const sel=selezionato(c);if(sel)cambia(c,dati(c).map(s=>s.id===sel.id?{...s,...delta}:s));else statoBarra(c);}
  function cronologia(c,redo){if(c.bloccata)return;const s=c.stato,da=redo?s.dopo:s.prima,a=redo?s.prima:s.dopo;if(!da.length||s.errore)return;a.push(copia(s.documento.segni));s.documento.segni=da.pop();c.selezione='';salva(s);}
  async function testo(c,segno){
-  const s=c.stato,doc=c.doc;chiudiBubble(c);const r=segno.tipo==='postit'?await chiediPostit(segno.testo):await askText(c.locale?'Testo del disegno':'Testo sul PDF',segno.testo||'');
+  if(c.scrivendo)return;// un doppio clic dopo il clic che ha già aperto la finestra
+  const s=c.stato,doc=c.doc;c.scrivendo=true;chiudiBubble(c);let r;
+  try{r=segno.tipo==='postit'?await chiediPostit(segno.testo):await askText(c.locale?'Testo del disegno':'Testo sul PDF',segno.testo||'');}
+  finally{c.scrivendo=false;}
+  if(!c.smontata)aggiornaBubble(c);
   const t=typeof r==='string'?r:r?.testo;if(!t?.trim()||c.stato!==s||c.doc!==doc||c.smontata||c.bloccata)return;
   cambia(c,dati(c).some(x=>x.id===segno.id)?dati(c).map(x=>x.id===segno.id?{...segno,testo:t}:x):[...dati(c),{...segno,testo:t}]);c.selezione=segno.id;c.tool='seleziona';dipingi(c);statoBarra(c);
  }
@@ -167,7 +174,9 @@
    if(sel){if(handle==='curva'){g.segno=M.curvaDaManiglia(originale,b);}else if(handle!=null){if(sel.tipo==='penna'||M.haTesto(sel)){const box=boxOriginale,anc=+handle===0?[box.x+box.w,box.y+box.h]:[box.x,box.y],start=+handle===0?[box.x,box.y]:[box.x+box.w,box.y+box.h],kx=(b[0]-anc[0])/(start[0]-anc[0]||1),ky=(b[1]-anc[1])/(start[1]-anc[1]||1);g.segno={...originale,punti:originale.punti.map(p=>[anc[0]+(p[0]-anc[0])*kx,anc[1]+(p[1]-anc[1])*ky]),...(M.haTesto(sel)?{...(sel.tipo==='postit'?{larghezza:Math.max(48,Math.min(600,originale.larghezza*Math.abs(kx)))}:{}),fontSize:Math.max(6,Math.min(96,originale.fontSize*Math.abs(ky)))}:{})};}else{g.segno=M.ridimensiona(originale,+handle,b,ev.shiftKey);}}else g.segno=M.sposta(originale,b[0]-a[0],b[1]-a[1]);}
    else if(c.tool==='penna'){if(g.segno.punti.length<10000)g.segno={...g.segno,punti:[...g.segno.punti,b]};}else{if(ev.shiftKey){if(c.tool==='linea'||c.tool==='freccia'){if(Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]))b[1]=a[1];else b[0]=a[0];}else{const p=M.vincolaPunto(a,b);b[0]=p[0];b[1]=p[1];}}g.segno={...originale,punti:[a,b]};}dipingi(c);
   }
-  function fine(ev){c.annullaGesto=null;layer.removeEventListener('pointermove',move);layer.removeEventListener('pointerup',fine);layer.removeEventListener('pointercancel',fine);c.gesto=null;if(layer.hasPointerCapture(e.pointerId))layer.releasePointerCapture(e.pointerId);if(ev.type==='pointerup'&&g.mossa){c.selezione=g.segno.id;try{cambia(c,g.nuovo?[...dati(c),g.segno]:dati(c).map(s=>s.id===g.segno.id?g.segno:s));}catch(err){avvisa(err);}c.tool='seleziona';}if(g.mossa||g.nuovo)dipingi(c);statoBarra(c);}
+  function fine(ev){c.annullaGesto=null;layer.removeEventListener('pointermove',move);layer.removeEventListener('pointerup',fine);layer.removeEventListener('pointercancel',fine);c.gesto=null;if(layer.hasPointerCapture(e.pointerId))layer.releasePointerCapture(e.pointerId);if(ev.type==='pointerup'&&g.mossa){c.selezione=g.segno.id;try{cambia(c,g.nuovo?[...dati(c),g.segno]:dati(c).map(s=>s.id===g.segno.id?g.segno:s));}catch(err){avvisa(err);}c.tool='seleziona';}if(g.mossa||g.nuovo)dipingi(c);statoBarra(c);
+   /* Un clic sul post-it, senza trascinarlo né prenderlo per una maniglia, apre la finestra del testo (gesti 2). */
+   if(ev.type==='pointerup'&&!g.mossa&&sel?.tipo==='postit'&&handle==null)testo(c,selezionato(c));}
   c.annullaGesto=()=>fine({type:'pointercancel'});layer.addEventListener('pointermove',move);layer.addEventListener('pointerup',fine);layer.addEventListener('pointercancel',fine);if(g.nuovo||nuovaSelezione)dipingi(c);statoBarra(c);
  }
  function elimina(c){chiudiBubble(c);if(c.selezione)cambia(c,dati(c).filter(s=>s.id!==c.selezione));c.selezione='';dipingi(c);}

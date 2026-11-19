@@ -104,6 +104,20 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   assert.equal((await doc()).segni.at(-1).fontUi,'atkinson');assert.equal((await doc()).segni.at(-1).tipo,'postit');
   assert(await c.val(`getComputedStyle(Array.from(document.querySelectorAll(${q(layer+' [data-segno] text')})).at(-1)).fontFamily.includes('Atkinson Hyperlegible')`),'il post-it usa il font dell’interfaccia anche a schermo');
   const postitShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-pdf-postit.png',Buffer.from(postitShot.result.data,'base64'));
+  /* GESTI 2 (19 novembre 2026). Un clic sul post-it apre la finestra del testo, che si chiama «Testo», ha il titolo delle
+     finestre (17 px) e il fuoco sulla finestra; mentre è aperta la bolla del post-it non c'è. La matita della bolla apre la
+     stessa finestra SOPRA tutto: prima la bolla, rifatta dopo la finestra modale, le stava sopra («nascosta sotto il menu»). */
+  const postit=(await doc()).segni.at(-1).id,nodoPostit=layer+' [data-segno="'+postit+'"]';
+  const finestraTesto=`(()=>{const d=document.querySelector('.pdf-postit-editor[open]');if(!d)return null;const t=d.querySelector('.tbar>strong'),r=d.getBoundingClientRect(),sopra=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {titolo:t.textContent,corpo:getComputedStyle(t).fontSize,fuoco:document.activeElement===d,bolla:!!document.querySelector('.pdf-segni-bubble:popover-open'),inCima:d.contains(sopra)};})()`;
+  await click(nodoPostit);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);await c.pausa(200);
+  assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'un clic sul post-it apre «Testo», col fuoco alla finestra e senza la bolla');
+  await tasto('Escape','Escape');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
+  await aspetta(`!!document.querySelector('.pdf-segni-bubble:popover-open [aria-label="Modifica testo"]')`);
+  await click('.pdf-segni-bubble:popover-open [aria-label="Modifica testo"]');await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
+  await c.val(`document.querySelector('#pdfFrame').dispatchEvent(new Event('scroll'))`);await c.pausa(200);
+  assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'la matita della bolla apre «Testo» sopra tutto, senza la bolla');
+  await tasto('Escape','Escape');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
+  assert.equal((await doc()).segni.length,6,'annullare la finestra non cambia i segni');
   // Export tramite il dialogo nativo della fixture, non una scrittura arbitraria del renderer.
   const out=path.join(path.dirname(prima.vault),'annotato.pdf'),profilo=path.join(path.dirname(prima.vault),'dati');fs.writeFileSync(path.join(profilo,'dialogo-salvataggio.json'),JSON.stringify({canceled:false,filePath:out}));
   const alias=path.join(path.dirname(file),path.basename(file).toUpperCase());
