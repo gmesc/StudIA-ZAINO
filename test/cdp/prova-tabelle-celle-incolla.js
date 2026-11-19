@@ -44,7 +44,8 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Un pixel di ritocco resta quando un font del catalogo arriva dopo (il bottone del font si rimisura): non sposta un clic. Prima: 45 px.
   await c.pausa(500);const dopo=await c.val(`Math.round(document.querySelector(${q(D+' [data-formato="bold"]')}).getBoundingClientRect().left)`);A(Math.abs(dopo-subito)<=2,'il «G» sta dove stava appena aperta la scheda Testo, la riga non salta: '+subito+' → '+dopo);
   A.deepEqual(await c.val(STATO),VUOTO,'all’apertura niente è scelto');
-  A.equal(await c.val(`document.activeElement.getAttribute('aria-label')`),'Tutta la tabella','il fuoco sul pallino dell’angolo');
+  // Gesti 2 («Sì, ovunque»): all'apertura il fuoco è sulla finestra, non sul pallino dell'angolo come prima.
+  A.equal(await c.val(`document.activeElement===document.querySelector(${q(D)})`),true,'all’apertura il fuoco è sulla finestra');
   // La scheda Testo: UN blocco su una riga, senza titoletto; un Font solo; niente «Applica a» (17 novembre, sera).
   const TESTO=`(()=>{const o=document.querySelector(${q(D+' .note-tabella-opzioni')});return {titoletti:[...o.querySelectorAll('.note-tabella-cella-attiva>strong')].map(x=>x.textContent),etichette:[...o.querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent),font:[...o.querySelectorAll('.presenta-carattere>.tbtn')].map(x=>x.getAttribute('aria-label')),testo:o.textContent.includes('Tutta la tabella'),scorre:o.scrollHeight>o.clientHeight+1,righe:new Set([...o.querySelectorAll('.presenta-tipografia>*')].map(e=>Math.round(e.getBoundingClientRect().bottom))).size};})()`;
   A.deepEqual(await c.val(TESTO),{titoletti:[],etichette:['Font','Peso','Dimensione','Interlinea','Allineamento'],font:['Font'],testo:false,scorre:false,righe:1},'scheda Testo: niente «Tutta la tabella», niente font della cella, niente «Applica a», tutto su una riga');

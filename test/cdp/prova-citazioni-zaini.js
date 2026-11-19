@@ -98,7 +98,11 @@ async function provaGestiCitazione(rimando){
  const pagina=`document.querySelector('#citazionePagine .page[data-page-number="2"]')`;
  const larghezza=()=>c.val(`${pagina}.getBoundingClientRect().width`);
  const originale=await larghezza(),locale=await c.val('PDFJS.viewer.currentScale');
- assert.equal(await c.val('document.activeElement.id'),'citazioneFrame','focus iniziale sul PDF, pronto a ricevere Spazio');
+ /* Gesti 2 (19 novembre 2026, «Sì, ovunque»): all'apertura il fuoco è sulla FINESTRA; UN Tab porta al PDF, pronto a ricevere
+    Spazio. Prima il fuoco andava subito al PDF. */
+ assert.equal(await c.val('document.activeElement.id'),'citazioneDialog','all’apertura il fuoco è sulla finestra');
+ for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+ assert.equal(await c.val('document.activeElement.id'),'citazioneFrame','un Tab porta al PDF, pronto a ricevere Spazio');
  assert.equal(await c.val(`document.querySelectorAll('#citazioneZoom button:not([disabled])').length`),3,'tre controlli di zoom pronti');
  assert.deepEqual(await c.val(`[...document.querySelectorAll('#citazioneZoom svg')].map(e=>e.dataset.icona)`),['minus','move-horizontal','plus'],'stesse icone di Fonti');
  for(const [nuovo,fonte] of [['citazioneZoomOut','pdfZoomOut'],['citazioneZoomIn','pdfZoomIn']])assert.equal(await c.val(`document.getElementById('${nuovo}').title`),await c.val(`document.getElementById('${fonte}').title`),'stesso tooltip');

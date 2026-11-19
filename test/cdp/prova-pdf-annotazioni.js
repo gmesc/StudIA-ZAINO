@@ -111,12 +111,12 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   const finestraTesto=`(()=>{const d=document.querySelector('.pdf-postit-editor[open]');if(!d)return null;const t=d.querySelector('.tbar>strong'),r=d.getBoundingClientRect(),sopra=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {titolo:t.textContent,corpo:getComputedStyle(t).fontSize,fuoco:document.activeElement===d,bolla:!!document.querySelector('.pdf-segni-bubble:popover-open'),inCima:d.contains(sopra)};})()`;
   await click(nodoPostit);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);await c.pausa(200);
   assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'un clic sul post-it apre «Testo», col fuoco alla finestra e senza la bolla');
-  await tasto('Escape','Escape');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
-  await aspetta(`!!document.querySelector('.pdf-segni-bubble:popover-open [aria-label="Modifica testo"]')`);
-  await click('.pdf-segni-bubble:popover-open [aria-label="Modifica testo"]');await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
+  await click('.pdf-postit-editor[open] .zaino-annulla');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
+  await aspetta(`!!document.querySelector('.pdf-segni-bubble:popover-open [aria-label^="Modifica testo"]')`);
+  await click('.pdf-segni-bubble:popover-open [aria-label^="Modifica testo"]');await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
   await c.val(`document.querySelector('#pdfFrame').dispatchEvent(new Event('scroll'))`);await c.pausa(200);
   assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'la matita della bolla apre «Testo» sopra tutto, senza la bolla');
-  await tasto('Escape','Escape');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
+  await click('.pdf-postit-editor[open] .zaino-annulla');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
   assert.equal((await doc()).segni.length,6,'annullare la finestra non cambia i segni');
   // Export tramite il dialogo nativo della fixture, non una scrittura arbitraria del renderer.
   const out=path.join(path.dirname(prima.vault),'annotato.pdf'),profilo=path.join(path.dirname(prima.vault),'dati');fs.writeFileSync(path.join(profilo,'dialogo-salvataggio.json'),JSON.stringify({canceled:false,filePath:out}));

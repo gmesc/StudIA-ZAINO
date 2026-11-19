@@ -36,7 +36,8 @@ async function esc(){await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:
   await aspetta(`FOTOV.aperta===${q(ids[0])} && document.getElementById('fotoImg').naturalWidth>0`);
   assert(await c.val(`document.getElementById('fotoVista').getBoundingClientRect().height>100 && !document.getElementById('fotoPane').hidden`));
   await c.val(`void askText('Nome di prova','').then(v=>window.__albumRisposta=v)`);
-  await aspetta(`document.activeElement.id==='umInput'`);await esc();assert.equal(await c.val(`document.getElementById('uiModal').hasAttribute('open')`),false);
+  // Gesti 2: la domanda apre col fuoco sulla finestra, non sul campo; Esc la chiude lo stesso.
+  await aspetta(`document.getElementById('uiModal').hasAttribute('open')&&document.activeElement===document.querySelector('#uiModal .um-card')`);await esc();assert.equal(await c.val(`document.getElementById('uiModal').hasAttribute('open')`),false);
   assert.equal(await c.val('FOTOV.aperta'),ids[0],'Esc chiude prima il dialogo, conservando l’anteprima');
   await esc();assert.equal(await c.val('FOTOV.aperta'),'');assert.equal(await c.val(`document.getElementById('fotoLista').hidden`),false);
   await clicca('[data-album-tab="ritagli"]');await clicca(`#albLista [data-id="${ids[1]}"]`);await clicca('#fotoIndietro');
