@@ -115,11 +115,13 @@
   const identita=identitaStile([['Nome',nome],['Autore',autore]],()=>{modificato=true;});
   // ⚠️ Niente avviso fisso sotto la testata («Lo stile viene ricavato dalla slide selezionata.», tolto il 18 novembre 2026): qui solo gli errori.
   const output=E('output');output.setAttribute('role','status');
-  const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';bar.append(titolo,E('span',undefined,'tbspazio'),icona('Chiudi','x',chiudiAmbiente),salva);
+  const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';ZainoFinestra.barra({dentro:bar,titolo,chiudi:icona('Chiudi','x',chiudiAmbiente),conferma:salva});// la barra di tutte le finestre: la x rossa al passaggio
   ambienteFrame=E('iframe');ambienteFrame.title='Editor demo · '+nomi[corrente.pacchetto.tipo];ambienteFrame.src='assets/interfaccia/tuning-ambiente.html';
   finestra.append(bar,identita,output,ambienteFrame);finestra.addEventListener('cancel',e=>{e.preventDefault();chiudiAmbiente();});finestra.addEventListener('close',()=>{finestra.remove();finestra=ambienteFrame=null;modificato=false;ultimoFocus?.focus();});
   finestra.metadati=()=>({nome:nome.value,...(autore.value.trim()?{autore:autore.value.trim()}:{}),...(origine.licenza?{licenza:origine.licenza}:{})});
-  document.body.append(finestra);finestra.showModal();
+  /* Il fuoco all'apertura va alla FINESTRA, non alla x (cancelletto del 19 novembre 2026: in Mappe, Slide e Navbar cadeva sulla
+     x, in Tabella e Layout no). Lo stesso nei cinque editor: Invio o Spazio non chiudono per sbaglio, Tab entra nei comandi. */
+  document.body.append(finestra);finestra.showModal();finestra.tabIndex=-1;finestra.focus({preventScroll:true});
  }
  function label(nome,input){const l=E('label',nome);l.append(input);return l;}
  /* Il riquadro «Nome e autore» (stili della community) o «Nome» (preset, tuning-preset.js): uno solo per tutti gli

@@ -59,7 +59,7 @@
   const salva=icona(SALVA[tipo],'check',conErrore(()=>{
    ZainoPreset.salva(tipo,{id:voce.id,nome:nome.value,valore});modificato=false;d.close();salvata(voce.id);
   }));
-  bar.append(titolo,E('span',undefined,'tbspazio'),icona('Chiudi','x',conErrore(chiudi)),salva);
+  ZainoFinestra.barra({dentro:bar,titolo,chiudi:icona('Chiudi','x',conErrore(chiudi)),conferma:salva});// la barra di tutte le finestre: la x rossa al passaggio
   function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;}catch(e){output.textContent=e.message;salva.disabled=true;}}
   function cambia(k,v){if(v===undefined||v===null||v===''||v===false)delete valore[k];else valore[k]=v;modificato=true;aggiorna();ritocca();}
   // La forma del `campo` di squig/ui.js: etichetta sopra, `select` o casella o numero dentro `.presenta-campo`.
@@ -119,7 +119,8 @@
   d.append(bar,identita,output,corpo);
   d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();if(!ZainoPalette.aperta())chiudi();});
   d.addEventListener('close',()=>{d.remove();if(finestra===d)finestra=null;ultimo?.focus?.();});
-  document.body.append(d);d.showModal();aggiorna();ritocca();modificato=!!nuova;
+  // Il fuoco all'apertura va alla finestra, non alla x: lo stesso nei cinque editor di TUNING (tuning.js, apriAmbiente).
+  document.body.append(d);d.showModal();d.tabIndex=-1;d.focus({preventScroll:true});aggiorna();ritocca();modificato=!!nuova;
  }
  window.ZainoTuningPreset={apri,aperta,campione,TITOLI};
 })();

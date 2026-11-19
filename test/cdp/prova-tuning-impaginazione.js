@@ -56,6 +56,9 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
    const cime={};
    for(const [tipo,id]of [['mappa','mappa-lavagna'],['slide','slide-leggibile'],['navbar','navbar-steps'],['tabella'],['disposizione']]){
     await apri(tipo,id);const m=await misure(),dove=tipo+' a '+larga+'×'+alta;
+    /* La barra di tutte le finestre e un fuoco solo (cancelletto del 19 novembre 2026): la x è .zaino-annulla (rossa al
+       passaggio), e all'apertura il fuoco sta sulla FINESTRA, non sulla x, negli stessi modi per i cinque editor. */
+    A.deepEqual(await c.val(`(()=>{const f=document.querySelector('.tuning-finestra[open]'),x=f.querySelector(':scope>.tbar [aria-label=Chiudi]'),a=document.activeElement;return {xRossa:!!x?.classList.contains('zaino-annulla'),fuocoSullaX:a===x,fuocoNellaFinestra:a===f||f.contains(a)};})()`),{xRossa:true,fuocoSullaX:false,fuocoNellaFinestra:true},'la x rossa e il fuoco fuori dalla x, '+dove);
     // L'area delle impostazioni: in fondo, alta H, da bordo a bordo (anche nella slide: sotto le miniature).
     A(m.area,'area delle impostazioni ('+dove+')');vicino(m.area.h,m.H,'altezza dell’area delle impostazioni, '+dove);vicino(m.area.b,m.vh,'l’area tocca il fondo, '+dove);vicino(m.area.r,m.vw,'e il bordo destro, '+dove);
     vicino(m.area.x,0,'il bordo sinistro dell’area, '+dove);cime[tipo]=m.area.y;
