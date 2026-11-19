@@ -224,7 +224,9 @@
  // La bacchetta di «Sistema la slide»: l'icona `bacchetta` di UiIcone, la stessa della voce nel menu «…» della miniatura.
  function bacchetta(){
   const bt=b('Sistema la slide',null,sistemaSlide);bt.classList.add('presenta-bacchetta','presenta-modello');bt.title='Sistema la slide · mostra una proposta prima di applicarla';
-  bt.innerHTML=UiIcone.svg('bacchetta');return bt;
+  /* Il nome sotto, come le altre tessere dei layout (cancelletto del 19 novembre 2026: era l'unica senza): l'icona nello spazio
+     dello schema, il nome in .presenta-stile-nome. */
+  const icona=E('span',null,'presenta-bacchetta-icona');icona.innerHTML=UiIcone.svg('bacchetta');bt.replaceChildren(icona,E('span','Sistema la slide','presenta-stile-nome'));return bt;
  }
 
  const nomiOggetti={title:'Titolo',text:'Testo',list:'Testo',math:'Formula',image:'Immagine',audio:'Audio',video:'Video',shape:'Forma',table:'Tabella',navbar:'Navbar', 'page-number':'Numero pagina',drawing:'Disegno'};
