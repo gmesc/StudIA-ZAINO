@@ -5,6 +5,7 @@ async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(ex
 // Una tessera del menu dei colori: il menu scorre, quindi prima la si porta in vista.
 async function tessera(sel){await c.val(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({block:'nearest',behavior:'instant'})`);await c.clicca(sel);}
 async function click(nome){
+ let menuMiniature=false;
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
  // Le voci del menu «Documento» hanno nomi corti (Nuova, Salva, Chiudi…): si cercano DENTRO il menu, che il gesto prima apre.
  const voceDocumento=['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'].includes(nome);if(voceDocumento)await click('Documento');
@@ -18,7 +19,14 @@ async function click(nome){
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   const r=await c.val('(()=>{const e=document.querySelector(".presenta-scaletta [aria-pressed=true]"),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+  /* ⚠️ LA SONDA DEL MENU DELLE MINIATURE (cancelletto del 19 novembre 2026: dopo «Duplica slide» il menu restava aperto e
+     l'attesa scadeva, 4 corse su 11 sul ramo, 1 su 9 su main). Un menu che resta aperto dopo un clic su una sua voce vuol dire
+     che il comando non è partito: invece di chiuderlo, la prova registra quante volte il menu nasce dal clic destro e dove
+     arrivano pressione, rilascio e clic, e se cade lo dice. */
+  await c.val(`(()=>{const s=window.__sondaMenu={menu:0,eventi:[]};s.oss?.disconnect();s.oss=new MutationObserver(m=>{for(const r of m)for(const n of r.addedNodes)if(n.nodeType===1&&(n.matches('.popmenu')&&n.querySelector('.presenta-voci-menu')))s.menu++;});s.oss.observe(document.getElementById('presentaPane'),{childList:true,subtree:true});
+   if(!window.__sondaAscolta){window.__sondaAscolta=true;for(const t of ['pointerdown','pointerup','click','contextmenu'])document.addEventListener(t,e=>{const z=window.__sondaMenu;if(!z)return;const b=e.target.closest?.('button');z.eventi.push({t,x:Math.round(e.clientX),y:Math.round(e.clientY),su:b?.getAttribute('aria-label')||e.target.tagName,bersaglio:!!e.target.closest?.('[data-bersaglio]'),menu:z.menu,ms:Math.round(performance.now())});},true);}})()`);
   for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...r,button:'right',clickCount:1});await wait(`!!document.querySelector(${q(sel)})?.closest(':popover-open')`);
+  menuMiniature=true;
  }
  await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'center',behavior:'instant'});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);try{await wait(`(()=>{const e=document.querySelector(${q(sel)});if(!e||e.disabled)return false;const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);}
  catch(e){
@@ -26,7 +34,14 @@ async function click(nome){
   // «Modifica stile 1»): si aggiunge che cosa gli sta sopra, se è spento, e che cosa sta sotto il puntatore.
   throw Error('«'+nome+'» non si può cliccare: '+JSON.stringify(await c.val(`(()=>{const e=document.querySelector(${q(sel)});if(!e)return {assente:true};const d=n=>n?n.tagName+'.'+String(n.className).slice(0,50)+(n.getAttribute('aria-label')?'['+n.getAttribute('aria-label')+']':''):null,r=e.getBoundingClientRect(),h=[...document.querySelectorAll(':hover')].pop();return {spento:!!e.disabled,rettangolo:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],finestra:[innerWidth,innerHeight],sopra:d(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),sottoIlPuntatore:d(h),dialoghi:[...document.querySelectorAll('dialog[open]')].map(x=>String(x.className).slice(0,40))};})()`))+' · '+e.message);
  }
- await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ if(menuMiniature)await c.val(`(()=>{const e=document.querySelector(${q(sel)}),r=e.getBoundingClientRect();e.dataset.bersaglio='1';window.__sondaMenu.prima={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),menu:window.__sondaMenu.menu,ms:Math.round(performance.now())};})()`);
+ const punto=await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ if(menuMiniature){
+  /* Il comando è partito se il menu si chiude (ogni voce chiude il menu prima di fare). Se no, la sonda parla. */
+  try{await wait(`!document.querySelector('.presenta-voci-menu')?.closest(':popover-open')`);}
+  catch(_){throw Error('«'+nome+'»: il menu delle miniature è rimasto aperto dopo il clic, il comando non è partito. Sonda: '+JSON.stringify(await c.val(`(()=>{const z=window.__sondaMenu,e=document.querySelector('[data-bersaglio]'),r=e?.getBoundingClientRect(),sotto=document.elementFromPoint(${punto.x},${punto.y});return {punto:${q(punto)},prima:z.prima,dopo:e?{x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),collegato:e.isConnected,nelMenuAperto:!!e.closest(':popover-open')}:'il bersaglio non c’è più',menuNatiDalClicDestro:z.menu,eventi:z.eventi.slice(-12),sotto:sotto?(sotto.closest('button')?.getAttribute('aria-label')||sotto.tagName+'.'+String(sotto.className).slice(0,40)):null,sottoEBersaglio:!!sotto?.closest('[data-bersaglio]'),fuoco:document.hasFocus(),ora:Math.round(performance.now())};})()`)));}
+  await c.val(`document.querySelectorAll('[data-bersaglio]').forEach(e=>delete e.dataset.bersaglio)`);
+ }
  if(nome==='Scegli un’animazione')await wait('!!document.querySelector(".presenta-galleria-animazioni[open]")');
  if(nome==='Nuova slide'){await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=vuota]');}
 }
