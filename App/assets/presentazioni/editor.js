@@ -805,9 +805,14 @@
  }
  async function scegliMateriale(sostituisci=null,sfondo=null){
   if(sfondo&&!(await call({azione:'strumenti'})).sfondiMedia)throw Error('Riavvia ZAINO per usare immagini e video come sfondo.');
-  const voci=[];for(const e of (window.vault.evidenze.leggi(corso)?.evidenze||[]).filter(e=>window.kwEParolaChiave(e)))voci.push({label:'Parola · '+(e.exact||e.id).slice(0,80),t:LimModello.trasporto('keyword',e.id,corso)});
-  for(const e of window.vault.album.elenco(corso)?.voci||[])voci.push({label:'Immagine · '+(e.didascalia||e.titolo||e.title||e.id),t:LimModello.trasporto('album',e.id,corso)});
-  const media=await window.vault.media.elenco(corso);for(const e of Array.isArray(media)?media:media?.elenco||[])voci.push({label:(e.tipo==='audio'?'Audio':'Video')+' · '+(e.nome||e.name||e.file),t:{version:1,tipo:e.tipo,file:e.file||e.nome||e.name,corso}});
+  /* Ogni voce: il tipo, il nome e, per le immagini, da dove vengono (il materiale e la pagina o il secondo). Gesti 2 (19 novembre
+     2026): nella finestra il nome sta su UNA riga, un po' più grande, e la fonte più piccola accanto; un nome troppo lungo si
+     taglia coi puntini, col nome intero nel suggerimento. */
+  const punto=e=>e.t!=null&&Number.isFinite(+e.t)?Math.floor(e.t/60)+':'+String(Math.floor(e.t%60)).padStart(2,'0'):Number.isInteger(+e.pagina)&&+e.pagina>0?'p. '+e.pagina:'';
+  const voci=[];for(const e of (window.vault.evidenze.leggi(corso)?.evidenze||[]).filter(e=>window.kwEParolaChiave(e)))voci.push({tipo:'Parola',nome:(e.exact||e.id).slice(0,80),t:LimModello.trasporto('keyword',e.id,corso)});
+  for(const e of window.vault.album.elenco(corso)?.voci||[])voci.push({tipo:'Immagine',nome:e.didascalia||e.titolo||e.title||e.id,fonte:[e.materiale,punto(e)].filter(Boolean).join(' · '),t:LimModello.trasporto('album',e.id,corso)});
+  const media=await window.vault.media.elenco(corso);for(const e of Array.isArray(media)?media:media?.elenco||[])voci.push({tipo:e.tipo==='audio'?'Audio':'Video',nome:e.nome||e.name||e.file,t:{version:1,tipo:e.tipo,file:e.file||e.nome||e.name,corso}});
+  for(const v of voci)v.label=v.tipo+' · '+v.nome;
   for(const v of voci)if(typeof v.t==='string')v.t=JSON.parse(v.t);
   if(sostituisci){const tipo=posizione().slide.blocks.find(b=>b.id===sostituisci)?.type;for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(tipo==='image'?'album':tipo))voci.splice(i,1);}
   if(sfondo)for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(sfondo==='image'?'album':'video'))voci.splice(i,1);
@@ -815,7 +820,9 @@
   const scelta=await new Promise(resolve=>{
    const dialog=E('dialog',null,'lim-menu presenta-materiali zaino-modale tbar-ctl'),bar=E('div',null,'tbar'),title=E('strong',sfondo==='image'?'Scegli immagine o GIF di sfondo':sfondo==='video'?'Scegli video di sfondo':'Inserisci dallo zaino');let scelta=null;
    ZainoFinestra.barra({dentro:bar,titolo:title,chiudi:b('Chiudi inserimento','x',()=>dialog.close())});dialog.append(bar);
-   for(const [i,v]of voci.entries()){const button=E('button',v.label,'lim-menu-voce');button.type='button';button.setAttribute('aria-label',v.label);button.onclick=()=>{scelta=i;dialog.close();};dialog.append(button);}
+   for(const [i,v]of voci.entries()){const button=E('button',null,'lim-menu-voce presenta-materiale-voce');button.type='button';button.setAttribute('aria-label',v.label);button.title=v.label+(v.fonte?' — '+v.fonte:'');
+    button.append(E('span',v.tipo,'presenta-materiale-tipo'),E('span',v.nome,'presenta-materiale-nome'));if(v.fonte)button.append(E('span',v.fonte,'presenta-materiale-fonte'));
+    button.onclick=()=>{scelta=i;dialog.close();};dialog.append(button);}
    dialog.addEventListener('close',()=>{dialog.remove();resolve(scelta);},{once:true});document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
   });if(scelta!==null)await importa(voci[scelta].t,sostituisci,sfondo);
  }

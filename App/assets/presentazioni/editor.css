@@ -38,7 +38,14 @@
 .gobbo-titolo{font-size:20px;line-height:1.25;margin:0}
 .gobbo-note{white-space:pre-wrap;font-size:18px;line-height:1.6;overflow-wrap:anywhere;margin:0}
 .gobbo-tempo{font-variant-numeric:tabular-nums;font-size:20px;height:var(--tb-h);display:flex;align-items:center;line-height:1;padding:0 8px}
-.presenta-materiali{inset:0;margin:auto;max-height:70vh}.presenta-materiali::backdrop{background:var(--overlay,rgba(0,0,0,.25))}
+.presenta-materiali{inset:0;margin:auto;max-height:70vh}
+/* Gesti 2 (19 novembre 2026): la finestra più larga, e ogni voce su UNA riga — il tipo, il nome un po' più grande (si taglia coi
+   puntini, intero nel suggerimento), la fonte e la pagina più piccole. */
+:root .presenta-materiali.lim-menu{width:min(760px,92vw)}
+.presenta-materiali .presenta-materiale-voce{display:flex;align-items:baseline;gap:.6rem;white-space:nowrap;text-align:left}
+.presenta-materiale-tipo{flex:none;font-size:12px;color:var(--muted)}
+.presenta-materiale-nome{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.presenta-materiale-fonte{flex:0 100 auto;min-width:0;margin-left:auto;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--muted)}.presenta-materiali::backdrop{background:var(--overlay,rgba(0,0,0,.25))}
 /* B · Sul foglio: solo miniature a sinistra; oggetti e sfondo nella barra sotto. */
 .presenta-navigazione{background:var(--panel);min-width:0;position:sticky;top:0;align-self:start;max-height:calc(100vh - 160px);overflow:auto}
 .presenta-scaletta{border:0}
