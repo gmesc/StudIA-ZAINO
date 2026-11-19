@@ -819,7 +819,11 @@ ipcMain.handle('crediti:notice',async()=>{
 const tuningVisti=new Set();let tuningAvviso=null;
 function tuningDir(){
  const v=vaultDir();if(!v)throw Error('Nessun vault: gli stili di TUNING stanno nel vault.');const A=require('./lib/stili-archivio');
- if(!tuningVisti.has(v)){tuningVisti.add(v);const esito=A.copiaDalProfilo(v,path.join(app.getPath('userData'),'tuning'));if(esito.copiati.length||esito.illeggibili.length)tuningAvviso=esito;}
+ if(!tuningVisti.has(v)){tuningVisti.add(v);const esito=A.copiaDalProfilo(v,path.join(app.getPath('userData'),'tuning'));
+  /* Una volta sola (cancelletto del 19 novembre 2026): l'impronta del profilo si ricorda per vault nella configurazione, e i
+     file illeggibili o diversi si ridicono solo se il profilo cambia. */
+  const cfg=readCfg(),ricordate=cfg.tuningAvvisi||{};
+  if(A.daDire(esito,ricordate[v])){tuningAvviso=esito;try{writeCfg({...cfg,tuningAvvisi:{...ricordate,[v]:esito.impronta}});}catch(_){}}}
  return A.cartella(v);
 }
 ipcMain.on('stili:raccolta-leggi',e=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggi(tuningDir())};}catch(error){e.returnValue={error:error.message};}});

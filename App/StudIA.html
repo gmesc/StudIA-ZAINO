@@ -23410,6 +23410,7 @@ window.addEventListener('load', async function(){
     var av=window.vault&&window.vault.stili&&window.vault.stili.avviso&&window.vault.stili.avviso();
     if(av&&av.copiati&&av.copiati.length)toast('Gli stili di TUNING ora stanno nel vault, nella cartella TUNING: ho copiato quelli che tenevi in ZAINO ('+av.copiati.length+' file). Da qui ogni vault ha i suoi.',true);
     if(av&&av.illeggibili&&av.illeggibili.length)toast('Stili di TUNING del profilo non copiati perché illeggibili: '+av.illeggibili.join(', ')+'. Restano nel profilo, intatti.',false);
+    if(av&&av.diversi&&av.diversi.length)toast('Nel profilo di ZAINO ci sono stili che non sono nel vault ('+av.diversi.join(', ')+'): restano lì, intatti. Il vault ha già i suoi in TUNING, e non li ho uniti.',false);
   }catch(e){}
 }, {once:true});
 </script>

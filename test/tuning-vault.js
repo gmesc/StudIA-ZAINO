@@ -9,6 +9,7 @@ const A=require('../lib/stili-archivio'),R=require('../App/assets/interfaccia/st
 const base=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-tuning-vault-'));
 try{
  const raccolta=JSON.stringify(R.iniziale(()=>null)),tabelle=P.scrivi(P.salva(P.vuoto('tabella'),{id:'mia',nome:'Mia griglia',valore:{borderMode:'grid'}}));
+ const sole=e=>({copiati:e.copiati,illeggibili:e.illeggibili,diversi:e.diversi});
  const nuovo=nome=>{const d=path.join(base,nome);fs.mkdirSync(d,{recursive:true});return d;};
  const profiloPieno=()=>{const p=nuovo('profilo-'+Math.random().toString(36).slice(2));A.salva(p,raccolta);A.salvaPreset(p,'tabella',tabelle);return p;};
  const fotografia=d=>fs.existsSync(d)?Object.fromEntries(fs.readdirSync(d).sort().map(f=>[f,fs.readFileSync(path.join(d,f),'utf8')])):null;
@@ -16,10 +17,10 @@ try{
  // 1. Vault senza TUNING/ e profilo pieno: si copia, una volta; il profilo resta com'era.
  {const v=nuovo('vault-1'),p=profiloPieno(),prima=fotografia(p);
   assert.equal(A.cartella(v),path.join(fs.realpathSync(v),'TUNING'));
-  assert.deepEqual(A.copiaDalProfilo(v,p),{copiati:['raccolta.json','preset-tabella.json'],illeggibili:[]});
+  assert.deepEqual(sole(A.copiaDalProfilo(v,p)),{copiati:['raccolta.json','preset-tabella.json'],illeggibili:[],diversi:[]});
   assert.equal(A.leggi(A.cartella(v)),raccolta);assert.equal(A.leggiPreset(A.cartella(v),'tabella'),tabelle);
   assert.deepEqual(fotografia(p),prima,'il profilo resta com’era: copia, non spostamento');
-  assert.deepEqual(A.copiaDalProfilo(v,p),{copiati:[],illeggibili:[]},'una volta sola per vault');
+  assert.deepEqual(sole(A.copiaDalProfilo(v,p)),{copiati:[],illeggibili:[],diversi:[]},'una volta sola per vault');
   // Da qui si scrive nel vault, e il profilo non cambia.
   const altra=P.scrivi(P.salva(P.vuoto('tabella'),{id:'altra',nome:'Altra',valore:{borderMode:'rows'}}));A.salvaPreset(A.cartella(v),'tabella',altra);
   assert.equal(A.leggiPreset(A.cartella(v),'tabella'),altra);assert.deepEqual(fotografia(p),prima);}
@@ -27,18 +28,31 @@ try{
  // 2. Vault con TUNING/ e profilo pieno (un altro computer, un altro vault): vince il vault, niente si sovrascrive né si perde.
  {const v=nuovo('vault-2'),p=profiloPieno(),suo=P.scrivi(P.salva(P.vuoto('tabella'),{id:'del-vault',nome:'Del vault',valore:{borderMode:'none'}}));
   A.salvaPreset(path.join(v,'TUNING'),'tabella',suo);const primaVault=fotografia(path.join(v,'TUNING')),primaProfilo=fotografia(p);
-  assert.deepEqual(A.copiaDalProfilo(v,p),{copiati:[],illeggibili:[]});
+  assert.deepEqual(sole(A.copiaDalProfilo(v,p)),{copiati:[],illeggibili:[],diversi:['raccolta.json','preset-tabella.json']},'non fonde niente, ma dice che il profilo ha stili che il vault non ha (N3)');
   assert.deepEqual(fotografia(path.join(v,'TUNING')),primaVault,'la TUNING/ del vault non si tocca');assert.deepEqual(fotografia(p),primaProfilo,'e quella del profilo resta');
   assert.equal(A.leggi(A.cartella(v)),null,'la raccolta del vault è quella che c’è (qui: solo i preset)');}
 
  // 3. Tutti e due vuoti: niente, e nessuna cartella creata.
  {const v=nuovo('vault-3'),p=nuovo('profilo-vuoto');
-  assert.deepEqual(A.copiaDalProfilo(v,p),{copiati:[],illeggibili:[]});assert(!fs.existsSync(path.join(v,'TUNING')),'la lettura non crea cartelle');
-  assert.deepEqual(A.copiaDalProfilo(v,path.join(base,'profilo-che-non-c-e')),{copiati:[],illeggibili:[]});}
+  assert.deepEqual(sole(A.copiaDalProfilo(v,p)),{copiati:[],illeggibili:[],diversi:[]});assert(!fs.existsSync(path.join(v,'TUNING')),'la lettura non crea cartelle');
+  assert.deepEqual(sole(A.copiaDalProfilo(v,path.join(base,'profilo-che-non-c-e'))),{copiati:[],illeggibili:[],diversi:[]});}
+
+ // N4 — l'avviso UNA volta: l'impronta del profilo è stabile finché il profilo non cambia; i file illeggibili o diversi si dicono
+ // solo se l'impronta è nuova per quel vault. La copia si dice sempre (avviene una volta sola).
+ {const v=nuovo('vault-n4'),p=nuovo('profilo-n4');fs.writeFileSync(path.join(p,'raccolta.json'),'{rotto');
+  const e1=A.copiaDalProfilo(v,p),e2=A.copiaDalProfilo(v,p);assert.equal(e1.impronta,e2.impronta,'stesso profilo, stessa impronta');assert.match(e1.impronta,/^[0-9a-f]{64}$/);
+  assert.equal(A.daDire(e1,undefined),true,'la prima volta si dice');assert.equal(A.daDire(e2,e1.impronta),false,'al prossimo avvio no');
+  fs.writeFileSync(path.join(p,'raccolta.json'),'{rotto di nuovo');const e3=A.copiaDalProfilo(v,p);assert.notEqual(e3.impronta,e1.impronta);assert.equal(A.daDire(e3,e1.impronta),true,'il profilo è cambiato: si dice di nuovo');
+  assert.equal(A.daDire({copiati:['raccolta.json'],illeggibili:[],diversi:[],impronta:'x'},'x'),true,'una copia si dice sempre');
+  assert.equal(A.daDire({copiati:[],illeggibili:[],diversi:[],impronta:'y'},undefined),false,'niente da dire');}
+
+ // N5 — il salvataggio della raccolta (processo principale) non sovrascrive un raccolta.json rotto, come salvaPreset.
+ {const d=nuovo('vault-n5');fs.writeFileSync(path.join(d,'raccolta.json'),'{rotto');
+  assert.throws(()=>A.salva(d,raccolta),/Non lo sovrascrivo/);assert.equal(fs.readFileSync(path.join(d,'raccolta.json'),'utf8'),'{rotto','il file rotto resta com’era');}
 
  // Un file del profilo illeggibile non si copia (e si dice); gli altri sì.
  {const v=nuovo('vault-4'),p=nuovo('profilo-rotto');fs.writeFileSync(path.join(p,'raccolta.json'),'{rotto');A.salvaPreset(p,'tabella',tabelle);
-  assert.deepEqual(A.copiaDalProfilo(v,p),{copiati:['preset-tabella.json'],illeggibili:['raccolta.json']});
+  assert.deepEqual(sole(A.copiaDalProfilo(v,p)),{copiati:['preset-tabella.json'],illeggibili:['raccolta.json'],diversi:[]});
   assert(!fs.existsSync(path.join(v,'TUNING','raccolta.json')),'il file rotto resta nel profilo e basta');}
 
  // Il tipo resta in lista bianca, anche nella cartella del vault; una TUNING/ che è un collegamento si rifiuta.
@@ -55,7 +69,7 @@ try{
  // lettura non scrive più, e nel profilo non scrive nessuno.
  {const Disco=require('../lib/permessi-disco'),Sic=require('../lib/sicurezza-app'),v=nuovo('vault-7'),dati=nuovo('dati-7'),p=path.join(dati,'tuning');
   fs.mkdirSync(p);A.salva(p,raccolta);const ctx={appDir:path.resolve(__dirname,'..'),userData:dati,temporanei:base,vault:v},con=(c,f)=>Disco.esegui(Sic.privilegi(c,{},ctx),f);
-  assert.deepEqual(con('stili:raccolta-leggi',()=>A.copiaDalProfilo(v,p)),{copiati:['raccolta.json'],illeggibili:[]},'la prima lettura copia');
+  assert.deepEqual(sole(con('stili:raccolta-leggi',()=>A.copiaDalProfilo(v,p))),{copiati:['raccolta.json'],illeggibili:[],diversi:[]},'la prima lettura copia');
   assert.equal(con('stili:raccolta-leggi',()=>A.leggi(A.cartella(v))),raccolta);
   assert.throws(()=>con('stili:raccolta-leggi',()=>A.salva(A.cartella(v),raccolta)),/negato/,'poi la lettura non scrive');
   assert(con('stili:raccolta-salva',()=>A.salva(A.cartella(v),raccolta)).ok,'il salvataggio sì, nel vault');
