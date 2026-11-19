@@ -153,6 +153,8 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
   const annullato=await c.val(`Promise.race([window.__domanda,new Promise(r=>setTimeout(()=>r('nessuna risposta'),1000))])`);
   await c.val(`(()=>{if(document.querySelector('#uiModal[open]'))document.getElementById('umCancel').click();delete window.__domanda;return 1;})()`);
   if(campo!=='umInput'||confermato!=='scritto'||annullato!==null)err.push('la domanda con la tastiera: Tab porta a '+q(campo)+', Invio dà '+q(confermato)+', Esc dà '+q(annullato)+' (attesi umInput, «scritto», null)');
+  // Dove porta il primo Tab dalla finestra, finestra per finestra (tema chiaro): lo riporta la consegna.
+  console.log('  primo Tab: '+FINESTRE.map(f=>f.nome+' → '+(esiti.chiaro[f.nome]?.tab?.che??'—')).join(' · '));
   A.deepEqual(err,[],'ogni finestra ha la veste di Squig, nei due temi');
   console.log('✓ La veste di Squig: '+FINESTRE.length+' finestre nei due temi come «Componenti Squig» (angoli, bordo, fondo, margini, velo, barra, x e spunta in alto a destra); la scheda accesa delle tabelle si distingue · foto in '+FOTO);
  }finally{
