@@ -33,7 +33,12 @@
   const altro=bottone('…',()=>menu(nome,voci,altro));altro.setAttribute('aria-label','Comandi di '+nome);altro.setAttribute('aria-haspopup','menu');altro.setAttribute('aria-expanded','false');fondo.append(testi,altro);card.append(apri,fondo);lista.append(card);
   if(errore)img.textContent=errore;else try{disegna(img);osservatore.observe(img);}catch(e){img.textContent=e.message;}
  }
- function ridisegna(){
+ /* La scala delle anteprime si scrive SUBITO, alla nascita delle tessere (gesti 2, punto 8): prima arrivava solo dal
+    ResizeObserver, un fotogramma dopo, e nel frattempo il disegno largo 520 px stava nella tessera senza scala, tagliato, coi
+    testi grandi. Le tessere della galleria sono larghe uguali: se ne misura una. L'osservatore resta per i cambi di misura. */
+ function scalaSubito(){const t=[...lista.querySelectorAll('.tuning-campione')],w=t[0]?.getBoundingClientRect().width;if(w>0)for(const k of t)k.style.setProperty('--tuning-scala',w/520);}
+ function ridisegna(){ridisegnaTessere();scalaSubito();}
+ function ridisegnaTessere(){
   for(const e of lista.querySelectorAll('.stili-campione'))osservatore.unobserve(e);
   lista.replaceChildren();
   if(preset(tipo))return ridisegnaPreset();

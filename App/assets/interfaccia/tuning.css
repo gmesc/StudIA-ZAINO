@@ -71,7 +71,12 @@
 .tuning-finestra :is(button,input,summary):focus-visible,.tuning-menu button:focus-visible{outline:2px solid var(--teal-strong);outline-offset:2px}
 .tuning-menu:popover-open{display:block}
 #tuningPane .tuning-campione{position:relative;isolation:isolate;display:block;margin:0;width:100%;aspect-ratio:13/6;max-height:none;overflow:hidden;border:0;background:var(--bg);color:var(--ink)}
-#tuningPane .tuning-campione>div{width:520px;min-height:240px;box-sizing:border-box;transform:scale(var(--tuning-scala,1));transform-origin:top left;display:flex;flex-direction:column;justify-content:center}
+/* ⚠️ La scala dell'anteprima è uno ZOOM, non un transform (gesti 2 del 19 novembre 2026, punto 8: «i testi dei nodi compaiono
+   prima grandi e dopo circa un secondo alla misura giusta»). Chromium impagina il testo di un SVG per la scala che ha in quel
+   momento; un transform che cambia dopo (la scala arriva quando la tessera ha una misura) non lo fa reimpaginare, e il testo
+   restava disegnato per la scala di prima — più grande e spostato, fuori dal suo riquadro — finché qualcos'altro (un font che
+   finisce di caricarsi) non lo reimpaginava. Lo zoom fa reimpaginare. Il contenitore è 13:6 come il disegno (520×240). */
+#tuningPane .tuning-campione>div{width:520px;min-height:240px;box-sizing:border-box;zoom:var(--tuning-scala,1);display:flex;flex-direction:column;justify-content:center}
 #tuningPane .tuning-campione svg{height:230px;width:520px}
 
 .tuning-sfondo{margin:auto;inset:0;width:min(660px,calc(100vw - 32px));max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid var(--line);background:var(--panel);color:var(--ink);isolation:isolate}

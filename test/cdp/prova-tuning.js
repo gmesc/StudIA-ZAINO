@@ -72,6 +72,28 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   for(const width of [700,390,1400]){await c.invia('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await c.pausa(80);A(await c.val('document.getElementById("tuningPane").scrollWidth<=innerWidth+1'));}
   await click('#settingsClose');await reload();A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.equal(await c.val(riga(nav)+'.pacchetto.stile.grafica.markerSize'),48);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna);A(!await c.val(riga(id)));
   console.log('✓ TUNING: menu per tile allineato ai preset, preinstallati solo da clonare (anche da ZainoTuning.apri), x e spunta di sola icona, importati eliminabili; editor reali su demo 3×3 e 7 nodi/2 immagini; salvataggio, isolamento materiali, visibilità e riavvio.');
+  /* GESTI 2, punto 8: il testo delle anteprime delle mappe è disegnato DENTRO il suo riquadro fin dal primo momento. Prima la
+     scala della tessera era un transform arrivato dopo, e il testo restava impaginato per la scala di prima: più grande e
+     spostato a destra, fuori dal riquadro, finché qualcos'altro non lo reimpaginava. La prova fotografa il riquadro del nodo
+     «Foresta» della prima tessera e cerca dove stanno i pixel scuri del testo: il loro centro deve stare al centro del riquadro. */
+  // Le Impostazioni si riaprono e la scheda TUNING si sceglie nello stesso gesto, a 1440×900: è lì che la sonda lo vedeva sempre.
+  await c.val(`(()=>{if(!document.getElementById('settingsModal').hidden)document.getElementById('settingsClose').click();return 1;})()`);await wait(`document.getElementById('settingsModal').hidden`);
+  await c.invia('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await c.val(`(()=>{document.getElementById('settingsBtn').click();document.querySelector('#settingsModal .set-tab[data-tab=tuning]').click();return 1;})()`);
+  await wait('document.querySelectorAll("#tuningPane .tuning-campione g.mnodo").length>0');await c.pausa(300);
+  const nodo=await c.val(`(()=>{const r=document.querySelector('#tuningPane .tuning-campione g.mnodo[data-id="a"] rect').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:3};})()`);
+  const fotoNodo=(await c.invia('Page.captureScreenshot',{format:'png',clip:nodo})).result.data;
+  const testoNodo=await c.val(`(async()=>{const i=new Image();i.src='data:image/png;base64,${fotoNodo}';await i.decode();const k=document.createElement('canvas');k.width=i.width;k.height=i.height;const g=k.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,k.width,k.height).data;let n=0,sx=0,sy=0;
+   for(let y=3;y<k.height-3;y++)for(let x=3;x<k.width-3;x++){const o=(y*k.width+x)*4;if(d[o]*.3+d[o+1]*.59+d[o+2]*.11<90){n++;sx+=x;sy+=y;}}
+   return {pixel:n,dx:n?Math.round(sx/n-k.width/2):null,dy:n?Math.round(sy/n-k.height/2):null,riquadro:[k.width,k.height]};})()`);
+  if(!(testoNodo.pixel>20&&Math.abs(testoNodo.dx)<=4&&Math.abs(testoNodo.dy)<=4))fs.writeFileSync('/private/tmp/zaino-tuning-nodo.png',Buffer.from(fotoNodo,'base64'));
+  await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});await c.val(`document.getElementById('settingsClose').click()`);await wait(`document.getElementById('settingsModal').hidden`);
+  /* ⚠️ Il controllo dei pixel qui sopra NON l'ho visto rosso dentro questa prova: il testo «vecchio» lo mostrava la sonda (una
+     foto della tessera a 3× subito dopo la prima apertura delle Impostazioni nell'app appena partita), non questa sequenza.
+     Resta come guardia. Il meccanismo che la sonda ha mostrato si controlla qui: la scala è uno zoom (che fa reimpaginare il
+     testo dell'SVG), non un transform. */
+  A.deepEqual(await c.val(`(()=>{const k=document.querySelector('#tuningPane .tuning-campione'),d=k.firstElementChild,s=getComputedStyle(d);return {transform:s.transform,zoomComeScala:Math.abs(parseFloat(s.zoom)-parseFloat(k.style.getPropertyValue('--tuning-scala')))<.001};})()`),{transform:'none',zoomComeScala:true},'la scala dell’anteprima è uno zoom, non un transform');
+  A.ok(testoNodo.pixel>20&&Math.abs(testoNodo.dx)<=4&&Math.abs(testoNodo.dy)<=4,'il testo «Foresta» dell’anteprima sta al centro del suo riquadro (foto in /private/tmp/zaino-tuning-nodo.png): '+JSON.stringify(testoNodo));
  }finally{await c.val('vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');await c.invia('Emulation.clearDeviceMetricsOverride');await c.val('localStorage.clear();Object.entries('+q(prima)+').forEach(([k,v])=>localStorage.setItem(k,v))');await reload();}
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
