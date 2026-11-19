@@ -62,7 +62,9 @@ async function clicca(sel) {
     return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)};})()`);
   if (!p) throw new Error('non cliccabile: ' + sel);
   for (const type of ['mousePressed', 'mouseReleased']) {
-    await invia('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 });
+    /* `buttons` come il mouse vero: 1 mentre il sinistro è premuto, 0 al rilascio (punto 16 dei gesti 2: la sonda di
+       prova-presenta-editor ha visto del clic sinistro il solo `pointerup`). */
+    await invia('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 });
   }
   return p;
 }
