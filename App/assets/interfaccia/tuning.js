@@ -12,7 +12,9 @@
  const NOMI_PRESET={tabella:'Tabelle',disposizione:'Layout'},PAROLE={tabella:['stile','stili'],disposizione:['layout','layout']},NUOVO={tabella:'Nuovo stile',disposizione:'Nuovo layout'},NESSUNO={tabella:'Nessuno stile da mostrare.',disposizione:'Nessun layout da mostrare.'},SALVATO={tabella:'Stile salvato.',disposizione:'Layout salvato.'},preset=t=>Object.hasOwn(NOMI_PRESET,t);
  let tipo='mappa',vista='visibili',ricerca='',corrente=null,caricamento=0,mostrato=false,daAprire=null;
  let righe=[],errori=new Map(),lista,stato,conta;
- const osservatore=new ResizeObserver(entries=>{for(const e of entries)e.target.style.setProperty('--tuning-scala',e.contentRect.width/520);});
+ /* Una scheda nascosta misura 0: la scala non si tocca (gesti 2: passando a un'altra scheda delle Impostazioni si riscriveva
+    sette volte lo style delle anteprime nascoste). */
+ const osservatore=new ResizeObserver(entries=>{for(const e of entries)if(e.contentRect.width>0)e.target.style.setProperty('--tuning-scala',e.contentRect.width/520);});
  const sporco=()=>modificato;
  function consentiUscita(){if(!modificato)return true;if(!confirm('Ci sono modifiche allo stile non salvate. Vuoi scartarle?'))return false;modificato=false;return true;}
  function bottone(txt,fn){const b=E('button',txt,'tbtn');b.type='button';b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(e=>stato.textContent=e.message);}catch(e){stato.textContent=e.message;}};return b;}

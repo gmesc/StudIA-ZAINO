@@ -8,8 +8,8 @@
 .tuning-impostazioni{flex:none;box-sizing:border-box;height:var(--tuning-impostazioni);overflow:auto;padding:16px;border-top:1px solid var(--line);background:var(--panel)}
 /* Nell'angolo in alto a sinistra dell'anteprima: Adatta, Annulla e Ripeti della mappa, Indietro e Avanti della navbar. */
 .tuning-angolo{position:absolute;top:8px;left:8px;z-index:1;width:max-content;background:var(--panel);border:1px solid var(--line);border-radius:6px}
-#settingsModal[data-tuning=true]{padding:0;isolation:isolate}
-#settingsModal[data-tuning=true]>.media-card{width:100%;height:100%;max-height:none;border:0;box-shadow:none}
+/* La carta di TUNING ha la misura delle altre schede (StudIA.html, 90% × 90%: gesti 2); qui solo il pannello che la riempie. */
+#settingsModal[data-tuning=true]{isolation:isolate}
 #settingsModal[data-tuning=true] .set-body{flex:1;min-height:0;padding:0;overflow:hidden}
 #settingsModal[data-tuning=true] .media-head{flex:none}
 #settingsModal[data-tuning=true] .set-tabs{flex:none;overflow-x:auto}

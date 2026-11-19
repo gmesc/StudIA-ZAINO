@@ -228,6 +228,17 @@
     --font-ui:var(--font-text);
     --emoji-font:'OpenMoji','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji';
     --maxw:68ch; --fs:17px; --lh:1.65; --ls:0em; --ws:0em; --speed:.16s; --topbar-h:56px;
+    /* LA GERARCHIA DEI CARATTERI (gesti 2 del 19 novembre 2026): quattro gradi con un nome, nel carattere del testo. Li usano
+       le Impostazioni, in tutte le schede; chi vuole la stessa gerarchia su un'altra superficie prende questi, non i numeri.
+       · titolo — il titolo di una pagina («Il tuo ZAINO, il tuo stile»)
+       · titoletto — il titolo di una sezione («Come funziona l'indice locale»): nero, con l'iniziale maiuscola, mai in
+         maiuscolo (i bottoni sì, restano in maiuscolo)
+       · etichetta — il nome di un campo
+       · nota — il testo più piccolo: spiegazioni, stati, conti («Scegli uno stile, personalizzalo…»); sotto non si va */
+    --car-titolo-corpo:24px; --car-titolo-peso:700; --car-titolo-colore:var(--ink);
+    --car-titoletto-corpo:var(--fs); --car-titoletto-peso:700; --car-titoletto-colore:var(--ink);
+    --car-etichetta-corpo:13px; --car-etichetta-peso:700; --car-etichetta-colore:var(--muted);
+    --car-nota-corpo:13px; --car-nota-peso:400; --car-nota-colore:var(--muted);
     /* altezza unica di tutti i controlli (riferimento: bottone «Appunti» della topbar) */
     --ctl-h:40px;
     /* Come si vede un'evidenza, in numeri. Stanno qui perché le superfici sono
@@ -2428,6 +2439,23 @@
   html[data-costs="1"] #costsModal{ display:flex; }
   #settingsModal[hidden], #costsModal[hidden]{ display:none!important; }
   .set-body{ padding:1rem 1.1rem; overflow-y:auto; }
+  /* ⚠️ IMPOSTAZIONI: UNA misura per tutte le schede, il 90% della finestra in larghezza e in altezza (gesti 2 del 19
+     novembre 2026). Prima la carta seguiva il contenuto: 680×810 per Utente e AI, 680×564 per Zaino, 1354×900 per TUNING, e
+     cambiare scheda la faceva saltare («si chiude e si riapre»). Il contenuto scorre dentro .set-body. */
+  :root #settingsModal>.media-card{ width:90vw; height:90vh; max-width:none; max-height:none; }
+  #settingsModal>.media-card>.set-body{ flex:1 1 auto; min-height:0; }
+  /* ⚠️ La gerarchia dei caratteri delle Impostazioni, per TUTTE le schede, dai token --car-* (gesti 2). Prima i titoli di
+     sezione erano di quattro tipi che non si parlavano — 11 px maiuscolo grigio (Utente, Zaino), 11 px maiuscolo verde su
+     fondo (AI, Sicurezza), 17 px verde su fondo («Come funziona l'indice locale»), 24 px nero (TUNING) — e le note e le
+     etichette scendevano a 10-12 px. Le fasce di fondo dei titoli di AI e Sicurezza restano; il colore del testo è il nero. */
+  /* Un titoletto dopo altro testo ha aria sopra: a 17 px, attaccato alla nota di prima, non si leggeva come l'inizio di una
+     sezione («Cartella del vault» → «Come si usa lo zaino»). Il margine scritto nel markup, dove c'è, vince. */
+  #settingsModal .set-body .set-sec-h:not(:first-child){ margin-top:1.6rem; }
+  #settingsModal .set-body :is(.set-sec-h,.zstudio-section>summary,.tuning-card-fondo strong){ font-size:var(--car-titoletto-corpo); font-weight:var(--car-titoletto-peso); color:var(--car-titoletto-colore); text-transform:none; letter-spacing:normal; }
+  #settingsModal .set-body #tuningPane h2{ font-size:var(--car-titolo-corpo); font-weight:var(--car-titolo-peso); color:var(--car-titolo-colore); }
+  #settingsModal .set-body :is(.setgrid label,.zchat-profile-actions>label,.zchat-field){ font-size:var(--car-etichetta-corpo); font-weight:var(--car-etichetta-peso); color:var(--car-etichetta-colore); text-transform:none; letter-spacing:normal; }
+  #settingsModal .set-body :is(.set-note,.zchat-hint,.tuning-nota,.tuning-card-info,.tuning-conteggio){ font-size:var(--car-nota-corpo); font-weight:var(--car-nota-peso); color:var(--car-nota-colore); }
+  #settingsModal .set-body :is(.zrag-modello-info,.zrag-modelli article strong,.vaultrow .vr-path,#tuningPane label,output.tuning-stato){ font-size:var(--car-nota-corpo); }
   /* schede del modale impostazioni */
   /* Le righe di Impostazioni → Zaino: nome, conto, cestino in fondo. */
   .setzaini .zx-riga{ display:flex; align-items:center; gap:.6rem; padding:.5rem 0; border-bottom:1px solid var(--line); }
@@ -11738,15 +11766,21 @@ async function pdfDocApri(ancora){
 }
 
 /** Il pannello Impostazioni → Zaino: l'elenco degli zaini, e l'unico posto da
- *  cui se ne toglie uno. Si ridisegna a ogni apertura del tab. */
+ *  cui se ne toglie uno. Si rilegge a ogni apertura del tab.
+ *  ⚠️ Gesti 2 (19 novembre 2026): «passando alla scheda ZAINO la finestra si chiude e si riapre». L'elenco si scriveva due
+ *  volte a ogni clic: «Leggo gli zaini…» al posto delle righe, poi le righe. Ora «Leggo…» compare solo la prima volta, quando
+ *  non c'è ancora niente; l'elenco si riscrive solo se è cambiato; e una lettura superata da una più nuova non scrive. */
+var setZainiTurno=0;
 async function setZainiDisegna(){
   var host=document.getElementById('setZaini'); if(!host) return;
-  host.innerHTML='<div class="set-note">Leggo gli zaini…</div>';
+  var turno=++setZainiTurno;
+  function scrivi(html){ if(turno!==setZainiTurno||host.__scritto===html) return; host.innerHTML=html; host.__scritto=html; }
+  if(host.__scritto==null) scrivi('<div class="set-note">Leggo gli zaini…</div>');
   var lista=[];
   try{ lista=await window.vault.zaino.list()||[]; }
-  catch(e){ host.innerHTML='<div class="set-note">'+UiIcone.svg('triangle-alert','Errore di lettura')+' Non riesco a leggere gli zaini: '+escHtml((e&&e.message)||String(e))+'</div>'; return; }
-  if(!lista.length){ host.innerHTML='<div class="set-note">Nessuno zaino. Apri il menu ZAINO in alto e scegli «Crea uno zaino».</div>'; return; }
-  host.innerHTML=lista.map(function(z){
+  catch(e){ scrivi('<div class="set-note">'+UiIcone.svg('triangle-alert','Errore di lettura')+' Non riesco a leggere gli zaini: '+escHtml((e&&e.message)||String(e))+'</div>'); return; }
+  if(!lista.length){ scrivi('<div class="set-note">Nessuno zaino. Apri il menu ZAINO in alto e scegli «Crea uno zaino».</div>'); return; }
+  scrivi(lista.map(function(z){
     var conto=z.documenti==null?'Conteggio non disponibile':z.documenti+' PDF';
     var nome=escHtml(z.title||z.id);
     /* ✎ prima di 🗑, come nella barra degli appunti e in quella della mappa:
@@ -11759,7 +11793,7 @@ async function setZainiDisegna(){
       '<button type="button" class="tbtn zx-elimina" data-zaino="'+escHtml(z.id)+'"'+
       ' title="Elimina «'+nome+'»: la cartella intera va nel Cestino"'+
       ' aria-label="Elimina lo zaino '+nome+'">'+UiIcone.svg('trash-2')+'</button></div>';
-  }).join('');
+  }).join(''));
 }
 /**
  * La memoria della MACCHINA di uno zaino che cambia id: disposizione del banco,
