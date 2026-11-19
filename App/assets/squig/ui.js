@@ -11,35 +11,37 @@
  /* ---- Componenti comuni alle finestre Squig e Drawably (Drawably li prende da window.ZainoSquigUI.comuni) -------------
     Niente di disegnato qui: ogni pezzo è un componente che l'app ha già.
     · il comando di sola icona è un .tbtn con l'icona di UiIcone: il verde al passaggio lo dà comandi.css;
-    · il campo numerico con l'unità DENTRO è quello della finestra delle tabelle (appunti/tabelle-ui.js, `conUnita`,
-      classi note-tabella-valore/-sovrimpresso/-specchio/-unita di appunti/tabelle.css): l'input è figlio diretto di
-      .presenta-campo, con le freccine native, e l'unità è un sovrimpresso che non si clicca.
-      ⚠️ `conUnita` NON è esportata da tabelle-ui.js (file di un'altra chat): qui ne vive una copia di sei righe,
-      da riassorbire se un giorno diventa un modulo. Le classi invece sono le stesse, quindi il disegno è uno solo;
+    · il campo numerico con l'unità DENTRO è quello comune (interfaccia/campi.js, `ZainoCampi.conUnita`, classi
+      note-tabella-valore/-sovrimpresso/-specchio/-unita di appunti/tabelle.css): l'input è figlio diretto di
+      .presenta-campo, con le freccine native, l'unità è un sovrimpresso che non si clicca, e il campo è largo
+      quanto il suo numero più lungo. Prima qui ne viveva una copia di sei righe;
     · il campo colore è il bottone .zaino-colore con la palette Tailwind (interfaccia/palette.js), come nelle tabelle. */
  const icona=(nome,simbolo,fn)=>{const e=E('button',undefined,'tbtn');e.type='button';UiIcone.imposta(e,simbolo,nome);e.setAttribute('aria-label',nome);e.onclick=fn;return e;};
- function conUnita(lab,input,unita){const sopra=E('span',undefined,'note-tabella-sovrimpresso'),specchio=E('span',undefined,'note-tabella-specchio');sopra.setAttribute('aria-hidden','true');sopra.append(specchio,E('span',unita,'note-tabella-unita'));
-  const posa=()=>{const st=getComputedStyle(input);sopra.style.font=st.font;sopra.style.letterSpacing=st.letterSpacing;sopra.style.paddingLeft=(parseFloat(st.paddingLeft)+parseFloat(st.borderLeftWidth))+'px';sopra.style.height=input.offsetHeight+'px';specchio.textContent=input.value||input.placeholder||'';};
-  input.addEventListener('input',posa);lab.classList.add('note-tabella-valore');lab.append(input,sopra);requestAnimationFrame(posa);return lab;}
+ const conUnita=(...a)=>ZainoCampi.conUnita(...a);
  const riga=(...campi)=>{const r=E('div',undefined,'squig-riga');r.append(...campi);return r;};
- function campoColore(nome,valore,fn){const lab=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nome);bt.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(bt,valore);
-  bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome,valore:bt.value,onSelect:v=>{ZainoPalette.campione(bt,v);fn(v);ZainoPalette.chiudi();}});lab.append(E('span',nome),bt);return lab;}
+ /* `nessuno`: il nome della voce «senza colore» del menu comune (la stessa delle tabelle, «Senza colore»), dove il colore
+    può mancare; il campo allora la mostra col campione barrato e lo stesso nome. */
+ function campoColore(nome,valore,fn,{nessuno}={}){const lab=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nome);bt.setAttribute('aria-haspopup','dialog');
+  const mostra=v=>{ZainoPalette.campione(bt,v);if(v==='none'&&nessuno)bt.querySelector('span').textContent=nessuno;};mostra(valore);
+  bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome,valore:bt.value,nessuno,onSelect:v=>{mostra(v);fn(v);ZainoPalette.chiudi();}});lab.append(E('span',nome),bt);return lab;}
  const etichette={Label:'Testo',Title:'Titolo',Subtitle:'Sottotitolo',Description:'Descrizione',Variant:'Variante',Size:'Dimensione',Icon:'Icona',Text:'Testo',Value:'Valore',Placeholder:'Segnaposto',Disabled:'Disabilitato',Checked:'Selezionato',Selected:'Selezionato',Items:'Voci',Rows:'Righe',Columns:'Colonne',Count:'Quantità',Progress:'Avanzamento',Color:'Colore','Icon side':'Posizione dell’icona',Initials:'Iniziali',Shape:'Forma',Content:'Contenuto',Direction:'Direzione'};
  const cercaItaliano={pulsante:'button',scheda:'card',freccia:'arrow',grafico:'chart',tabella:'table',modulo:'form',navigazione:'nav',immagine:'image',icona:'icon'};
  async function apri(disegno){
-  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
+  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
   dialog.setAttribute('aria-label','Componenti Squig');errore.setAttribute('role','status');
   let config=disegno?.squig?S.esigi(disegno.squig):S.nuova(),risultato=null,pagina=0;
   const b=(nome,fn)=>{const e=E('button',nome,'tbtn');e.type='button';e.onclick=fn;return e;};
   // Annulla e conferma sono di SOLA ICONA (x e spunta), col verde al passaggio dei comandi; il nome sta in aria-label e tooltip.
   const salva=icona(disegno?'Aggiorna componente':'Inserisci componente','check',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
-  bar.append(E('strong','Componenti Squig'),E('span',undefined,'tbspazio'),icona('Annulla','x',()=>dialog.close()),salva);
+  // La cornice e la barra del titolo sono quelle di tutte le finestre (interfaccia/finestra.css e finestra.js): il titolo, e in
+  // alto a destra la x (Annulla, rossa al passaggio) e la spunta.
+  ZainoFinestra.barra({dentro:bar,titolo:'Componenti Squig',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:salva});
   const ricerca=E('input'),gruppo=E('select'),stato=E('output');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
   function campo(nome,valore,fn,{tipo='text',opzioni,min,max,unita}={}){
    const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='text'&&String(valore).includes('\n')?'textarea':'input');input.setAttribute('aria-label',nome);
    if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{input.type=tipo;if(tipo==='text')input.maxLength=10000;if(tipo==='number')input.step='any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
-   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo);if(unita)conUnita(label,input,unita);else label.append(input);return label;
+   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==="number")queueMicrotask(()=>ZainoCampi.taglia(input));}return label;
   }
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'squig-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){

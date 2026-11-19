@@ -70,7 +70,7 @@
      stessa domanda, e come quello non sa niente del DOM. -->
 <script src="assets/evidenze/strati.js"></script>
 <script src="assets/evidenze/ordine.js"></script>
-<script src="assets/interfaccia/icone.js"></script>
+<script src="assets/interfaccia/icone.js"></script><script src="assets/interfaccia/finestra.js"></script>
 <script src="assets/appunti/riquadri.js"></script>
 <script src="assets/interfaccia/toolbar.js"></script>
 <script src="assets/evidenze/postille.js"></script>
@@ -93,6 +93,7 @@
      nell'appunto per scriverla — ed è per questo che è un file suo. -->
 <script src="assets/lettura/misura.js"></script>
 <script src="assets/appunti/figure.js"></script>
+<script src="assets/appunti/elenchi.js"></script><!-- ⚠️ PRIMA di capitolo.js: gli elenchi degli appunti (annidati, segno, numeri) li disegna lui. -->
 <script src="assets/lettura/capitolo.js"></script>
 <script src="assets/lettura/lezioni.js"></script>
 <!-- ⚠️ DOPO `rimandi/sintassi.js`: la factory di `lettore.js` legge
@@ -169,6 +170,7 @@
 <script src="assets/appunti/tabelle.js"></script>
 <link rel="stylesheet" href="assets/appunti/figure.css">
 <link rel="stylesheet" href="assets/appunti/tabelle.css">
+<link rel="stylesheet" href="assets/appunti/elenchi.css">
 <script src="assets/appunti/export-dom.js"></script>
 <!-- Lo zoom del documento: passo, ciclo dei due adattamenti, etichetta del
      bottone e il punto che resta sotto il puntatore. Nessuna dipendenza: qui
@@ -905,7 +907,8 @@
   .ctxmenu{ position:fixed; z-index:200; min-width:190px; padding:.3rem; display:none;
     background:var(--panel); border:1px solid var(--line); box-shadow:var(--sh-3d); }
   .ctxmenu.open{ display:block; }
-  .ctxmenu .ctx-head{ font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); font-weight:700; padding:.35rem .6rem .2rem; }
+  /* La stessa testatina fa da titolo di gruppo nel menu a bolla delle tendine (interfaccia/menu-bolla.js). */
+  :is(.ctxmenu,.menu-bolla) .ctx-head{ font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:var(--muted); font-weight:700; padding:.35rem .6rem .2rem; }
   /* Il menu sulla selezione: più largo del minimo perché la sua testata mostra
      un pezzo del testo scelto, e quel testo va tenuto su una riga sola — se
      andasse a capo il menu cambierebbe altezza fra un'apertura e l'altra, e il
@@ -2192,16 +2195,16 @@
     font-size:11px; color:var(--muted); line-height:1.5; }
   #mappaPop .mmisure b{ color:var(--ink); font-variant-numeric:tabular-nums; }
 
-  #uiModal{ position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.35); }
+  #uiModal{ position:fixed; inset:0; z-index:300; display:none; align-items:center; justify-content:center; background:rgb(0 0 0 / .35); }
   #uiModal[open]{ display:flex; }
-  #uiModal .um-card{ background:var(--panel); border:1px solid var(--line); box-shadow:var(--sh-3d); padding:1.1rem 1.2rem; width:min(420px,92vw); }
-  #uiModal h3{ font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin:0 0 .7rem; }
+  /* La cornice è quella di tutte le finestre (.zaino-modale, interfaccia/finestra.css): qui la larghezza e lo spazio. */
+  #uiModal .um-card{ width:min(420px,92vw); display:flex; flex-direction:column; gap:12px; }
   #uiModal input, #uiModal select{ width:100%; border:1px solid var(--line); color:var(--ink); padding:.55rem .6rem; font-size:14px; }
   /* il campo in più (oggi: da quale documento nasce un appunto dello zaino) */
   #uiModal #umExtra{ margin-top:.8rem; }
   #uiModal #umExtra[hidden]{ display:none; }
   #uiModal .um-lab{ display:block; font-size:11px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); margin:0 0 .35rem; }
-  #uiModal .um-row{ display:flex; gap:.5rem; justify-content:flex-end; margin-top:.9rem; }
+
   .popmenu{ position:fixed; z-index:310; display:none; background:var(--panel); border:1px solid var(--line); box-shadow:var(--sh-3d); }
   .popmenu[open]{ display:block; }
   #calloutMenu button{ display:flex; align-items:center; gap:.5rem; width:100%; border:0; background:transparent; cursor:pointer;
@@ -2420,7 +2423,7 @@
 
   /* ---- Impostazioni: chiavi API + Dashboard costi ---- */
   :root{ --velo-modale:rgba(15,17,21,.55); }
-  #settingsModal, #costsModal{ position:fixed; inset:0; z-index:160; display:none; align-items:center; justify-content:center; padding:2rem; background:var(--velo-modale); }
+  #settingsModal, #costsModal{ position:fixed; inset:0; z-index:160; display:none; align-items:center; justify-content:center; padding:2rem; background:rgb(0 0 0 / .35); }/* il velo di tutte le finestre */
   html[data-settings="1"] #settingsModal{ display:flex; }
   html[data-costs="1"] #costsModal{ display:flex; }
   #settingsModal[hidden], #costsModal[hidden]{ display:none!important; }
@@ -2573,7 +2576,7 @@
   .mat-voce .mat-nome{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mat-voce .mat-tipo{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); white-space:nowrap; }
   /* ===== Guida alla formattazione (dal «?» della barra dell'editor) ===== */
-  #guidaModal,#creditsModal,#riquadriModal{ position:fixed; inset:0; z-index:230; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.4); padding:1.5rem; }
+  #guidaModal,#creditsModal,#riquadriModal{ position:fixed; inset:0; z-index:230; display:flex; align-items:center; justify-content:center; background:rgb(0 0 0 / .35); padding:1.5rem; }/* il velo di tutte le finestre */
   #guidaModal[hidden],#creditsModal[hidden],#riquadriModal[hidden]{ display:none!important; }
   /* ---- Il pannello degli stili dei riquadri ----
      ⚠️ Qui NON ci sono misure di bottoni: i comandi sono `.tbtn`, cioè il token
@@ -3158,14 +3161,13 @@
   #zainiMenu .zaini-conto{font-size:12px;color:var(--muted);white-space:nowrap;}
   #zainiMenu .zaini-stato{padding:.75rem;color:var(--muted);}
   #matZaino{width:100%;margin-bottom:.5rem;padding:.5rem;background:var(--panel);color:var(--ink);border:1px solid var(--line);font:inherit;}
-  #citazioneDialog{margin:auto;padding:0;width:min(1000px,95vw);height:90vh;max-height:95vh;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--sh-3d);}
-  #citazioneDialog[open]{display:flex;flex-direction:column;isolation:isolate;}
-  #citazioneDialog::backdrop{background:rgba(0,0,0,.35);}
+  /* La cornice è quella di tutte le finestre (.zaino-modale, interfaccia/finestra.css, 18 novembre 2026): qui la misura. */
+  #citazioneDialog{width:min(1000px,94vw);height:90vh;}
   #citazioneDialog .tbar{flex-shrink:0;flex-wrap:wrap;}
   #citazioneDialog>.tbar:first-child{flex-wrap:nowrap;}
   #citazioneChiudi{flex-shrink:0;}
   #citazioneTorna{max-width:32vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  #citazioneTitolo{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--tb-fs);font-weight:var(--tb-peso);}
+  #citazioneTitolo{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   #citazioneStato{margin:.5rem .75rem;font-size:13px;color:var(--muted);}
   #citazionePdf{position:relative;flex:1;min-height:0;}
   #citazioneFrame{position:absolute;inset:0;overflow:auto;}
@@ -12465,7 +12467,7 @@ function ensureMde(s){
   // L'azione di EasyMDE può ricreare l'anteprima: raccogliere prima il blocco in scrittura.
   host.addEventListener('click',function(e){
     if(e.target.closest && e.target.closest('.editor-toolbar')) mdbChiudi(true,s);
-    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat,.ncb-data)'))AppuntiA4.scegli(s,'scrittura');
+    if(typeof AppuntiA4!=='undefined'&&AppuntiA4.attiva(s)&&e.target.closest('.editor-toolbar :is(.bold,.italic,.heading,.quote,.unordered-list,.ordered-list,.note-elenchi,.note-elenco-marcatore,.link,.code,.ncb-callout,.ncb-emoji,.ncb-cita,.ncb-mat,.ncb-data)'))AppuntiA4.scegli(s,'scrittura');
   },true);
   var tb=host.querySelector('.editor-toolbar');
   ['noteCtlTpl','noteCtlFineTpl'].forEach(function(id,i){
@@ -22076,7 +22078,10 @@ document.addEventListener('keydown', function(e){
    qualcuno lo cambi. Le due modali restano più in alto di lui: se una è aperta
    non è di sua competenza e lascia passare. */
 window.addEventListener('keydown', function(e){
-  if(e.target.closest?.('.mvideo-player'))return;
+  /* ⚠️ Una bolla aperta sopra il pannellino della vista è lo strato più interno: Esc chiude lei, e questo
+     gestore — che corre in cattura prima di tutti — deve lasciarglielo. Senza, Esc chiudeva la bolla E il
+     pannellino insieme (giro delle tendine, 17 novembre 2026). */
+  if(e.target.closest?.('.mvideo-player,.menu-bolla'))return;
   if(e.key!=='Escape' || !mappaAperta()) return;
   var cr=document.getElementById('creditsModal'), gu=document.getElementById('guidaModal');
   var atl=document.getElementById('atlante');
@@ -22579,14 +22584,12 @@ window.addEventListener('keydown', function(e){
 <!-- Il foglio di stampa: vuoto finché non si stampa, e figlio diretto di `body`
      perché la regola in `@media print` è «di body si stampa solo questo». -->
 <div id="stampaFoglio" aria-hidden="true"></div>
-<div id="uiModal" role="dialog" aria-modal="true" aria-labelledby="umTitle">
-  <div class="um-card tbar-ctl">
-    <h3 id="umTitle">Titolo</h3>
+<div id="uiModal" class="zaino-modale-velo" role="dialog" aria-modal="true" aria-labelledby="umTitle">
+  <!-- La veste di tutte le finestre (interfaccia/finestra.css, 18 novembre 2026): il titolo nella barra e, in alto a destra,
+       la x (Annulla) e la spunta (Conferma), di sola icona; niente piede. Invio conferma ancora. -->
+  <div class="um-card zaino-modale tbar-ctl">
+    <div class="tbar"><strong id="umTitle">Titolo</strong><span class="tbspazio"></span><button type="button" id="umCancel" class="tbtn zaino-annulla" data-ui-icona="x" aria-label="Annulla" title="Annulla"></button><button type="button" id="umOk" class="tbtn" data-ui-icona="check" aria-label="Conferma" title="Conferma"></button></div>
     <input id="umInput" type="text" autocomplete="off">
-    <div class="um-row">
-      <button type="button" id="umCancel" class="tbtn">Annulla</button>
-      <button type="button" id="umOk" class="tbtn acc primary">Conferma</button>
-    </div>
   </div>
 </div>
 <!-- Il selettore della forma sta FUORI dal banco: `#banco .bcorpo` ha
@@ -22737,37 +22740,37 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 
 <!-- guida alla formattazione: si apre dal «?» della barra dell'editor -->
 <!-- gli stili dei riquadri: si apre da «Personalizza» in fondo al menu 📜 -->
-<div id="riquadriModal" hidden role="dialog" aria-modal="true" aria-labelledby="riquadriTitolo">
-  <div class="guida-card">
-    <div class="guida-head">
-      <b id="riquadriTitolo">I tuoi riquadri</b>
+<div id="riquadriModal" class="zaino-modale-velo" hidden role="dialog" aria-modal="true" aria-labelledby="riquadriTitolo">
+  <div class="guida-card zaino-modale">
+    <div class="guida-head tbar tbar-ctl">
+      <strong id="riquadriTitolo">I tuoi riquadri</strong>
       <span class="mh-sub">Nome, icone e colori — valgono per questo vault</span>
       <span class="tbspazio"></span>
-      <button class="tbtn" id="riquadriClose" type="button" aria-label="Chiudi">&#10005;</button>
+      <button class="tbtn zaino-annulla" id="riquadriClose" type="button" aria-label="Chiudi">&#10005;</button>
     </div>
     <div class="guida-body" id="riquadriBody"></div>
   </div>
 </div>
-<div id="guidaModal" hidden role="dialog" aria-modal="true" aria-labelledby="guidaTitolo">
-  <div class="guida-card">
-    <div class="guida-head">
-      <b id="guidaTitolo">Come si scrive in StudIA</b>
+<div id="guidaModal" class="zaino-modale-velo" hidden role="dialog" aria-modal="true" aria-labelledby="guidaTitolo">
+  <div class="guida-card zaino-modale">
+    <div class="guida-head tbar tbar-ctl">
+      <strong id="guidaTitolo">Come si scrive in StudIA</strong>
       <span class="mh-sub">Tutte le notazioni riconosciute negli appunti, e i tasti dell’editor</span>
       <span class="tbspazio"></span>
-      <button class="tbtn" id="guidaClose" type="button" aria-label="Chiudi la guida">&#10005;</button>
+      <button class="tbtn zaino-annulla" id="guidaClose" type="button" aria-label="Chiudi la guida">&#10005;</button>
     </div>
     <div class="guida-body" id="guidaBody"></div>
   </div>
 </div>
 
 <!-- crediti e licenze: si apre dal 🧙 nella testata delle Impostazioni -->
-<div id="creditsModal" hidden role="dialog" aria-modal="true" aria-labelledby="creditsTitolo">
-  <div class="guida-card">
-    <div class="guida-head">
-      <b id="creditsTitolo">Crediti e licenze</b>
+<div id="creditsModal" class="zaino-modale-velo" hidden role="dialog" aria-modal="true" aria-labelledby="creditsTitolo">
+  <div class="guida-card zaino-modale">
+    <div class="guida-head tbar tbar-ctl">
+      <strong id="creditsTitolo">Crediti e licenze</strong>
       <span class="mh-sub">Tutto ciò che StudIA spedisce o richiama, con la sua licenza</span>
       <span class="tbspazio"></span>
-      <button class="tbtn" id="creditsClose" type="button" aria-label="Chiudi i crediti">&#10005;</button>
+      <button class="tbtn zaino-annulla" id="creditsClose" type="button" aria-label="Chiudi i crediti">&#10005;</button>
     </div>
     <div class="guida-body">
       <div id="creditsTesta"></div>
@@ -22927,14 +22930,14 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
     </div>
   </div>
 </div>
-<div id="settingsModal" hidden role="dialog" aria-modal="true" aria-label="Impostazioni">
-  <div class="media-card">
-    <div class="media-head">
-      <b>Impostazioni</b>
+<div id="settingsModal" class="zaino-modale-velo" hidden role="dialog" aria-modal="true" aria-label="Impostazioni">
+  <div class="media-card zaino-modale">
+    <div class="media-head tbar tbar-ctl">
+      <strong>Impostazioni</strong>
       <span class="mh-sub">Profili, zaini e AI</span>
       <span class="sp"></span>
       <button class="tbtn" id="creditsBtn" type="button" aria-label="Crediti e licenze" title="Crediti e licenze"><span class="btn-emoji">&#129497;</span></button>
-      <button class="tbtn" id="settingsClose" type="button" aria-label="Chiudi">&#10005;</button>
+      <button class="tbtn zaino-annulla" id="settingsClose" type="button" aria-label="Chiudi">&#10005;</button>
     </div>
     <div class="set-tabs" role="tablist">
       <button class="set-tab" role="tab" data-tab="utente" aria-selected="true">Utente</button>
@@ -23272,14 +23275,14 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
     </div>
   </div>
 </div>
-<div id="costsModal" hidden role="dialog" aria-modal="true" aria-label="Dashboard costi di generazione AI">
-  <div class="media-card" style="width:min(780px,95vw);">
-    <div class="media-head">
-      <b>Dashboard costi</b>
+<div id="costsModal" class="zaino-modale-velo" hidden role="dialog" aria-modal="true" aria-label="Dashboard costi di generazione AI">
+  <div class="media-card zaino-modale" style="width:min(780px,94vw);">
+    <div class="media-head tbar tbar-ctl">
+      <strong>Dashboard costi</strong>
       <span class="mh-sub" id="costsSub"></span>
       <span class="sp"></span>
       <button class="tbtn" id="costsRefresh" type="button" aria-label="Aggiorna" title="Aggiorna">&#8635;</button>
-      <button class="tbtn" id="costsClose" type="button" aria-label="Chiudi">&#10005;</button>
+      <button class="tbtn zaino-annulla" id="costsClose" type="button" aria-label="Chiudi">&#10005;</button>
     </div>
     <div class="set-body" id="costsBody"></div>
   </div>
@@ -23301,17 +23304,17 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/sicurezza/impostazioni.js"></script>
 <div id="zainiMenu" class="popmenu" role="dialog" aria-label="Scegli uno zaino"></div>
 <link rel="stylesheet" href="assets/interfaccia/promemoria.css">
-<dialog id="noteMemoDialog" class="menu-centrato" aria-labelledby="noteMemoTitolo">
+<dialog id="noteMemoDialog" class="menu-centrato zaino-modale tbar-ctl" aria-labelledby="noteMemoTitolo">
   <header class="tbar"><strong id="noteMemoTitolo">Comandi degli appunti</strong><span class="tbspazio"></span>
-    <form method="dialog"><button class="tbtn" data-ui-icona="x" aria-label="Chiudi comandi" type="submit"></button></form>
+    <form method="dialog"><button class="tbtn zaino-annulla" data-ui-icona="x" aria-label="Chiudi comandi" type="submit"></button></form>
   </header>
   <div class="promemoria-corpo">
     <button class="tbtn acc" type="button" id="noteMemoApri" autofocus>Apri promemoria</button>
   </div>
 </dialog>
-<dialog id="promemoriaDialog" class="menu-centrato" aria-labelledby="promemoriaTitolo">
+<dialog id="promemoriaDialog" class="menu-centrato zaino-modale tbar-ctl" aria-labelledby="promemoriaTitolo">
   <header class="tbar"><strong id="promemoriaTitolo">Promemoria</strong><span class="tbspazio"></span>
-    <button class="tbtn" type="button" id="promemoriaChiudi" data-ui-icona="x" aria-label="Chiudi promemoria"></button>
+    <button class="tbtn zaino-annulla" type="button" id="promemoriaChiudi" data-ui-icona="x" aria-label="Chiudi promemoria"></button>
   </header>
   <div class="promemoria-corpo">
     <form id="promemoriaForm">
@@ -23328,8 +23331,8 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
   </div>
 </dialog>
 <script src="assets/interfaccia/promemoria-ui.js"></script>
-<dialog id="citazioneDialog" aria-labelledby="citazioneTitolo">
-  <div class="tbar"><strong id="citazioneTitolo">Citazione PDF</strong><button type="button" id="citazioneChiudi" class="tbtn" title="Chiudi la fonte" aria-label="Chiudi la fonte"></button></div>
+<dialog id="citazioneDialog" class="zaino-modale tbar-ctl" aria-labelledby="citazioneTitolo">
+  <div class="tbar"><strong id="citazioneTitolo">Citazione PDF</strong><button type="button" id="citazioneChiudi" class="tbtn zaino-annulla" title="Chiudi la fonte" aria-label="Chiudi la fonte"></button></div>
   <div class="tbar"><span class="pdfpag" id="citazionePag"><button type="button" id="citazionePrima" class="tbtn" title="Pagina precedente" aria-label="Pagina precedente"></button><button type="button" class="tbtn" id="citazioneConto" aria-expanded="false" aria-controls="citazionePaginaIn" title="Vai a una pagina: premi e scrivi il numero">− DI −</button><input id="citazionePaginaIn" type="text" inputmode="numeric" autocomplete="off" aria-label="Vai a una pagina" hidden><button type="button" id="citazioneDopo" class="tbtn" title="Pagina successiva" aria-label="Pagina successiva"></button></span><span class="tbsep"></span><span class="pdfzoom" id="citazioneZoom" role="group" aria-label="Zoom del PDF"><button type="button" class="tbtn" id="citazioneZoomOut" title="Riduci" aria-label="Riduci" disabled></button><button type="button" class="tbtn" id="citazioneZoomLvl" title="Adattata alla larghezza — segue il riquadro; clicca per adattare alla pagina intera" disabled></button><button type="button" class="tbtn" id="citazioneZoomIn" title="Ingrandisci" aria-label="Ingrandisci" disabled></button></span><span class="tbsep"></span><button type="button" class="tbtn" id="citazioneCitaPdf" title="Inserisci nell’appunto il riferimento all’intero PDF">Cita PDF</button><span class="tbsep"></span><button type="button" class="tbtn" id="citazioneCitaPagina" title="Inserisci nell’appunto il riferimento alla pagina corrente">Cita la pagina</button><span class="tbsep"></span><button type="button" id="citazioneVai" class="tbtn">Apri zaino di origine</button></div>
   <p id="citazioneStato" role="status"></p>
   <div id="citazionePdf"><div id="citazioneFrame" tabindex="0" autofocus aria-label="PDF citato da un altro zaino" title="Pinch: zoom · Touch: trascina con un dito · Spazio + trascina: sposta · Tre clic o tocchi: adatta alla larghezza"><div id="citazionePagine" class="pdfViewer"></div></div></div>
@@ -23358,18 +23361,24 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/mappa/aspetto.js"></script>
 <script src="assets/interfaccia/stili.js"></script>
 <script src="assets/interfaccia/stili-raccolta.js"></script>
+<script src="assets/presentazioni/disposizioni.js"></script>
+<script src="assets/interfaccia/preset-tuning.js"></script>
 <script src="assets/interfaccia/stili-ui.js"></script>
 <link rel="stylesheet" href="assets/interfaccia/stili.css">
 <script src="assets/interfaccia/sfondi-ui.js"></script>
+<script src="assets/interfaccia/tuning-preset.js"></script>
 <script src="assets/interfaccia/tuning.js"></script>
 <link rel="stylesheet" href="assets/interfaccia/tuning.css">
 <script src="assets/presentazioni/documento.js"></script>
 <script src="presentazioni-player/scrittura.js"></script>
 <script src="assets/presentazioni/barra.js"></script>
+<script src="assets/interfaccia/menu-bolla.js"></script>
 <script src="assets/interfaccia/tipografia.js"></script>
 <script src="assets/presentazioni/fonti.js"></script><link rel="stylesheet" href="assets/squig/ui.css">
 <script src="assets/squig/ui.js"></script><link rel="stylesheet" href="assets/drawably/ui.css"><script src="assets/drawably/ui.js"></script>
 <script src="assets/presentazioni/editor.js"></script>
+<script src="assets/interfaccia/campi.js"></script>
+<script src="assets/appunti/tabelle-scelta.js"></script>
 <script src="assets/appunti/tabelle-ui.js"></script>
 <script src="assets/appunti/svg.js"></script>
 <script src="assets/appunti/annotazioni.js"></script>
@@ -23386,6 +23395,7 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/mappa/video-ui.js"></script>
 <link rel="stylesheet" href="assets/mappa/aspetto.css">
 <link rel="stylesheet" href="assets/interfaccia/tendine.css">
+<link rel="stylesheet" href="assets/interfaccia/finestra.css">
 <script>
 window.addEventListener('load', async function(){
   await Promise.allSettled([avvioBanco, document.fonts.load('700 14px "Atkinson Hyperlegible"')]);
@@ -23394,6 +23404,14 @@ window.addEventListener('load', async function(){
   window.dispatchEvent(new Event('resize'));
   // Mostra il completamento per un fotogramma e lascia il banco interattivo.
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ velo.remove(); }); });
+  /* Gli stili di TUNING stanno nel vault, in TUNING/ (18 novembre 2026): la prima volta che un vault non li ha, il processo
+     principale ci copia quelli del profilo, e qui lo si dice una volta (il profilo resta com'era). */
+  try{
+    var av=window.vault&&window.vault.stili&&window.vault.stili.avviso&&window.vault.stili.avviso();
+    if(av&&av.copiati&&av.copiati.length)toast('Gli stili di TUNING ora stanno nel vault, nella cartella TUNING: ho copiato quelli che tenevi in ZAINO ('+av.copiati.length+' file). Da qui ogni vault ha i suoi.',true);
+    if(av&&av.illeggibili&&av.illeggibili.length)toast('Stili di TUNING del profilo non copiati perché illeggibili: '+av.illeggibili.join(', ')+'. Restano nel profilo, intatti.',false);
+    if(av&&av.diversi&&av.diversi.length)toast('Nel profilo di ZAINO ci sono stili che non sono nel vault ('+av.diversi.join(', ')+'): restano lì, intatti. Il vault ha già i suoi in TUNING, e non li ho uniti.',false);
+  }catch(e){}
 }, {once:true});
 </script>
 </body>

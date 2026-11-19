@@ -56,6 +56,29 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   const alte=strFromU8(unzipSync(await crea({titolo:'Altezze',font:'Arial',albero:e('root',[e('table',[e('tr',[e('td',[t('a')])],{altezzaRiga:12}),e('tr',[e('td',[t('b')])])])])}))['word/document.xml']);
   assert(/<w:trHeight w:val="680" w:hRule="atLeast"\/>/.test(alte),'12 mm → 680 twip, «almeno»');
   assert.equal((alte.match(/<w:trHeight/g)||[]).length,1,'la riga senza altezza resta automatica');
+  /* ELENCHI annidati (richieste dell'utente, 17 novembre 2026): UNA numerazione per tutto l'albero, così Word compone «1.», «1.1»,
+     «1.1.1» e riparte da solo sotto ogni voce; il rientro è quello dei livelli (nessun rientro scritto sul paragrafo); solo il
+     primo livello parte dal numero scritto; i numeri hanno il font dell'appunto; il trattino è «–» a ogni livello; un elenco
+     di tipo diverso dentro un altro ha la sua numerazione. */
+  {const ol=(l,f,i=1)=>e('ol',f,{livello:l,inizio:i}),ul=(l,f,o={})=>e('ul',f,{livello:l,...o}),li=f=>e('li',f);
+   const albero=e('root',[ol(0,[li([t('uno'),ol(1,[li([t('uno-uno'),ol(2,[li([t('uno-uno-uno')])],4)]),li([t('uno-due')])],2)]),li([t('due')])],3)]);
+   const z=unzipSync(await crea({titolo:'Elenchi',font:'Atkinson Hyperlegible',albero})),doc=strFromU8(z['word/document.xml']),num=strFromU8(z['word/numbering.xml']);
+   assert.deepEqual([...new Set([...doc.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map(m=>m[1]))],['2'],'una numerazione sola per tutto l\'albero');
+   assert.deepEqual([...doc.matchAll(/<w:ilvl w:val="(\d)"\/>/g)].map(m=>m[1]),['0','1','2','1','0'],'i livelli sono quelli del rientro');
+   assert(!/<w:ind /.test(doc),'nessun rientro scritto sul paragrafo: lo dà il livello');
+   const abs=num.slice(num.indexOf('w:abstractNumId="2"')),lvl=k=>abs.slice(abs.indexOf('<w:lvl w:ilvl="'+k+'"'),abs.indexOf('</w:lvl>',abs.indexOf('<w:lvl w:ilvl="'+k+'"')));
+   assert.deepEqual([0,1,2,3].map(k=>/<w:lvlText w:val="([^"]*)"/.exec(lvl(k))[1]),['%1.','%1.%2','%1.%2.%3','%1.%2.%3.%4'],'i numeri si compongono: la radice si vede');
+   assert.deepEqual([0,1,2].map(k=>/<w:start w:val="(\d+)"/.exec(lvl(k))[1]),['3','1','1'],'solo il primo livello parte dal numero scritto');
+   assert(/Atkinson Hyperlegible/.test(lvl(1)),'il numero ha il font dell\'appunto');
+   const tratti=strFromU8(unzipSync(await crea({titolo:'Trattini',font:'Arial',albero:e('root',[ul(0,[li([t('a'),ul(1,[li([t('b')])],{segno:'trattino'})])],{segno:'trattino'})])}))['word/numbering.xml']);
+   assert.equal((tratti.slice(tratti.indexOf('w:abstractNumId="2"')).match(/<w:lvlText w:val="–"/g)||[]).length,9,'il trattino è lo stesso a tutti i livelli');
+   const dentro=strFromU8(unzipSync(await crea({titolo:'Dentro',font:'Arial',albero:e('root',[ol(0,[li([t('a'),ul(1,[li([t('b')])])])])])}))['word/document.xml']);
+   assert.equal(new Set([...dentro.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map(m=>m[1])).size,1,'un puntato dentro un numerato sta nella stessa numerazione (il livello 1 è un pallino)');
+   const misto=strFromU8(unzipSync(await crea({titolo:'Misto',font:'Arial',albero:e('root',[ol(0,[li([t('a'),ol(1,[li([t('b')])])]),li([t('c'),ul(1,[li([t('d')])])])])])}))['word/document.xml']);
+   assert.equal(new Set([...misto.matchAll(/<w:numId w:val="(\d+)"\/>/g)].map(m=>m[1])).size,2,'tipi diversi allo stesso livello: il secondo ha la sua numerazione');
+   const vuota=strFromU8(unzipSync(await crea({titolo:'Vuota',font:'Arial',albero:e('root',[ol(0,[li([t('a'),ol(1,[li([])])])])])}))['word/document.xml']);
+   assert.deepEqual([...vuota.matchAll(/<w:ilvl w:val="(\d)"\/>/g)].map(m=>m[1]),['0','1'],'una voce vuota annidata resta al suo livello');}
+  console.log('✓ DOCX: elenchi annidati — una numerazione, numeri composti, rientri dei livelli, trattino, font');
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('table',[e('tr',[],{altezzaRiga:900})])])}),/Altezza/);
   assert.throws(()=>M.valida({titolo:'No',albero:e('root',[e('p',[],{altezzaRiga:10})])}),/Altezza/);
   console.log('✓ DOCX: altezze minime delle righe delle tabelle');

@@ -298,6 +298,31 @@
         },
         "sfondoPersonale": {
           "$ref": "#/definitions/sfondoPersonale"
+        },
+        "guide": {
+          "description": "Linee guida dello stile, in percentuale della slide: x le verticali, y le orizzontali (al più 40 per asse). Si creano coi righelli di TUNING; in PRESENTA agganciano gli oggetti.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "y": {
+              "type": "array",
+              "maxItems": 40,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
+          }
         }
       },
       "required": [

@@ -39,7 +39,7 @@ async function scegli(id){await c.clicca('#noteHost .note-lingua');await c.clicc
   await c.clicca('#noteHost .note-lingua');await c.clicca('[data-dizionari-azione=abbina]');await wait("!!document.querySelector('[aria-label=\"Secondo dizionario\"]')");
   const seconda=process.env.STUDIA_DIZIONARI_RETE==='1'?'fr':'en';
   await c.val(`(()=>{const s=document.querySelector('[aria-label="Secondo dizionario"]');s.value='${seconda}';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-  await c.clicca('.note-dizionari-dialog .tbar:last-child button:last-child');
+  await c.clicca('.note-dizionari-dialog [aria-label="Salva coppia"]');// la spunta in alto a destra (la veste delle finestre, 18 novembre 2026)
   A.equal(await c.val('localStorage.getItem("zaino.appunti.secondaLingua")'),seconda);
   await scegli('it-'+seconda);
   if(seconda==='fr'){

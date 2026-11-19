@@ -57,6 +57,31 @@
    const h=paragrafo(cm,line);if(h.livello){out.push(h);line=h.fine;}
   }return out;
  }
+ /* ---- L'ORDINE DELLA BARRA (richiesta dell'utente, 17 novembre 2026, sullo screenshot numerato) ------------------------
+    Dopo annulla/ripeti, quattro SEZIONI divise dalla barretta verticale, i bottoni di ognuna in ordine:
+      1. testo        Font · Stile del paragrafo · Grassetto · Corsivo · Codice
+      2. struttura    Elenchi (con la tendina del segno) · Riquadro · Citazione · Tabella
+      3. inserimenti  Annota · Seleziona figure · Emoji
+      4. rimandi      Cita il punto · Materiali · Collegamento · Data
+    poi «Come si scrive». Le barrette di EasyMDE fra annulla/ripeti e la guida si tolgono e si rifanno: sono quelle del vecchio
+    raggruppamento. Un bottone che non c'è (o che arriva dopo) si salta, e quelli che questo elenco non conosce restano dov'erano. */
+ const SEZIONI_BARRA=[
+  ['.ncb-carattere','.note-stile-testo','.bold','.italic','.code'],
+  ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.quote','.ncb-tabella'],
+  ['.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
+  ['.ncb-cita','.ncb-mat','.link','.ncb-data']
+ ];
+ function riordinaBarra(bar){
+  const redo=bar.querySelector(':scope > .ncb-redo'),guida=bar.querySelector(':scope > .ncb-guida'),sep=bar.querySelector(':scope > i.separator');
+  if(!redo||!sep)return;
+  const modello=sep.cloneNode(true),vecchi=[];
+  for(let e=redo.nextElementSibling;e&&e!==guida;e=e.nextElementSibling)if(e.matches('i.separator'))vecchi.push(e);
+  vecchi.forEach(e=>e.remove());
+  const nodi=[];
+  for(const sezione of SEZIONI_BARRA){const bottoni=sezione.map(c=>bar.querySelector(':scope > '+c)).filter(Boolean);if(bottoni.length)nodi.push(modello.cloneNode(true),...bottoni);}
+  if(guida)nodi.push(modello.cloneNode(true));
+  redo.after(...nodi);
+ }
  function installa(s){
   const cm=s.mde.codemirror,host=noteHost(s),bar=host.querySelector('.editor-toolbar');
   if(host.querySelector('.note-stile-testo'))return;
@@ -100,8 +125,88 @@
   selettore.onclick=apriStili;
   selettore.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();apriStili();}});
   cm.on('cursorActivity',stato);cm.on('changes',stato);
-  const sommario=bottone('Sommario dell’appunto','list',()=>{
-   const elenco=titoli(cm),versione=s.versione,originale=cm.getValue(),p=popup(sommario,'Sommario dell’appunto');
+  /* ---- ELENCHI: un bottone solo per puntato e numerato (richiesta dell'utente, 17 novembre 2026) --------------------
+     Il bottone ha l'icona dell'elenco puntato e apre un menu a scelta unica (puntato · numerato); scegliere lo stesso tipo
+     di nuovo lo toglie, come facevano i due bottoni di prima. Quando le righe sono un elenco PUNTATO, sulla stessa riga
+     della barra compare una tendina col segno in uso (pallino o trattino) e il chevron. La logica sta in
+     appunti/elenchi.js; qui il cablaggio. Il segno scelto si ricorda per i prossimi elenchi.
+     Componenti dell'app, niente di disegnato: il comando è un .tbtn di sola icona come «Sommario»; il menu è quello di
+     «Stile del paragrafo» (.note-stili-menu, menuitemradio con fondo verde e spunta); la tendina è un bottone-menu con
+     .menu-chevron come la lingua dell'ortografia. */
+  const Elenchi=window.AppuntiElenchi;let ultimoSegno='pallino';
+  const elenchi=bottone('Elenchi: puntato o numerato','list',()=>apriElenchi());elenchi.classList.add('note-elenchi');elenchi.setAttribute('aria-haspopup','menu');elenchi.setAttribute('aria-expanded','false');
+  const marcatore=document.createElement('button');marcatore.type='button';marcatore.className='tbtn note-elenco-marcatore no-disable';marcatore.hidden=true;marcatore.setAttribute('aria-haspopup','menu');marcatore.setAttribute('aria-expanded','false');marcatore.onclick=()=>apriSegno();
+  bar.querySelector('.unordered-list')?.replaceWith(elenchi);bar.querySelector('.ordered-list')?.remove();elenchi.after(marcatore);
+  const sparse=r=>{const v=[];for(let i=r.da;i<=r.a;i++)v[i]=cm.getLine(i);return v;};
+  const tutte=()=>cm.getValue().split('\n');
+  function scrivi(nuove,vecchie){cm.operation(()=>{for(let i=0;i<nuove.length;i++)if(nuove[i]!==vecchie[i])cm.replaceRange(nuove[i],{line:i,ch:0},{line:i,ch:vecchie[i].length},'elenco');});}
+  function statoElenchi(){
+   const r=intervallo(),v=sparse(r),tipo=s.cur?Elenchi.tipoDi(v,r.da,r.a):null,segno=tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null;
+   elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol');elenchi.dataset.elenco=tipo||'';
+   marcatore.hidden=tipo!=='ul';if(segno)ultimoSegno=segno;
+   if(tipo!=='ul'){/* nascosta, la tendina non porta niente del segno di prima: titolo e contenuto di un elenco che non c'è più sarebbero uno stato fantasma */marcatore.replaceChildren();marcatore.removeAttribute('title');marcatore.removeAttribute('aria-label');delete marcatore.dataset.segno;}
+   if(tipo==='ul'){marcatore.replaceChildren();const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');marcatore.append(g);marcatore.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');marcatore.dataset.segno=segno;marcatore.title='Segno dell’elenco: '+segno;marcatore.setAttribute('aria-label',marcatore.title);}
+  }
+  function menuScelta(ancora,nome,voci,attuale,scegli){
+   const versione=s.versione,originale=cm.getValue(),selezione=cm.listSelections(),p=popup(ancora,nome);p.classList.add('note-stili-menu','note-elenchi-menu');p.setAttribute('role','menu');ancora.setAttribute('aria-expanded','true');
+   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open'))ancora.setAttribute('aria-expanded','false');});
+   for(const [valore,testo,segno] of voci){
+    const b=document.createElement('button');b.type='button';b.dataset.valore=valore;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(attuale===valore));
+    if(segno){const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');b.append(g);}
+    b.append(document.createTextNode(testo));
+    b.onclick=()=>{p.hidePopover();if(s.versione!==versione||originale!==cm.getValue())return;cm.setSelections(selezione);scegli(valore);};p.append(b);
+   }
+   const bottoni=[...p.querySelectorAll('button')];
+   p.addEventListener('keydown',e=>{
+    const n=bottoni.indexOf(document.activeElement);let prossimo;
+    if((e.key==='Enter'||e.key===' ')&&n>=0){e.preventDefault();e.stopPropagation();bottoni[n].click();return;}
+    if(e.key==='ArrowDown')prossimo=(n+1)%bottoni.length;if(e.key==='ArrowUp')prossimo=(n+bottoni.length-1)%bottoni.length;
+    if(prossimo!==undefined){e.preventDefault();bottoni[prossimo].focus();}
+    if(e.key==='Escape'){e.preventDefault();p.hidePopover();ancora.focus();}
+    if(e.key==='Tab')p.hidePopover();
+   });
+   (bottoni.find(b=>b.getAttribute('aria-checked')==='true')||bottoni[0]).focus();
+  }
+  function apriElenchi(){
+   const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
+   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato']],tipo,t=>{
+    if(!testoScrivibile(s)){statoElenchi();return;}
+    const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);cm.focus();statoElenchi();
+   });
+  }
+  function apriSegno(){
+   const r=intervallo(),v=sparse(r);
+   menuScelta(marcatore,'Segno dell’elenco',[['pallino','Pallino','pallino'],['trattino','Trattino','trattino']],Elenchi.segnoDi(v,r.da,r.a),segno=>{
+    if(!testoScrivibile(s)){statoElenchi();return;}
+    const q=intervallo(),prima=tutte();let linea=q.da;for(let i=q.da;i<=q.a;i++)if(Elenchi.leggi(prima[i])){linea=i;break;}
+    ultimoSegno=segno;scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();statoElenchi();
+   });
+  }
+  /* ⌘L e ⌘⌥L (Ctrl fuori dal Mac): le scorciatoie della guida dei tasti fanno quello che fa il menu — lo stesso
+     Elenchi.applica, il segno ricordato, e lo stesso tipo di nuovo toglie l'elenco — e il suggerimento del bottone le
+     nomina (cancelletto del 18 novembre 2026). ⚠️ Prima restavano i comandi di EasyMDE: su un elenco a trattini ⌘L
+     rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
+  const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
+  function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol')}));
+  elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato o numerato (⌘L · ⌘⌥L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L':'Control+L Control+Alt+L');
+  /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
+     suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
+     l'elenco, la stessa di Obsidian (cancelletto del 18 novembre 2026). ⚠️ Il Tab di EasyMDE rientrava sempre di 2 spazi,
+     che sotto un numero non fanno più una figlia. Si cambia solo il rientro: il cursore resta sul suo testo. Fuori da un
+     elenco resta il comando di prima. */
+  const chiavi=cm.getOption('extraKeys')||{};
+  function rientroDaTastiera(verso,prima){return ed=>{
+   const r=intervallo(),righe=tutte(),nuove=s.cur?Elenchi.rientra(righe,r.da,r.a,verso):null;
+   if(!nuove)return typeof prima==='function'?prima(ed):prima?ed.execCommand(prima):undefined;
+   if(!testoScrivibile(s))return;
+   ed.operation(()=>{for(let i=r.da;i<nuove.length;i++)if(nuove[i]!==righe[i])ed.replaceRange(/^[ \t]*/.exec(nuove[i])[0],{line:i,ch:0},{line:i,ch:/^[ \t]*/.exec(righe[i])[0].length},'elenco');});
+   statoElenchi();
+  };}
+  cm.setOption('extraKeys',Object.assign({},chiavi,{Tab:rientroDaTastiera(1,chiavi.Tab),'Shift-Tab':rientroDaTastiera(-1,chiavi['Shift-Tab'])}));
+  cm.on('cursorActivity',statoElenchi);cm.on('changes',statoElenchi);cm.on('focus',statoElenchi);statoElenchi();
+  const sommario=bottone('Indice dell’appunto','list-ordered',()=>{
+   const elenco=titoli(cm),versione=s.versione,originale=cm.getValue(),p=popup(sommario,'Indice dell’appunto');
    if(!elenco.length)p.textContent='Aggiungi un titolo per navigare nell’appunto.';
    for(const h of elenco){const b=document.createElement('button');b.type='button';b.textContent='#'.repeat(h.livello)+' '+h.testo;b.style.paddingLeft=(h.livello-1)*12+8+'px';b.onclick=()=>{p.hidePopover();if(s.versione!==versione||originale!==cm.getValue()||!testoScrivibile(s))return;cm.setCursor(h.line,0);cm.scrollIntoView({line:h.line,ch:0},80);cm.focus();};p.append(b);}
    p.querySelector('button')?.focus();
@@ -166,6 +271,7 @@
    e.preventDefault();e.stopPropagation();cm.replaceSelection(md,'end','incolla');cm.focus();
    if(immagini.length)toast('Incollato il testo. Per le immagini usa ALBUM.');
   },true);
+  riordinaBarra(bar);
   stato();programma();
  }
  window.AppuntiStrumenti={installa,titoli};

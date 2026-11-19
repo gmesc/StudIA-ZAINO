@@ -17,8 +17,11 @@ export function contorno(w:number,h:number,{raggio=12,seme:seed=1,spessore=2,imm
  return d+'L'+l+' '+t+'Z';
 }
 const colori=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
+/* «Senza colore» (cancelletto del 18 novembre 2026): la CARTA (il fondo del componente) e il CONTORNO (il riempimento
+   d'accento: «Pieno», l'interruttore acceso, l'evidenziatore) possono mancare, e allora valgono 'none'; il TRATTO E TESTO no,
+   perché senza il componente sparirebbe. */
 export function configurazioneValida(s:any){
  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).some(k=>!['versione','componente','larghezza','altezza','seme','proprieta'].includes(k))||s.versione!==1||typeof s.componente!=='string'||!/^[a-z-]{1,30}$/.test(s.componente)||!['larghezza','altezza'].every(k=>Number.isFinite(s[k])&&s[k]>=32&&s[k]<=2000)||!Number.isInteger(s.seme)||s.seme<1||s.seme>2147483647)return false;
  const p=s.proprieta;if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).some(k=>!['testo','secondario','variante','attivo','colore','fondo','carta','spessore','ruvidita'].includes(k)))return false;
- return Object.entries(p).every(([k,v])=>['testo','secondario'].includes(k)?typeof v==='string'&&v.length<=2000:k==='variante'?['outline','solid','scribble'].includes(v as string):k==='attivo'?typeof v==='boolean':['colore','fondo','carta'].includes(k)?colori(v):k==='spessore'?Number.isFinite(v)&&Number(v)>=.5&&Number(v)<=8:k==='ruvidita'&&Number.isFinite(v)&&Number(v)>=0&&Number(v)<=2);
+ return Object.entries(p).every(([k,v])=>['testo','secondario'].includes(k)?typeof v==='string'&&v.length<=2000:k==='variante'?['outline','solid','scribble'].includes(v as string):k==='attivo'?typeof v==='boolean':k==='colore'?colori(v):['fondo','carta'].includes(k)?colori(v)||v==='none':k==='spessore'?Number.isFinite(v)&&Number(v)>=.5&&Number(v)<=8:k==='ruvidita'&&Number.isFinite(v)&&Number(v)>=0&&Number(v)<=2);
 }

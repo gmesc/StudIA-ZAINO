@@ -84,16 +84,27 @@
  function corrente(){return deck?.getCurrentSlide()?.querySelector('.presenta-slide');}
  function elementi(){return [...(corrente()?.querySelectorAll('.presenta-blocco[data-block-id]:not(.presenta-comune-sorgente)')||[]),...(navbar?.elementi()||[])];}
  function disegnaGuide(){
-  root.querySelectorAll('.presenta-guide-fisse').forEach(e=>e.remove());
-  const area=corrente();if(pubblico||!area||!modificaFoglio?.griglia)return;
+  root.querySelectorAll('.presenta-guide-fisse,.presenta-guide-stile').forEach(e=>e.remove());
+  const area=corrente();if(pubblico||!area)return;
+  /* Le linee guida dello stile (temaTesto.guide): sempre visibili nell'editor, tranne dove le disegna chi le modifica
+     (i righelli di TUNING mandano guideVisibili:false). */
+  const stile=modificaFoglio?.guide;
+  if(stile&&modificaFoglio.guideVisibili!==false&&(stile.x?.length||stile.y?.length)){const g=document.createElement('div');g.className='presenta-guide-stile';g.setAttribute('aria-hidden','true');for(const asse of ['x','y'])for(const pos of stile[asse]||[]){const linea=document.createElement('i');linea.dataset.asse=asse;linea.style[asse==='x'?'left':'top']=pos+'%';g.append(linea);}area.append(g);}
+  if(!modificaFoglio?.griglia)return;
   const griglia=document.createElement('div');griglia.className='presenta-guide-fisse';griglia.setAttribute('aria-hidden','true');
   for(const asse of ['x','y'])for(const pos of PresentaModello.righelli(modificaFoglio.griglia,modificaFoglio.areaUtile)[asse]){const linea=document.createElement('i');linea.dataset.asse=asse;linea.style[asse==='x'?'left':'top']=pos+'%';griglia.append(linea);}area.append(griglia);
+ }
+ /* A che cosa si aggancia un oggetto trascinato. Con le guide magnetiche: margini e centro (o la griglia accesa), gli
+    altri oggetti e le linee guida dello stile. Senza: solo le linee guida dello stile, se ce ne sono. Alt sospende. */
+ function riferimentiAggancio(){
+  const g=modificaFoglio.guide||{},base=modificaFoglio.magnetiche?(modificaFoglio.griglia?PresentaModello.righelli(modificaFoglio.griglia,modificaFoglio.areaUtile):{x:[7,50,93],y:[7,50,93]}):{x:[],y:[]};
+  return {x:[...base.x,...(g.x||[])],y:[...base.y,...(g.y||[])]};
  }
  function selezione(o){
   // Un messaggio già in coda non deve cancellare il gesto appena iniziato nel frame.
   if(PresentaModello.selezioneObsoleta(o,modificaFoglio,gesto))return;
   if(gesto&&(o.slideId!==modificaFoglio?.slideId||o.selezionato!==gesto.id))termina(true);root.dataset.bloccato=String(!!o.bloccato);
-  modificaFoglio={...modificaFoglio,...o};disegnaGuide();root.dataset.editor='true';root.dataset.pulita=String(!!o.pulita);root.style.setProperty('--selezione',o.colore||'#0f766e');
+  modificaFoglio={...modificaFoglio,...o};disegnaGuide();root.dataset.editor='true';root.dataset.pulita=String(!!o.pulita);root.style.setProperty('--selezione',o.colore||'#0f766e');root.dataset.selezioneNascosta=String(o.colore==='transparent');
   for(const b of elementi()){
    b.tabIndex=o.bloccato||o.pulita?-1:0;b.setAttribute('role','button');b.setAttribute('aria-label','Seleziona oggetto');b.setAttribute('aria-pressed',String((o.selezionati?.length>1?o.selezionati.includes(b.dataset.blockId):b.dataset.blockId===o.selezionato)));b.dataset.selezionato=String((o.selezionati?.length>1?o.selezionati.includes(b.dataset.blockId):b.dataset.blockId===o.selezionato));
    b.querySelector('.presenta-maniglia')?.remove();if(b.dataset.selezionato==='true'&&!(o.selezionati?.length>1)){const h=document.createElement('span');h.className='presenta-maniglia';h.setAttribute('aria-hidden','true');b.append(h);}
@@ -138,17 +149,23 @@
   const ridimensiona=!!e.target.closest('.presenta-maniglia'),multiIds=e.shiftKey&&!ridimensiona?[...(modificaFoglio.selezionati?.length?modificaFoglio.selezionati:[modificaFoglio.selezionato].filter(Boolean))]:null;if(!avvia(b))return;gesto.multiIds=multiIds;e.preventDefault();b.focus({preventScroll:true});b.setPointerCapture(e.pointerId);gesto.pointerId=e.pointerId;gesto.elemento=b;gesto.x=e.clientX;gesto.y=e.clientY;gesto.ridimensiona=ridimensiona;gesto.origini=gesto.boxes.map(v=>({id:v.id,box:{...v.box}}));gesto.box={...gesto.boxes.find(x=>x.id===gesto.id).box};gesto.area=corrente().getBoundingClientRect();
  });
  root.addEventListener('pointermove',e=>{if(!gesto||gesto.tastiera||e.pointerId!==gesto.pointerId)return;let px=e.clientX-gesto.x,py=e.clientY-gesto.y;if(!gesto.mosso&&(Math.abs(px)/gesto.area.width+Math.abs(py)/gesto.area.height)*100<.35)return;if(e.shiftKey&&!gesto.ridimensiona){const v=PresentaModello.vincolaSpostamento(px,py,gesto.asseVincolato);px=v.dx;py=v.dy;gesto.asseVincolato=v.asse;}else gesto.asseVincolato=null;const dx=px/gesto.area.width*100,dy=py/gesto.area.height*100;gesto.mosso=true;if(gesto.ids.length>1){const origini=gesto.origini.filter(v=>gesto.ids.includes(v.id)),[x,y]=PresentaModello.limitaDelta(origini.map(v=>v.box),dx,dy,modificaFoglio.areaUtile);for(const v of origini)gesto.boxes.find(b=>b.id===v.id).box=PresentaModello.muovi(v.box,x,y);}
-  else{let box=PresentaModello.muovi(gesto.box,dx,dy,gesto.ridimensiona);corrente().querySelectorAll('.presenta-guida').forEach(e=>e.remove());if(modificaFoglio.magnetiche&&!e.altKey&&!gesto.ridimensiona){const r=PresentaModello.aggancia(box,gesto.boxes.filter(v=>v.id!==gesto.id).map(v=>v.box),.7,modificaFoglio.griglia?PresentaModello.righelli(modificaFoglio.griglia,modificaFoglio.areaUtile):[7,50,93]);box=r.box;for(const g of r.guide.filter(g=>!gesto.asseVincolato||g.asse===gesto.asseVincolato)){const linea=document.createElement('i');linea.className='presenta-guida';linea.dataset.asse=g.asse;linea.style[g.asse==='x'?'left':'top']=g.pos+'%';corrente().append(linea);}}if(gesto.asseVincolato==='x')box.y=gesto.box.y;else if(gesto.asseVincolato==='y')box.x=gesto.box.x;gesto.boxes.find(x=>x.id===gesto.id).box=box;}mostraMisure();});
+  else{let box=PresentaModello.muovi(gesto.box,dx,dy,gesto.ridimensiona);corrente().querySelectorAll('.presenta-guida').forEach(e=>e.remove());const guideStile=modificaFoglio.guide&&(modificaFoglio.guide.x?.length||modificaFoglio.guide.y?.length);if((modificaFoglio.magnetiche||guideStile)&&!e.altKey&&!gesto.ridimensiona){const r=PresentaModello.aggancia(box,modificaFoglio.magnetiche?gesto.boxes.filter(v=>v.id!==gesto.id).map(v=>v.box):[],.7,riferimentiAggancio());box=r.box;for(const g of r.guide.filter(g=>!gesto.asseVincolato||g.asse===gesto.asseVincolato)){const linea=document.createElement('i');linea.className='presenta-guida';linea.dataset.asse=g.asse;linea.style[g.asse==='x'?'left':'top']=g.pos+'%';corrente().append(linea);}}if(gesto.asseVincolato==='x')box.y=gesto.box.y;else if(gesto.asseVincolato==='y')box.x=gesto.box.x;gesto.boxes.find(x=>x.id===gesto.id).box=box;}mostraMisure();});
  root.addEventListener('pointerup',e=>{if(gesto?.pointerId===e.pointerId)termina();});root.addEventListener('pointercancel',e=>{if(gesto?.pointerId===e.pointerId)termina(true);});root.addEventListener('lostpointercapture',e=>{if(gesto?.pointerId===e.pointerId)termina(true);});
  function escapePubblico(){if(fonte.aperta())fonte.chiudi();else if(menuFonte?.matches(':popover-open'))menuFonte.hidePopover();else window.presentaPubblico.esci();}
  document.addEventListener('keydown',e=>{if(pubblico&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();escapePubblico();return;}if(!pubblico&&e.key==='Escape'){e.preventDefault();e.stopPropagation();deseleziona();}},true);
  // Dopo Annulla il nodo selezionato può essere ricreato: il focus torna al body dell’iframe.
  document.addEventListener('keydown',e=>{const comando=PresentaModello.cronologiaTasto(e);if(pubblico||!comando||e.defaultPrevented)return;e.preventDefault();e.stopPropagation();scrittura.termina();termina(true);invia('cronologia',{comando});},true);
+ /* Incolla: il testo degli appunti di sistema va all'editor, che sa se è una tabella copiata da un appunto
+    (diventa un blocco nuovo) o se va incollato l'oggetto copiato in PRESENTA. Mentre si scrive in un testo
+    l'incolla resta di chi scrive (scrittura.js). */
+ document.addEventListener('paste',e=>{if(pubblico||e.defaultPrevented||!modificaFoglio||modificaFoglio.pulita||modificaFoglio.bloccato||e.target.closest?.('[contenteditable=true],input,textarea'))return;e.preventDefault();termina(true);invia('comandoOggetto',{comando:'incolla',testo:e.clipboardData?.getData('text/plain')||'',slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});});
  root.addEventListener('keydown',e=>{
   if(pubblico)return;if(scrittura.keydown(e))return;if(e.key==='Escape'){deseleziona();return;}
   if(modificaFoglio?.pulita||modificaFoglio?.bloccato)return;
   const b=e.target.closest('.presenta-blocco'),key=e.key.toLowerCase(),cmd=(e.metaKey||e.ctrlKey)?({c:'copia',v:'incolla',d:'duplica'})[key]:['Delete','Backspace'].includes(e.key)?'elimina':null;
-  if(cmd&&(b||cmd==='incolla')){e.preventDefault();termina(true);invia('comandoOggetto',{comando:cmd,blockId:b?.dataset.blockId,slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});return;}if(!b)return;
+  /* ⌘V non si ferma qui: lo decide l'evento `paste` qui sotto, l'unico posto dove gli appunti di sistema si leggono. */
+  if(cmd==='incolla')return;
+  if(cmd&&b){e.preventDefault();termina(true);invia('comandoOggetto',{comando:cmd,blockId:b?.dataset.blockId,slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});return;}if(!b)return;
   if(e.key==='Enter'&&b.querySelector('[data-testo-id]')){e.preventDefault();scrittura.avvia(b.querySelector('[data-testo-id]'));return;}
   if(['Enter',' '].includes(e.key)){e.preventDefault();selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});return;}
   if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(!gesto&&!avvia(b))return;gesto.tastiera=true;gesto.mosso=true;const scelti=gesto.boxes.filter(x=>gesto.ids.includes(x.id));let [dx,dy]=PresentaModello.deltaFreccia(e.key,modificaFoglio.passoFrecce,e.shiftKey);if(scelti.length>1){[dx,dy]=PresentaModello.limitaDelta(scelti.map(v=>v.box),dx,dy,modificaFoglio.areaUtile);}for(const v of scelti)v.box=PresentaModello.muovi(v.box,dx,dy,e.altKey&&scelti.length===1);mostraMisure();

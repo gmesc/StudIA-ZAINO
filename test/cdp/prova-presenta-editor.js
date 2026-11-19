@@ -2,18 +2,31 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
 const q=JSON.stringify;
 async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(expr))return;await c.pausa(100);}throw Error('Attesa: '+expr+'; menu aperti: '+JSON.stringify(await client.val(`[...document.querySelectorAll(':popover-open')].map(e=>({classe:e.className,testo:e.textContent}))`)));}
+// Una tessera del menu dei colori: il menu scorre, quindi prima la si porta in vista.
+async function tessera(sel){await c.val(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({block:'nearest',behavior:'instant'})`);await c.clicca(sel);}
 async function click(nome){
+ let menuMiniature=false;
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
- if(['Nuova presentazione','Rinomina presentazione','Salva presentazione','Esporta presentazione HTML','Elimina presentazione','Chiudi presentazione'].includes(nome))await click('Documento');
+ // Le voci del menu «Documento» hanno nomi corti (Nuova, Salva, Chiudi…): si cercano DENTRO il menu, che il gesto prima apre.
+ const voceDocumento=['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'].includes(nome);if(voceDocumento)await click('Documento');
  // Le voci di «+ Inserisci» hanno nomi corti (Testo, Forma, Tabella…) che nel pannello sono anche altro — «Testo» è una scheda —:
  // si chiamano «Inserisci › Testo» e si cercano DENTRO il menu, che il gesto prima apre.
  const voceInserisci=nome.startsWith('Inserisci › ');if(voceInserisci){await click('Inserisci');nome=nome.slice(12);}
- const sel=(voceInserisci?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
+ let sel=((voceInserisci||voceDocumento)?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
+ // Il menu dei colori comune (ZainoPalette.apri) sta nel body, non dentro #presentaPane: le sue tessere si cercano lì quando è aperto.
+ if(!await c.val(`!!document.querySelector(${q(sel)})`)&&await c.val(`!!document.querySelector('.zaino-palette:popover-open [aria-label=${JSON.stringify(nome)}]')`))sel='.zaino-palette:popover-open [aria-label='+JSON.stringify(nome)+']';
  if(nome!=='Altri comandi di testo'&&await c.val(`!!document.querySelector(${q(sel)})?.closest('.presenta-tipografia-popup:not(:popover-open)')`))await click('Altri comandi di testo');
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   const r=await c.val('(()=>{const e=document.querySelector(".presenta-scaletta [aria-pressed=true]"),r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');
+  /* ⚠️ LA SONDA DEL MENU DELLE MINIATURE (cancelletto del 19 novembre 2026: dopo «Duplica slide» il menu restava aperto e
+     l'attesa scadeva, 4 corse su 11 sul ramo, 1 su 9 su main). Un menu che resta aperto dopo un clic su una sua voce vuol dire
+     che il comando non è partito: invece di chiuderlo, la prova registra quante volte il menu nasce dal clic destro e dove
+     arrivano pressione, rilascio e clic, e se cade lo dice. */
+  await c.val(`(()=>{const s=window.__sondaMenu={menu:0,eventi:[]};s.oss?.disconnect();s.oss=new MutationObserver(m=>{for(const r of m)for(const n of r.addedNodes)if(n.nodeType===1&&(n.matches('.popmenu')&&n.querySelector('.presenta-voci-menu')))s.menu++;});s.oss.observe(document.getElementById('presentaPane'),{childList:true,subtree:true});
+   if(!window.__sondaAscolta){window.__sondaAscolta=true;for(const t of ['pointerdown','pointerup','click','contextmenu'])document.addEventListener(t,e=>{const z=window.__sondaMenu;if(!z)return;const b=e.target.closest?.('button');z.eventi.push({t,x:Math.round(e.clientX),y:Math.round(e.clientY),su:b?.getAttribute('aria-label')||e.target.tagName,bersaglio:!!e.target.closest?.('[data-bersaglio]'),menu:z.menu,ms:Math.round(performance.now())});},true);}})()`);
   for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...r,button:'right',clickCount:1});await wait(`!!document.querySelector(${q(sel)})?.closest(':popover-open')`);
+  menuMiniature=true;
  }
  await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'center',behavior:'instant'});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);try{await wait(`(()=>{const e=document.querySelector(${q(sel)});if(!e||e.disabled)return false;const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);}
  catch(e){
@@ -21,7 +34,14 @@ async function click(nome){
   // «Modifica stile 1»): si aggiunge che cosa gli sta sopra, se è spento, e che cosa sta sotto il puntatore.
   throw Error('«'+nome+'» non si può cliccare: '+JSON.stringify(await c.val(`(()=>{const e=document.querySelector(${q(sel)});if(!e)return {assente:true};const d=n=>n?n.tagName+'.'+String(n.className).slice(0,50)+(n.getAttribute('aria-label')?'['+n.getAttribute('aria-label')+']':''):null,r=e.getBoundingClientRect(),h=[...document.querySelectorAll(':hover')].pop();return {spento:!!e.disabled,rettangolo:[Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)],finestra:[innerWidth,innerHeight],sopra:d(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)),sottoIlPuntatore:d(h),dialoghi:[...document.querySelectorAll('dialog[open]')].map(x=>String(x.className).slice(0,40))};})()`))+' · '+e.message);
  }
- await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ if(menuMiniature)await c.val(`(()=>{const e=document.querySelector(${q(sel)}),r=e.getBoundingClientRect();e.dataset.bersaglio='1';window.__sondaMenu.prima={x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),menu:window.__sondaMenu.menu,ms:Math.round(performance.now())};})()`);
+ const punto=await c.clicca(sel);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+ if(menuMiniature){
+  /* Il comando è partito se il menu si chiude (ogni voce chiude il menu prima di fare). Se no, la sonda parla. */
+  try{await wait(`!document.querySelector('.presenta-voci-menu')?.closest(':popover-open')`);}
+  catch(_){throw Error('«'+nome+'»: il menu delle miniature è rimasto aperto dopo il clic, il comando non è partito. Sonda: '+JSON.stringify(await c.val(`(()=>{const z=window.__sondaMenu,e=document.querySelector('[data-bersaglio]'),r=e?.getBoundingClientRect(),sotto=document.elementFromPoint(${punto.x},${punto.y});return {punto:${q(punto)},prima:z.prima,dopo:e?{x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),collegato:e.isConnected,nelMenuAperto:!!e.closest(':popover-open')}:'il bersaglio non c’è più',menuNatiDalClicDestro:z.menu,eventi:z.eventi.slice(-12),sotto:sotto?(sotto.closest('button')?.getAttribute('aria-label')||sotto.tagName+'.'+String(sotto.className).slice(0,40)):null,sottoEBersaglio:!!sotto?.closest('[data-bersaglio]'),fuoco:document.hasFocus(),ora:Math.round(performance.now())};})()`)));}
+  await c.val(`document.querySelectorAll('[data-bersaglio]').forEach(e=>delete e.dataset.bersaglio)`);
+ }
  if(nome==='Scegli un’animazione')await wait('!!document.querySelector(".presenta-galleria-animazioni[open]")');
  if(nome==='Nuova slide'){await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=vuota]');}
 }
@@ -76,7 +96,12 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(!await c.val(`!!document.querySelector('#gobboPane').closest('.blocco').querySelector('[data-proietta]')`),'le note private non offrono la proiezione generica');
   await wait('!!document.querySelector(\'#presentaPane [aria-label="Documento"]\')');
   assert(await c.val(`['presenta','gobbo'].every(k=>[...document.querySelector('.bsel').options].some(o=>o.value===k))`));
-  await click('Nuova presentazione');await wait('document.getElementById("uiModal").hasAttribute("open")');
+  // BARRA E MENU «DOCUMENTO» (richieste dell'utente, 17 novembre 2026): il bottone «Presenta» non sta più nella barra — resta solo il
+  // play dell'intestazione del banco —, e le voci del menu non ripetono «presentazione».
+  {await click('Documento');const m=await c.val(`({voci:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.getAttribute('aria-label')),testi:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.textContent.trim().toLowerCase()),barra:[...document.querySelectorAll('#presentaPane .presenta-bar > *')].map(e=>(e.getAttribute('aria-label')||e.textContent).trim()),play:!!document.querySelector('.bhead [aria-label="Presenta le slide a schermo intero"]')})`);
+   assert.deepEqual(m.voci,['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'],'voci del menu Documento');assert(m.testi.every(t=>!/presentazione/.test(t)),'nessuna voce ripete «presentazione»: '+JSON.stringify(m.testi));
+   assert(!m.barra.some(n=>/^presenta\b/i.test(n)),'il bottone «Presenta» non sta più nella barra: '+JSON.stringify(m.barra));assert(m.play,'resta il play dell’intestazione del banco');await c.val('document.querySelector("#presentaPane .presenta-voci-menu").closest("[popover]").hidePopover()');}
+  await click('Nuova');await wait('document.getElementById("uiModal").hasAttribute("open")');
   await c.val(`document.getElementById('umInput').value='Lezione della foglia';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');id=await c.val('ZainoPresenta.documento.id');
   await scrivi('Titolo della slide','Una foglia al sole');
   await c.val(`document.querySelector('.presenta-stato').click();bancoAttivaBlocco('A')`);
@@ -153,7 +178,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`(()=>{const dt=new DataTransfer();dt.setData('application/x-studia-lim',${q(drag)});document.getElementById('presentaPane').dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}));})()`);
   await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="image")');await c.val('ZainoPresenta.flush()');
   await frameWait('document.querySelector("img")?.naturalWidth>0');await wait('document.querySelector(".presenta-mini img")?.naturalWidth>0');
-  await click('Disposizione');await click('Immagine a sinistra');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('yellow-100');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#fef9c3');
+  await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('yellow-100');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#fef9c3');
   const imageId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").id');
   const textId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").id');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box.x'),7);
@@ -185,25 +210,19 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Sfondo');assert.equal(await c.val('document.querySelectorAll('+q('.presenta-campi [aria-label="Titolo della slide"]')+').length'),0);
   assert(!await c.val('!!document.querySelector(".presenta-proprieta-foglio>.presenta-colori>span")'),'Sfondo senza titolo ripetuto');
   await click('Nuovo colore dello sfondo');await click('sky-500');await click('Bianco');
-  assert.equal(await c.val('document.querySelector('+q('#presentaPane [aria-label="Nuovo colore dello sfondo"]')+').dataset.colore'),'#0ea5e9','l’ultimo colore manuale resta disponibile dopo un preset');
+  // Niente più ultimo colore né slot personali (18 novembre 2026): il colore scelto dalla palette va nei COLORI RECENTI del menu comune.
+  assert.equal(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti"))[0]'),'#0ea5e9','il colore scelto dalla palette va nei recenti');
   const misureColore=await c.val('(()=>{const p=document.querySelector(".presenta-personalizzato"),b=document.querySelector("#presentaPane [aria-label=Bianco]");return [p.getBoundingClientRect().height,b.getBoundingClientRect().height];})()');assert.equal(misureColore[0],misureColore[1]);
   assert(await c.val('parseFloat(getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth)>0'),'cornice sullo sfondo bianco anche con zoom ridotto');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-slot-colori>div").length'),5,'cinque slot direttamente nelle proprietà');
-  assert.equal(await c.val('document.querySelector('+q('#presentaPane [aria-label="Usa colore 5"]')+').disabled'),false,'uno slot vuoto apre la palette');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[1]'),'#0ea5e9','la palette salva automaticamente');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-slot-colori [data-icona=save]").length'),0);
-  await click('Usa colore 5');await click('rose-500');assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#f43f5e');
-  const menuColore=async(n,tastiera=false)=>{const sel='#presentaPane [aria-label="Usa colore '+n+'"]';await c.val('document.querySelector('+q(sel)+').scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');if(tastiera){await c.val('document.querySelector('+q(sel)+').focus()');for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'F10',code:'F10',modifiers:8,windowsVirtualKeyCode:121});}else{const r=await c.val('(()=>{const r=document.querySelector('+q(sel)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...r,button:'right',clickCount:1});}await wait('!!document.querySelector(".presenta-menu-colore:popover-open")');};
-  await menuColore(5);for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait(`!document.querySelector('.presenta-menu-colore:popover-open')&&document.querySelector('[aria-label="Usa colore 5"]').getAttribute('aria-expanded')==='false'`);await menuColore(5);const menuColoreShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-menu-colore.png',Buffer.from(menuColoreShot.result.data,'base64'));await click('Modifica colore');await click('violet-500');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#8b5cf6','clic destro modifica lo slot scelto');
-  const sfondoDopoModifica=await c.val('ZainoPresenta.documento.stacks[0].slides[0].background');await c.val('ZainoPresenta.flush()');const revisioneColore=await c.val('ZainoPresenta.documento.revision');
-  await menuColore(5,true);await click('Elimina colore');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),null,'il menu svuota lo slot');
-  assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),sfondoDopoModifica,'svuotare lo slot conserva lo sfondo della slide');
-  assert.equal(await c.val('ZainoPresenta.documento.revision'),revisioneColore,'eliminare una preferenza non modifica la presentazione');
-  await menuColore(5);assert(await c.val(`document.querySelector('.presenta-menu-colore [aria-label="Elimina colore"]').disabled`),'slot vuoto non eliminabile');
-  await click('Modifica colore');await click('rose-500');
-  assert.equal(await c.val('JSON.parse(localStorage.getItem("studia.presenta.colori")).slots[4]'),'#f43f5e','lo slot vuoto torna riutilizzabile');
+  assert.equal(await c.val('document.querySelectorAll(\'.presenta-slot-colori,#presentaPane [aria-label^="Usa colore"]\').length'),0,'niente slot dei colori personali');
+  // «Nuovo colore» apre il menu dei colori comune: pipetta, titoletto «Colori recenti», 11 tessere, la prima è il colore appena usato.
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');
+  const menu=await c.val(`(()=>{const p=document.querySelector('.zaino-palette:popover-open');return {pipetta:!!p.querySelector('[data-pipetta]'),titolo:p.querySelector('.zaino-recenti-titolo')?.textContent,recenti:[...p.querySelectorAll('[data-recente]')].map(b=>b.dataset.colore||'')};})()`);
+  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Colori recenti',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,11);
+  await tessera('.zaino-palette:popover-open [aria-label="rose-500"]');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#f43f5e"');
+  assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#f43f5e','#0ea5e9'],'l’ultimo colore usato va in testa');
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');
+  await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#0ea5e9','#f43f5e'],'un recente usato torna in testa');
 
   // Sfondi veri: risorse indipendenti dai blocchi, non una grande immagine spostabile.
   const Fsfondo=require('../fixtures/presentazioni');
@@ -234,7 +253,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.clicca('.presenta-prova-animazioni [aria-label="Chiudi prova"]');await wait('!document.querySelector(".presenta-prova-animazioni")');
   await click('Rimuovi media di sfondo');assert(!await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia'));await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId].kind'),'video');await click('Rimuovi media di sfondo');
 
-  await click('Usa colore 2');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
   assert.equal(await c.val('getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth'),'0px','nessuna cornice sullo sfondo colorato');
   await click('Testo');await click('Allineamento del testo');await click('Allineamento del testo · Destra');
   await frameWait(`getComputedStyle(document.querySelector('[data-block-id="'+${q(textId)}+'"]')).textAlign==="right"`);
@@ -242,12 +261,12 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Nuovo colore del testo');await click('slate-800');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.color'),'#1e293b');
   await click('Automatico');assert.equal(await c.val('Object.hasOwn(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style,"color")'),false);
   await click('Alto destra');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.box.y'),7);
-  const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Disposizione');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
+  const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return Math.abs(f.clientWidth-(p.clientWidth-24))<2 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima a tutta larghezza e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
   await click('Sfondo');
-  await c.val('document.querySelector(".presenta-slot-colori").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-  assert(await c.val('Array.from(document.querySelectorAll(".presenta-slot-colori>div")).every(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})'),'tutti i cinque slot sono visibili senza aprire popup');
+  await c.val('document.querySelector(".presenta-personalizzato").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  assert(await c.val('(()=>{const r=document.querySelector(".presenta-personalizzato").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()'),'il «Nuovo colore» dello sfondo è visibile');
   const slotsShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-slot-visibili.png',Buffer.from(slotsShot.result.data,'base64'));
   await click('Nuovo colore dello sfondo');const paletteShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-colori-personali.png',Buffer.from(paletteShot.result.data,'base64'));await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait('!document.querySelector(".presenta-palette:popover-open")');
   await c.val(`BANCO.stato=${q(layoutProva)};bancoSalva();bancoDisegna()`);
@@ -316,15 +335,10 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.clicca('.presenta-prova-animazioni [aria-label="Chiudi prova"]');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations.length'),2,'la prova non modifica gli effetti');
   await click('Rimuovi effetto 2');await click('Rimuovi effetto 1');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations'),animazioniPrima);
   await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].animations.length'),animazioniPrima.length+1);await click('Ripeti nella presentazione');await c.clicca('.presenta-animazioni>summary');
-  await click('Stile');await click('Carattere per tutte le slide');
-  assert.equal(await c.val('document.querySelectorAll(".presenta-font-opzione").length'),await c.val('Object.keys(PresentaModello.CARATTERI).length'));assert((await c.val(`getComputedStyle(document.querySelector('.presenta-font-opzione[aria-label="Atkinson Hyperlegible"]')).fontFamily`)).includes('Atkinson'));
-  fs.writeFileSync('/private/tmp/presenta-font-reale.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Atkinson Hyperlegible');await frameWait('getComputedStyle(document.querySelector(".presenta-slide")).fontFamily.includes("Atkinson")');
-  assert.equal(await frameVal(`document.fonts.load('32px "Atkinson Hyperlegible"').then(f=>f.length===1&&f[0].status==='loaded')`),true);assert.equal(await c.val('ZainoPresenta.documento.settings.fontFamily'),'atkinson');
-  await click('Carattere per tutte le slide');await click('TestMe Sans');await frameWait('getComputedStyle(document.querySelector(".presenta-slide")).fontFamily.includes("TestMe")');
-  assert.equal(await frameVal(`document.fonts.load('32px "TestMe Sans"').then(f=>f.length===1&&f[0].status==='loaded')`),true);
-  await c.val('ZainoPresenta.flush()');assert.equal(JSON.parse(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,'presentazione.json'),'utf8')).settings.fontFamily,'testme');
-  await click('Annulla nella presentazione');await click('Annulla nella presentazione');await click('Testo');
+  /* STILE (18 novembre 2026): via il campo del font di tutte le slide (il font si sceglie in TESTO) e «Stili della community…»;
+     restano «Applica a» e «Apri TUNING». */
+  await click('Stile');assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-stili-controlli>*')].map(e=>e.tagName==='LABEL'?e.firstElementChild.textContent:e.textContent.trim())`),['Applica a','Apri TUNING'],'STILE: solo «Applica a» e «Apri TUNING»');
+  await click('Testo');
   const contaOggetti=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.length');
   await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');
   await frameVal(`document.querySelector('[data-block-id="'+${q(textId)}+'"]').focus()`);
@@ -355,7 +369,10 @@ async function riordinaMiniature(da,a,dentro=false){
   const ritaglioSalvato=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop');assert(ritaglioSalvato);assert(Math.abs(ritaglioSalvato.width*ritaglioSalvato.aspect/ritaglioSalvato.height-1)>.001,'il bordo cambia le proporzioni del ritaglio');
   await frameWait('!!document.querySelector(".presenta-immagine-ritagliata image") && document.querySelector(".reveal").dataset.bloccato==="false"');
   assert((await frameVal('document.querySelector(".presenta-immagine-ritagliata image").getAttribute("href")')).startsWith('presenta:'));
-  await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');await click('16:9');await click('Annulla ritaglio');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);
+  await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');
+  // La veste di tutte le finestre (18 novembre 2026): la cornice comune e, in alto a destra, la x e la spunta di sola icona.
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector('.presenta-ritaglio-dialog'),bar=d.firstElementChild;return {modale:d.classList.contains('zaino-modale'),destra:[...bar.querySelectorAll(':scope>.tbtn')].slice(-2).map(b=>b.querySelector('svg')?.dataset.icona+(b.textContent.trim()?' '+b.textContent.trim():'')+(b.classList.contains('zaino-annulla')?' rossa':''))};})()`),{modale:true,destra:['x rossa','check']},'il ritaglio ha la veste delle finestre');
+  await click('16:9');await click('Annulla ritaglio');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);
   await click('Ritaglia immagine');await wait('document.querySelector(".presenta-ritaglio-editor img").naturalWidth>0');await click('Rimuovi ritaglio');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),undefined);await click('Annulla nella presentazione');
   const geometriaSalvata=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box');
 
@@ -374,7 +391,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))'),ordinePrima);
 
   await click('Duplica slide');await wait('PresentaModello.posizioni(ZainoPresenta.documento).length===4');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),3);await click('Ripeti nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');
-  await c.val('ZainoPresenta.flush()');await click('Chiudi presentazione');await wait('!ZainoPresenta.documento');
+  await c.val('ZainoPresenta.flush()');await click('Chiudi');await wait('!ZainoPresenta.documento');
   await c.val(`ZainoPresenta.apri(${q(id)})`);assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.fontFamily'),'georgia');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box'),geometriaSalvata);assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").crop'),ritaglioSalvato);assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].notes.markdown'),'NOTA_PRIVATA_UI · Chiedere un esempio alla classe.');
   await click('Audio');await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Fine (secondi)"]');e.value='.8';e.dispatchEvent(new Event('change'));})()`);await frameWait('document.querySelector("audio")?.getAttribute("src")?.endsWith("#t=0,0.8")');
   await click('Usa media intero');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="audio").end'),undefined);
@@ -441,25 +458,25 @@ async function riordinaMiniature(da,a,dentro=false){
   const primaStile=await c.val('ZainoPresenta.documento.stacks');
   await click('Stile');
   assert.deepEqual(await c.val('[...document.querySelectorAll(".presenta-stile-tessera[data-stile-id]")].map(e=>e.dataset.stileId).sort()'),await c.val('ZainoRaccolta.elenco("slide").map(r=>r.id).sort()'),'la galleria offre tutti gli stili visibili, compresi quelli Squig');
-  assert.equal(await c.val('document.querySelectorAll("[data-slot-stile]").length'),6);
+  // Niente tessere «Personale 1…6» (gli slot vuoti) né la matita che le modificava: nella galleria solo gli stili della raccolta di TUNING.
+  assert.deepEqual(await c.val('[document.querySelectorAll("[data-slot-stile]").length,[...document.querySelectorAll(".presenta-stili-galleria .presenta-stile-nome")].filter(n=>/^Personale \\d|^Crea stile/.test(n.textContent)).length,document.querySelectorAll(".presenta-stile-modifica").length]'),[0,0,0],'nessuna tessera «Personale» e nessuna matita');
   assert(await c.val('(()=>{const g=document.querySelector(".presenta-stili-galleria"),p=document.querySelector(".presenta-lavoro");return g.scrollWidth>g.clientWidth&&p.scrollWidth<=p.clientWidth+1;})()'),'la galleria scorre dentro il pannello');
   assert(await c.val('(()=>{const f=document.querySelector(".presenta-stili-controlli .tbtn").getBoundingClientRect(),s=document.querySelector(".presenta-stili-controlli select").getBoundingClientRect();return f.height===s.height&&f.width<=201;})()'),'campi compatti con altezza comune');
-  await click('Crea stile 1');await wait('!!document.querySelector(".presenta-tema-dialog[open]")');
-  await c.val(`(()=>{const e=document.querySelector('.presenta-tema-dialog [aria-label="Nome"]');e.value="Scienze";e.dispatchEvent(new Event("input"));})()`);
-  await c.clicca('.presenta-tema-dialog [aria-label="Colore sfondo dello stile"]');await c.clicca('.presenta-tema-dialog [aria-label="sky-100"]');
-  await c.clicca('.presenta-tema-dialog [aria-label="Salva stile"]');
-  assert.equal(await c.val('ZainoRaccolta.elenco("slide").find(r=>r.id==="slot-0").pacchetto.stile.sfondo'),'#e0f2fe');
+  // Uno stile fatto in TUNING (qui scritto nella raccolta come lo scrive TUNING) compare nella galleria, si applica e si toglie.
+  await c.val(`(()=>{const d=ZainoPresenta.documento,{nome,...stile}=PresentaModello.temaPersonale({...ZainoStili.slide(d,d.stacks[0].slides[0]),nome:'Scienze',sfondo:'#e0f2fe'});ZainoRaccolta.cambia({tipo:'salva',id:'prova-scienze',pacchetto:{formato:'zaino-stile',versione:1,tipo:'slide',nome,stile}});})()`);
+  await wait(`[...document.querySelectorAll('.presenta-stili-galleria .presenta-stile-pronto')].some(b=>b.getAttribute('aria-label')==='Scienze')`);
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile,'salvare il tema non modifica la slide');
   await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='tutte';e.dispatchEvent(new Event('change'));})()`);
   await click('Scienze');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#e0f2fe');
   assert(await c.val('ZainoPresenta.documento.stacks.every(p=>p.slides.every(s=>s.background==="#e0f2fe"))'));
   assert.equal(await c.val(`document.querySelector('[aria-label="Applica lo stile a"]').value`),'tutte','ambito conservato dopo il ridisegno');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
-  await click('Stile');await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='slide';e.dispatchEvent(new Event('change'));})()`);await click('Modifica stile 1');assert.equal(await c.val(`document.querySelector('.presenta-tema-dialog [aria-label="Nome"]').value`),'Scienze');await c.clicca('.presenta-tema-dialog [aria-label="Chiudi"]');
+  await click('Stile');await c.val(`(()=>{const e=document.querySelector('[aria-label="Applica lo stile a"]');e.value='slide';e.dispatchEvent(new Event('change'));})()`);
+  await c.val(`ZainoRaccolta.cambia({tipo:'elimina',id:'prova-scienze'})`);await wait(`![...document.querySelectorAll('.presenta-stili-galleria .presenta-stile-pronto')].some(b=>b.getAttribute('aria-label')==='Scienze')`);
   await c.val('document.querySelector(".presenta-stili-galleria").scrollLeft=0;document.querySelector(".presenta-stili-compatti").scrollIntoView({block:"center",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-stile-compatto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   const layoutCompatto=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await wait('!document.querySelector("#toast")?.classList.contains("show")');
-  for(const tab of ['Stile','Disposizione','Testo','Titolo','Immagine','Righelli']){
+  for(const tab of ['Stile','Layout','Testo','Titolo','Immagine','Righelli']){
    await click(tab);await c.val('document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
    assert(await c.val(`(()=>{const tabs=document.querySelector('.presenta-tabs').getBoundingClientRect(),p=document.querySelector('.presenta-proprieta-foglio').firstElementChild.getBoundingClientRect();return p.top-tabs.bottom>=0&&p.top-tabs.bottom<=12;})()`),tab+' con opzioni vicine ai tab');
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro");return p.scrollWidth<=p.clientWidth+1;})()'),tab+' senza overflow orizzontale');
@@ -474,13 +491,41 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`BANCO.stato=${q(layoutCompatto)};bancoSalva();bancoDisegna()`);await click('Stile');
   await click('Lavagna');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#0f172a');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
-  await click('Disposizione');assert.equal(await c.val('document.querySelectorAll(".presenta-disposizione-compatta h3").length'),0);assert(await c.val('(()=>{const a=document.querySelector(".presenta-modelli").getBoundingClientRect(),b=document.querySelector(".presenta-bacchetta").getBoundingClientRect();const c=document.querySelector(".presenta-modello").getBoundingClientRect();return Math.abs(b.width-c.width)<1&&Math.abs(b.height-c.height)<1;})()'));await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');
+  /* LAYOUT (era «Disposizione», 18 novembre 2026): la struttura di STILE — «Applica a» e «Apri TUNING» a sinistra, la galleria che
+     scorre coi layout di TUNING —, e in fondo la bacchetta di «Sistema la slide», grande quanto una tessera. */
+  await click('Layout');assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-layout-compatti .presenta-stili-controlli>*')].map(e=>e.tagName==='LABEL'?e.firstElementChild.textContent:e.textContent.trim())`),['Applica a','Apri TUNING'],'LAYOUT: solo «Applica a» e «Apri TUNING»');
+  assert.deepEqual(await c.val(`[...document.querySelectorAll('.presenta-layout-compatti [data-disposizione]')].map(b=>b.getAttribute('aria-label'))`),['Immagine a sinistra','Testo a sinistra','Immagine sopra'],'i tre layout preinstallati di TUNING');
+  assert(await c.val('(()=>{const b=document.querySelector(".presenta-layout-compatti .presenta-bacchetta").getBoundingClientRect(),c=document.querySelector(".presenta-layout-compatti .presenta-stile-pronto").getBoundingClientRect();return Math.abs(b.width-c.width)<1&&Math.abs(b.height-c.height)<1;})()'),'la bacchetta è grande quanto una tessera');
+  /* La bacchetta ha il NOME sotto come le altre tessere (cancelletto del 19 novembre 2026): intero, nel corpo dei nomi, e l'icona
+     nello spazio dello schema. Foto in /private/tmp/zaino-presenta-bacchetta.png. */
+  {const t=await c.val(`(()=>{const b=document.querySelector('.presenta-layout-compatti .presenta-bacchetta'),n=b.querySelector('.presenta-stile-nome'),a=document.querySelector('.presenta-layout-compatti .presenta-stile-pronto'),na=a.querySelector('.presenta-stile-nome'),i=b.querySelector('.presenta-bacchetta-icona'),s=a.querySelector('.presenta-schema-modello');return {nome:n?.textContent,intero:!!n&&n.scrollWidth<=n.clientWidth+1,corpo:n&&getComputedStyle(n).fontSize===getComputedStyle(na).fontSize&&getComputedStyle(n).fontWeight===getComputedStyle(na).fontWeight,sotto:!!n&&!!i&&n.getBoundingClientRect().top>=i.getBoundingClientRect().bottom,spazio:!!i&&Math.round(i.getBoundingClientRect().height)===Math.round(s.getBoundingClientRect().height),larga:Math.round(b.getBoundingClientRect().width)};})()`);
+   assert.deepEqual({...t,larga:undefined},{nome:'Sistema la slide',intero:true,corpo:true,sotto:true,spazio:true,larga:undefined},'la bacchetta col nome sotto, intero, nel corpo e nel peso delle altre tessere: '+JSON.stringify(t));
+   const r=await c.val(`(async()=>{document.querySelector('.presenta-layout-compatti .presenta-bacchetta').scrollIntoView({block:'nearest',inline:'center',behavior:'instant'});await new Promise(q=>requestAnimationFrame(()=>requestAnimationFrame(q)));const r=document.querySelector('.presenta-layout-compatti').getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:1};})()`);fs.writeFileSync('/private/tmp/zaino-presenta-bacchetta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png',clip:r})).result.data,'base64'));}await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');
+  /* «Sistema la slide» sta sulla superficie del modale grande, quella del dialogo delle tabelle (richiesta
+     dell'utente del 17 novembre 2026): titoletto, la slide intera e centrata con un filo di margine. Dalla
+     sera dello stesso giorno la superficie è quella delle finestre Squig e Drawably: Annulla e Applica di sola
+     icona a destra nella barra del titolo, niente piede. Le misure si confrontano più sotto con quelle
+     dell'editor delle tabelle. */
+  const SUPERFICIE=sel=>`(()=>{const d=document.querySelector(${q(sel)}),s=getComputedStyle(d),r=d.getBoundingClientRect(),t=d.querySelector(':scope>.tbar>strong'),b0=d.querySelector(':scope>.tbar'),bs=getComputedStyle(b0);return {padding:s.paddingTop+' '+s.paddingLeft,bordo:s.borderTopWidth+' '+s.borderTopStyle+' '+s.borderTopColor,fondo:s.backgroundColor,larga:Math.round(r.width),centrato:Math.abs((r.left+r.right)/2-innerWidth/2)<1,titolo:getComputedStyle(t).fontSize+' '+getComputedStyle(t).fontWeight,barra:bs.borderBottomWidth+' '+bs.paddingBottom,raggio:s.borderTopLeftRadius,alta:Math.round(r.height),piede:!!d.querySelector(':scope>.note-tabella-piede'),bottoni:[...b0.querySelectorAll(':scope>.tbtn')].filter(b=>b.querySelector('svg')&&!b.textContent.trim()).map(b=>Math.round(b.getBoundingClientRect().width)+'×'+Math.round(b.getBoundingClientRect().height)+' a '+Math.round(r.right-b.getBoundingClientRect().right))};})()`;
+  const superficieSistema=await c.val(SUPERFICIE('.presenta-sistema-dialog'));
+  const slideSistema=await c.val(`(()=>{const d=document.querySelector('.presenta-sistema-dialog'),r=d.getBoundingClientRect(),f=d.querySelector('iframe').getBoundingClientRect();return {classi:d.classList.contains('zaino-modale')&&!d.classList.contains('presenta-materiali'),titolo:d.querySelector('.tbar>strong').textContent,margine:Math.round(Math.min(f.left-r.left,r.right-f.right)),dentro:f.top>r.top&&f.bottom<r.bottom&&r.bottom<=innerHeight,rapporto:Math.round(f.width/f.height*100)/100,centrata:Math.abs((f.left+f.right)/2-(r.left+r.right)/2)<1,ordine:[...d.children].map(e=>e.tagName)};})()`);
+  assert.deepEqual(slideSistema,{classi:true,titolo:'Sistema la slide',margine:slideSistema.margine,dentro:true,rapporto:1.78,centrata:true,ordine:['DIV','IFRAME']},'Sistema la slide: titoletto con le icone, slide intera e centrata, niente piede');assert(slideSistema.margine>=13,'un filo di margine attorno alla slide: '+slideSistema.margine);
+  fs.mkdirSync('/private/tmp/zaino-menu-bolla/presenta',{recursive:true});
+  for(const tema of ['scuro','chiaro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(500);fs.writeFileSync('/private/tmp/zaino-menu-bolla/presenta/'+tema+'-sistema-la-slide.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);await c.clicca('[aria-label="Annulla proposta"]');
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
   await click('Sistema la slide');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');await c.clicca('[aria-label="Applica disposizione"]');
   assert.notDeepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
+  /* «Sistema la slide» anche nel menu «…» della miniatura (18 novembre 2026), dopo «Incolla stile», con la stessa icona della tessera:
+     apre la stessa finestra. */
+  await c.val(`document.querySelector('#presentaPane .presenta-scaletta [aria-label^="Comandi della slide"]').click()`);await wait(`!!document.querySelector('.presenta-voci-menu [aria-label="Sistema la slide"]')?.closest(':popover-open')`);
+  assert.deepEqual(await c.val(`(()=>{const m=document.querySelector('.presenta-voci-menu [aria-label="Sistema la slide"]').closest('.presenta-voci-menu'),v=[...m.querySelectorAll('.tbtn')].map(b=>b.getAttribute('aria-label')),i=v.indexOf('Sistema la slide');return [v[i-1],m.querySelector('[aria-label="Sistema la slide"] svg')?.dataset.icona];})()`),['Incolla stile','bacchetta'],'nel menu «…», dopo «Incolla stile», con l’icona bacchetta');
+  await c.clicca('.presenta-voci-menu [aria-label="Sistema la slide"]');await wait('!!document.querySelector(".presenta-sistema-dialog[open]")');await c.clicca('[aria-label="Annulla proposta"]');
+  assert.deepEqual(await c.val('ZainoPresenta.documento.stacks'),primaStile);
+  await click('Layout');assert.equal(await c.val(`document.querySelector('.presenta-layout-compatti .presenta-bacchetta svg')?.dataset.icona`),'bacchetta','la tessera ha la stessa icona della voce di menu');
   await click('Audio');await click('Scegli e prova il frammento');
   await wait(`!!document.querySelector('.presenta-clip-dialog[open]') && !document.querySelector('[aria-label="Inizio del frammento"]').disabled`);
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector('.presenta-clip-dialog'),bar=d.firstElementChild;return {modale:d.classList.contains('zaino-modale'),destra:[...bar.querySelectorAll(':scope>.tbtn')].slice(-2).map(b=>b.querySelector('svg')?.dataset.icona+(b.textContent.trim()?' '+b.textContent.trim():'')+(b.classList.contains('zaino-annulla')?' rossa':''))};})()`),{modale:true,destra:['x rossa','check']},'il frammento ha la veste delle finestre');
   await c.val(`(()=>{const a=document.querySelector('[aria-label="Inizio del frammento"]'),b=document.querySelector('[aria-label="Fine del frammento"]');a.value='.2';b.value='.6';b.dispatchEvent(new Event('input',{bubbles:true}));})()`);
   await c.clicca('[aria-label="Prova il frammento"]');await c.clicca('[aria-label="Pausa frammento"]');await c.clicca('[aria-label="Applica frammento"]');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="audio").start'),.2);
@@ -505,13 +550,50 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`(()=>{const e=document.querySelector('select[aria-label="Forma"]');e.value='ellipse';e.dispatchEvent(new Event('change'));})()`);await frameWait('!!document.querySelector(".presenta-forma ellipse")');
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   await click('Inserisci › Tabella');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');
-  await c.val(`(()=>{const e=document.querySelector('[aria-label="Riga 1 · colonna 1"]');e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);
-  await c.clicca('[aria-label="Applica tabella"]');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
+  /* L'editor delle tabelle di PRESENTA è QUELLO di APPUNTI (appunti/tabelle-ui.js): stesso dialogo, stessa
+     superficie di «Sistema la slide», e TUTTE le sue impostazioni: la slide conserva la tabella nel formato
+     degli appunti (la logica è provata in test/tabelle-presenta.js; qui il cablaggio). */
+  const TD='.presenta-tabella-dialog',editorTabella=await c.val(`(()=>{const d=document.querySelector(${q(TD)}),testi=s=>[...d.querySelectorAll(s)].map(e=>e.getAttribute('aria-label')||e.textContent.trim());
+   const sezione=n=>{d.querySelector('[data-sezione="'+n+'"]').click();return testi('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,[data-formato],select,button[aria-haspopup])');};
+   return {stesso:d.classList.contains('note-tabella-dialog'),nome:d.getAttribute('aria-label'),schede:testi('[role=tab]'),barra:testi('.note-tabella-bar>*'),intestazione:!!d.querySelector('.note-tabella-intestazione'),tabella:sezione('tabella'),testo:sezione('testo'),colore:sezione('colore'),celle:d.querySelectorAll('.note-tabella-celle textarea').length,pallini:d.querySelectorAll('.note-tabella-pallino').length,limite:d.querySelector('.note-tabella-celle textarea').maxLength};})()`);
+  assert.deepEqual(editorTabella,{stesso:true,nome:'Modifica tabella nella slide',schede:['Tabella','Testo','Bordi','Colore'],barra:['Tabella','Stile','','Annulla','Applica'],intestazione:true,tabella:['Altezza','Larghezza'],
+   testo:['Font','Font','Peso','Peso','Dimensione','Grassetto','Corsivo','Sottolineato','Codice','Interlinea','Interlinea','Allineamento','Allineamento del testo','Posizione nella cella'],colore:['Testo','Testo della cella','Sfondo','Sfondo della cella'],celle:4,pallini:5,limite:2000},
+   'in PRESENTA lo stesso dialogo con TUTTI i comandi di APPUNTI: Stile, Bordi, intestazione, misure, Codice, posizione nella cella, colori di cella, il pallino dell’angolo');
+  assert.deepEqual(await c.val(SUPERFICIE(TD)),{...superficieSistema,bottoni:superficieSistema.bottoni},'«Sistema la slide» e l’editor delle tabelle stanno sulla stessa superficie');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Riga 1 · Colonna 1"]')});e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);
+  await c.val(`document.querySelector(${q(TD+' [data-sezione="testo"]')}).click()`);await c.clicca(TD+' [data-formato="bold"]');
+  await c.clicca(TD+' .note-tabella-pallino[data-asse="riga"][data-i="1"]');await c.val(`document.querySelector(${q(TD+' [data-sezione="tabella"]')}).click()`);
+  await c.clicca(TD+' .note-tabella-attorno [data-dove="dopo"]');
+  /* L'altezza della riga scelta: in una slide il campo è in PIXEL del foglio (negli appunti in millimetri),
+     e ciò che si scrive è ciò che la slide disegna. La conversione è provata in Node; qui il cablaggio. */
+  assert.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(TD)}),e=d.querySelector('[aria-label="Altezza in pixel"]');return {campo:!!e,millimetri:!!d.querySelector('[aria-label="Altezza in millimetri"]'),unita:e?.closest('label').querySelector('.note-tabella-unita').textContent,passo:e?.step,minimo:+e?.min>20,massimo:e?.max};})()`),{campo:true,millimetri:false,unita:'px',passo:'1',minimo:true,massimo:'566'},'in PRESENTA l’altezza si scrive in pixel');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Altezza in pixel"]')});e.value='10';e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  assert.match(await c.val(`document.querySelector(${q(TD+' output')}).textContent`),/^Altezza troppo bassa: almeno \d+ px,/,'un’altezza troppo bassa si dice in pixel, non in millimetri');
+  await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Altezza in pixel"]')});e.value='80';e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+  // Un'impostazione che prima PRESENTA non conservava: i bordi a griglia e un colore di cella.
+  await c.val(`(()=>{const d=document.querySelector(${q(TD)});d.querySelector('[data-sezione="bordi"]').click();const e=d.querySelector('select[aria-label="Bordi"]');e.value='grid';e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+  for(const tema of ['scuro','chiaro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(500);fs.writeFileSync('/private/tmp/zaino-menu-bolla/presenta/'+tema+'-editor-tabella.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));}
+  const primaTabella=await c.val('JSON.stringify(ZainoPresenta.documento.stacks)');
+  await c.clicca(TD+' .note-tabella-bar [aria-label="Applica"]');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');
+  const bloccoTabella=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks.flatMap(s=>s.slides).flatMap(s=>s.blocks).find(b=>b.type==='table'&&b.table[0][0]==='Organismo');return {righe:b.table.length,colonne:b.table[0].length,bold:b.style?.bold,box:!!b.style?.box};})()`);
+  assert.deepEqual(bloccoTabella,{righe:3,colonne:2,bold:true,box:bloccoTabella.box},'celle, riga nuova e grassetto arrivano al blocco');
+  /* La parte ricca sta nel campo «tabella», la presentazione passa in versione 2, e la slide la disegna:
+     ogni cella ha il bordo a destra, che col solo filetto sotto le righe non c'era. */
+  assert.deepEqual(await c.val(`(()=>{const d=ZainoPresenta.documento,b=d.stacks.flatMap(s=>s.slides).flatMap(s=>s.blocks).find(b=>b.type==='table'&&b.table[0][0]==='Organismo');return {versione:d.schemaVersion,tabella:b.tabella};})()`),{versione:2,tabella:{version:2,style:{borderMode:'grid'},heights:[null,null,21.17]}},'bordi a griglia e altezza della riga arrivano al blocco e portano la presentazione in versione 2');
+  await frameWait(`(()=>{const c=document.querySelector('.presenta-slide table td');return !!c&&getComputedStyle(c).borderRightStyle==='solid'&&parseFloat(getComputedStyle(c).borderRightWidth)>0;})()`);
+  assert.equal(await frameVal(`Math.round(document.querySelectorAll('.presenta-slide table tr')[2].offsetHeight)`),80,'scritti 80 px, la riga sulla slide è alta 80 px');
+  /* ⚠️ Tutto ciò che si è fatto nel dialogo è UN passo: un solo Annulla riporta la slide a prima. */
+  await click('Annulla nella presentazione');assert.equal(await c.val('JSON.stringify(ZainoPresenta.documento.stacks)'),primaTabella,'un solo Annulla toglie testo, riga, grassetto e bordi insieme');
+  assert.equal(await c.val('ZainoPresenta.documento.schemaVersion'),1,'tolta la tabella ricca, la presentazione torna versione 1');
+  await click('Ripeti nella presentazione');await frameWait('document.querySelector(".presenta-slide table th")?.textContent==="Organismo"');assert.equal(await c.val('ZainoPresenta.documento.schemaVersion'),2);
+  /* Il disco: salvata e riletta, la tabella ricca torna indietro (le liste bianche mangiano i campi nuovi). */
+  await c.val('ZainoPresenta.flush()');{const sulDisco=require('../../lib/presentazioni').leggi(await c.val('vault.path'),'biologia',await c.val('ZainoPresenta.documento.id')),b=sulDisco.stacks.flatMap(p=>p.slides).flatMap(x=>x.blocks).find(b=>b.type==='table'&&b.tabella);
+   assert.deepEqual({versione:sulDisco.schemaVersion,tabella:b?.tabella},{versione:2,tabella:{version:2,style:{borderMode:'grid'},heights:[null,null,21.17]}},'dal disco torna la tabella ricca');}
   await click('Tabella');
-  assert(await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Modifica celle"]'),a=e.getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.parentElement.classList.contains('presenta-tipografia')&&a.width<180&&(b.width===0||Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1);})()`),'Modifica celle compatto nella riga del font');
+  assert(await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Modifica la tabella"]'),a=e.getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.parentElement.classList.contains('presenta-tipografia')&&a.width<180&&(b.width===0||Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1);})()`),'«Modifica» compatto nella riga del font');
   const layoutTabella=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta");document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-tabella-compatta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Modifica celle');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');await c.clicca('[aria-label="Annulla tabella"]');
+  await click('Modifica la tabella');assert.equal(await c.val(`document.querySelector('#presentaPane [aria-label="Modifica la tabella"]').textContent.trim()`),'Modifica','il bottone dice «Modifica»');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-pallino[data-asse="riga"][data-i="2"]');assert.equal(await c.val(`(()=>{document.querySelector('.presenta-tabella-dialog [data-sezione="tabella"]').click();return document.querySelector('.presenta-tabella-dialog [aria-label="Altezza in pixel"]').value;})()`),'80','scritto 80, riaperto, si legge 80');await c.clicca('.presenta-tabella-dialog .note-tabella-bar [aria-label="Annulla"]');
   await c.val(`BANCO.stato=${q(layoutTabella)};bancoSalva();bancoDisegna()`);
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   // La disposizione cambia; il DOM dell'editor e la bozza restano gli stessi.
@@ -555,7 +637,7 @@ async function riordinaMiniature(da,a,dentro=false){
   let playerChiuso=false;for(let n=0;n<120;n++){const targets=await (await fetch('http://localhost:'+(process.env.STUDIA_PORTA||8999)+'/json')).json();if(!targets.some(t=>t.id===target.id)){playerChiuso=true;break;}await c.pausa(100);}assert(playerChiuso,'finestra pubblica davvero chiusa');
   await c.val('ZainoPresenta.chiudi()');
   assert.equal(await c.val('document.getElementById("presentaDocumenti").closest(".tendina").querySelector(".tlab").textContent'),'Apri una presentazione…','chiudere il documento aggiorna subito il selettore nella testata');
-  console.log('✓ PRESENTA e GOBBO: tab contestuali, colori e cinque slot, titolo/testo indipendenti, miniature e riordino nativo, stile, adatta riquadro, media, autosave, riapertura, player e note private');
+  console.log('✓ PRESENTA e GOBBO: tab contestuali, colori dal menu comune coi recenti, titolo/testo indipendenti, miniature e riordino nativo, stile, adatta riquadro, media, autosave, riapertura, player e note private');
  }finally{
   await c.val('vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');
   fs.writeFileSync('/private/tmp/presenta-ultimo-stato.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));

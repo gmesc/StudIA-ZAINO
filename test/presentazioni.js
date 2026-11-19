@@ -83,7 +83,7 @@ const F=require('./fixtures/presentazioni');
   const link=T.collega(righe,3,13,'https://example.org/lezione');assert.equal(link[1].link,'https://example.org/lezione');assert.throws(()=>T.collega(righe,3,13,'javascript:alert(1)'));
   let forme=M.applica(d,{tipo:'inserisciBlocco',slideId:d.stacks[0].slides[0].id,block:{type:'shape',shape:'ellipse',slot:'body'}});
   forme=M.applica(forme,{tipo:'inserisciBlocco',slideId:d.stacks[0].slides[0].id,block:{type:'table',table:[['Piante','Animali'],['Clorofilla','Movimento']],slot:'body'}});
-  assert(V.validatePresentazione(forme).ok);assert(C.compila(forme).html.includes('<ellipse'));assert(C.compila(forme).html.includes('<th>'));
+  assert(V.validatePresentazione(forme).ok);assert(C.compila(forme).html.includes('<ellipse'));assert(/<th[ >]/.test(C.compila(forme).html));
   const rotta=M.copia(forme);rotta.stacks[0].slides[0].blocks[1].table[1].pop();assert(!M.valida(rotta).ok);
   // Ritaglio non distruttivo: coordinate della sorgente, indipendenti dal riquadro sul foglio.
   const crop={x:10,y:20,width:60,height:50,aspect:1.5};

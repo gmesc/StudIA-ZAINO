@@ -10,8 +10,8 @@
 }
 #noteMemoDialog { --larghezza-menu:360px; }
 .menu-centrato::backdrop { background:var(--velo-modale); }
-.menu-centrato > header { padding-inline:.9rem; border-bottom:1px solid var(--line); }
-.promemoria-corpo { padding:1rem; }
+.menu-centrato > header { border-bottom:1px solid var(--line); }
+.promemoria-corpo { padding:0; }
 #promemoriaForm { display:grid; gap:.75rem; }
 #promemoriaForm label { display:grid; gap:.25rem; font-weight:700; }
 #promemoriaForm input {

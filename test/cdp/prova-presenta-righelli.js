@@ -21,7 +21,7 @@ async function righelli(){await c.clicca('#presentaPane [aria-label=Righelli]');
  try{
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
   await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await aspetta('!!document.querySelector("#presentaPane [aria-label=Documento]")');
-  await c.clicca('#presentaPane [aria-label=Documento]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova presentazione"]');
+  await c.clicca('#presentaPane [aria-label=Documento]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova"]');
   await aspetta('document.getElementById("uiModal").hasAttribute("open")');await c.val("document.getElementById('umInput').value='Righelli';document.getElementById('umOk').click()");await aspetta('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await c.val('localStorage.removeItem("studia.presenta.passoFrecce")');
   await righelli();

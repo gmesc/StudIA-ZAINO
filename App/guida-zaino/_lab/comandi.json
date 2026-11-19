@@ -1223,8 +1223,8 @@
       },
       {
         "numero": 10,
-        "nome": "Disposizione",
-        "descrizione": "Apre le opzioni che regolano la disposizione degli elementi nella slide.",
+        "nome": "Layout",
+        "descrizione": "Apre i layout di TUNING: scegline uno per disporre titolo, immagini e testi di questa slide o di tutte.",
         "box": [
           23.257590694006307,
           15.351562499999998,

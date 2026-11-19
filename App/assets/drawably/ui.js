@@ -7,18 +7,20 @@
  const E=(tag,testo,cls)=>{const e=document.createElement(tag);if(testo!==undefined)e.textContent=testo;if(cls)e.className=cls;return e;};
  const {icona,riga,campoColore,conUnita}=window.ZainoSquigUI.comuni;// i componenti sono quelli di Squig (squig/ui.js): stessi pezzi, un solo disegno
  async function apri(disegno){
-  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog drawably-dialog tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima drawably-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
+  const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog drawably-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima drawably-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
   dialog.setAttribute('aria-label','Componenti Drawably');errore.setAttribute('role','status');
   let config=disegno?.drawably?S.esigi(disegno.drawably):S.nuova(),risultato=null;
   const b=(nome,fn)=>{const e=E('button',nome,'tbtn');e.type='button';e.onclick=fn;return e;};
   const salva=icona(disegno?'Aggiorna componente':'Inserisci componente','check',()=>{try{const v=S.disegno(config);if(!PresentaVettori.valida(v))throw Error('Il componente supera i limiti del disegno.');risultato=v;dialog.close();}catch(e){errore.textContent=e.message;}});
-  bar.append(E('strong','Componenti Drawably'),E('span',undefined,'tbspazio'),icona('Annulla','x',()=>dialog.close()),salva);
+  // La cornice e la barra del titolo sono quelle di tutte le finestre (interfaccia/finestra.css e finestra.js): il titolo, e in
+  // alto a destra la x (Annulla, rossa al passaggio) e la spunta.
+  ZainoFinestra.barra({dentro:bar,titolo:'Componenti Drawably',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:salva});
   const ricerca=E('input'),gruppo=E('select');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
   function campo(nome,valore,fn,{tipo='text',opzioni,min,max,step,unita,segnaposto,largo}={}){
    const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='textarea'?'textarea':'input');input.setAttribute('aria-label',nome);if(segnaposto)input.placeholder=segnaposto;
    if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{if(tipo!=='textarea')input.type=tipo;if(['text','textarea'].includes(tipo))input.maxLength=2000;if(tipo==='number')input.step=step||'any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
-   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};if(largo)label.classList.add('squig-campo-largo');if(!segnaposto)label.append(titolo);if(unita)conUnita(label,input,unita);else label.append(input);return label;
+   input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};if(largo)label.classList.add('squig-campo-largo');if(!segnaposto)label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==="number")queueMicrotask(()=>ZainoCampi.taglia(input));}return label;
   }
   function disegna(){try{anteprima.innerHTML=PresentaVettori.html(S.disegno(config),'drawably-anteprima-');salva.disabled=false;errore.textContent='';}catch(e){salva.disabled=true;errore.textContent=e.message;}}
   function proprieta(){
@@ -33,10 +35,11 @@
    if(['checkbox','radio','toggle','chip','tabs','pager'].includes(k))campi.append(prop(['tabs','pager'].includes(k)?'Seconda voce attiva':'Selezionato','attivo',{tipo:'checkbox'}));
    // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga (la prima riga, con le misure, il tratto e «Ridisegna», sta più su).
    // ⚠️ «Contorno» è il nome scelto dall'utente per il colore che il catalogo chiama «riempimento» (proprieta.fondo).
-   // ⚠️ La palette non offre «Senza colore»: il catalogo accetta solo esadecimali (esigi/disegno rifiutano «none»).
+   // «Senza colore» (cancelletto del 18 novembre 2026): Contorno e Carta possono mancare — la voce del menu dei colori comune,
+   // la stessa del dialogo delle tabelle —, e il catalogo accetta 'none'; Tratto e testo no, senza il componente sparirebbe.
    // La variante sta nella riga dei colori, dopo «Contorno» (dove il componente ce l'ha).
-   const colore=([chiave,nome])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();}),variante=['button','badge','kbd','chip'].includes(k)?[prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]})]:[];
-   campi.append(riga(colore(['colore','Tratto e testo']),colore(['fondo','Contorno']),...variante,colore(['carta','Carta'])));disegna();
+   const colore=([chiave,nome,nessuno])=>campoColore(nome,p[chiave],v=>{p[chiave]=v;disegna();},{nessuno}),variante=['button','badge','kbd','chip'].includes(k)?[prop('Variante','variante',{opzioni:[['outline','Contorno'],['solid','Pieno'],['scribble','Scarabocchio']]})]:[];
+   campi.append(riga(colore(['colore','Tratto e testo']),colore(['fondo','Contorno','Senza colore']),...variante,colore(['carta','Carta','Senza colore'])));disegna();
   }
   function elenco(){
    griglia.replaceChildren();const q=ricerca.value.trim().toLowerCase(),defs=S.catalogo.filter(d=>(!gruppo.value||d.group===gruppo.value)&&[d.name,d.kind,d.group].join(' ').toLowerCase().includes(q));

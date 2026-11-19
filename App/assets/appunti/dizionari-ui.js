@@ -15,11 +15,12 @@
   return caricamento;
  }
  function bottone(testo,icona,fn){const b=document.createElement('button');b.type='button';b.className='tbtn';if(icona)b.innerHTML=UiIcone.svg(icona);const t=document.createElement('span');t.textContent=testo;b.append(t);b.onclick=fn;return b;}
- function finestra(titolo){
+ /* La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): il titolo e in alto a destra la x («Chiudi»)
+    e, se la finestra ha una conferma, la spunta. */
+ function finestra(titolo,conferma){
   document.querySelectorAll('.note-dizionari-menu:popover-open').forEach(p=>p.hidePopover());
-  const d=document.createElement('dialog');d.className='note-dizionari-dialog';d.setAttribute('aria-label',titolo);
-  const testa=document.createElement('div');testa.className='tbar';const h=document.createElement('h3');h.textContent=titolo;
-  const chiudi=bottone('','x',()=>d.close());chiudi.setAttribute('aria-label','Chiudi');testa.append(h,chiudi);d.append(testa);document.body.append(d);
+  const d=document.createElement('dialog');d.className='note-dizionari-dialog zaino-modale tbar-ctl';d.setAttribute('aria-label',titolo);
+  d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Chiudi',fn:()=>d.close()},conferma}).barra);document.body.append(d);
   d.addEventListener('close',()=>d.remove());d.showModal();return d;
  }
  async function scarica(){
@@ -37,12 +38,12 @@
   }catch(e){stato.textContent=e.message;}
  }
  async function abbina(){
-  const d=finestra('Abbina i dizionari'),stato=document.createElement('p');stato.setAttribute('role','status');d.append(stato);
+  let select=null;const d=finestra('Abbina i dizionari',{nome:'Salva coppia',fn:()=>{if(!select?.value)return;localStorage.setItem(secondaChiave,select.value);if(valore().includes('-'))localStorage.setItem(chiave,'it-'+select.value);notifica();d.close();}}),stato=document.createElement('p');stato.setAttribute('role','status');d.append(stato);
   try{await catalogo();if(!d.isConnected)return;
-   const r=document.createElement('label');r.textContent='ITA + ';const select=document.createElement('select');select.setAttribute('aria-label','Secondo dizionario');
+   const r=document.createElement('label');r.textContent='ITA + ';select=document.createElement('select');select.setAttribute('aria-label','Secondo dizionario');
    for(const l of lingue.filter(l=>l.installato&&l.id!=='it')){const o=document.createElement('option');o.value=l.id;o.textContent=l.sigla+' · '+l.nome;select.append(o);}select.value=seconda();r.append(select);d.append(r);
    stato.textContent='Italiano resta il primo dizionario. Scegli il secondo fra quelli installati.';
-   const azioni=document.createElement('div');azioni.className='tbar';azioni.append(bottone('Annulla',null,()=>d.close()),bottone('Salva coppia','check',()=>{localStorage.setItem(secondaChiave,select.value);if(valore().includes('-'))localStorage.setItem(chiave,'it-'+select.value);notifica();d.close();}));d.append(azioni);select.focus();
+   select.focus();
   }catch(e){stato.textContent=e.message;}
  }
  function installa(bar){

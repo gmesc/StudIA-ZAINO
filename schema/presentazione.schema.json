@@ -5,7 +5,10 @@
   "additionalProperties": false,
   "properties": {
     "schemaVersion": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "id": {
       "type": "string",
@@ -251,6 +254,31 @@
                     },
                     "stileTesto": {
                       "$ref": "#/properties/stacks/items/properties/slides/items/properties/blocks/items/properties/style"
+                    },
+                    "guide": {
+                      "description": "Linee guida dello stile della slide, in percentuale: x le verticali, y le orizzontali (PresentaModello.guide).",
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "type": "array",
+                          "maxItems": 40,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "y": {
+                          "type": "array",
+                          "maxItems": 40,
+                          "items": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        }
+                      }
                     }
                   }
                 },
@@ -932,6 +960,39 @@
                           1.2,
                           1.3
                         ]
+                      },
+                      "tabella": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "version"
+                        ],
+                        "properties": {
+                          "version": {
+                            "const": 2
+                          },
+                          "header": {
+                            "type": "boolean"
+                          },
+                          "style": {
+                            "type": "object"
+                          },
+                          "widths": {
+                            "type": "array"
+                          },
+                          "heights": {
+                            "type": "array"
+                          },
+                          "aligns": {
+                            "type": "array"
+                          },
+                          "cells": {
+                            "type": "array"
+                          },
+                          "merge": {
+                            "type": "array"
+                          }
+                        }
                       }
                     },
                     "required": [
@@ -1682,11 +1743,13 @@
             },
             "fondo": {
               "type": "string",
-              "pattern": "^#[a-fA-F0-9]{6}$"
+              "pattern": "^(#[a-fA-F0-9]{6}|none)$",
+              "description": "«Senza colore» vale none (Carta e Contorno; Tratto e testo no). Una presentazione che lo usa è versione 2."
             },
             "carta": {
               "type": "string",
-              "pattern": "^#[a-fA-F0-9]{6}$"
+              "pattern": "^(#[a-fA-F0-9]{6}|none)$",
+              "description": "«Senza colore» vale none (Carta e Contorno; Tratto e testo no). Una presentazione che lo usa è versione 2."
             },
             "spessore": {
               "type": "number",
