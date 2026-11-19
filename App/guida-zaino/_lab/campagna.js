@@ -554,7 +554,7 @@ async function noteFileChe(re) { const f = await L.val(`window.vault.notes.leggi
     await L.scatta('08-tendina-zaini', { sel:'#zainiMenu',margine:16,scala:2 });await L.val('closePops()');
     await L.overlayPulisci();
     await L.clicca('#settingsBtn'); await L.pausa(600);
-    await L.clicca('.set-tab[data-tab="zaino"]'); await L.pausa(700);
+    await L.clicca('.set-tab[data-tab="utente"]'); await L.pausa(700);
     await L.scatta('90-impostazioni-zaino');
     const zx = await L.centro('.zx-elimina[data-zaino="storia-romana"]'); await L.puntatore(zx.x, zx.y);
     const sz = await L.rect('#setZaini');

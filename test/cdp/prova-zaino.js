@@ -262,7 +262,7 @@ const ZAINO = 'zaino-di-prova';
   ok('il ponte verso il main esiste', 'function',
     await val(`typeof (window.vault.guida && window.vault.guida.apri)`));
   await val(`document.getElementById('settingsBtn').click()`); await pausa(400);
-  await val(`document.querySelector('.set-tab[data-tab="zaino"]').click()`); await pausa(500);
+  await val(`document.querySelector('.set-tab[data-tab="utente"]').click()`); await pausa(500);
   const btnGuida = await val(`(()=>{ const b=document.getElementById('setGuida');
     return b ? { c:b.textContent.trim(), visibile:b.getBoundingClientRect().height>0 } : null; })()`);
   ok('il bottone è nella scheda Zaino, a schermo', true, !!btnGuida && btnGuida.visibile);

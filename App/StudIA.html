@@ -236,7 +236,7 @@
        · etichetta — il nome di un campo
        · nota — il testo più piccolo: spiegazioni, stati, conti («Scegli uno stile, personalizzalo…»); sotto non si va */
     --car-titolo-corpo:24px; --car-titolo-peso:700; --car-titolo-colore:var(--ink);
-    --car-titoletto-corpo:var(--fs); --car-titoletto-peso:700; --car-titoletto-colore:var(--ink);
+    --car-titoletto-corpo:var(--fs); --car-titoletto-peso:700; --car-titoletto-colore:var(--ink); --car-titoletto-sopra:1.6rem;/* lo spazio sopra un titoletto che segue altro testo */
     --car-etichetta-corpo:13px; --car-etichetta-peso:700; --car-etichetta-colore:var(--muted);
     --car-nota-corpo:13px; --car-nota-peso:400; --car-nota-colore:var(--muted);
     /* altezza unica di tutti i controlli (riferimento: bottone «Appunti» della topbar) */
@@ -2456,14 +2456,29 @@
      etichette scendevano a 10-12 px. Le fasce di fondo dei titoli di AI e Sicurezza restano; il colore del testo è il nero. */
   /* Un titoletto dopo altro testo ha aria sopra: a 17 px, attaccato alla nota di prima, non si leggeva come l'inizio di una
      sezione («Cartella del vault» → «Come si usa lo zaino»). Il margine scritto nel markup, dove c'è, vince. */
-  #settingsModal .set-body .set-sec-h:not(:first-child){ margin-top:1.6rem; }
+  #settingsModal .set-body .set-sec-h:not(:first-child){ margin-top:var(--car-titoletto-sopra)!important; }/* uguale per tutti, anche contro un margine scritto nel markup */
+  #settingsModal .set-body :is(.set-pane,.zchat-settings)>.set-sec-h:first-child{ margin-top:0; }
+  /* La voce di lettura è un riquadro a sé dentro la colonna Utente (#voceBox, agganciato da chat/ui.js): il suo titoletto è il
+     primo figlio del riquadro ma non della colonna, e prende lo stesso spazio degli altri. */
+  #settingsModal .set-body #voceBox>.set-sec-h:first-child{ margin-top:var(--car-titoletto-sopra)!important; }
+  /* «Utente e zaino»: i due pannelli affiancati, ognuno nella sua colonna, con un filetto in mezzo. Scorre la scheda intera
+     (.set-body), non ogni colonna: le due colonne finiscono ad altezze diverse. Sotto i 1040 px di contenuto (la finestra
+     dell'app sotto i 1243 px circa) si rimettono in colonna, Zaino sotto Utente, col filetto sopra. */
+  #settingsModal .set-body{ container:corpo-impostazioni / inline-size; }
+  .set-coppia{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--car-titoletto-sopra) 0; align-items:start; }
+  .set-coppia:not(:has(>.set-pane:not([hidden]))){ display:none; }
+  .set-coppia>.set-pane[data-pane="zaino"]{ border-top:1px solid var(--line); padding-top:var(--car-titoletto-sopra); }
+  @container corpo-impostazioni (min-width: 1040px){
+    .set-coppia{ grid-template-columns:minmax(0,1fr) minmax(0,1fr); column-gap:2.5rem; }
+    .set-coppia>.set-pane[data-pane="zaino"]{ border-top:0; padding-top:0; border-left:1px solid var(--line); padding-left:2.5rem; align-self:stretch; }
+  }
   #settingsModal .set-body :is(.set-sec-h,.zstudio-section>summary,.tuning-card-fondo strong){ font-size:var(--car-titoletto-corpo); font-weight:var(--car-titoletto-peso); color:var(--car-titoletto-colore); text-transform:none; letter-spacing:normal; }
   #settingsModal .set-body #tuningPane h2{ font-size:var(--car-titolo-corpo); font-weight:var(--car-titolo-peso); color:var(--car-titolo-colore); }
   #settingsModal .set-body :is(.setgrid label,.zchat-profile-actions>label,.zchat-field){ font-size:var(--car-etichetta-corpo); font-weight:var(--car-etichetta-peso); color:var(--car-etichetta-colore); text-transform:none; letter-spacing:normal; }
   #settingsModal .set-body :is(.set-note,.zchat-hint,.tuning-nota,.tuning-card-info,.tuning-conteggio){ font-size:var(--car-nota-corpo); font-weight:var(--car-nota-peso); color:var(--car-nota-colore); }
   #settingsModal .set-body :is(.zrag-modello-info,.zrag-modelli article strong,.vaultrow .vr-path,#tuningPane label,output.tuning-stato){ font-size:var(--car-nota-corpo); }
   /* schede del modale impostazioni */
-  /* Le righe di Impostazioni → Zaino: nome, conto, cestino in fondo. */
+  /* Le righe degli zaini (Impostazioni → Utente e zaino, il pannello «zaino»): nome, conto, cestino in fondo. */
   .setzaini .zx-riga{ display:flex; align-items:center; gap:.6rem; padding:.5rem 0; border-bottom:1px solid var(--line); }
   .setzaini .zx-riga .set-note{ flex:1 1 auto; margin:0; }
   .set-tabs{ display:flex; border-bottom:1px solid var(--line); }
@@ -11802,7 +11817,7 @@ async function pdfDocApri(ancora){
   var btn=document.getElementById('pdfDoc'); if(btn) btn.setAttribute('aria-expanded','true');
 }
 
-/** Il pannello Impostazioni → Zaino: l'elenco degli zaini, e l'unico posto da
+/** Il pannello «zaino» di Impostazioni → Utente e zaino: l'elenco degli zaini, e l'unico posto da
  *  cui se ne toglie uno. Si rilegge a ogni apertura del tab.
  *  ⚠️ Gesti 2 (19 novembre 2026): «passando alla scheda ZAINO la finestra si chiude e si riapre». L'elenco si scriveva due
  *  volte a ogni clic: «Leggo gli zaini…» al posto delle righe, poi le righe. Ora «Leggo…» compare solo la prima volta, quando
@@ -17259,13 +17274,14 @@ try{
     /* --- 1. schede --- */
     function showTab(name){
       if (name!=='tuning'&&modal.dataset.tuning==='true'&&window.ZainoTuning&&!ZainoTuning.consentiUscita())return;
-      if (!['utente','zaino','tuning','ai','sicurezza'].includes(name)) name='utente';
+      /* «zaino» non è più una scheda: sta con «utente» (gesti 2). Una scheda ricordata «zaino» apre «utente». */
+      if (!['utente','tuning','ai','sicurezza'].includes(name)) name='utente';
       modal.querySelectorAll('.set-tab').forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.tab===name)); });
-      modal.querySelectorAll('.set-pane').forEach(function(p){ p.hidden = (p.dataset.pane!==name); });
+      modal.querySelectorAll('.set-pane').forEach(function(p){ p.hidden = !(p.dataset.pane===name || (name==='utente' && p.dataset.pane==='zaino')); });
       modal.dataset.tuning=String(name==='tuning');if(name==='tuning')window.ZainoTuning?.mostra();
       try{ localStorage.setItem('studia.settingsTab', name); }catch(e){}
       // l'elenco si rilegge a ogni apertura del tab: i conti di ieri mentono
-      if(name==='zaino'){ try{ setZainiDisegna(); }catch(e){} }
+      if(name==='utente'){ try{ setZainiDisegna(); }catch(e){} }
     }
     modal.querySelectorAll('.set-tab').forEach(function(t){ t.addEventListener('click', function(){ showTab(t.dataset.tab); }); });
     var last='utente'; try{ last=localStorage.getItem('studia.settingsTab')||'utente'; }catch(e){}
@@ -23018,9 +23034,8 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
       <button class="tbtn zaino-annulla" id="settingsClose" type="button" aria-label="Chiudi">&#10005;</button>
     </div>
     <div class="set-tabs" role="tablist">
-      <button class="set-tab" role="tab" data-tab="utente" aria-selected="true">Utente</button>
+      <button class="set-tab" role="tab" data-tab="utente" aria-selected="true">Utente e zaino</button>
       <button class="set-tab" role="tab" data-tab="corsi" aria-selected="false">Corsi</button>
-      <button class="set-tab" role="tab" data-tab="zaino" aria-selected="false">Zaino</button>
       <button class="set-tab" role="tab" data-tab="tuning" aria-selected="false">TUNING</button>
       <button class="set-tab" role="tab" data-tab="ai" aria-selected="false">AI</button>
       <button class="set-tab" role="tab" data-tab="sicurezza" aria-selected="false">Sicurezza</button>
@@ -23029,6 +23044,9 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 
       <section class="set-pane" data-pane="tuning" id="tuningPane" hidden></section>
       <!-- ============ UTENTE ============ -->
+      <!-- «UTENTE E ZAINO» (gesti 2 del 19 novembre 2026, decisione dell'utente: «B, affiancate»): i pannelli Utente e Zaino
+           restano due, e la scheda «utente» li mostra insieme, affiancati in .set-coppia (in colonna se lo spazio non basta). -->
+      <div class="set-coppia">
       <section class="set-pane" data-pane="utente">
         <div class="set-sec-h">Come imparo</div>
         <p class="set-note">Questo profilo governa la <b>forma</b> delle lezioni generate (linguaggio, ritmo, esempi), mai la <b>copertura</b> dei contenuti. Salvato in <code>_profilo.md</code> nella cartella dei file.</p>
@@ -23295,10 +23313,11 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
         <p class="set-note">La guida illustrata di questa modalità: novantatré schermate dell'app vera, con i gesti e le scorciatoie. Si apre in una finestra sua, e si può tenere aperta accanto mentre lavori.</p>
         <p><button class="tbtn" id="setGuida" type="button">📖 Apri la guida allo ZAINO</button></p>
 
-        <div class="set-sec-h" style="margin-top:1.4rem;">I tuoi zaini</div>
+        <div class="set-sec-h">I tuoi zaini</div>
         <p class="set-note">Uno zaino è la cartella dei tuoi materiali: documenti, media, appunti, mappe e ritagli. Eliminarlo manda <b>l'intera cartella nel Cestino di sistema</b> — da lì si può ancora ripescare, ma l'app non la vedrà più.</p>
         <div id="setZaini" class="setzaini"></div>
       </section>
+      </div>
 
       <section class="set-pane" data-pane="sicurezza" id="sicurezzaSettings" hidden></section>
 

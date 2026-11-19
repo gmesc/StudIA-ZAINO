@@ -43,7 +43,7 @@ def tail(b,y,draw=True):
  if b['id']=='impostazioni':
   y=label('LE VOCI DELLE IMPOSTAZIONI',y-14,draw)
   extra('<b>Utente:</b> preferenze per il tutor. <b>Zaino:</b> cartella dati e gestione degli zaini. <b>Aspetto:</b> carattere. <b>AI:</b> cloud e modelli locali. <b>Sicurezza:</b> controlli PDF. <b>Mago:</b> crediti e licenze.')
-  extra('Per eliminare uno zaino: Impostazioni → Zaino → cestino sulla sua riga → leggi la conferma. L’intera cartella va nel Cestino del sistema.')
+  extra('Per eliminare uno zaino: Impostazioni → Utente e zaino → cestino sulla sua riga → leggi la conferma. L’intera cartella va nel Cestino del sistema.')
  if b['id']=='ocr':
   extra('<b><font color="#0f766e">Per un buon risultato:</font></b> usa pagine dritte, nitide e ben illuminate. Rileggi nomi, numeri e formule: il testo riconosciuto può contenere errori.')
   extra('Il riconoscimento lavora sul computer. Fermarlo conserva le pagine già riconosciute; puoi riprendere quelle mancanti. Il pulsante si attiva per i documenti che hanno pagine da riconoscere.')
@@ -63,7 +63,7 @@ def tail(b,y,draw=True):
  if b['id']=='proiettare':
   extra('<b>Split allargato:</b> occupa il banco. <b>Schermo intero:</b> occupa lo schermo, Esc torna indietro. <b>Finestra parallela:</b> una seconda finestra per mostrare il contenuto. Per le slide usa PRESENTA e GOBBO.')
  if b['id']=='conclusione':
-  extra('Per continuare: Impostazioni → Zaino → “Apri la guida allo ZAINO”. Vai alla <b>sezione 4</b>: Fonti, Parole chiave e Album, Appunti, Mappe, PRESENTA, LIM, Ripasso.')
+  extra('Per continuare: Impostazioni → Utente e zaino → “Apri la guida allo ZAINO”. Vai alla <b>sezione 4</b>: Fonti, Parole chiave e Album, Appunti, Mappe, PRESENTA, LIM, Ripasso.')
  y-=PRIMA_TITOLETTO
  y=label('HAI RAGGIUNTO L’OBIETTIVO SE…',y,draw)
  return text(html.escape(b['result']),y,small,draw=draw)

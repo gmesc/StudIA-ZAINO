@@ -31,7 +31,7 @@ async function shot(nome,sel){await L.muovi(10,940);await L.pausa(500);await L.s
  const area=await L.rect('#pdfPane');await L.scatta('204-strumenti-senza-documenti',{clip:{x:0,y:area.y-35,width:1470,height:290},scala:2});
  await L.val(`document.getElementById('chatBtn').click()`);await wait(`!document.getElementById('zchatWindow').hidden`);await shot('205-chat-comandi','#zchatHandle');
  await L.val(`document.getElementById('zchatScopeButton').click()`);await wait(`!document.getElementById('zchatScope').hidden`);await shot('190-chat-scelta-fonti','#zchatWindow');
- await L.val(`document.getElementById('zchatClose').click();document.getElementById('settingsBtn').click();document.querySelector('.set-tab[data-tab="zaino"]').click()`);await L.pausa(400);
+ await L.val(`document.getElementById('zchatClose').click();document.getElementById('settingsBtn').click();document.querySelector('.set-tab[data-tab="utente"]').click()`);await L.pausa(400);
  await shot('206-impostazioni-zaino','#settingsModal .media-card');await L.val(`document.getElementById('settingsClose').click()`);
  console.log('Toolbar Fonti, Appunti, Mappe, Parole chiave, chat e stato vuoto acquisite.');process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

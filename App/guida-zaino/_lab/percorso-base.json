@@ -146,7 +146,7 @@
     "shot": "file",
     "read": "La cartella dati scelta nelle Impostazioni contiene Zaini. Ogni zaino ha sottocartelle per fonti e materiali. I dati personali sono separati dal programma.",
     "actions": [
-      "Apri Impostazioni e la scheda Zaino.",
+      "Apri Impostazioni e la scheda «Utente e zaino».",
       "Leggi il percorso della cartella dati.",
       "Apri quella cartella con il gestore dei file del computer.",
       "Trova Zaini e poi intro-a-zaino.",

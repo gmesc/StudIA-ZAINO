@@ -370,7 +370,7 @@ async function impostazioniPrima() {
 async function impostazioniRimetti(p) {
   if (!p) return;
   await val(`(()=>{document.querySelectorAll('.tuning-finestra').forEach(d=>{try{d.close();}catch(e){}d.remove();});
-    document.querySelector('#settingsModal .set-tab[data-tab=${JSON.stringify(p.scheda)}]')?.click();
+    (document.querySelector('#settingsModal .set-tab[data-tab=${JSON.stringify(p.scheda)}]')||document.querySelector('#settingsModal .set-tab[data-tab=utente]'))?.click();/* una scheda che non c'è più («zaino», gesti 2) torna a «utente» */
     ${p.memoria === null ? "localStorage.removeItem('studia.settingsTab');" : 'localStorage.setItem("studia.settingsTab",' + JSON.stringify(p.memoria) + ');'}
     if(${p.chiuse}&&!document.getElementById('settingsModal').hidden)document.getElementById('settingsClose').click();return true;})()`);
 }
