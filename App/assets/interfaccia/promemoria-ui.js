@@ -99,6 +99,11 @@
     document.getElementById('noteMemoDialog').close();
     apriPromemoria();
   };
+  /* Il memo (/memo): col fuoco sulla finestra (gesti 2) Invio apre ancora il promemoria, come quando il fuoco stava su «Apri
+     promemoria» (/memo e Invio, senza mouse). Su un altro bottone Invio preme quello. */
+  document.getElementById('noteMemoDialog').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); document.getElementById('noteMemoApri').click(); }
+  });
   document.getElementById('promemoriaChiudi').onclick = () => dialogo.close();
   annulla.onclick = () => { impostaForm(); titolo.focus(); };
   form.addEventListener('submit', async e => {

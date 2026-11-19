@@ -68,8 +68,9 @@ async function centrato(id) {
   await c.invia('Input.insertText',{text:'/memo'});
   await tasto('Enter','Enter',13);
   await attendi("document.getElementById('noteMemoDialog').open");
-  assert.equal(await c.val('document.activeElement.id'),'noteMemoApri');
-  await c.clicca('#noteMemoApri');
+  /* Gesti 2: all'apertura il fuoco è sulla finestra del memo, non su «Apri promemoria»; Invio apre il promemoria lo stesso. */
+  assert.equal(await c.val('document.activeElement.id'),'noteMemoDialog');
+  await tasto('Enter','Enter',13);
   await attendi("document.getElementById('promemoriaDialog').open && !document.getElementById('noteMemoDialog').open");
   await centrato('promemoriaDialog');
   await c.invia('Emulation.clearDeviceMetricsOverride',{});
