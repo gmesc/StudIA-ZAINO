@@ -1183,6 +1183,12 @@
      vale SOLO per questa variante, o qualunque toast comincerebbe a rubare i
      click al testo che ci sta sotto. */
   .toast--azione{ pointer-events:auto; }
+  /* L'avviso che resta (avvisoFermo): il testo e, in alto a destra, la x delle finestre; un toast normale gli sale sopra. */
+  .toast--fermo{ display:flex; align-items:flex-start; gap:.75rem; max-width:min(640px,92vw); padding-right:.5rem; }
+  .toast--fermo .avviso-fermo-testo{ flex:1 1 auto; padding-top:.35rem; }
+  .toast--fermo p{ margin:0 0 .35rem; } .toast--fermo p:last-child{ margin:0; }
+  .toast--fermo>.tbtn{ flex:none; }
+  html[data-avviso-fermo="1"] #toast{ bottom:calc(22px + var(--avviso-fermo-alto,0px) + 10px); }
   .toast__spegni{ display:flex; align-items:center; gap:.4rem; margin-top:.5rem;
     font-size:11px; color:var(--ink-soft,var(--ink)); opacity:.85; cursor:pointer; }
   .toast__spegni input{ cursor:pointer; }
@@ -5143,6 +5149,37 @@ function toastSpegnibile(msg, ok, chiave, etichetta){
   /* Il mouse sopra sospende: si sta leggendo, o si sta per spegnere. */
   t.onmouseenter=function(){ clearTimeout(t._t); };
   t.onmouseleave=function(){ clearTimeout(t._t); t._t=setTimeout(chiudi, 2200); };
+}
+/**
+ * Un avviso che RESTA finché non lo si chiude con la x (gesti 2 del 19 novembre 2026).
+ *
+ * Per ciò che è successo ai dati di chi studia una volta sola, mentre l'occhio è altrove: la copia degli stili di TUNING nel
+ * vault durava 3,4 s, compariva mentre se ne andava il velo dell'avvio, e all'utente è sfuggita al primo avvio vero.
+ * ⚠️ Ha un nodo suo (#avvisoFermo), non quello di toast(): un toast qualunque arrivato dopo lo cancellerebbe. Il toast
+ * normale, se arriva, sale sopra di lui. Più righe stanno in un avviso solo (prima tre toast di fila si coprivano).
+ */
+function avvisoFermo(righe, ok){
+  var a=document.getElementById('avvisoFermo');
+  if(!a){ a=document.createElement('div'); a.id='avvisoFermo'; a.setAttribute('role','status'); document.body.appendChild(a); }
+  a.innerHTML='';
+  var testo=document.createElement('div'); testo.className='avviso-fermo-testo';
+  righe.forEach(function(r){ var p=document.createElement('p'); p.textContent=r; testo.appendChild(p); });
+  var x=ZainoFinestra.icona('Chiudi l’avviso','x',function(){ a.remove(); delete document.documentElement.dataset.avvisoFermo; });
+  x.classList.add('zaino-annulla');
+  a.append(testo,x);
+  a.className='toast toast--azione toast--fermo tbar-ctl '+(ok?'ok':'no')+' show';
+  document.documentElement.dataset.avvisoFermo='1';
+  document.documentElement.style.setProperty('--avviso-fermo-alto', a.offsetHeight+'px');
+}
+/* Gli stili di TUNING stanno nel vault, in TUNING/ (18 novembre 2026): la prima volta che un vault non li ha, il processo
+   principale ci copia quelli del profilo (che resta com'era), e lo si dice UNA volta, con un avviso che resta. */
+function avvisoTuning(av){
+  if(!av) return;
+  var righe=[];
+  if(av.copiati&&av.copiati.length) righe.push('Gli stili di TUNING ora stanno nel vault, nella cartella TUNING: ho copiato quelli che tenevi in ZAINO ('+av.copiati.length+' file). Da qui ogni vault ha i suoi.');
+  if(av.illeggibili&&av.illeggibili.length) righe.push('Stili di TUNING del profilo non copiati perché illeggibili: '+av.illeggibili.join(', ')+'. Restano nel profilo, intatti.');
+  if(av.diversi&&av.diversi.length) righe.push('Nel profilo di ZAINO ci sono stili che non sono nel vault ('+av.diversi.join(', ')+'): restano lì, intatti. Il vault ha già i suoi in TUNING, e non li ho uniti.');
+  if(righe.length) avvisoFermo(righe, !(av.illeggibili&&av.illeggibili.length)&&!(av.diversi&&av.diversi.length));
 }
 /* La casella parla con `change`, delegato come tutto il resto dell'app: il nodo
    del toast si riscrive a ogni avviso, e un listener attaccato al momento
@@ -23445,14 +23482,8 @@ window.addEventListener('load', async function(){
   window.dispatchEvent(new Event('resize'));
   // Mostra il completamento per un fotogramma e lascia il banco interattivo.
   requestAnimationFrame(function(){ requestAnimationFrame(function(){ velo.remove(); }); });
-  /* Gli stili di TUNING stanno nel vault, in TUNING/ (18 novembre 2026): la prima volta che un vault non li ha, il processo
-     principale ci copia quelli del profilo, e qui lo si dice una volta (il profilo resta com'era). */
-  try{
-    var av=window.vault&&window.vault.stili&&window.vault.stili.avviso&&window.vault.stili.avviso();
-    if(av&&av.copiati&&av.copiati.length)toast('Gli stili di TUNING ora stanno nel vault, nella cartella TUNING: ho copiato quelli che tenevi in ZAINO ('+av.copiati.length+' file). Da qui ogni vault ha i suoi.',true);
-    if(av&&av.illeggibili&&av.illeggibili.length)toast('Stili di TUNING del profilo non copiati perché illeggibili: '+av.illeggibili.join(', ')+'. Restano nel profilo, intatti.',false);
-    if(av&&av.diversi&&av.diversi.length)toast('Nel profilo di ZAINO ci sono stili che non sono nel vault ('+av.diversi.join(', ')+'): restano lì, intatti. Il vault ha già i suoi in TUNING, e non li ho uniti.',false);
-  }catch(e){}
+  // L'avviso della copia di TUNING nel vault (avvisoTuning): resta finché non lo si chiude.
+  try{ avvisoTuning(window.vault&&window.vault.stili&&window.vault.stili.avviso&&window.vault.stili.avviso()); }catch(e){}
 }, {once:true});
 </script>
 </body>

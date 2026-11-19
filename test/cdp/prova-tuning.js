@@ -94,6 +94,15 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
      testo dell'SVG), non un transform. */
   A.deepEqual(await c.val(`(()=>{const k=document.querySelector('#tuningPane .tuning-campione'),d=k.firstElementChild,s=getComputedStyle(d);return {transform:s.transform,zoomComeScala:Math.abs(parseFloat(s.zoom)-parseFloat(k.style.getPropertyValue('--tuning-scala')))<.001};})()`),{transform:'none',zoomComeScala:true},'la scala dell’anteprima è uno zoom, non un transform');
   A.ok(testoNodo.pixel>20&&Math.abs(testoNodo.dx)<=4&&Math.abs(testoNodo.dy)<=4,'il testo «Foresta» dell’anteprima sta al centro del suo riquadro (foto in /private/tmp/zaino-tuning-nodo.png): '+JSON.stringify(testoNodo));
+  /* GESTI 2 (19 novembre 2026): l'avviso della copia di TUNING nel vault RESTA finché non lo si chiude (prima era un toast di
+     3,4 s, ed è sfuggito all'utente al primo avvio vero); dice tutto in un avviso solo; un toast arrivato dopo gli sale sopra e
+     non lo cancella; la x lo chiude. */
+  await c.val(`avvisoTuning({copiati:['raccolta.json','preset-tabella.json'],illeggibili:['preset-disposizione.json'],diversi:[]})`);
+  await c.val(`toast('Un altro avviso',true)`);await c.pausa(400);
+  const avviso=()=>c.val(`(()=>{const a=document.getElementById('avvisoFermo'),t=document.getElementById('toast');return {visibile:!!a&&a.classList.contains('show')&&getComputedStyle(a).opacity==='1',righe:a?a.querySelectorAll('p').length:0,x:!!a?.querySelector('.zaino-annulla'),toastSopra:!!a&&!!t&&t.classList.contains('show')?t.getBoundingClientRect().bottom<=a.getBoundingClientRect().top:null};})()`);
+  A.deepEqual(await avviso(),{visibile:true,righe:2,x:true,toastSopra:true},'l’avviso di TUNING e, sopra, il toast arrivato dopo');
+  await c.pausa(4500);const dopo=await avviso();A.deepEqual([dopo.visibile,dopo.righe],[true,2],'dopo 5 s l’avviso di TUNING è ancora lì');
+  await c.clicca('#avvisoFermo .zaino-annulla');await wait(`!document.getElementById('avvisoFermo')&&!document.documentElement.dataset.avvisoFermo`);
  }finally{await c.val('vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');await c.invia('Emulation.clearDeviceMetricsOverride');await c.val('localStorage.clear();Object.entries('+q(prima)+').forEach(([k,v])=>localStorage.setItem(k,v))');await reload();}
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});
