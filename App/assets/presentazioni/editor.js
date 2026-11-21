@@ -33,7 +33,7 @@
  let avviso,bloccoId='',oggettiNav,oggettiFirma='',richiestaMisure=null,appuntiOggetto=null;
  let host,bar,corpo,scaletta,campi,frame,stato,vuoto,editor,gobbo,gobboBar,gobboCorpo,gobboStato;
  const bottoni={},D=PresentaDocumento.crea({salva:async(d,baseRevision)=>(await call({azione:'salva',documento:d,baseRevision})).documento,
-  bozza:(d,baseRevision)=>call({azione:'bozza',documento:d,baseRevision}),cambiata:()=>{if(D.sporco)window.ZainoTuningDemo?.cambiata();if(host)disegna();}});
+  bozza:(d,baseRevision,sessione)=>call({azione:'bozza',documento:d,baseRevision,sessione}),cambiata:()=>{if(D.sporco)window.ZainoTuningDemo?.cambiata();if(host)disegna();}});
  async function salvaScrittura(){
   const errore=inputAperto?.salva();if(errore)throw Error(errore);
   if(scrittura&&framePronto){const richiesta=crypto.randomUUID();await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{atteseScrittura.delete(richiesta);reject(Error('La scrittura sul foglio non risponde. La presentazione resta aperta: riprova il salvataggio.'));},4000);atteseScrittura.set(richiesta,errore=>{clearTimeout(timer);if(errore)reject(Error(errore));else resolve();});frame.contentWindow.postMessage({presenta:canale,tipo:'salvaScrittura',richiesta},'*');});}
@@ -754,11 +754,58 @@
  function sposta(delta){const p=posizione();if(p.v===0){if(p.h+delta<0||p.h+delta>=D.documento.stacks.length)return;op({tipo:'spostaArgomento',delta},{struttura:true});}
   else{const index=p.v+delta;if(index<1||index>=p.stack.slides.length)return;op({tipo:'spostaSlide',stackId:p.stack.id,index},{struttura:true});}}
  async function ricaricaLista(){const z=corso,n=++giro;if(!z)return;const r=await call({azione:'elenco'},z);if(n!==giro||z!==corso)return;elenco=r.elenco;nonApribili=r.nonApribili||[];disegna();}
- async function carica(d){fineScrittura();appuntiOggetto=null;selezioneGiro++;bloccoId='';richiestaMisure=null;D.apri(d);slideId=d.stacks[0].slides[0].id;bloccoId=d.stacks[0].slides[0].blocks.find(b=>b.type==='title')?.id||'';miniature.clear();scalettaFirma='';firma='';quadro=null;campiSlide();disegna();}
- async function apri(id){if(occupato)return;const z=corso;occupato=true;disegna();try{await salvaTutto();if(z!==corso)return;const r=await call({azione:'apri',id},z);if(z!==corso)return;
-  await carica(r.documento);const b=r.bozza;if(b&&b.baseRevision===r.documento.revision&&JSON.stringify(b.documento)!==JSON.stringify(r.documento)&&confirm('È disponibile una bozza non salvata di questa presentazione. Recuperarla?')){D.recupera(b.documento);campiSlide();disegna();}
-  await ricaricaLista();
- }finally{occupato=false;disegna();}}
+ async function carica(d,{daBozza=false}={}){D.apri(d,{daBozza});fineScrittura();appuntiOggetto=null;selezioneGiro++;bloccoId='';richiestaMisure=null;slideId=d.stacks[0].slides[0].id;bloccoId=d.stacks[0].slides[0].blocks.find(b=>b.type==='title')?.id||'';miniature.clear();scalettaFirma='';firma='';quadro=null;campiSlide();disegna();}
+ function scegliBozza(bozze,documento){
+  const viste=new Set([JSON.stringify({...documento,revision:0})]);
+  const diverse=bozze.filter(({documento})=>{
+   const contenuto=JSON.stringify({...documento,revision:0});if(viste.has(contenuto))return false;
+   viste.add(contenuto);return true;
+  });
+  if(!diverse.length)return null;
+  return new Promise(resolve=>{
+   const titolo='Recupera una bozza',dialog=E('dialog',null,'zaino-modale tbar-ctl zaino-conferma');
+   const scelta=E('select');scelta.setAttribute('aria-label','Bozza da recuperare');
+   diverse.forEach((bozza,i)=>{
+    const data=new Date(bozza.data).toLocaleString('it-IT');
+    const voce=E('option',(i+1)+'. '+bozza.documento.title+' · '+data+' · revisione '+bozza.baseRevision);
+    voce.value=String(i);scelta.append(voce);
+   });
+   let selezionata=null;
+   const {barra}=ZainoFinestra.barra({titolo,chiudi:{nome:'Continua con la versione salvata',fn:()=>dialog.close()},
+    conferma:{nome:'Recupera',fn:()=>{selezionata=diverse[Number(scelta.value)];dialog.close();}}});
+   dialog.setAttribute('aria-label',titolo);
+   dialog.append(barra,E('p','Se recuperi una bozza, la revisione salvata '+documento.revision+' resterà disponibile come copia di recupero.'),scelta);
+   dialog.addEventListener('close',()=>{dialog.remove();resolve(selezionata);},{once:true});
+   document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
+  });
+ }
+ async function apri(id){
+  if(occupato)return;
+  const z=corso;occupato=true;disegna();
+  try{
+   await salvaScrittura();
+   let daBozza=false;
+   try{await D.flush();}catch(e){
+    if(!D.bozzaSalvata)throw e;
+    daBozza=await ZainoFinestra.chiediConferma('Modifiche conservate in una bozza','Il salvataggio non è riuscito. Aprire la presentazione ora?','Apri');
+    if(!daBozza)return;
+   }
+   if(z!==corso)return;
+   const r=await call({azione:'apri',id},z);if(z!==corso)return;
+   await carica(r.documento,{daBozza});
+   if(r.bozzeIlleggibili)window.toast?.('Alcune bozze della presentazione non sono leggibili.',false);
+   if(r.protezioneBozzaFallita)window.toast?.('La bozza precedente è leggibile, ma non è stato possibile scriverne una copia di recupero.',false);
+   const bozza=await scegliBozza(r.bozze,r.documento);
+   if(z!==corso||D.documento?.id!==id)return;
+   if(bozza){
+    await call({azione:'bozza',documento:r.documento,baseRevision:r.documento.revision},z);
+    if(z!==corso||D.documento?.id!==id)return;
+    D.recupera(bozza.documento);
+    slideId=D.documento.stacks[0].slides[0].id;bloccoId='';campiSlide();disegna();
+   }
+   listaErrore='';await ricaricaLista();
+  }finally{occupato=false;disegna();}
+ }
  async function nuova(){if(occupato)return;const title=await window.askText('Titolo della presentazione','Nuova presentazione');if(title===null)return;if(!title.trim())throw Error('Scrivi un titolo.');const z=corso;occupato=true;disegna();try{await salvaTutto();if(z!==corso)return;const r=await call({azione:'crea',title:title.trim()},z);if(z!==corso)return;await carica(r.documento);await ricaricaLista();}finally{occupato=false;disegna();}}
  async function pronta(){const z=corso,id=D.documento?.id;if(!id)throw Error('Crea o apri una presentazione.');await salvaTutto();fineScrittura();if(z!==corso||id!==D.documento?.id)throw Error('La presentazione è cambiata durante il salvataggio. Ripeti il comando.');return {d:D.documento,z};}
  async function rinomina(){const t=await askText('Titolo della presentazione',D.documento.title);if(t!==null){modifica({tipo:'titolo',title:t.trim()});await salvaTutto();await ricaricaLista();}}

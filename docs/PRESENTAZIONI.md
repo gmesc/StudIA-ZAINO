@@ -286,12 +286,14 @@ Zaini/<cartella dello zaino>/PRESENTAZIONI/<UUID presentazione>/
   presentazione.json
   _precedente.json
   _bozza.json
+  _bozza-<UUID della sessione>.json
+  _bozza-storica-<SHA256>.json
   assets/<SHA256>.<estensione>
 ```
 
 La lettura non crea cartelle. `schemaVersion` identifica il formato; `revision` cresce soltanto nel main dopo il salvataggio. Il documento contiene l’UUID stabile dello zaino, non il nome della sua cartella. Un salvataggio deve indicare la revisione di partenza: se è cambiata, viene rifiutato senza sovrascrivere il documento. Le versioni di formato sconosciute e i campi non riconosciuti vengono rifiutati, senza riscritture distruttive.
 
-`bozza` registra esplicitamente il contenuto da recuperare; `recupera` può leggerlo separatamente da `apri`, anche se il documento principale è illeggibile. Il consumatore deve confrontare la sua revisione di partenza con quella aperta: una bozza vecchia non si applica automaticamente. `_precedente.json` conserva la revisione precedente. Un errore nella sostituzione atomica conserva il file corrente. La coda continua a funzionare dopo l’errore.
+`bozza` registra il contenuto da recuperare in un file per sessione. `recupera` può leggere una bozza separatamente da `apri`, anche se il documento principale è illeggibile. L’apertura offre le bozze leggibili e, quando trova un `_bozza.json` in formato 3, ne conserva una copia con lo stesso contenuto. Gli editor precedenti possono ancora scrivere in `_bozza.json`. Per applicare una bozza serve una scelta esplicita. Prima del recupero, la revisione salvata viene conservata in un file di recupero. `_precedente.json` conserva la revisione precedente. Un errore nella sostituzione atomica conserva il file corrente. La coda continua a funzionare dopo l’errore.
 
 Immagini e media vengono copiati nella cartella della presentazione prima di inserirne il riferimento. Le copie identiche dello stesso formato riusano il file con impronta SHA256. I ritagli portano soltanto i pixel dell’Album, non il PDF completo. Rimandi e provenienza sono separati dalla copia. Gli originali restano nelle raccolte. Non c’è ancora raccolta automatica delle risorse inutilizzate: devono restare disponibili per annulla/ripeti e bozze.
 

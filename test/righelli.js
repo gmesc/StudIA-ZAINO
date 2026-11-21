@@ -73,7 +73,7 @@ assert.deepEqual(require('../lib/validate.js').schemaErrors('presentazione',M.ap
   assert.equal(M.applica(conG,{tipo:'titolo',title:'Altro'}).schemaVersion,2,'le altre operazioni tengono la versione');
   assert.equal(M.applica(conG,{tipo:'guide',slideId:sv.id,guide:{x:[],y:[]},tutte:true}).schemaVersion,1,'tolte le guide si torna a 1');
   assert.equal(M.applica(p,{tipo:'stilePresentazione',slideId:sv.id,tema:{...tema,guide:{x:[50]}},community:true,tutte:true}).schemaVersion,2,'uno stile con le guide porta la 2');
-  assert.match(M.valida({...JSON.parse(JSON.stringify(conG)),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca, con le linee guida/);
+  assert.match(M.valida({...JSON.parse(JSON.stringify(conG)),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente: il numero non corrisponde ai campi salvati\./);
   assert.match(M.valida({...JSON.parse(JSON.stringify(p)),schemaVersion:2}).errors.join(' '),/Versione del documento incoerente/);
   assert.deepEqual(require('../lib/validate.js').schemaErrors('presentazione',conG),[]);
 }

@@ -41,6 +41,18 @@ const differita=()=>{let resolve,reject;return {promise:new Promise((r,j)=>{reso
  await assert.rejects(errore.transizione(()=>{throw Error('Non deve lasciare il documento');}),/Disco pieno/);
  assert.equal(bozza.title,'Da recuperare');assert(errore.sporco);assert.throws(()=>errore.svuota(),/non salvate/);assert.equal(errore.documento.title,'Da recuperare');
  rotto=false;await errore.flush();assert.equal(errore.sporco,false);errore.svuota();
+ const scritturaBozza=differita(),avvioBozza=differita(),sessioni=[];
+ const conflitto=C.crea({ritardo:60000,salva:async()=>{throw Error('Conflitto');},bozza:async(d,rev,sessione)=>{
+  bozza=d;sessioni.push(sessione);avvioBozza.resolve();await scritturaBozza.promise;
+ }});
+ conflitto.apri(disco);conflitto.applica({tipo:'titolo',title:'Prima stesura'});
+ const primaBozza=assert.rejects(conflitto.flush(),/Conflitto/);await avvioBozza.promise;
+ conflitto.applica({tipo:'titolo',title:'Ultima stesura'});scritturaBozza.resolve();await primaBozza;
+ assert(!conflitto.bozzaSalvata);assert.throws(()=>conflitto.apri(disco,{daBozza:true}),/Salva prima/);
+ await assert.rejects(conflitto.flush(),/Conflitto/);
+ assert(conflitto.bozzaSalvata);assert.equal(bozza.title,'Ultima stesura');assert.equal(sessioni[0],sessioni[1]);
+ conflitto.apri(disco,{daBozza:true});conflitto.applica({tipo:'titolo',title:'Nuova sessione'});
+ await assert.rejects(conflitto.flush(),/Conflitto/);assert.notEqual(sessioni[2],sessioni[1]);
  let d=M.applica(disco,{tipo:'aggiungiSlide',slideId:sid});const secondo=d.stacks[1].slides[0].id;
  d=M.applica(d,{tipo:'spostaArgomento',slideId:secondo,delta:-1});assert.equal(d.stacks[0].slides[0].id,secondo);assert.throws(()=>M.applica(d,{tipo:'spostaArgomento',slideId:secondo,delta:-1}));
  // Il foglio usa percentuali: un gesto è una sola operazione, anche quando converte la griglia.
