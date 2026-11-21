@@ -201,6 +201,8 @@ sezione('Rinominare una fonte: cambia il nome, non il filo');
   fs.writeFileSync(path.join(base, F.RIMOSSI),
     JSON.stringify({ fonti: [{ nome: '0001 - dispensa.pdf', impronta: 'xyz', pagine: 1, tolto: QUANDO }] }, null, 2));
 
+  const futura = JSON.stringify({ formato: 3, campoFuturo: '0001 - dispensa.pdf' });
+  fs.writeFileSync(path.join(MAP, 'Futura.json'), futura);
   const r = F.rinomina(VAULT, Z3, '0001 - dispensa.pdf', 'Diritto costituzionale');
   check('il numero resta, il nome cambia', ['0001 - Diritto costituzionale.pdf', ''], [r.nome, r.error]);
   check('il file nuovo c\'è', true, fs.existsSync(path.join(F.dirPdf(VAULT, Z3), '0001 - Diritto costituzionale.pdf')));
@@ -224,7 +226,8 @@ sezione('Rinominare una fonte: cambia il nome, non il filo');
     F.rimossi(VAULT, Z3).map((x) => x.nome));
   check('e si dice che cosa si è toccato', [1, 1, ['Nota.md'], ['Mappa.json'], 1],
     [r.tocchi.evidenze, r.tocchi.album, r.tocchi.appunti, r.tocchi.mappe, r.tocchi.lapidi]);
-  check('niente di storto da segnalare', [], r.avvisi);
+  check('segnala la mappa futura saltata', true, r.avvisi.length === 1 && /Futura.json.*non supportato/.test(r.avvisi[0]));
+  check('la fonte rinominata lascia intatta la mappa futura', futura, fs.readFileSync(path.join(MAP, 'Futura.json'), 'utf8'));
   /* La prova che il filo regge davvero: `usi()` col nome NUOVO ritrova tutto. */
   const u = F.usi(VAULT, Z3, '0001 - Diritto costituzionale.pdf');
   check('e usi() ritrova il lavoro appeso al nome nuovo', [1, ['Nota.md'], ['Mappa.json'], 1],

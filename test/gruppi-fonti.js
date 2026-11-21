@@ -282,6 +282,13 @@ try {
   fs.writeFileSync(path.join(path.dirname(registroMappe),'.nascosta.json'),'{}');
   uguali(archivio.leggi(vault,id,'mappe').stato,mStato);
 
+  const daProteggere=mappe.apri(vault,id,mR.file).mappa;
+  daProteggere.vista.aspetto.pesoNodo=800;
+  const protetta=mappe.salva(vault,id,mR.file,daProteggere);
+  vero(!protetta.error);
+  uguali(archivio.leggi(vault,id,'mappe').stato.gruppi[0].files,[protetta.file]);
+  vero(protetta.file.endsWith('..v2.json'));
+
   const rinomina = fonti.rinomina(vault, id, files[0], 'Fondamenti');
   uguali(rinomina.error, '');
   uguali(archivio.leggi(vault, id).stato, G.rinominaFile(scelta, files[0], rinomina.nome));

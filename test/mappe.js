@@ -118,11 +118,33 @@ pulisci();
   check('ed è la prima chiave: chi legge lo trova subito', 'formato', Object.keys(grezzo)[0]);
   check('riletto vale il FORMATO corrente', M.FORMATO, M.apri(VAULT, PROG, r.file).mappa.formato);
 
-  // un file di una versione futura si legge lo stesso; il numero non si finge
-  scriviGrezzo('Futura.json', JSON.stringify({ formato: 99, titolo: 'Futura', nodi: [{ id: 'a', testo: 'x' }], archi: [] }));
+  const futuro = JSON.stringify({ formato: 3, titolo: 'Futura', campoFuturo: 'intatto' });
+  scriviGrezzo('Futura.json', futuro);
   const f = M.apri(VAULT, PROG, 'Futura.json');
-  check('un formato sconosciuto non fa saltare la lettura', '', f.error);
-  check('e riscrivendola si allinea al formato di casa', 1, f.mappa.formato);
+  check('il formato futuro viene dichiarato prima di normalizzare', true, !f.mappa && /formato/i.test(f.error));
+  check('anche la copia vecchia in memoria viene fermata', true,
+    Boolean(M.salva(VAULT, PROG, 'Futura.json', r.mappa).error));
+  check('byte del file futuro conservati', futuro, fs.readFileSync(path.join(DIR, 'Futura.json'), 'utf8'));
+  check('la rinomina non modifica un formato futuro', true, Boolean(M.rinomina(VAULT, PROG, 'Futura.json', 'Altro').error));
+  check('un documento futuro dal renderer non viene scritto', true,
+    Boolean(M.salva(VAULT, PROG, null, JSON.parse(futuro)).error));
+}
+
+sezione('La tipografia porta il documento al riparo dal lettore storico');
+pulisci();
+{
+  const base = M.salva(VAULT, PROG, null, { titolo: 'Vista' });
+  base.mappa.memorie[0] = { vista: { aspetto: { pesoNodo: 800 } } };
+  const promossa = M.salva(VAULT, PROG, base.file, base.mappa);
+  check('il nuovo file usa il suffisso che ZAINO 1.5 non apre', 'Vista..v2.json', promossa.file);
+  check('il validatore storico rifiuta il nome protetto', false, require('../lib/appunti').nomeValido(promossa.file));
+  check('il nome leggibile della mappa è invariato', 'Vista', promossa.mappa.titolo);
+  check('il passaggio conserva una sola mappa', [promossa.file], M.elenco(VAULT, PROG).mappe.map(m => m.file));
+  const memoria = M.apri(VAULT, PROG, promossa.file).mappa.memorie[0];
+  check('il peso nella disposizione resta sul disco', 800, memoria.vista.aspetto.pesoNodo);
+  const rinominata = M.rinomina(VAULT, PROG, promossa.file, 'Dopo');
+  check('la rinomina resta protetta', 'Dopo..v2.json', rinominata.file);
+  check('il cestino riceve la mappa protetta', true, M.rimuovi(VAULT, PROG, rinominata.file));
 }
 
 /* --------------------------------------- 3. cartella assente ≠ errore */

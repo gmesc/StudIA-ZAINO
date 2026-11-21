@@ -20021,6 +20021,12 @@ function mappaApriMia(file){
  */
 function mappaSalva(silenzioso){
   if(!mappaMie() || !MAPPA.mia.grafo) return Promise.resolve();
+  var mia=MAPPA.mia;
+  // Il primo salvataggio con tipografia può cambiare il file. Il prossimo
+  // deve partire dal nome restituito, anche se arriva durante l'autosalvataggio.
+  if(mia.salvataggio) return mia.salvataggio.then(function(){
+    if(MAPPA.mia===mia && (mia.sporca || mia.vistaSporca)) return mappaSalva(silenzioso);
+  });
   var api=mappeApi();
   // si salva nel corso della MAPPA, non in quello che stai guardando adesso:
   // è la stessa regola di `NOTES.courseId` per gli appunti
@@ -20037,7 +20043,7 @@ function mappaSalva(silenzioso){
     vista:mappaVistaVersoFile()
   });
   delete doc.file;
-  return api.salva(p, file||null, doc).then(function(r){
+  mia.salvataggio=api.salva(p, file||null, doc).then(function(r){
     r=r||{};
     if(r.error){
       console.error('mappe/salva:', r.error);
@@ -20053,13 +20059,17 @@ function mappaSalva(silenzioso){
       MAPPA.mia.sporca=false; MAPPA.mia.vistaSporca=false;
     }
     mappaSegnoSporco();
-    if(!silenzioso) toast('Mappa salvata', true);
+    if(r.protetta){
+      mappaSegna();
+      toast('Mappa salvata. Per modificare la tipografia serve questa versione di ZAINO.', true);
+    } else if(!silenzioso) toast('Mappa salvata', true);
     return mappaCaricaElenco().then(function(){ mappaAmbiti(); });
   }).catch(function(e){
     console.error('mappe/salva:', e);
     toast('Salvataggio della mappa fallito: '+((e&&e.message)||e), false);
     MAPPA.mia.timer=setTimeout(function(){ mappaSalva(true); }, 5000);
-  });
+  }).finally(function(){ mia.salvataggio=null; });
+  return mia.salvataggio;
 }
 
 /** L'unica porta per «salva prima di andartene»: la chiamano il cambio mappa,
