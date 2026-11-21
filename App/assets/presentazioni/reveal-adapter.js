@@ -38,22 +38,35 @@
     default:return esc(t.raw||'');
    }
   }
-  return tokens(parser.lexer(testo));
+  const albero=parser.lexer(testo);
+  if(inline==='frammento')inline=albero.length===1&&albero[0].type==='paragraph';
+  return tokens(albero);
  }
  function testoDaMarkdown(testo){
   const out=[];function inline(ts,style={},link){for(const t of ts||[]){
    if(['strong','em'].includes(t.type))inline(t.tokens,{...style,[t.type==='strong'?'bold':'italic']:true},link);
-   else if(t.type==='link'&&T.linkValido(t.href))inline(t.tokens,style,t.href);
+   else if(t.type==='link'&&T.linkValido(t.href))inline(t.tokens,style,t);
+   // Gli atomi Markdown non hanno il campo link. Il loro frammento deve
+   // conservare la destinazione, anche nei collegamenti per riferimento.
+   else if(link&&!['text','escape'].includes(t.type)){
+    const href=new URL(link.href).href;
+    const titolo=link.title?' "'+link.title.replace(/["\\]/g,'\\$&')+'"':'';
+    const etichetta='['+t.raw+']';
+    let frammento=link.raw.startsWith(etichetta+'(') ? link.raw : etichetta+'(<'+href+'>'+titolo+')';
+    if(style.bold)frammento='**'+frammento+'**';
+    if(style.italic)frammento='*'+frammento+'*';
+    out.push({markdown:frammento});
+   }
    else if(t.type==='formulaZaino')out.push({latex:t.latex,display:t.display});
    else if(t.type==='br')out.push({text:'\n'});
-   else if(['text','escape'].includes(t.type)){if(t.tokens)inline(t.tokens,style,link);else out.push({text:t.text,...(Object.keys(style).length?{style}:{}),...(link?{link}:{})});}
+   else if(['text','escape'].includes(t.type)){if(t.tokens)inline(t.tokens,style,link);else out.push({text:t.text,...(Object.keys(style).length?{style}:{}),...(link?{link:link.href}:{})});}
    else out.push({markdown:t.raw||t.text||''});
   }}
   for(const t of parser.lexer(testo)){if(t.type==='space')continue;if(out.length)out.push({text:'\n\n'});if(t.type==='paragraph'||t.type==='text')inline(t.tokens||[{type:'text',text:t.text}]);else out.push({markdown:t.raw});}
   return T.normalizza(out);
  }
  function testoHTML(ns,errors=[],contesto='testo'){
-  T.esigi(ns);return ns.map(n=>{if(n.latex!==undefined)return formula(n.latex,n.display,errors,contesto);if(n.markdown!==undefined)return markdown(n.markdown,errors,contesto);let s='<span style="'+esc(T.css(n.style,M.CARATTERI))+'">'+esc(n.text).replace(/\n/g,'<br>')+'</span>';if(n.link)s='<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+s+'</a>';return s;}).join('');
+  T.esigi(ns);return ns.map(n=>{if(n.latex!==undefined)return formula(n.latex,n.display,errors,contesto);if(n.markdown!==undefined)return markdown(n.markdown,errors,contesto,'frammento');let s='<span style="'+esc(T.css(n.style,M.CARATTERI))+'">'+esc(n.text).replace(/\n/g,'<br>')+'</span>';if(n.link)s='<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+s+'</a>';return s;}).join('');
  }
  function fragments(contenuto,id,s){
   const azioni=A.tempi(A.sequenza(s.animations)).filter(a=>a.targetId===id),primo=azioni[0];

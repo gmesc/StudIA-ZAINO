@@ -45,6 +45,32 @@ const F=require('./fixtures/presentazioni');
   assert.throws(()=>T.formatta(righe,0,99,{bold:true}));assert.throws(()=>T.formatta(righe,0,2,{fontFamily:'url(file:///privato)'}));
   assert(!T.valida([{text:'male',style:{color:'red; background:url(x)'}}]));
   assert(!T.valida([{text:'male',onclick:'esegui()'}]));
+  // Il blocco nasce come Markdown e diventa testo ricco solo quando si scrive sul foglio.
+  {
+    let esempio=await P.crea(v,'scienze','Collegamenti nel codice');
+    const slideId=esempio.stacks[0].slides[0].id;
+    const url='https://example.org/guida_(base)';
+    const sorgente='Apri [`manuale`](<'+url+'>).';
+    esempio=M.applica(esempio,{tipo:'inserisciBlocco',slideId,block:{type:'text',slot:'body',markdown:sorgente}});
+    esempio=await P.salva(v,'scienze',esempio,esempio.revision);
+    const prima=P.leggi(v,'scienze',esempio.id);
+    const blocco=prima.stacks[0].slides[0].blocks.find(b=>b.type==='text');
+    const nodi=C.compila(prima).testi[blocco.id].nodes;
+    const modificato=M.applica(prima,{tipo:'testoInLinea',slideId,blockId:blocco.id,richText:[...nodi,{text:' Nuova parola.'}]});
+    await P.salva(v,'scienze',modificato,prima.revision);
+    const dopo=P.leggi(v,'scienze',prima.id);
+    const salvato=dopo.stacks[0].slides[0].blocks.find(b=>b.id===blocco.id);
+    const linkCodice='<a href="'+url+'" target="_blank" rel="noopener noreferrer"><code>manuale</code></a>';
+    assert(salvato.markdown.includes(url),'il salvataggio deve conservare la destinazione del codice');
+    assert.equal(salvato.markdown,sorgente+' Nuova parola.');
+    assert(C.markdown(salvato.markdown).includes(linkCodice));
+    assert(C.compila(dopo).html.includes(linkCodice),'anche il testo ricco riletto deve produrre il collegamento');
+    const misto=C.testoDaMarkdown('[prima **``a`b``** dopo][guida]\n\n[guida]: <'+url+'>');
+    assert.deepEqual(misto.slice(0,3).filter(n=>n.text).map(n=>[n.text,n.link]),[['prima ',url],[' dopo',url]]);
+    assert(C.testoHTML(misto).includes('<strong>'+linkCodice.replace('manuale','a`b')+'</strong>'),
+      'il codice conserva il link per riferimento e il grassetto, in linea con le parole adiacenti');
+    fs.rmSync(P.directory(v,'scienze',esempio.id),{recursive:true});
+  }
   const convertito=C.testoDaMarkdown('La **clorofilla** e \(x^2\)');
   assert(convertito.some(n=>n.style?.bold));
   assert(C.testoDaMarkdown('| A | B |\n|---|---|\n| 1 | 2 |').some(n=>n.markdown));
