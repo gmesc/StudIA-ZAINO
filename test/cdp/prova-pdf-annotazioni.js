@@ -48,7 +48,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   for(const colore of ['#ef4444','#f97316','#eab308','#22c55e']){await click('.pdf-segni-bubble [data-parametro=colore]');await click('.zaino-palette button[data-colore="'+colore+'"]');await salvato(1);}
   await click('.pdf-segni-bubble [data-parametro=colore]');
   // I colori recenti sono quelli del menu comune (11 tessere, il più nuovo per primo), con la pipetta.
-  assert.deepEqual(await c.val(`Array.from(document.querySelectorAll('.zaino-palette [data-recente]')).map(b=>b.dataset.colore).slice(0,4)`),['#22c55e','#eab308','#f97316','#ef4444']);assert.equal(await c.val(`document.querySelectorAll('.zaino-palette [data-recente]').length`),11);assert(await c.val(`!!document.querySelector('.zaino-palette [data-pipetta]')`));
+  assert.deepEqual(await c.val(`Array.from(document.querySelectorAll('.zaino-palette [data-recente]')).map(b=>b.dataset.colore).slice(0,4)`),['#22c55e','#eab308','#f97316','#ef4444']);assert.equal(await c.val(`document.querySelectorAll('.zaino-palette [data-recente]').length`),8);assert(await c.val(`!!document.querySelector('.zaino-palette [data-pipetta]')`));
   assert(await c.val(`!!document.querySelector('.zaino-palette .zaino-palette-azioni').firstElementChild.matches('[data-pipetta]')`),'la pipetta apre la barra del menu');
   // Si prova il raccordo della pipetta senza comandare il selettore nativo del sistema.
   await c.val(`window.pipettaReale=window.EyeDropper;window.EyeDropper=class{async open(){return {sRGBHex:'#0d9488'};}};document.querySelector('.zaino-palette [data-pipetta]').disabled=false`);
@@ -69,6 +69,10 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   const formeShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-pdf-forme.png',Buffer.from(formeShot.result.data,'base64'));
 
   await click('#pdfPane [data-tool="penna"]');await traccia(layer,[.2,.5],[.6,.6]);await salvato(3);
+  const scorrimento=await c.val('(()=>{const f=document.querySelector("#pdfFrame");const y=f.scrollTop;f.scrollTop=f.scrollHeight;return y;})()');
+  await c.pausa(350);
+  assert(await c.val('!document.querySelector(".pdf-segni-bubble:popover-open")'),'D12 la bolla della penna si chiude quando il segno esce dalla vista');
+  await c.val('document.querySelector("#pdfFrame").scrollTop='+scorrimento);await c.pausa(350);
   await click('#pdfPane [data-tool="ellisse"]');await traccia(layer,[.15,.65],[.45,.7]);await salvato(4);
   await c.val(`document.querySelector('#pdfPane .pdf-segni-bar').querySelectorAll('button')[0].focus()`);
   await c.val(`document.querySelector('#pdfPane [data-pdf-annulla]').click()`);await salvato(3);

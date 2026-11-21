@@ -27,3 +27,6 @@
 .zaino-palette-corpo .tbtn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;}
 
 .zaino-palette-azioni>[data-pipetta]{justify-content:center;flex:none;align-self:flex-start;width:var(--tb-min);min-width:var(--tb-min);padding:0}
+
+.zaino-tailwind [data-colore=none] .zaino-campione::after{content:"";position:absolute;inset:50% 0 auto;border-top:2px solid var(--danger,#bc2929);transform:rotate(-45deg)}
+.zaino-tailwind [data-fisso]:disabled{opacity:.55;cursor:default}

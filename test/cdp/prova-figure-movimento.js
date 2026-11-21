@@ -7,6 +7,10 @@ async function mouse(type,x,y){await c.invia('Input.dispatchMouseEvent',{type,x,
  await c.val('NOTES.mde.codemirror.setCursor({line:2,ch:0});AppuntiFigureUI.annota(NOTES)');await wait("!!document.querySelector('.note-annota-foglio svg')");await c.clicca('.note-annota-bar [data-tool=freccia]');
  const p=await c.val("(()=>{const r=document.querySelector('.note-annota-foglio svg').getBoundingClientRect();return {x:r.left+r.width*.3,y:r.top+r.height*.3,dx:r.width*.3,dy:r.height*.2};})()");await mouse('mousePressed',p.x,p.y);await mouse('mouseMoved',p.x+p.dx,p.y+p.dy);await mouse('mouseReleased',p.x+p.dx,p.y+p.dy);await c.clicca('[data-applica-disegno]');await wait("!document.querySelector('.note-annota')");await c.val('if(!NOTES.mde.isPreviewActive())noteAlternaAnteprima(NOTES)');await wait("document.querySelector('#noteHost .note-visual img')?.naturalWidth>0");
  await c.val(`document.querySelector('#noteHost .note-visual img').click();AppuntiFigureUI.posiziona(document.querySelector('#noteHost .note-visual img'))`);
+ const posX=()=>c.val('document.querySelector("#noteHost .note-visual img").getBoundingClientRect().x');
+ const passi=[await posX()];
+ for(let n=0;n<2;n++){for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await c.pausa(200);passi.push(await posX());}
+ A(passi[1]>passi[0]&&passi[2]>passi[1],'D8 due frecce consecutive spostano il disegno: '+passi.join(','));
  const before=await c.val("document.querySelector('#noteHost .note-visual img').getBoundingClientRect().toJSON()"),h=await c.val("document.querySelector('.note-figure-posizione').getBoundingClientRect().toJSON()");
  await mouse('mousePressed',h.x+h.width/2,h.y+h.height/2);await mouse('mouseMoved',h.x+h.width/2+35,h.y+h.height/2+30);
  const during=await c.val("({img:document.querySelector('#noteHost .note-visual img').getBoundingClientRect().toJSON(),handle:document.querySelector('.note-figure-posizione').getBoundingClientRect().toJSON()})");

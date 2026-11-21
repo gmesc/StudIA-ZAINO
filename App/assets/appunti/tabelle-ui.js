@@ -212,7 +212,7 @@
   /* Il campione mostra il colore che la cella HA (suo o ereditato dalla tabella); nella
      tavolozza il primo campione è «Senza colore», che toglie quello della cella. */
   // Il campione mostra il colore della prima cella della scelta (con tutta la tabella, la prima del corpo).
-  function coloreCella(nome,key){const [i0,j0]=SC.tutta(scelta)&&tab.header&&tab.rows.length>1?[1,0]:posizioni()[0];const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:'Senza colore',valido:()=>dialog.open&&o.valido(),onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
+  function coloreCella(nome,key){const [i0,j0]=SC.tutta(scelta)&&tab.header&&tab.rows.length>1?[1,0]:posizioni()[0];const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:key==='background'?'Senza colore':undefined,valido:()=>dialog.open&&o.valido(),onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
    b.classList.add('zaino-colore');b.setAttribute('aria-label',nome+' della cella');b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,T.coloriVisti(tab,i0,j0)[key]||'none');
    if(b.value==='none')b.querySelector('span').textContent='Senza colore';lab.append(E('span',nome),b);return lab;}
   // Un blocco di comandi su una riga, senza titoletto (come la scheda Testo).

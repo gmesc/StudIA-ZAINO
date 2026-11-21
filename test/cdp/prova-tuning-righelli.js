@@ -53,6 +53,7 @@ async function frameVal(expr){
   await trascina(punto(g,25,60),punto(g,50.3,60));A.deepEqual(await guide(),{x:[50],y:[30]},'guida spostata e agganciata al centro');
   // 4. Riportata fuori dalla slide si cancella; doppio clic pure.
   await trascina(punto(g,50,60),{x:g.y.x+g.y.w/2,y:g.slide.y+g.slide.h*.6});A.deepEqual(await guide(),{x:[],y:[30]},'guida riportata sul righello: cancellata');
+  A(await c.val(W+'.document.querySelector(".zaino-righelli-velo")?.hidden===true'), 'D10 il velo che cattura il puntatore sparisce al rilascio');
   await doppio(punto(g,40,30));A.deepEqual(await guide(),{x:[],y:[]},'doppio clic: cancellata');
   await trascina({x:g.y.x+g.y.w/2,y:g.slide.y+g.slide.h*.5},punto(g,50.2,60));await trascina({x:g.slide.x+g.slide.w*.6,y:g.x.y+g.x.h/2},punto(g,60,30.2));A.deepEqual(await guide(),{x:[50],y:[30]});
   // 5. L'ORIGINE dal quadratino: clic → centro, clic → angolo; doppio clic → angolo; trascina → personale.
@@ -94,6 +95,14 @@ async function frameVal(expr){
   const dx=(50.4-titolo.style.box.x)/100*r.w;A(!(await c.val('!!document.querySelector(\'#presentaPane [aria-label="Guide magnetiche"][aria-pressed=true]\')')),'guide magnetiche spente');
   await trascina({x:o.x+r.x,y:o.y+r.y},{x:o.x+r.x+dx,y:o.y+r.y},12);await c.pausa(500);
   A.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="title").style.box.x'),50,'il titolo si aggancia alla guida dello stile');
+  await frameVal(`document.querySelector('[data-block-id="${titolo.id}"]').focus()`);
+  let xPrima=50;
+  for(let pressione=1;pressione<=2;pressione++){
+   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+   await c.pausa(550);
+   const x=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="title").style.box.x');
+   A(x>xPrima,'D7 la freccia muove il blocco alla pressione '+pressione);xPrima=x;
+  }
   console.log('✓ TUNING, righelli esterni: guide tirate fuori dai due righelli, agganciate a oggetti, centro e passo, spostate e cancellate (doppio clic, fuori dalla slide); origine dal quadratino (clic, doppio clic, trascina) e menu della misura e del passo; guide salvate nello stile, visibili in PRESENTA e magnetiche.');
  }catch(e){console.error('Prova:',e);throw e;}finally{
   // Come prova-presenta-righelli: via la presentazione di prova, e banco, memoria e tema com'erano (le prove dopo partono da lì).

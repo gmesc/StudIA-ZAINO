@@ -29,12 +29,14 @@
  let prova=false,deck=null,canale='',contesto=null,pronto=false,inComando=false,coda=Promise.resolve();
  function stato(){return PresentaNavigazione.stato(deck);}
  function silenzia(){PresentaNavigazione.sincronizzaMedia(deck,root,!pubblico&&!prova);}
+ document.addEventListener('pointerdown',()=>invia('pressioneFoglio'),true);
  function invia(tipo,d={}){if(!pubblico)parent.postMessage({presenta:canale,tipo,...d},'*');}
  function conferma(){silenzia();if(pubblico&&contesto&&!inComando)return window.presentaPubblico.conferma({...contesto,...stato()}).then(r=>{if(!r.ok)console.warn(r.error);return r;});}
  async function aggiorna(o){
   animazioni?.destroy();animazioni=null;scrittura.termina(false);testi=o.documento.testi||{};prova=!!o.provaAnimazioni;termina(true);inAttesa=false;modificaFoglio=o.editor||null;pronto=false;root.dataset.pronto='false';canale=o.canale||canale;const r=o.documento,s=r.settings;
   document.documentElement.dataset.tema=s.theme;document.documentElement.dataset.movimentoRidotto=String(s.reducedMotion);
   for(const m of root.querySelectorAll('audio,video'))if(!m.closest('.presenta-sfondo-comune'))m.pause();
+  const fuoco=document.hasFocus()&&document.activeElement?.dataset.blockId;
   root.querySelector('.slides').innerHTML=r.html;silenzia();
   const ridotto=s.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const config={width:s.width,height:s.height,navigationMode:s.navigationMode,embedded:!pubblico,hash:false,history:false,center:true,margin:0,minScale:.01,maxScale:100,view:'slide',scrollActivationWidth:null,
@@ -50,7 +52,9 @@
   // Nell’iframe il media può essere pronto dopo il primo tentativo di autoplay di Reveal.
   if(pubblico||prova){const p=deck.getIndices(),video=deck.getSlideBackground(p.h,p.v)?.querySelector('video');video?.play().catch(e=>{if(video.isConnected&&e.name!=='AbortError')invia('errore',{error:'Video di sfondo non riproducibile. Verifica il formato e il codec.'});});}
   if(pubblico)for(const b of root.querySelectorAll('[data-fonte="true"]')){b.tabIndex=0;b.setAttribute('aria-description','Fonte disponibile: clic destro o Maiusc F10 per aprirla.');}
-  if(pubblico||o.provaAnimazioni)animazioni=PresentaAnimazioniDOM.collega(deck,{ridotto});if(modificaFoglio&&!pubblico){selezione(modificaFoglio);root.dataset.modificaPronta='true';}invia('pronto',{firma:modificaFoglio?.firma,errors:r.errors||[]});segnalaIngombro();
+  if(pubblico||o.provaAnimazioni)animazioni=PresentaAnimazioniDOM.collega(deck,{ridotto});if(modificaFoglio&&!pubblico){selezione(modificaFoglio);root.dataset.modificaPronta='true';
+   if(fuoco&&fuoco===modificaFoglio.selezionato&&document.hasFocus()&&document.activeElement===document.body)elementi().find(b=>b.dataset.blockId===fuoco)?.focus({preventScroll:true});
+  }invia('pronto',{firma:modificaFoglio?.firma,errors:r.errors||[]});segnalaIngombro();
  }
  // La navigazione riusa il documento: le misure devono seguire la slide, non solo la compilazione.
  function contenutoTagliato(b){

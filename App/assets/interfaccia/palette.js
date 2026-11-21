@@ -13,10 +13,18 @@
  function ricorda(v){if(!/^#[a-f0-9]{6}$/i.test(v||''))return;try{localStorage.setItem(CHIAVE,JSON.stringify(C.recenti(recenti(),v)));}catch(_){}}
  /* La griglia Tailwind. Con `recenti` (un elenco), in testa il titoletto «Colori recenti» e una riga di 11 tessere
     GRANDI, DISTANTI e INCOLONNATE come quelle dei colori (stessa griglia, stesse colonne); le vuote sono spente. */
- function griglia({valore,onSelect,recenti:usati}){
+ function griglia({valore,onSelect,recenti:usati,nessuno}){
   const g=E('div',null,'zaino-tailwind');g.setAttribute('role','group');g.setAttribute('aria-label','Palette Tailwind');
   if(usati){
    g.append(E('span','Colori recenti','zaino-recenti-titolo'),E('span'));
+   for(const [v,n] of [['none',nessuno||'Senza colore'],['#ffffff','Bianco'],['#000000','Nero']]){
+    const b=E('button',null,'tbtn'),sw=E('i',null,'zaino-campione');
+    b.type='button';b.dataset.fisso='';b.dataset.colore=v;b.disabled=v==='none'&&!nessuno;
+    b.title=b.disabled?'Impossibile rendere l’oggetto invisibile.':n;b.setAttribute('aria-label',n);
+    b.setAttribute('aria-pressed',String(!b.disabled&&valore?.toLowerCase()===v));
+    if(v!=='none')sw.style.backgroundColor=v;
+    b.append(sw);b.onclick=()=>onSelect(v);g.append(b);
+   }
    for(let i=0;i<C.RECENTI;i++){const v=usati[i],b=E('button',null,'tbtn zaino-recente');b.type='button';b.dataset.recente=String(i);b.disabled=!v;b.title=v?'Colore recente '+(i+1)+' · '+C.etichetta(v)+' · '+v:'Colore recente '+(i+1)+' · ancora vuoto';b.setAttribute('aria-label',b.title);
     if(v){b.dataset.colore=v;b.setAttribute('aria-pressed',String(valore?.toLowerCase()===v));const sw=E('i',null,'zaino-campione');sw.style.backgroundColor=v;b.append(sw);b.onclick=()=>onSelect(v);}g.append(b);}
   }
@@ -36,7 +44,7 @@
     stesso codice»): il titolo, la barra con la PIPETTA, le azioni di chi lo apre (Automatico, Senza bordo…), «Nessuno»,
     Bianco e Nero, poi la griglia coi colori recenti. `apri` lo mette in un popover; la bolla della navbar di PRESENTA lo
     mette nel suo riquadro. azioni: [[testo, fn, premuto?, titolo?]]. prima(): chiude chi lo contiene prima della pipetta. */
- function contenuto({nome,valore,nessuno,neutri=true,azioni=[],onSelect,valido=()=>true,prima=()=>{}}){
+ function contenuto({nome,valore,nessuno,azioni=[],onSelect,valido=()=>true,prima=()=>{}}){
   const box=E('div',null,'zaino-palette-corpo'),bar=E('div',null,'tbar zaino-palette-azioni');
   const scegli=v=>{ricorda(v);onSelect(v);};
   const pick=E('button',null,'tbtn');pick.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 3-3a2.8 2.8 0 0 1 4 4l-3 3M12 4l8 8M14 6 4 16l-2 6 6-2L18 10M5 15l4 4"/></svg>';pick.type='button';pick.dataset.pipetta='';pick.title='Preleva un colore dallo schermo · Esc annulla';pick.setAttribute('aria-label','Pipetta: preleva un colore dallo schermo');
@@ -45,12 +53,11 @@
   bar.append(pick);
   // Ogni bottone ha il suo nome accessibile (come i bottoni di PRESENTA): «Nero», «Automatico», «Senza bordo»…
   for(const [testo,fn,premuto,titolo]of azioni){const b=E('button',testo,'tbtn');b.type='button';b.setAttribute('aria-label',testo);if(premuto!==undefined)b.setAttribute('aria-pressed',String(!!premuto));if(titolo)b.title=titolo;b.onclick=fn;bar.append(b);}
-  for(const [v,n]of [...(nessuno?[['none',nessuno]]:[]),...(neutri?[['#ffffff','Bianco'],['#000000','Nero']]:[])]){const b=E('button',n,'tbtn');b.type='button';b.setAttribute('aria-label',n);b.dataset.colore=v;b.setAttribute('aria-pressed',String(valore===v));b.onclick=()=>scegli(v);bar.append(b);}
-  box.append(E('strong',nome+' · Tailwind'),bar,griglia({valore,onSelect:scegli,recenti:recenti()}));return box;
+  box.append(E('strong',nome+' · Tailwind'),bar,griglia({valore,nessuno,onSelect:scegli,recenti:recenti()}));return box;
  }
- function apri({ancora,nome,valore,nessuno,onSelect,valido=()=>true,neutri=true,azioni=[]}){
+ function apri({ancora,nome,valore,nessuno,onSelect,valido=()=>true,azioni=[]}){
   chiudi(false);const r=ancora.getBoundingClientRect(),p=E('div',null,'popmenu zaino-palette tbar-ctl');p.popover='auto';p.ancora=ancora;p.setAttribute('role','dialog');p.setAttribute('aria-label',nome+' · Tailwind');ancora.setAttribute('aria-expanded','true');ancora.dataset.palette='true';
-  const corpo=contenuto({nome,valore,nessuno,neutri,valido,prima:()=>chiudi(false),azioni:azioni.map(([t,fn,...x])=>[t,()=>{chiudi();if(valido())fn();},...x]),onSelect:v=>{chiudi();if(valido())onSelect(v);}});
+  const corpo=contenuto({nome,valore,nessuno,valido,prima:()=>chiudi(false),azioni:azioni.map(([t,fn,...x])=>[t,()=>{chiudi();if(valido())fn();},...x]),onSelect:v=>{chiudi();if(valido())onSelect(v);}});
   const g=corpo.querySelector('.zaino-tailwind');p.append(corpo);(ancora.closest('dialog[open]')||document.body).append(p);aperto=p;p.showPopover();const b=p.getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.left,innerWidth-b.width-8))+'px';p.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-b.height-8))+'px';p.addEventListener('toggle',e=>{if(e.newState==='closed'){if(aperto===p)aperto=null;if(aperto?.ancora!==ancora)ancora.setAttribute('aria-expanded','false');p.remove();}});const scelto=g.querySelector('.zaino-gradazione~[tabindex="0"]')||g.querySelector('[tabindex="0"]');scelto?.focus({preventScroll:true});scelto?.scrollIntoView({block:'nearest'});
   p.addEventListener('keydown',e=>e.stopPropagation());
  }

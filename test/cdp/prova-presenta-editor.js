@@ -209,16 +209,16 @@ async function riordinaMiniature(da,a,dentro=false){
   await cicloRighelli(1);await click('Testo');await click('Posizione');assert.equal(await c.val('document.querySelectorAll(".presenta-posizioni [data-cella]").length'),9);
   await click('Sfondo');assert.equal(await c.val('document.querySelectorAll('+q('.presenta-campi [aria-label="Titolo della slide"]')+').length'),0);
   assert(!await c.val('!!document.querySelector(".presenta-proprieta-foglio>.presenta-colori>span")'),'Sfondo senza titolo ripetuto');
-  await click('Nuovo colore dello sfondo');await click('sky-500');await click('Bianco');
+  await click('Nuovo colore dello sfondo');await click('sky-500');await click('Nuovo colore dello sfondo');await click('Bianco');
   // Niente più ultimo colore né slot personali (18 novembre 2026): il colore scelto dalla palette va nei COLORI RECENTI del menu comune.
   assert.equal(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti"))[0]'),'#0ea5e9','il colore scelto dalla palette va nei recenti');
-  const misureColore=await c.val('(()=>{const p=document.querySelector(".presenta-personalizzato"),b=document.querySelector("#presentaPane [aria-label=Bianco]");return [p.getBoundingClientRect().height,b.getBoundingClientRect().height];})()');assert.equal(misureColore[0],misureColore[1]);
+  assert(!await c.val('document.querySelector("#presentaPane [aria-label=Bianco]")'),'nel pannello rimane la tavolozza');
   assert(await c.val('parseFloat(getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth)>0'),'cornice sullo sfondo bianco anche con zoom ridotto');
   assert.equal(await c.val('document.querySelectorAll(\'.presenta-slot-colori,#presentaPane [aria-label^="Usa colore"]\').length'),0,'niente slot dei colori personali');
   // «Nuovo colore» apre il menu dei colori comune: pipetta, titoletto «Colori recenti», 11 tessere, la prima è il colore appena usato.
   await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');
   const menu=await c.val(`(()=>{const p=document.querySelector('.zaino-palette:popover-open');return {pipetta:!!p.querySelector('[data-pipetta]'),titolo:p.querySelector('.zaino-recenti-titolo')?.textContent,recenti:[...p.querySelectorAll('[data-recente]')].map(b=>b.dataset.colore||'')};})()`);
-  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Colori recenti',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,11);
+  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Colori recenti',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,8);
   await tessera('.zaino-palette:popover-open [aria-label="rose-500"]');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#f43f5e"');
   assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#f43f5e','#0ea5e9'],'l’ultimo colore usato va in testa');
   await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');
@@ -253,13 +253,13 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.clicca('.presenta-prova-animazioni [aria-label="Chiudi prova"]');await wait('!document.querySelector(".presenta-prova-animazioni")');
   await click('Rimuovi media di sfondo');assert(!await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia'));await click('Annulla nella presentazione');assert.equal(await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId].kind'),'video');await click('Rimuovi media di sfondo');
 
-  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
+  await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');await click('Copia stile');await wait('!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('Nero');await click('Incolla stile');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#0ea5e9"');
   assert.equal(await c.val('getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth'),'0px','nessuna cornice sullo sfondo colorato');
   await click('Testo');await click('Allineamento del testo');await click('Allineamento del testo · Destra');
   await frameWait(`getComputedStyle(document.querySelector('[data-block-id="'+${q(textId)}+'"]')).textAlign==="right"`);
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="title").style.align'),'center','il testo non cambia l’allineamento del titolo');
   await click('Nuovo colore del testo');await click('slate-800');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.color'),'#1e293b');
-  await click('Automatico');assert.equal(await c.val('Object.hasOwn(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style,"color")'),false);
+  assert(!await c.val('document.querySelector("#presentaPane [aria-label=Automatico]")'));
   await click('Alto destra');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.box.y'),7);
   const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');

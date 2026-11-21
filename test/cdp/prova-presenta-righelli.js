@@ -25,6 +25,12 @@ async function righelli(){await c.clicca('#presentaPane [aria-label=Righelli]');
   await aspetta('document.getElementById("uiModal").hasAttribute("open")');await c.val("document.getElementById('umInput').value='Righelli';document.getElementById('umOk').click()");await aspetta('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await c.val('localStorage.removeItem("studia.presenta.passoFrecce")');
   await righelli();
+  await c.clicca('#presentaPane .presenta-mini-menu');await aspetta('!!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');
+  const punto=await c.val('(()=>{const r=document.querySelector("#presentaPane iframe").getBoundingClientRect();return{x:r.right-r.width*.1,y:r.bottom-r.height*.12};})()');
+  for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,...punto,button:'left',clickCount:1});
+  await c.pausa(250);
+  A(!await c.val('!!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")'),'D5 clic sul foglio chiude il menu della miniatura');
+  await righelli();
   for(const tema of ['chiaro','scuro']){
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(300);
    // 1. ALLINEAMENTO al riquadro della percentuale delle frecce.

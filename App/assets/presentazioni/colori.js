@@ -40,10 +40,10 @@
  }
  function sfondoBianco(hex,tema){return ['#ffffff','#fbfbfa'].includes((hex||(tema==='zaino-dark'?'#0f1115':'#fbfbfa')).toLowerCase());}
  /* I COLORI RECENTI del menu dei colori, uno solo per tutta ZAINO (richiesta dell'utente del 18 novembre 2026): al più
-    RECENTI (11, quante le gradazioni di una famiglia Tailwind, così stanno su una riga della griglia), il più nuovo per
+    RECENTI (8, dopo i tre campioni fissi), il più nuovo per
     primo, minuscoli, senza doppioni; ciò che non è un colore esadecimale si scarta. */
- const RECENTI=11,esadecimale=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
- function recenti(lista,nuovo){return [...new Set([nuovo,...(Array.isArray(lista)?lista:[])].filter(esadecimale).map(c=>c.toLowerCase()))].slice(0,RECENTI);}
+ const RECENTI=8,esadecimale=c=>typeof c==='string'&&/^#[a-f0-9]{6}$/i.test(c);
+ function recenti(lista,nuovo){return [...new Set([nuovo,...(Array.isArray(lista)?lista:[])].filter(esadecimale).map(c=>c.toLowerCase()).filter(c=>c!=='#ffffff'&&c!=='#000000'))].slice(0,RECENTI);}
  /* La prima volta, i recenti si ricavano dai vecchi posti dove ZAINO ricordava i colori, perché nessuno vada perso: i
     recenti della penna delle annotazioni (zaino.pdfsegni.colori) e l'ultimo colore e i cinque slot di PRESENTA
     (studia.presenta.colori), tolti dall'interfaccia. Valori rotti o mancanti non contano. */
