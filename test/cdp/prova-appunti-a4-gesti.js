@@ -41,6 +41,13 @@ async function mouse(type,p,buttons=0){await c.invia('Input.dispatchMouseEvent',
   await mouse('mousePressed',punto,1);await mouse('mouseReleased',punto);A(await c.val("!!document.querySelector('.note-figure-menu')&&!!document.querySelector('.note-figure-posizione')"),'clic sopra il testo seleziona il disegno sottostante');
   await c.val("document.querySelector('.note-figure-posizione').focus()");const prima=await c.val("AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4.x");
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await wait(pronto);A.equal(await pagina(),1,'freccia sulla figura non cambia pagina');A(await c.val("AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4.x")>prima,'freccia muove la figura dietro al testo');
+  const coordinate="AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4.x",passi=[];
+  for(const zoom of [100,150]){
+   await c.val(`(()=>{const z=document.querySelector('#noteHost .note-a4-zoom input');z.value=${zoom};z.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+   await wait(pronto);await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}));document.querySelector('.note-figure-posizione').focus()`);
+   const x=await c.val(coordinate);await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await wait(coordinate+'>'+x);passi.push(await c.val(coordinate)-x);
+  }
+  A(Math.abs(passi[0]-passi[1])<.01,'A4: il passo nel foglio è identico al 100% e al 150%: '+q(passi));
   // Il riquadro segue i tratti anche quando cambia lo zoom del banco.
   await c.val("AppuntiFigureUI.chiudi();bancoForma('due-col')");await c.pausa(180);await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);
   A(await c.val(`(()=>{const a=document.querySelector('.note-figure-posizione').getBoundingClientRect(),b=AppuntiFigureUI.rettangolo(document.querySelector(${q(img)}));return Math.abs(a.x-b.x)<1&&Math.abs(a.width-b.width)<1&&Math.abs(a.height-b.height)<1;})()`));

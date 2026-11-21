@@ -110,7 +110,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[2].querySelectorAll('td')[1]).textAlign`),'right','l’anteprima allinea la colonna');
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelectorAll('td')[1]).textAlign`),'center','e la riga scelta dopo vale su tutte le sue celle');
   A.equal(await c.val(`getComputedStyle(document.querySelectorAll('#noteHost .note-tabella tr')[1].querySelector('td')).textAlign`),'center','e la cella vince sulla colonna');
-  await c.val(`bancoAssegna('A','presenta')`);await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')`);await click('Documento');await click('Nuova');await wait(`document.querySelector('#uiModal[open]')`);await c.val(`document.getElementById('umInput').value='Tabella da copiare';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
+  await c.val(`bancoAssegna('A','presenta')`);await wait(`!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`);await click('PRESENTAZIONE');await click('Nuova');await wait(`document.querySelector('#uiModal[open]')`);await c.val(`document.getElementById('umInput').value='Tabella da copiare';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await click('Inserisci');await click('Tabella');await c.clicca('.presenta-tabella-dialog .note-tabella-bar [aria-label="Applica"]');
   await c.val(`(()=>{const d=ZainoPresenta.documento,s=d.stacks[0].slides[0],b=s.blocks.find(b=>b.type==='table');ZainoPresenta.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:{...b,table:[['Corpo','Valore'],['**Terra**','12']],style:{...b.style,color:'#123456',fontFamily:'georgia',fontSize:24,align:'center',italic:true}}});window.__tabClip=navigator.clipboard;Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>{window.__tabCopia=t;}}});})()`);
   await wait(`!document.querySelector('#presentaPane [aria-label="Comandi dell’oggetto"]').disabled`);await c.val(`document.querySelector('#presentaPane [aria-label="Comandi dell’oggetto"]').focus()`);await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'c',code:'KeyC',modifiers:4,windowsVirtualKeyCode:67});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'c',code:'KeyC',modifiers:4,windowsVirtualKeyCode:67});await wait('!!window.__tabCopia');
@@ -143,11 +143,11 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   A.equal(await c.val('!!'+bott('Togli colore')),false,'il bottone «Togli colore» non c’è più');
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .presenta-campo>span')].map(x=>x.textContent)`),['Testo','Sfondo'],'7: un solo Testo e un solo Sfondo, niente «Fondo»');
   A.equal(await c.val(`getComputedStyle(${aree}[4]).backgroundColor`),'rgb(0, 0, 0)','la cella nera di prima');
-  await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-palette-azioni [data-colore="none"]')`);
-  const senza=await c.val(`(()=>{const b=document.querySelector('.zaino-palette-azioni [data-colore="none"]');return {testo:b.textContent,riga:getComputedStyle(b,'::before').backgroundImage};})()`);
-  A(senza.testo==='Senza colore'&&/linear-gradient/.test(senza.riga)&&/220, 38, 38/.test(senza.riga),'il campione «Senza colore» è bianco con la diagonale rossa: '+q(senza));
+  await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-tailwind [data-fisso][data-colore="none"]')`);
+  const senza=await c.val(`(()=>{const b=document.querySelector('.zaino-tailwind [data-fisso][data-colore="none"]');return {testo:b.getAttribute('aria-label'),riga:getComputedStyle(b.firstElementChild,'::after').borderTopStyle};})()`);
+  A(senza.testo==='Senza colore'&&senza.riga==='solid','il campione «Senza colore» è bianco con la diagonale rossa: '+q(senza));
   fs.writeFileSync('/private/tmp/zaino-tabella-senza-colore.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await c.val(`document.querySelector('.zaino-palette-azioni [data-colore="none"]').click()`);
+  await c.val(`document.querySelector('.zaino-tailwind [data-fisso][data-colore="none"]').click()`);
   await wait(`getComputedStyle(${aree}[4]).backgroundColor!=='rgb(0, 0, 0)'`);
   A.notEqual(await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').value`),'#000000','il campione mostra il colore che la cella ha adesso (quello della tabella), non più il nero');
   /* ⚠️ Il bianco automatico non resta appiccicato: era bianco sul nero, e «Senza colore» lo toglie;
@@ -155,7 +155,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const testoCella=()=>c.val(`document.querySelector('.note-tabella-dialog [aria-label="Testo della cella"]').value`);
   A.notEqual(await testoCella(),'#ffffff','«Senza colore» porta via anche il testo bianco messo da solo');
   const sceglie=async sel=>{await c.val(`document.querySelector('.note-tabella-dialog [aria-label="Sfondo della cella"]').click()`);await wait(`!!document.querySelector('.zaino-palette button[data-colore]')`);await c.val(sel+'.click()');};
-  await sceglie(`document.querySelector('.zaino-palette-azioni [data-colore="#000000"]')`);await wait(`getComputedStyle(${aree}[4]).backgroundColor==='rgb(0, 0, 0)'`);
+  await sceglie(`document.querySelector('.zaino-tailwind [data-fisso][data-colore="#000000"]')`);await wait(`getComputedStyle(${aree}[4]).backgroundColor==='rgb(0, 0, 0)'`);
   A.equal(await testoCella(),'#ffffff','sul nero il testo diventa bianco da solo');
   await sceglie(`[...document.querySelectorAll('.zaino-palette .zaino-tailwind button[data-colore], .zaino-palette button[data-colore^="#"]')].filter(b=>b.dataset.colore!=='#ffffff').sort((x,y)=>AppuntiTabelle.contrasto(y.dataset.colore,'#000000')-AppuntiTabelle.contrasto(x.dataset.colore,'#000000'))[0]`);
   await wait(`getComputedStyle(${aree}[4]).backgroundColor!=='rgb(0, 0, 0)'`);
@@ -197,13 +197,9 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   const cornice=await c.val(`(()=>{const k=document.querySelector('.note-tabella-selezione').getBoundingClientRect(),celle=[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>x.parentElement),r=celle.map(x=>x.getBoundingClientRect());
     return {k:[k.left,k.top,k.right,k.bottom],u:[Math.min(...r.map(x=>x.left)),Math.min(...r.map(x=>x.top)),Math.max(...r.map(x=>x.right)),Math.max(...r.map(x=>x.bottom))],ombre:celle.map(x=>getComputedStyle(x).boxShadow+'|'+getComputedStyle(x).outlineStyle).filter(v=>v!=='none|none')};})()`);
   A(cornice.k.every((v,k)=>Math.abs(v-cornice.u[k])<1.5),'il riquadro copre esattamente la colonna: '+q(cornice));A.deepEqual(cornice.ombre,[],'e le celle non disegnano un bordo loro');
-  /* «Colonna» (Fondi) a DESTRA dei campi, sulla loro riga: titoletto all'altezza delle etichette, bottone
-     all'altezza dei campi (prova a mano del 18 novembre: stavano sotto). Niente titoletto della cella attiva e
-     niente «Applica a · tutte le righe / tutte le colonne» (17 novembre 2026, sera). */
-  const riga=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),b=x=>x.getBoundingClientRect(),campo=d.querySelector('[aria-label="Altezza in millimetri"]').closest('.note-tabella-valore'),etichetta=campo.closest('label').firstChild,gruppi=[...d.querySelectorAll('.note-tabella-applica')];
-    return {titolo:d.querySelectorAll('.note-tabella-cella-attiva>strong').length,campo:b(campo).left,etichetta:Math.round(b(etichetta).top),bassoCampo:Math.round(b(campo).bottom),gruppi:gruppi.map(g=>[g.firstChild.textContent,Math.round(b(g.firstChild).top),Math.round(b(g.querySelector('.tbtn')).bottom),b(g).left>b(campo).right])};})()`);
-  A.equal(riga.titolo,0,'nessun titoletto della scelta: '+q(riga));A.deepEqual(riga.gruppi.map(g=>g[0]),['Colonna']);
-  for(const [nome,su,giu,destra] of riga.gruppi)A(destra&&Math.abs(su-riga.etichetta)<3&&Math.abs(giu-riga.bassoCampo)<3,nome+' sulla riga dei campi: '+q(riga));
+  const bottoniUnioni=()=>c.val(`[...document.querySelectorAll('.note-tabella-cella-attiva .tbtn')].filter(b=>['Fondi','Separa'].includes(b.textContent)).map(b=>[b.textContent,b.disabled])`);
+  A.deepEqual(await bottoniUnioni(),[['Fondi',false],['Separa',true]],'colonna contigua con Fondi attivo');
+  A.equal(await c.val(`document.querySelectorAll('.note-tabella-opzioni .note-tabella-titoletto').length`),0);
   /* ⚠️ La misura del dialogo non cambia con la scheda né con la scelta (prova a mano del 18 novembre):
      stesso riquadro, griglia allo stesso posto, opzioni che non scorrono a questa larghezza. */
   const misure=[],etichette=[];

@@ -44,6 +44,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Un pixel di ritocco resta quando un font del catalogo arriva dopo (il bottone del font si rimisura): non sposta un clic. Prima: 45 px.
   await c.pausa(500);const dopo=await c.val(`Math.round(document.querySelector(${q(D+' [data-formato="bold"]')}).getBoundingClientRect().left)`);A(Math.abs(dopo-subito)<=2,'il «G» sta dove stava appena aperta la scheda Testo, la riga non salta: '+subito+' → '+dopo);
   A.deepEqual(await c.val(STATO),VUOTO,'all’apertura niente è scelto');
+ await c.fotoGesti('tabella');
   // Gesti 2 («Sì, ovunque»): all'apertura il fuoco è sulla finestra, non sul pallino dell'angolo come prima.
   A.equal(await c.val(`document.activeElement===document.querySelector(${q(D)})`),true,'all’apertura il fuoco è sulla finestra');
   // La scheda Testo: UN blocco su una riga, senza titoletto; un Font solo; niente «Applica a» (17 novembre, sera).
@@ -55,7 +56,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const fontLargo=await c.val(`(()=>{const b=document.querySelector(${q(D+' [aria-label="Font"]')}),st=getComputedStyle(b),dentro=b.clientWidth-parseFloat(st.paddingLeft)-parseFloat(st.paddingRight),x=document.createElement('canvas').getContext('2d');const w=Object.values(PresentaModello.CARATTERI).map(f=>{x.font=st.fontWeight+' '+st.fontSize+' '+f.css;return x.measureText(f.nome).width;});return {stanno:w.every(v=>v<=dentro+1),scarto:Math.round(dentro-Math.max(...w))};})()`);
   A(fontLargo.stanno&&fontLargo.scarto<=2,'il bottone del font: ogni nome ci sta, e niente di più: '+q(fontLargo));
   // Annulla e Applica: di sola icona nella barra del titolo, e il piede non c'è più.
-  A.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(D)});return {piede:!!d.querySelector('.note-tabella-piede'),barra:[...d.querySelector(':scope>.tbar').children].map(e=>e.getAttribute('aria-label')||e.textContent),icone:['Annulla','Applica'].map(n=>{const b=d.querySelector(':scope>.tbar [aria-label="'+n+'"]');return !!b.querySelector('svg')&&b.textContent.trim()===''&&b.title===n;})};})()`),{piede:false,barra:['Tabella','Stile','','Annulla','Applica'],icone:[true,true]},'Annulla e Applica: icone a destra nella barra del titolo, come in Squig');
+  A.deepEqual(await c.val(`(()=>{const d=document.querySelector(${q(D)});return {piede:!!d.querySelector('.note-tabella-piede'),barra:[...d.querySelector(':scope>.tbar').children].map(e=>e.getAttribute('aria-label')||e.textContent),icone:['Annulla','Applica'].map(n=>{const b=d.querySelector(':scope>.tbar [aria-label="'+n+'"]');return !!b.querySelector('svg')&&b.textContent.trim()===''&&b.title===n;})};})()`),{piede:false,barra:['Tabella','Stile','Comandi della tabella','','Annulla','Applica'],icone:[true,true]},'Annulla e Applica: icone a destra nella barra del titolo, come in Squig');
   const tasto=async(key,code,vk)=>{for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode:vk});};
   const punto=sel=>c.val(`(()=>{const e=document.querySelector(${q(sel)});e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)};})()`);
   const doppio=async sel=>{const p=await punto(sel);for(const n of [1,2])for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'left',clickCount:n});};
@@ -155,7 +156,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
      larghezza è spenta (le colonne si dividono il foglio in proporzione); una cella → la sua riga e la sua colonna;
      più celle in colonne diverse → larghezza spenta. Niente «Applica a» né titoletto della scelta. */
   const MISURE=`(()=>{const d=document.querySelector(${q(D)}),l=d.querySelector('[aria-label="Larghezza in percentuale"]');return {larghezza:!l.disabled,etichette:[...d.querySelectorAll('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,.note-tabella-cella-attiva>strong)')].map(x=>x.textContent)};})()`;
-  A.deepEqual(await c.val(MISURE),{larghezza:false,etichette:['Altezza','Larghezza','Riga']},'riga scelta: la larghezza è spenta; resta «Fondi»');
+  A.deepEqual(await c.val(MISURE),{larghezza:false,etichette:['Altezza','Larghezza']},'riga scelta: la larghezza è spenta; resta «Fondi»');
   const altezza=async v=>{await c.val(`(()=>{const i=document.querySelector(${q(D+' [aria-label="Altezza in millimetri"]')});i.value=${q(v)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`);};
   const alte=()=>c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-pallino[data-asse="riga"]')})].map(p=>Math.round(p.closest('.note-tabella-celle').querySelector('textarea[data-riga="'+p.dataset.i+'"]').parentElement.getBoundingClientRect().height))`);
   await c.clicca(C2);A.equal((await c.val(MISURE)).larghezza,true,'colonna scelta: la larghezza è accesa');
@@ -180,13 +181,16 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
      stessa barra del titolo con le due icone a destra. Si misura qui e si confronta con Squig più sotto. */
   const CORNICE=sel=>`(()=>{const d=document.querySelector(${q(sel)}),s=getComputedStyle(d),r=d.getBoundingClientRect(),b=d.querySelector(':scope>.tbar'),t=b.querySelector('strong'),bs=getComputedStyle(b);return {larga:Math.round(r.width),alta:Math.round(r.height),centrata:Math.abs((r.left+r.right)/2-innerWidth/2)<1&&Math.abs((r.top+r.bottom)/2-innerHeight/2)<1,margine:s.padding,raggio:s.borderRadius,bordo:s.border,fondo:s.backgroundColor,velo:getComputedStyle(d,'::backdrop').backgroundColor,titolo:[getComputedStyle(t).fontSize,getComputedStyle(t).fontWeight,Math.round(t.getBoundingClientRect().left-r.left)].join(' '),barra:[Math.round(b.getBoundingClientRect().height),bs.borderBottom,bs.padding].join(' '),icone:[...b.querySelectorAll(':scope>.tbtn')].filter(x=>x.querySelector('svg')&&!x.textContent.trim()).map(x=>{const q=x.getBoundingClientRect();return Math.round(q.width)+'×'+Math.round(q.height)+' a '+Math.round(r.right-q.right);})};})()`;
   const corniceTabella=await c.val(CORNICE(D));
+  await c.val(`Object.defineProperty(navigator.clipboard,'writeText',{configurable:true,value:async testo=>{window.__copiaTabella=testo;}})`);
+  await c.clicca(D+' [aria-label="Comandi della tabella"]');await c.clicca('.note-tabella-menu:popover-open button');
+  const copiata=await c.val('window.__copiaTabella');await c.val('delete navigator.clipboard.writeText;delete window.__copiaTabella');
   await c.clicca(D+' .note-tabella-bar [aria-label="Applica"]');await wait(`!document.querySelector(${q(D)})`);
   const sorgente=await c.val('NOTES.mde.codemirror.getValue()');A.match(sorgente,/"cells":\[\[\{"font":"Georgia,\\"Times New Roman\\",serif"\},null\]/,'il font della cella sta nell’appunto');
   // Sul foglio A4 dell'appunto: disegnata dallo stesso modulo, col font su quella cella sola.
   await c.val(`AppuntiA4.scegli(NOTES,'a4')`);await wait(`!!document.querySelector('#noteHost .note-a4-paper .note-tabella th')`,'la tabella sul foglio A4 dell’appunto');
   A.deepEqual(await c.val(`[...document.querySelectorAll('#noteHost .note-a4-paper .note-tabella th')].map(e=>/Georgia/.test(getComputedStyle(e).fontFamily))`),[true,false],'e l’appunto la disegna col font su quella cella sola');
   await c.val(`AppuntiA4.scegli(NOTES,'scrittura')`);await wait(`!AppuntiA4.attiva(NOTES)`);
-  const copiata=sorgente.slice(sorgente.indexOf('```zaino-tabella'),sorgente.indexOf('```',sorgente.indexOf('```zaino-tabella')+3)+3);A.match(copiata,/^```zaino-tabella\n\{.*\}\n```$/s);
+  A.match(copiata,/^```zaino-tabella\n\{.*\}\n```$/s);
   /* Una tabella NUOVA ha il font dell'appunto (richiesta dell'utente): in un appunto in Georgia il dialogo mostra
      Georgia e le celle sono in Georgia, e la tabella scritta non ne ha uno suo (lo eredita). Esc, anche con niente
      di scelto, non chiude il dialogo; Annulla sì, senza scrivere niente. */
@@ -232,12 +236,12 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   await c.val(`(async()=>{await noteFlush?.();noteMolla();})()`).catch(()=>{});
 
   // ---- 2. PRESENTA: una tabella degli appunti incollata in una slide ---------------------------
-  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=Documento]")');
-  await c.clicca('#presentaPane [aria-label=Documento]');await c.clicca('#presentaPane .presenta-voci-menu [aria-label="Nuova"]');await wait('document.querySelector("#uiModal[open]")');
+  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=PRESENTAZIONE]")');
+  await c.clicca('#presentaPane [aria-label=PRESENTAZIONE]');await c.clicca('#presentaPane .presenta-voci-menu [aria-label="Nuova"]');await wait('document.querySelector("#uiModal[open]")');
   await c.val("document.querySelector('#umInput').value='Incolla dagli appunti';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');const fc=await foglio();await wait('document.querySelector(".reveal").dataset.modificaPronta==="true"','il foglio pronto',fc);
   A.deepEqual(await tabelle(),[]);
   // Dal PANNELLO: il testo copiato dall'appunto (qui sopra) diventa un blocco nuovo, col font della cella.
-  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,copiata)),true,'l’incolla è stato preso da PRESENTA');
+  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`,copiata)),true,'l’incolla è stato preso da PRESENTA');
   await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==='table')`,'la tabella incollata nella slide');
   let t=await tabelle();A.equal(t.length,1);A.deepEqual(t[0].table,[['Colonna 1','Colonna 2'],['',''],['','']]);A.deepEqual(t[0].tabella,{version:2,cells:[[{font:G},null],[null,null],[{font:'"Courier New",Courier,monospace'},{font:'"Courier New",Courier,monospace'}]]},'la tabella ricca arriva com’era, font delle celle compresi');
   A.equal(await c.val('ZainoPresenta.documento.schemaVersion'),2);A.deepEqual(await toast(),['Tabella incollata dagli appunti.',true]);
@@ -257,15 +261,15 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const detto=await toast();A.equal(detto[1],false,'con gli avvisi il toast non è quello verde');A.match(detto[0],/^Tabella incollata dagli appunti, ma: il testo copiato insieme alla tabella non è stato incollato; il font «Comic Sans MS» non è fra quelli di PRESENTA: la tabella prende quello della slide; il corpo di 9 px è sotto il minimo di una slide: diventa 12 px\.$/);
   // Troppo grande per una slide: si rifiuta dicendo i numeri, e non entra niente.
   const grande='```zaino-tabella\n'+JSON.stringify({version:1,rows:Array.from({length:21},()=>['x','y']),header:true,style:{}})+'\n```';
-  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,grande)),true);await c.pausa(300);
+  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`,grande)),true);await c.pausa(300);
   A.equal((await tabelle()).length,1);A.deepEqual(await toast(),['Una tabella in PRESENTA ha al massimo 20 righe e 10 colonne: questa ne ha 21 e 2.',false]);
   // Ciò che non è una tabella non è affare di questo incolla; e in un campo di testo l'incolla resta del campo.
-  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,'solo parole')),false,'un testo qualunque non viene preso');A.equal((await tabelle()).length,1);
+  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`,'solo parole')),false,'un testo qualunque non viene preso');A.equal((await tabelle()).length,1);
   // ⚠️ La tabella che PRESENTA stessa ha copiato (⌘C sull'oggetto) si incolla come OGGETTO di PRESENTA, non come «tabella dagli appunti».
   const id=await c.val(`ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='table').id`);await c.val(`ZainoPresenta.selezionaOggetto(${q(id)})`);
   await c.val(`document.getElementById('presentaPane').dispatchEvent(new KeyboardEvent('keydown',{key:'c',metaKey:true,bubbles:true,cancelable:true}))`);await c.pausa(300);
   const mia=await c.val(`(()=>{const b=ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==='table'),f=PresentaModello.sfondoSlide(ZainoPresenta.documento,ZainoPresenta.documento.stacks[0].slides[0]).background||'#ffffff';return AppuntiTabelle.scrivi(AppuntiTabelle.daPresenta({...b,style:{...b.style,color:b.style?.color||PresentaModello.contrasto(f)}},ZainoPresenta.documento.settings,f,PresentaModello.CARATTERI[b.style?.fontFamily||ZainoPresenta.documento.settings.fontFamily||'zaino'].css));})()`);
-  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=Documento]')`,mia)),true);await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.filter(b=>b.type==='table').length===2`,'l’oggetto copiato in PRESENTA incollato');
+  A.equal(await c.val(INCOLLA(`document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`,mia)),true);await wait(`ZainoPresenta.documento.stacks[0].slides[0].blocks.filter(b=>b.type==='table').length===2`,'l’oggetto copiato in PRESENTA incollato');
   t=await tabelle();A.equal(t[1].style.fontSize,12,'è l’oggetto di PRESENTA, col suo stile, non una conversione dagli appunti');A.notEqual((await toast())?.[0],'Tabella incollata dagli appunti.');
   console.log('✓ La scelta nel dialogo (clic, doppio clic, Esc che spegne la scelta e non chiude mai, ⌘/Ctrl e Maiuscolo, pallini che si spengono, angolo, segni + e ×, misure che seguono la scelta, campi tarati, font della scelta, font dell’appunto nella tabella nuova, menu Stile con gli stili di TUNING) e tabella degli appunti incollata in una slide dal pannello e dal foglio: ricca, con avvisi, rifiutata se troppo grande, e l’oggetto di PRESENTA resta un oggetto');
  }finally{

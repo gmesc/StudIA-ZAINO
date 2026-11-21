@@ -29,6 +29,7 @@ const $ = id => {
   if (!elementi.has(id)) elementi.set(id, {value:'', innerHTML:'', dataset:{}, focus(){},hasAttribute:()=>true});
   return elementi.get(id);
 };
+Object.assign($('#matPop'),{querySelector:()=>true,showModal(){this.open=true;}});
 const messaggi = [], chiusi = [];
 const ctx = {NOTES:primo, noteStatoAttivo:()=>attivo, corsoAttivo:()=>corso,
   mdbChiudi:(_,s)=>chiusi.push(s), toast:t=>messaggi.push(t), $,

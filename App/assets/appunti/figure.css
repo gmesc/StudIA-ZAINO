@@ -19,7 +19,6 @@
 .note-visual[data-libera=true]:not([data-layer=inline]) .figura{text-align:left!important}
 :is(#noteHost,.note-host) .note-visual img{cursor:move;touch-action:none}
 .note-figure-posizione{position:fixed;box-sizing:border-box;border:2px dashed var(--teal-strong);background:transparent;cursor:move;touch-action:none;padding:0;min-height:24px}
-.note-figure-posizione::before{content:'Trascina · frecce per spostare · Esc per chiudere';position:absolute;bottom:100%;left:0;background:var(--panel);color:var(--ink);font:12px/1.5 var(--font-text);padding:4px 8px;white-space:nowrap}
 @media print{.note-figure-posizione{display:none!important}}
 
 /* Annota occupa il contenuto del banco; nessuna finestra LIM sovrapposta. */

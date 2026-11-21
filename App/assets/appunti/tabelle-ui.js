@@ -262,12 +262,15 @@
    const larg=numero('Larghezza','percentuale','%',col==null?null:Math.round(tab.widths?.[col]??100/n),{min:5,max:95,step:1},v=>{if(v==null||col==null)return true;const ok=cambiaTabella(t=>T.impostaLarghezza(t,col,v));if(ok)disegna();return ok;});
    if(n<2||col==null){larg.input.disabled=true;larg.lab.classList.add('disattivo');larg.lab.setAttribute('aria-disabled','true');larg.lab.title=n<2?'Con una colonna sola la larghezza è tutta la tabella.':'Le colonne si dividono la larghezza del foglio in proporzione: per cambiarne una, scegli una sua cella o il suo numero.';}
    const campi=E('div',null,'presenta-tipografia');if(sa('misure'))campi.append(alt.lab,larg.lab);box.append(campi);
-   const [i0,j0]=SC.posizioni(tab.rows,scelta)[0],u=scelta?.asse==='cella'?T.unioneDi(tab,i0,j0):null;
-   if(x&&sa('unioni')){const {asse,i}=x,tutta=asse==='riga'?[i,0,1,n]:[0,i,tab.rows.length,1],fusa=T.unioneDi(tab,tutta[0],tutta[1]),gia=fusa&&fusa.join()===tutta.join();
-    const b=gia?bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,tutta[0],tutta[1]))){disegna();mostra();}}):bottone('Fondi',()=>{if(cambiaTabella(t=>T.unisci(t,tutta[0],tutta[1],tutta[0]+tutta[2]-1,tutta[1]+tutta[3]-1))){r=tutta[0];c=tutta[1];disegna();mostra();}});
-    b.title=b.textContent+' · '+(asse==='riga'?'riga ':'colonna ')+(i+1);campi.append(gruppo(asse==='riga'?'Riga':'Colonna',b));}
-   else if(u&&sa('unioni')){const sep=bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,i0,j0))){disegna();mostra();}});sep.title='Questa cella torna celle singole';campi.append(gruppo('Celle unite',sep));}
-   else if(!scelta)box.append(E('p','Il numero di una riga o di una colonna la sceglie: «+» e «×» accanto la aggiungono o la tolgono, e trascinato la sposta (o Alt + frecce).','note-tabella-nota'));
+   if(sa('unioni')){
+    const celle=scelta?SC.posizioni(tab.rows,scelta):[],prima=celle[0]||[];
+    const unione=celle.length?T.unioneDi(tab,...prima):null;
+    const gia=unione&&celle.every(([i,j])=>i>=unione[0]&&i<unione[0]+unione[2]&&j>=unione[1]&&j<unione[1]+unione[3]);
+    const contigue=celle.length>1&&(righe.length===1||colonne.length===1)&&celle.length===(righe.at(-1)-righe[0]+1)*(colonne.at(-1)-colonne[0]+1);
+    const fondi=bottone('Fondi',()=>{if(cambiaTabella(t=>T.unisci(t,righe[0],colonne[0],righe.at(-1),colonne.at(-1)))){r=righe[0];c=colonne[0];scelta=SC.cella(r,c);disegna();mostra();}});
+    const separa=bottone('Separa',()=>{if(cambiaTabella(t=>T.separa(t,...prima))){disegna();mostra();}});
+    fondi.disabled=!contigue||!!gia;separa.disabled=!gia;campi.append(fondi,separa);
+   }
    opzioni.append(box);}
   /* ---- Il tratto dei bordi: un menu a bolla con le anteprime (prova a mano del 18 novembre) ----
      Prima era una tendina di parole. Ogni voce disegna la sua linea con lo spessore e il colore della
@@ -309,6 +312,7 @@
      rilegge a ogni apertura: uno stile fatto in TUNING c'è la volta dopo. */
   const esempio={version:1,header:true,rows:[['A','B'],['1','2'],['3','4']]};
   function voceStile(nome,tabella,fa){const b=bottone(nome,()=>{aperto.hidePopover();if(cambiaTabella(fa)){disegna();mostra();}}),sample=E('div',null,'note-tabella-sample');sample.innerHTML=T.html(tabella);b.setAttribute('aria-label',nome);b.prepend(sample);return b;}
+  const comandi=bottone('…',()=>{const voci=E('div',null,'presenta-voci-menu'),copia=bottone('Copia',async()=>{aperto.hidePopover();try{await navigator.clipboard.writeText(T.scrivi(tab));}catch(e){errore.textContent='Copia della tabella non riuscita: '+e.message;}});voci.append(copia);const r=comandi.getBoundingClientRect();popup('note-tabella-menu',voci,r.left,r.bottom);});comandi.setAttribute('aria-label','Comandi della tabella');comandi.setAttribute('aria-haspopup','menu');comandi.classList.add('apre-menu');
   const stile=bottone('Stile',()=>{const menu=E('div',null,'note-tabella-stili-menu'),pronti=E('div',null,'note-tabella-stili');
    for(const tema of Object.values(M.STILI)){const css=M.CARATTERI[tema.font].css,testo=M.contrasto(tema.accento);pronti.append(voceStile(tema.nome,T.daTema(esempio,tema,css,testo),t=>T.daTema(t,tema,css,testo)));}
    menu.append(pronti,E('div',null,'ctx-sep'),E('span','I tuoi stili · TUNING','note-tabella-titoletto'));
@@ -326,7 +330,7 @@
   const icona=(nome,simbolo,fn)=>{const b=bottone('',fn);UiIcone.imposta(b,simbolo,nome);b.setAttribute('aria-label',nome);return b;};
   const applica=icona('Applica','check',()=>{try{o.applica(tab);dialog.close();}catch(e){errore.textContent=e.message;}});
   // La barra del titolo di tutte le finestre (interfaccia/finestra.js): il titolo, «Stile», e in alto a destra la x e la spunta.
-  ZainoFinestra.barra({dentro:bar,titolo:'Tabella',prima:[sa('stile')&&stile],chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});
+  ZainoFinestra.barra({dentro:bar,titolo:'Tabella',prima:[sa('stile')&&stile,comandi],chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});
   sezioni.setAttribute('role','tablist');for(const [id,n]of [['tabella','Tabella'],['testo','Testo'],['bordi','Bordi'],['colore','Colore']].filter(([id])=>id==='bordi'?sa('bordi'):id==='colore'?sa('coloreCelle')||sa('coloreTesto'):true)){const b=bottone(n,()=>{sezione=id;mostra();});b.dataset.sezione=id;b.setAttribute('role','tab');sezioni.append(b);}
   const header=E('label',null,'note-tabella-intestazione'),check=E('input');check.type='checkbox';check.checked=tab.header;check.onchange=()=>{tab.header=check.checked;aggiornaCelle();};header.append(check,E('span','Prima riga di intestazione'));opzioni.id='noteTabellaOpzioni';opzioni.setAttribute('role','tabpanel');
   dialog.setAttribute('aria-label',o.nome);dialog.append(bar,sezioni,opzioni,...(sa('intestazione')?[header]:[]),griglia,errore);dialog.addEventListener('close',()=>dialog.remove(),{once:true});

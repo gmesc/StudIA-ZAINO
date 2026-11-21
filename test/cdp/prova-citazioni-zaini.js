@@ -182,6 +182,7 @@ async function provaCitazioniClip(fileNota){
   await c.val(`apriMateriali(document.querySelector('#noteHost .ncb-mat'),NOTES)`);await wait(`!!document.getElementById('matZaino')`);
   await c.val(`document.getElementById('matZaino').value='biologia';document.getElementById('matZaino').dispatchEvent(new Event('change',{bubbles:true}))`);
   await wait(`!!document.querySelector('#matLista [data-mat="01 Botanica.pdf"]')`);
+ await c.fotoGesti('materiali');
   await c.clicca('#matLista [data-mat="01 Botanica.pdf"]');
   await wait(`document.getElementById('citazioneDialog').open&&!!document.querySelector('#citazionePagine .page[data-page-number="1"] .textLayer span')`);
   assert.equal(await c.val('NOTES.mde.value()'),prima,'scegliere il PDF apre l’anteprima senza inserire');
