@@ -118,3 +118,6 @@ for (const [righe, da] of [[['1. a', '2. b', '3. c'], 1], [['9. a', '10. b', '11
   assert.deepEqual(E.rientra(dentro, da, da, -1), righe, 'e Maiusc+Tab la riporta dov’era');
 }
 console.log('appunti-elenchi: lettura, applica/togli, numeri per livello, segno, albero e HTML, parser, rientri come Obsidian e Tab OK');
+
+assert.equal(E.html(['- [x] Uno','- [ ] Due'],x=>x),'<ul class="el-spunta"><li>Uno</li><li>Due</li></ul>');
+assert.deepEqual(E.applica(['Uno','Due'],0,1,'spunta'),['- [ ] Uno','- [ ] Due']);

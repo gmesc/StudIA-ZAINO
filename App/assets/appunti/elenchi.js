@@ -32,7 +32,9 @@
   /* ⚠️ Una voce VUOTA è una voce: «3. » o «3.» appena battuto Invio. Prima la riga non contava come elenco e l'anteprima
      saltava il numero (e con lui il punto): chi sta scrivendo vede la voce che ha davanti. */
   var RIGA = /^([ \t]*)([-*+]|\d+[.)])(?:([ \t]+)(.*))?$/;
-  var SEGNO = { pallino: '*', trattino: '+' };
+  var SEGNO = { pallino: '*', trattino: '+', spunta: '- [ ]' };
+
+  var SPUNTA = /^\[[ xX]\](?:[ \t]+|$)/;
 
   /** La larghezza del rientro: una tabulazione vale quattro colonne. */
   function larghezza(rientro) { return rientro.replace(/\t/g, '    ').length; }
@@ -49,7 +51,7 @@
     return {
       rientro: m[1], larghezza: w, colonna: w + m[2].length + (m[4] && dopo <= 4 ? dopo : 1),
       tipo: num ? 'ol' : 'ul', segno: m[2],
-      tipoSegno: num ? null : (m[2] === '+' ? 'trattino' : 'pallino'),
+      tipoSegno: num ? null : (SPUNTA.test(m[4] || '') ? 'spunta' : m[2] === '+' ? 'trattino' : 'pallino'),
       numero: num ? parseInt(m[2], 10) : null, testo: m[4] || ''
     };
   }
@@ -79,7 +81,7 @@
       if (r == null || !String(r).trim()) continue;
       var v = leggi(r);
       if (!v) { altro = true; continue; }
-      tipi[v.tipo] = true; n++;
+      tipi[v.tipoSegno === 'spunta' ? 'spunta' : v.tipo] = true; n++;
     }
     if (!n) return null;
     var chiavi = Object.keys(tipi);
@@ -136,11 +138,12 @@
    */
   function applica(righe, da, a, tipo, segno) {
     var out = righe.slice(), toglie = tipoDi(out, da, a) === tipo;
-    var scelto = SEGNO[segno || segnoDi(out, da, a) || 'pallino'];
+    var scelto = tipo === 'spunta' ? SEGNO.spunta : SEGNO[segno || (segnoDi(out, da, a) === 'trattino' ? 'trattino' : 'pallino')];
     for (var i = da; i <= a; i++) {
       var r = out[i];
       if (r == null || !String(r).trim()) continue;
       var v = leggi(r), rientro = v ? v.rientro : (/^[ \t]*/.exec(r)[0]), testo = v ? v.testo : r.slice(rientro.length);
+      if (v && v.tipoSegno === 'spunta') testo = testo.replace(SPUNTA, '');
       if (toglie) { out[i] = rientro + testo; continue; }
       out[i] = rientro + (tipo === 'ol' ? '1.' : scelto) + ' ' + testo;
     }
@@ -230,10 +233,10 @@
        nel file (2, 3, 4… che «Invio» continua a proporre anche dopo un rientro) non devono diventare «1.2.3.4». */
     function lista(l, annidato) {
       var tag = l.tipo;
-      var attr = tag === 'ul' ? (l.segno === 'trattino' ? ' class="el-trattino"' : '')
+      var attr = tag === 'ul' ? (l.segno === 'trattino' ? ' class="el-trattino"' : l.segno === 'spunta' ? ' class="el-spunta"' : '')
         : (!annidato && l.inizio !== 1 ? ' start="' + l.inizio + '" style="--inizio:' + l.inizio + '"' : '');
       return '<' + tag + attr + '>' + l.voci.map(function (v) {
-        return '<li>' + inline(v.testo) + v.figli.map(function (f) { return lista(f, true); }).join('') + '</li>';
+        return '<li>' + inline(l.segno === 'spunta' ? v.testo.replace(SPUNTA, '') : v.testo) + v.figli.map(function (f) { return lista(f, true); }).join('') + '</li>';
       }).join('') + '</' + tag + '>';
     }
     return albero(righe).map(function (l) { return lista(l, false); }).join('');

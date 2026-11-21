@@ -17,13 +17,15 @@
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol){margin-block:.25em 0}
 
 /* Pallino: livello 1 pieno… */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ul:not(.el-trattino)>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.62em;box-sizing:border-box;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ul:not(.el-trattino,.el-spunta)>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.62em;box-sizing:border-box;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 /* …livello 2 vuoto a bordo spesso, livello 3 vuoto a bordo fine; poi si ricomincia (4 pieno, 5 spesso, 6 fine, oltre: fine). */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) ul:not(.el-trattino)>li::before{background:transparent;border:2px solid currentColor}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino)>li::before{background:transparent;border:1px solid currentColor}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino)>li::before{background:currentColor;border:0}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino)>li::before{background:transparent;border:2px solid currentColor}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino)>li::before{background:transparent;border:1px solid currentColor}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) ul:not(.el-trattino,.el-spunta)>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta)>li::before{background:transparent;border:1px solid currentColor}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta)>li::before{background:currentColor;border:0;width:.3em;height:.3em}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta)>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
+:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta)>li::before{background:transparent;border:1px solid currentColor}
+
+ :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ul.el-spunta>li::before{content:"";position:absolute;right:100%;margin-right:.52em;top:.37em;width:.83em;height:.83em;border:1.5px solid currentColor;border-radius:50%;box-sizing:border-box}
 
 /* Trattino: lo stesso a tutti i livelli. */
 :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print) ul.el-trattino>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.86em;box-sizing:border-box;width:.55em;height:0;border-top:2px solid currentColor;background:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}

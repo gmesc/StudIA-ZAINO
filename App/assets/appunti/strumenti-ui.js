@@ -134,7 +134,7 @@
      «Stile del paragrafo» (.note-stili-menu, menuitemradio con fondo verde e spunta); la tendina è un bottone-menu con
      .menu-chevron come la lingua dell'ortografia. */
   const Elenchi=window.AppuntiElenchi;let ultimoSegno='pallino';
-  const elenchi=bottone('Elenchi: puntato o numerato','list',()=>apriElenchi());elenchi.classList.add('note-elenchi');elenchi.setAttribute('aria-haspopup','menu');elenchi.setAttribute('aria-expanded','false');
+  const elenchi=bottone('Elenchi: puntato, numerato o da spuntare','list',()=>apriElenchi());elenchi.classList.add('note-elenchi');elenchi.setAttribute('aria-haspopup','menu');elenchi.setAttribute('aria-expanded','false');
   const marcatore=document.createElement('button');marcatore.type='button';marcatore.className='tbtn note-elenco-marcatore no-disable';marcatore.hidden=true;marcatore.setAttribute('aria-haspopup','menu');marcatore.setAttribute('aria-expanded','false');marcatore.onclick=()=>apriSegno();
   bar.querySelector('.unordered-list')?.replaceWith(elenchi);bar.querySelector('.ordered-list')?.remove();elenchi.after(marcatore);
   const sparse=r=>{const v=[];for(let i=r.da;i<=r.a;i++)v[i]=cm.getLine(i);return v;};
@@ -142,7 +142,7 @@
   function scrivi(nuove,vecchie){cm.operation(()=>{for(let i=0;i<nuove.length;i++)if(nuove[i]!==vecchie[i])cm.replaceRange(nuove[i],{line:i,ch:0},{line:i,ch:vecchie[i].length},'elenco');});}
   function statoElenchi(){
    const r=intervallo(),v=sparse(r),tipo=s.cur?Elenchi.tipoDi(v,r.da,r.a):null,segno=tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null;
-   elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol');elenchi.dataset.elenco=tipo||'';
+   elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol'||tipo==='spunta');elenchi.dataset.elenco=tipo||'';
    marcatore.hidden=tipo!=='ul';if(segno)ultimoSegno=segno;
    if(tipo!=='ul'){/* nascosta, la tendina non porta niente del segno di prima: titolo e contenuto di un elenco che non c'è più sarebbero uno stato fantasma */marcatore.replaceChildren();marcatore.removeAttribute('title');marcatore.removeAttribute('aria-label');delete marcatore.dataset.segno;}
    if(tipo==='ul'){marcatore.replaceChildren();const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');marcatore.append(g);marcatore.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');marcatore.dataset.segno=segno;marcatore.title='Segno dell’elenco: '+segno;marcatore.setAttribute('aria-label',marcatore.title);}
@@ -169,7 +169,7 @@
   }
   function apriElenchi(){
    const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
-   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato']],tipo,t=>{
+   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato'],['spunta','Lista da spuntare']],tipo,t=>{
     if(!testoScrivibile(s)){statoElenchi();return;}
     const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);cm.focus();statoElenchi();
    });
@@ -188,8 +188,8 @@
      rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
   const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
   function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
-  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol')}));
-  elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato o numerato (⌘L · ⌘⌥L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L':'Control+L Control+Alt+L');
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol'),['Shift-'+mod+'-L']:()=>elencoDaTastiera('spunta')}));
+  elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato, numerato o da spuntare (⌘L · ⌘⌥L · ⌘⇧L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L Meta+Shift+L':'Control+L Control+Alt+L Control+Shift+L');
   /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
      suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
      l'elenco, la stessa di Obsidian (cancelletto del 18 novembre 2026). ⚠️ Il Tab di EasyMDE rientrava sempre di 2 spazi,

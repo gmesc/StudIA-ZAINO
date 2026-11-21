@@ -29,7 +29,7 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   // 2. Puntato: menu a scelta unica, righe con il pallino, tendina sulla stessa riga della barra.
   await seleziona('uno\ndue',0,1);
   await c.clicca('#noteHost .note-elenchi');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");
-  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-elenchi-menu:popover-open [role=menuitemradio]')].map(b=>b.dataset.valore+':'+b.getAttribute('aria-checked'))`),['ul:false','ol:false'],'due voci a scelta unica, nessuna scelta');
+  A.deepEqual(await c.val(`[...document.querySelectorAll('.note-elenchi-menu:popover-open [role=menuitemradio]')].map(b=>b.dataset.valore+':'+b.getAttribute('aria-checked'))`),['ul:false','ol:false','spunta:false'],'due voci a scelta unica, nessuna scelta');
   await c.clicca('.note-elenchi-menu:popover-open [data-valore=ul]');await c.pausa(250);
   A.equal(await valore(),'* uno\n* due','puntato: pallino, il segno di prima');
   const g=await c.val(`(()=>{const m=document.querySelector('#noteHost .note-elenco-marcatore'),e=document.querySelector('#noteHost .note-elenchi'),r=x=>x.getBoundingClientRect();return {visibile:!m.hidden,segno:m.querySelector('.note-elenco-segno')?.dataset.segno,chevron:!!m.querySelector('.menu-chevron'),stessaRiga:Math.abs((r(m).top+r(m).height/2)-(r(e).top+r(e).height/2))<=2,dopo:r(m).left>=r(e).right-1,testo:m.textContent.trim()};})()`);
@@ -50,10 +50,11 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   await c.clicca('#noteHost .note-elenco-marcatore');await wait("!!document.querySelector('.note-elenchi-menu:popover-open')");await c.clicca('.note-elenchi-menu:popover-open [data-valore=pallino]');await c.pausa(200);
   // 5b. ⌘L e ⌘⌥L fanno quello che fa il menu, e il suggerimento le nomina come la guida dei tasti (cancelletto del 18 novembre 2026).
   const tastoL=async mod=>{for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'l',code:'KeyL',modifiers:mod,windowsVirtualKeyCode:76});await c.pausa(250);};
-  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').title`),'Elenchi: puntato o numerato (⌘L · ⌘⌥L)','il suggerimento nomina le scorciatoie');
-  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').getAttribute('aria-label')`),'Elenchi: puntato o numerato','il nome accessibile resta senza tasti (stanno in aria-keyshortcuts)');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').title`),'Elenchi: puntato, numerato o da spuntare (⌘L · ⌘⌥L · ⌘⇧L)','il suggerimento nomina le scorciatoie');
+  A.equal(await c.val(`document.querySelector('#noteHost .note-elenchi').getAttribute('aria-label')`),'Elenchi: puntato, numerato o da spuntare','il nome accessibile resta senza tasti (stanno in aria-keyshortcuts)');
   await seleziona('uno\ndue',0,1);await tastoL(4);A.equal(await valore(),'* uno\n* due','⌘L: puntato');
   await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L di nuovo: lo toglie');
+  await seleziona('uno\ndue',0,1);await tastoL(12);A.equal(await valore(),'- [ ] uno\n- [ ] due','⌘⇧L crea la lista da spuntare');await tastoL(12);
   await tastoL(5);A.equal(await valore(),'1. uno\n2. due','⌘⌥L: numerato');
   await seleziona('+ uno\n+ due',0,1);await tastoL(4);A.equal(await valore(),'uno\ndue','⌘L su un elenco a trattini lo toglie, come il menu (EasyMDE rimetteva il pallino)');
   // 5c. Tab e Maiusc+Tab su una voce: rientro fino alla colonna del testo della sorella sopra (3 spazi sotto «1. »), la regola
@@ -84,6 +85,7 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   // I numeri scritti nel file (2, 3, 4…) non contano sotto il primo livello: il markup non porta nessun «start» annidato.
   const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n   2. erewrwer\n      3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
   A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
+ await c.fotoGesti('elenchi');
   const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
   /* Sul FOGLIO A4 i numeri degli elenchi e il primo carattere di un paragrafo non si tagliano (prova a mano del 17 novembre
      2026: «il piede dei numeri 1 ... perde un pezzo, come se venisse croppato dal margine sinistro della pagina»). L'area

@@ -39,6 +39,7 @@
       if(cl.contains('figcap')){n.tag='p';n.didascalia=true;}
       if(tag==='mark'){n.colore=colore(st.getPropertyValue('--ev')||'#fff09b');n.tratto=el.dataset.tratto||'overlay';n.postilla=el.dataset.postilla?el.title:'';}
       if(tag==='ol')n.inizio=+el.getAttribute('start')||1;
+      if(tag==='ul'&&cl.contains('el-spunta'))n.segno='spunta';
       if(tag==='ul'&&cl.contains('el-trattino'))n.segno='trattino';
       if(tag==='ul'||tag==='ol'){n.livello=0;for(let p=el.parentElement;p&&p!==elemento;p=p.parentElement)if(['UL','OL'].includes(p.tagName))n.livello++;}
       if(['table','td','th'].includes(tag)&&el.closest('.note-tabella')){

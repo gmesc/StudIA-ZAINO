@@ -28,6 +28,9 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   assert(rel.includes('https://example.org/a?x=1&amp;y=2')&&!rel.includes('Target="#"'));
   assert(Object.keys(zip).filter(n=>/^word\/media\/.*\.png$/.test(n)).length===1);
   assert(xml.includes('Didascalia')&&xml.includes('Colonna')&&xml.includes('<w:br/>'));
+  const elenchi=unzipSync(await crea({titolo:'Liste',albero:e('root',[e('p',[]),e('p',[e('br')]),e('ul',[e('li',[t('Voce')])],{segno:'spunta'})])}));
+  const pag=strFromU8(elenchi['word/document.xml']);assert.match(pag,/w:after="40"[^>]*w:line="276"/);
+  assert(!pag.includes('<w:br/>'));assert.match(strFromU8(elenchi['word/numbering.xml']),/w:val="◯"/);
   const num=leggi('word/numbering.xml');assert(num.includes('<w:start w:val="3"'));
   assert.equal((xml.match(/<w:numPr>/g)||[]).length,2,'continuazione senza un numero aggiunto');
   assert(foot.includes('Esperimento &amp; fonti')&&foot.includes('PAGE')&&foot.includes('NUMPAGES'));
