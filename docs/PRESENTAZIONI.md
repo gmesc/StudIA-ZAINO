@@ -346,7 +346,7 @@ La regia privata riceve le note della revisione fissata. Il player riceve HTML c
 
 Cambio zaino, rinomina/eliminazione dello zaino, cambio documento, esportazione e presentazione attendono le scritture necessarie. Anche il cambio della cartella vault passa da un flush prima del selettore. Per la chiusura nativa, il main intercetta `close`, richiede il flush al renderer e prosegue soltanto dopo la conferma associata a quella richiesta; non dipende da un `beforeunload` asincrono. Una ricarica con modifiche pendenti viene bloccata e avvia il salvataggio; può essere ripetuta dopo **Salvato**.
 
-Un errore conserva la bozza in memoria e tenta una copia di recupero; se anche quella fallisce lo dice. Cambio contesto e chiusura sono impediti. Una bozza dello stesso documento e della stessa revisione può essere recuperata esplicitamente alla riapertura. L’errore non viene spacciato per un salvataggio riuscito.
+Un errore conserva la bozza in memoria e tenta una copia di recupero. Se anche la copia fallisce, l’editor lo segnala e il documento resta aperto. Dopo aver scritto una copia completa, il comando di apertura può proseguire con una conferma esplicita. Alla riapertura si può scegliere una bozza anche se parte da una revisione precedente.
 
 ## Build, dimostrazione e verifiche
 
