@@ -2466,6 +2466,7 @@
      dell'app sotto i 1243 px circa) si rimettono in colonna, Zaino sotto Utente, col filetto sopra. */
   #settingsModal .set-body{ container:corpo-impostazioni / inline-size; }
   .set-coppia{ display:grid; grid-template-columns:minmax(0,1fr); gap:var(--car-titoletto-sopra) 0; align-items:start; }
+  #settingsModal .set-coppia select{ font-size:var(--menu-field-fs); }
   .set-coppia:not(:has(>.set-pane:not([hidden]))){ display:none; }
   .set-coppia>.set-pane[data-pane="zaino"]{ border-top:1px solid var(--line); padding-top:var(--car-titoletto-sopra); }
   @container corpo-impostazioni (min-width: 1040px){
@@ -17255,7 +17256,8 @@ try{
     document.getElementById('costsClose').addEventListener('click', closeCosts);
     document.getElementById('costsRefresh').addEventListener('click', loadCosts);
     cModal.addEventListener('click', function(e){ if(e.target===cModal) closeCosts(); });
-    document.addEventListener('keydown', function(e){ if(e.key!=='Escape') return;
+    // Esc appartiene prima alla finestra modale in primo piano, anche quando nasce da Impostazioni.
+    document.addEventListener('keydown', function(e){ if(e.key!=='Escape'||e.defaultPrevented||document.querySelector('dialog:modal')) return;
       if(document.documentElement.dataset.costs==='1') closeCosts();
       else if(document.documentElement.dataset.settings==='1') closeSettings(); });
   }

@@ -37,6 +37,17 @@ async function wait(e,che,n=150){for(let i=0;i<n;i++){if(await c.val(e))return;a
    /* «Utente e zaino»: i due pannelli, affiancati o uno sotto l'altro secondo lo spazio, senza sovrapporsi; lo spazio sopra i
       titoletti di una colonna (dal fondo del testo che precede) tutto uguale; scorre la scheda intera, non le colonne. */
    await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=utente]').click()`);await c.pausa(500);
+   const dimensioni=await c.val(`(()=>{
+     const campo=[...document.querySelectorAll('.set-coppia select')].find(e=>e.getClientRects().length);
+     ZainoMenu.apri(campo);
+     const menu=document.querySelector('.menu-bolla:popover-open');
+     const voce=getComputedStyle(menu.querySelector('[role=menuitemradio] span')).fontSize;
+     const misure=[...document.querySelectorAll('.set-coppia select')].filter(e=>e.getClientRects().length).map(e=>getComputedStyle(e).fontSize);
+     const attesa=getComputedStyle(campo).getPropertyValue('--menu-field-fs').trim();
+     ZainoMenu.chiudi();
+     return {misure,voce,attesa};
+   })()`);
+   A(dimensioni.misure.length&&[...dimensioni.misure,dimensioni.voce].every(n=>n===dimensioni.attesa),'Corpo delle tendine Utente e zaino, chiuse e aperte: '+q(dimensioni));
    const coppia=await c.val(`(()=>{const u=document.querySelector('#settingsModal .set-pane[data-pane=utente]'),z=document.querySelector('#settingsModal .set-pane[data-pane=zaino]'),a=u.getBoundingClientRect(),b=z.getBoundingClientRect(),corpo=u.closest('.set-body');
      const spazi=x=>{const tutti=[...x.querySelectorAll('*')],t=tutti.filter(e=>e.matches('.set-sec-h')&&e.getClientRects().length);return t.slice(1).map(e=>{const fondi=tutti.slice(0,tutti.indexOf(e)).filter(p=>!p.contains(e)&&p.getClientRects().length).map(p=>p.getBoundingClientRect()).filter(r=>r.height>0).map(r=>r.bottom);return Math.round(e.getBoundingClientRect().top-Math.max(...fondi));});};
      return {visibili:!u.hidden&&!z.hidden,affiancati:Math.abs(a.top-b.top)<2&&b.left>=a.right,sotto:b.top>=a.bottom-1&&Math.abs(a.left-b.left)<2,sovrapposti:a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom,spaziUtente:spazi(u),spaziZaino:spazi(z),
