@@ -34,7 +34,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   assert(await c.val(`document.querySelector(${q(layer+' [data-segno] path')}).getAttribute('d').includes('Q')`),'la curva è visibile');
   await click('.pdf-segni-bubble [data-parametro=bidirezionale]');await click('.pdf-segni-opzioni [data-valore=true]');await salvato(1);assert.equal((await doc()).segni[0].bidirezionale,true);
   await click('.pdf-segni-bubble [data-parametro=colore]');
-  assert(await c.val(`!document.querySelector('.zaino-palette button[data-colore="#ffffff"]')&&!document.querySelector('.zaino-palette button[data-colore="#000000"]')`),'la palette Annota non mostra i pulsanti Bianco e Nero');
+  assert(await c.val(`!!document.querySelector('.zaino-palette [data-fisso][data-colore="#ffffff"]')&&!!document.querySelector('.zaino-palette [data-fisso][data-colore="#000000"]')`),'la palette Annota mostra i pulsanti Bianco e Nero');
   assert(await c.val(`!document.querySelector('.zaino-palette [data-pipetta]').textContent.trim()&&!!document.querySelector('.zaino-palette [data-pipetta] svg')`),'la pipetta è una icona con tooltip');
   const paletteShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-pdf-palette-icone.png',Buffer.from(paletteShot.result.data,'base64'));
   await click('.zaino-palette button[data-colore="#3b82f6"]');await salvato(1);assert.equal((await doc()).segni[0].colore,'#3b82f6');
@@ -101,7 +101,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   assert.equal((await doc()).segni.at(-1).testo,'È una nota sul PDF modificata');
   await c.val(`document.fonts.ready`);await c.val(`document.querySelector(${q(layer)}).focus()`);await tasto('n','KeyN');
   assert.equal(await c.val(`document.querySelector('#pdfPane [data-tool=postit]').getAttribute('aria-pressed')`),'true','N seleziona Post-it');
-  await traccia(layer,[.35,.18],[.35,.18]);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
+  await traccia(layer,[.35,.18],[.35,.18]);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);await c.fotoGesti('post-it');
   const primaDialogo=await c.val('bancoStato()');await tasto('Enter','Enter',1);assert.deepEqual(await c.val('bancoStato()'),primaDialogo,'il banco non cambia mentre un dialogo è aperto');
   await tasto('p','KeyP');assert.equal(await c.val(`document.querySelector('#pdfPane [data-tool=postit]').getAttribute('aria-pressed')`),'true','le lettere nel testo non cambiano strumento');
   await c.val(`document.querySelector('.pdf-postit-editor textarea').value=${q('Ricorda la fotosintesi.\nLuce, acqua e anidride carbonica.')}`);await tasto('Enter','Enter',4);await salvato(6);
@@ -113,14 +113,14 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
      stessa finestra SOPRA tutto: prima la bolla, rifatta dopo la finestra modale, le stava sopra («nascosta sotto il menu»). */
   const postit=(await doc()).segni.at(-1).id,nodoPostit=layer+' [data-segno="'+postit+'"]';
   const finestraTesto=`(()=>{const d=document.querySelector('.pdf-postit-editor[open]');if(!d)return null;const t=d.querySelector('.tbar>strong'),r=d.getBoundingClientRect(),sopra=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {titolo:t.textContent,corpo:getComputedStyle(t).fontSize,fuoco:document.activeElement===d,bolla:!!document.querySelector('.pdf-segni-bubble:popover-open'),inCima:d.contains(sopra)};})()`;
-  await click(nodoPostit);await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);await c.pausa(200);
-  assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'un clic sul post-it apre «Testo», col fuoco alla finestra e senza la bolla');
-  await click('.pdf-postit-editor[open] .zaino-annulla');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
-  await aspetta(`!!document.querySelector('.pdf-segni-bubble:popover-open [aria-label^="Modifica testo"]')`);
-  await click('.pdf-segni-bubble:popover-open [aria-label^="Modifica testo"]');await aspetta(`!!document.querySelector('.pdf-postit-editor[open]')`);
-  await c.val(`document.querySelector('#pdfFrame').dispatchEvent(new Event('scroll'))`);await c.pausa(200);
-  assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true},'la matita della bolla apre «Testo» sopra tutto, senza la bolla');
-  await click('.pdf-postit-editor[open] .zaino-annulla');await aspetta(`!document.querySelector('.pdf-postit-editor')`);
+  await click(nodoPostit);await c.pausa(250);
+  assert(!await c.val('document.querySelector(".pdf-postit-editor[open],.pdf-segni-bubble:popover-open")'),'il clic singolo seleziona il post-it');
+  const puntoPostit=await c.val(`(()=>{const r=document.querySelector(${q(nodoPostit)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
+  for(const n of [1,2])for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,button:'left',clickCount:n,...puntoPostit});
+  await aspetta('!!document.querySelector(".pdf-postit-editor[open]")');
+  assert.deepEqual(await c.val(finestraTesto),{titolo:'Testo',corpo:'17px',fuoco:true,bolla:false,inCima:true});
+  assert(await c.val('!!document.querySelector(".pdf-postit-editor [aria-label=Opacità]")'));
+  await click('.pdf-postit-editor[open] .zaino-annulla');await aspetta('!document.querySelector(".pdf-postit-editor")');
   assert.equal((await doc()).segni.length,6,'annullare la finestra non cambia i segni');
   // Export tramite il dialogo nativo della fixture, non una scrittura arbitraria del renderer.
   const out=path.join(path.dirname(prima.vault),'annotato.pdf'),profilo=path.join(path.dirname(prima.vault),'dati');fs.writeFileSync(path.join(profilo,'dialogo-salvataggio.json'),JSON.stringify({canceled:false,filePath:out}));

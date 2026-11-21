@@ -39,8 +39,11 @@
   /* ⚠️ Mentre la finestra del testo è aperta la bolla non c'è (gesti 2, 19 novembre 2026: la matita apriva la finestra «nascosta
      sotto il menu»). Una bolla rifatta DOPO la finestra modale (uno scroll, la misura del foglio che cambia) va nello strato
      in cima sopra la finestra. */
-  const sel=selezionato(c);if(!c.attivo||c.gesto||c.scrivendo||(sel&&c.bubbleNascosta===sel.id)||(!sel&&!c.preferenze)||!c.stato){chiudiBubble(c);return;}
+  const sel=selezionato(c);if(sel?.tipo==='postit'||(!sel&&c.tool==='postit')||!c.attivo||c.gesto||c.scrivendo||(sel&&c.bubbleNascosta===sel.id)||(!sel&&!c.preferenze)||!c.stato){chiudiBubble(c);return;}
   const s=sel||{...c.stile,tipo:c.tool==='seleziona'?'penna':c.tool},key=JSON.stringify([sel?.id||'preferenze',s]);
+  const node=sel?c.frame.querySelector('[data-segno="'+sel.id+'"]'):c.preferenzeBtn;
+  const r=node?.getBoundingClientRect(),f=c.frame.getBoundingClientRect();
+  if(!r?.width||sel&&(r.bottom<=Math.max(0,f.top)||r.top>=Math.min(innerHeight,f.bottom)||r.right<=Math.max(0,f.left)||r.left>=Math.min(innerWidth,f.right))){chiudiBubble(c);return;}
   if(c.bubbleKey!==key){
    chiudiBubble(c);c.bubbleKey=key;const p=c.bubble=E('div',null,'pdf-segni-bubble tbar-ctl');p.popover='manual';p.setAttribute('role','dialog');p.setAttribute('aria-label','Aspetto '+nomi[s.tipo]);
    const head=E('div',null,'pdf-segni-bubble-head');head.append(E('strong',sel?nomi[s.tipo]:'Stile di disegno · '+nomi[s.tipo].toLowerCase()));head.title=sel?'Modifica il segno selezionato':'Imposta l’aspetto dei nuovi segni; quelli già disegnati restano invariati.';head.append(iconButton('Chiudi impostazioni','x',()=>nascondiBubble(c),'Esc'));p.append(head);
@@ -62,18 +65,31 @@
    if(sel){const azioni=E('div',null,'pdf-segni-bubble-azioni');if(M.haTesto(s))azioni.append(iconButton('Modifica testo','pencil',()=>testo(c,selezionato(c)),'Doppio clic'));azioni.append(iconButton('Elimina segno','trash-2',()=>elimina(c),'Canc'));p.append(azioni);}
    document.body.append(p);p.showPopover();p.onkeydown=e=>{if(e.key==='Escape'&&!c.menu&&!ZainoPalette.aperta()){e.preventDefault();e.stopPropagation();nascondiBubble(c);}};
   }
-  const node=sel?c.frame.querySelector('[data-segno="'+sel.id+'"]'):c.preferenzeBtn;
-  if(!node?.getBoundingClientRect().width){chiudiBubble(c);return;}
-  const r=node.getBoundingClientRect(),b=c.bubble.getBoundingClientRect(),f=c.frame.getBoundingClientRect();
+  const b=c.bubble.getBoundingClientRect();
   const x=Math.max(0,Math.min(f.left,innerWidth-b.width-16)),y=Math.max(0,f.top),v={width:Math.max(b.width+16,Math.min(f.right,innerWidth)-x),height:Math.max(b.height+16,Math.min(f.bottom,innerHeight)-y)};
   const pos=M.posiziona({x:r.x-x,y:r.y-y,width:r.width,height:r.height},b,v);c.bubble.style.left=(pos.x+x)+'px';c.bubble.style.top=(pos.y+y)+'px';
  }
- function chiediPostit(valore){return new Promise(resolve=>{
+ function chiediPostit(segno,esistente){return new Promise(resolve=>{
   /* La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): il titolo nella barra e, in alto a destra, la
      x (Annulla) e la spunta (Applica); niente piede. ⌘/Ctrl+Invio applica ancora. */
-  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
+  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=segno.testo||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
   function fine(v){d.close();d.remove();resolve(v);}
-  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:()=>fine(input.value)}}).barra,input);d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);
+  const stile={colore:segno.colore,fondo:segno.fondo,fontSize:segno.fontSize,opacita:segno.opacita},campi=E('div',null,'pdf-segni-campi');
+  for(const [k,n] of [['colore','Testo'],['fondo','Sfondo'],['fontSize','Dimensione'],['opacita','Opacità']]){
+   const l=E('label',null,'pdf-segni-campo');l.append(E('span',n));let controllo;
+   if(k==='colore'||k==='fondo'){
+    controllo=bottone('',()=>ZainoPalette.apri({ancora:controllo,nome:n,valore:stile[k],onSelect:v=>{stile[k]=v;ZainoPalette.campione(controllo,v);}}));
+    controllo.classList.add('zaino-colore');ZainoPalette.campione(controllo,stile[k]);
+   }else{
+    controllo=E('select');for(const v of [...new Set([...(k==='fontSize'?[12,16,18,24,32]:[.25,.5,.75,1]),stile[k]])].sort((a,b)=>a-b))controllo.add(new Option(k==='fontSize'?v+' pt':Math.round(v*100)+'%',v));
+    controllo.value=stile[k];controllo.onchange=()=>stile[k]=Number(controllo.value);
+   }
+   controllo.setAttribute('aria-label',n);l.append(controllo);campi.append(l);
+  }
+  const applica=()=>fine({testo:input.value,stile});
+  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:applica}}).barra,input,campi);
+  if(esistente)campi.append(iconButton('Elimina segno','trash-2',()=>fine({elimina:true})));
+  d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applica();}e.stopPropagation();};document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);
  });}
 
  let raf=0;
@@ -86,7 +102,7 @@
  function statoBarra(c){
   const s=c.stato,sel=selezionato(c);c.apri.disabled=!s||!!c.errore;c.apri.setAttribute('aria-pressed',String(c.attivo));c.bar.hidden=!c.attivo;
   c.bar.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool===c.tool)));
-  c.undo.disabled=!s?.prima.length;c.redo.disabled=!s?.dopo.length;c.export.disabled=!s||s.pending>0||!!s.errore;
+  c.preferenzeBtn.disabled=c.tool==='postit';c.undo.disabled=!s?.prima.length;c.redo.disabled=!s?.dopo.length;c.export.disabled=!s||s.pending>0||!!s.errore;
   c.riprova.hidden=!s?.errore;c.status.dataset.errore=String(!!s?.errore);c.status.textContent=s?.errore?'Non salvato':s?.pending?'Salvataggio…':'Salvato';c.status.title=s?.errore||'';
   c.status.setAttribute('aria-label',c.status.textContent);c.status.title=s?.errore||c.status.textContent;aggiornaBubble(c);
  }
@@ -106,10 +122,13 @@
  async function testo(c,segno){
   if(c.scrivendo)return;// un doppio clic dopo il clic che ha già aperto la finestra
   const s=c.stato,doc=c.doc;c.scrivendo=true;chiudiBubble(c);let r;
-  try{r=segno.tipo==='postit'?await chiediPostit(segno.testo):await askText(c.locale?'Testo del disegno':'Testo sul PDF',segno.testo||'');}
+  try{r=segno.tipo==='postit'?await chiediPostit(segno,dati(c).some(x=>x.id===segno.id)):await askText(c.locale?'Testo del disegno':'Testo sul PDF',segno.testo||'');}
   finally{c.scrivendo=false;}
   if(!c.smontata)aggiornaBubble(c);
-  const t=typeof r==='string'?r:r?.testo;if(!t?.trim()||c.stato!==s||c.doc!==doc||c.smontata||c.bloccata)return;
+  if(c.stato!==s||c.doc!==doc||c.smontata||c.bloccata)return;
+  if(r?.elimina){cambia(c,dati(c).filter(x=>x.id!==segno.id));c.selezione='';dipingi(c);statoBarra(c);return;}
+  if(r?.stile){segno={...segno,...r.stile};}
+  const t=typeof r==='string'?r:r?.testo;if(!t?.trim())return;if(r?.stile)Object.assign(c.stile,r.stile);
   cambia(c,dati(c).some(x=>x.id===segno.id)?dati(c).map(x=>x.id===segno.id?{...segno,testo:t}:x):[...dati(c),{...segno,testo:t}]);c.selezione=segno.id;c.tool='seleziona';dipingi(c);statoBarra(c);
  }
  async function carica(c,doc,file,z){
@@ -175,8 +194,7 @@
    else if(c.tool==='penna'){if(g.segno.punti.length<10000)g.segno={...g.segno,punti:[...g.segno.punti,b]};}else{if(ev.shiftKey){if(c.tool==='linea'||c.tool==='freccia'){if(Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1]))b[1]=a[1];else b[0]=a[0];}else{const p=M.vincolaPunto(a,b);b[0]=p[0];b[1]=p[1];}}g.segno={...originale,punti:[a,b]};}dipingi(c);
   }
   function fine(ev){c.annullaGesto=null;layer.removeEventListener('pointermove',move);layer.removeEventListener('pointerup',fine);layer.removeEventListener('pointercancel',fine);c.gesto=null;if(layer.hasPointerCapture(e.pointerId))layer.releasePointerCapture(e.pointerId);if(ev.type==='pointerup'&&g.mossa){c.selezione=g.segno.id;try{cambia(c,g.nuovo?[...dati(c),g.segno]:dati(c).map(s=>s.id===g.segno.id?g.segno:s));}catch(err){avvisa(err);}c.tool='seleziona';}if(g.mossa||g.nuovo)dipingi(c);statoBarra(c);
-   /* Un clic sul post-it, senza trascinarlo né prenderlo per una maniglia, apre la finestra del testo (gesti 2). */
-   if(ev.type==='pointerup'&&!g.mossa&&sel?.tipo==='postit'&&handle==null)testo(c,selezionato(c));}
+  }
   c.annullaGesto=()=>fine({type:'pointercancel'});layer.addEventListener('pointermove',move);layer.addEventListener('pointerup',fine);layer.addEventListener('pointercancel',fine);if(g.nuovo||nuovaSelezione)dipingi(c);statoBarra(c);
  }
  function elimina(c){chiudiBubble(c);if(c.selezione)cambia(c,dati(c).filter(s=>s.id!==c.selezione));c.selezione='';dipingi(c);}
