@@ -423,7 +423,7 @@
     const prova=testoBottone('Prova sfondo','play',provaAnimazioni);prova.lastElementChild.textContent='Prova';/* a schermo «Prova»; nome accessibile e tooltip restano «Prova sfondo», come Audio e Ripeti accanto */comandi.append(prova,b('Rimuovi media di sfondo','trash-2',()=>op({tipo:'sfondoMedia',backgroundMedia:null},{struttura:true})));props.append(comandi);
    }
   /* «Carica sfondo…» di TUNING (18 novembre 2026): sta qui, non nella testata della finestra. */
-  if(window.ZainoTuningDemo?.caricaSfondo){const c=testoBottone('Carica sfondo…','image',()=>window.ZainoTuningDemo.caricaSfondo());c.classList.add('presenta-carica-sfondo');props.append(c);}
+  if(window.ZainoTuningDemo?.caricaSfondo){const c=testoBottone('Sfondi del vault…','image',()=>window.ZainoTuningDemo.caricaSfondo());c.classList.add('presenta-carica-sfondo');props.append(c);}
  }
  function campiSlide(){
   barreAdattive.forEach(f=>f());barreAdattive=[];
@@ -816,7 +816,9 @@
   for(const v of voci)if(typeof v.t==='string')v.t=JSON.parse(v.t);
   if(sostituisci){const tipo=posizione().slide.blocks.find(b=>b.id===sostituisci)?.type;for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(tipo==='image'?'album':tipo))voci.splice(i,1);}
   if(sfondo)for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(sfondo==='image'?'album':'video'))voci.splice(i,1);
-  if(!voci.length){window.toast?.(sfondo==='image'?'Aggiungi prima un’immagine o una GIF a MEDIA → Immagini.':sfondo==='video'?'Aggiungi prima un video a MEDIA → Video.':'Non ci sono ancora parole chiave o media in questo zaino.',false);return;}
+  if(sfondo==='image')voci.push({tipo:'Raccolta',nome:'Sfondi del vault…',label:'Sfondi del vault',raccolta:true});
+  const docId=D.documento?.id,sid=posizione()?.slide.id,z=corso;
+  if(!voci.length){window.toast?.(sfondo==='video'?'Aggiungi prima un video a MEDIA → Video.':'Non ci sono ancora parole chiave o media in questo zaino.',false);return;}
   const scelta=await new Promise(resolve=>{
    const dialog=E('dialog',null,'lim-menu presenta-materiali zaino-modale tbar-ctl'),bar=E('div',null,'tbar'),title=E('strong',sfondo==='image'?'Scegli immagine o GIF di sfondo':sfondo==='video'?'Scegli video di sfondo':'Inserisci dallo zaino');let scelta=null;
    ZainoFinestra.barra({dentro:bar,titolo:title,chiudi:b('Chiudi inserimento','x',()=>dialog.close())});dialog.append(bar);
@@ -824,7 +826,14 @@
     button.append(E('span',v.tipo,'presenta-materiale-tipo'),E('span',v.nome,'presenta-materiale-nome'));if(v.fonte)button.append(E('span',v.fonte,'presenta-materiale-fonte'));
     button.onclick=()=>{scelta=i;dialog.close();};dialog.append(button);}
    dialog.addEventListener('close',()=>{dialog.remove();resolve(scelta);},{once:true});document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
-  });if(scelta!==null)await importa(voci[scelta].t,sostituisci,sfondo);
+  });
+  if(scelta===null)return;
+  if(voci[scelta].raccolta){
+   ZainoSfondiUI.apri({tipo:'slide',conferma:immagine=>{
+    if(D.documento?.id!==docId||posizione()?.slide.id!==sid||corso!==z)throw Error('La slide aperta è cambiata.');
+    op({tipo:'sfondoPersonale',sfondo:immagine},{struttura:true});
+   }});
+  }else await importa(voci[scelta].t,sostituisci,sfondo);
  }
  async function presenta(){const {d,z}=await pronta();if(regia?.stato.presentationId===d.id&&regia.stato.documentRevision===d.revision){await sessione('mostra');return;}const r=await call({azione:'presenta',id:d.id,baseRevision:d.revision},z);regia=r.regia;disegnaGobbo();}
  async function sessione(comando,extra={}){if(!regia)throw Error('Avvia prima una presentazione.');const r=await call({azione:'sessione',sessionId:regia.stato.sessionId,comando,...extra});regia=r.regia;disegnaGobbo();}

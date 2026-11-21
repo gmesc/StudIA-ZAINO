@@ -505,15 +505,17 @@ async function supCaricaSfondo(){
  const N='Dialogo «Carica sfondo» (TUNING)',D='dialog.tuning-sfondo';
  try{await apriImpostazioni('tuning');
   await c.val(`[...document.querySelectorAll('#tuningPane button')].find(b=>b.textContent.trim()==='Mappe')?.click()`);await due();
-  const p=await c.val(`(()=>{const b=[...document.querySelectorAll('#tuningPane button')].find(b=>b.textContent.trim()==='Carica sfondo…');if(!b)return null;b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()`);
-  if(!p)throw Error('in TUNING non c’è il bottone «Carica sfondo…»');
-  await clicIn(p.x,p.y);await wait(`!!document.querySelector(${q(D+'[open]')})`,'il dialogo «Carica sfondo»',40);await c.pausa(200);
+  await c.val(`[...document.querySelectorAll('#tuningPane button')].find(b=>b.textContent==='Nuovo stile').click()`);
+  const w="document.querySelector('.tuning-finestra iframe')?.contentWindow";
+  await wait(w+'?.ZainoTuningAmbiente','l’editor mappa',80);
+  await c.val(`(()=>{const s=${w}.document.querySelector('[data-aspetto=sfondo]');s.value='raccolta';s.dispatchEvent(new Event('change'));})()`);
+  await wait(`!!document.querySelector(${q(D+'[open]')})`,'il dialogo «Carica sfondo»',40);await c.pausa(200);
   const dopo=async()=>{await due();await c.pausa(200);};
   /* «Adattamento» sparisce quando il comportamento è «Pattern»: si prova prima lui, poi il comportamento. */
   await provaTendina(N,sel(D+' select[aria-label="Adattamento dello sfondo"]'),{scegli:true,dopo});
   await provaTendina(N,sel(D+' select[aria-label="Comportamento dello sfondo"]'),{scegli:true,dopo});
  }catch(e){nonRaggiunta(N,'Comportamento, Adattamento','il dialogo non si è lasciato provare: '+String(e&&e.message||e).slice(0,300));}
- await c.val(`document.querySelectorAll('dialog.tuning-sfondo').forEach(d=>d.close())`);
+ await c.val(`document.querySelectorAll('dialog.tuning-sfondo,dialog.tuning-finestra').forEach(d=>d.close())`);
 }
 /* L'iframe di TUNING è un altro documento: lì si guarda soltanto, e si riferisce. */
 async function supTuningIframe(){

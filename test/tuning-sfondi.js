@@ -39,6 +39,24 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-tuning-')),profilo=path.jo
 const con=(c,f)=>Disco.esegui(Sicurezza.privilegi(c,{},ctx),f),raw=JSON.stringify(R.cambia(stato,{tipo:'salva',id:'personale',pacchetto:p}));
 try{
  fs.mkdirSync(profilo);fs.mkdirSync(vault);
+ const raccolta=require('../lib/sfondi-archivio');
+ const lista=()=>con('sfondi:elenco',()=>raccolta.elenco(vault));
+ const importa=immagine=>con('sfondi:salva',()=>raccolta.salva(vault,immagine));
+ assert.deepEqual(lista(),[]);
+ const nome=importa(fondo);
+ assert.equal(importa(fondo),nome);
+ assert.deepEqual(lista(),[nome]);
+ assert.deepEqual(fs.readFileSync(path.join(vault,'SFONDI',nome)),require('./fixtures/presentazioni').png);
+ assert.equal(con('sfondi:leggi',()=>raccolta.leggi(vault,nome)),png);
+ assert.throws(()=>raccolta.leggi(vault,'../altra.png'));
+ assert.throws(()=>con('sfondi:leggi',()=>raccolta.salva(vault,{...fondo,nome:'Altra'})));
+ const omonimo=path.join(vault,'SFONDI','Reticolo.png');
+ fs.writeFileSync(omonimo,'contenuto illeggibile');
+ assert.throws(()=>raccolta.leggi(vault,'Reticolo.png'),/formato immagine/);
+ assert.equal(importa({...fondo,nome:'Reticolo'}),'Reticolo (2).png');
+ assert.equal(fs.readFileSync(omonimo,'utf8'),'contenuto illeggibile');
+ const altroVault=fs.mkdtempSync(path.join(dir,'altro-'));
+ assert.deepEqual(raccolta.elenco(altroVault),[]);
  assert.throws(()=>con('stili:raccolta-salva',()=>Archivio.salva(path.join(profilo,'tuning'),raw)),/negato/,'nel profilo non si scrive più');
  assert.equal(con('stili:raccolta-leggi',()=>Archivio.leggi(archivio)),null);
  assert(con('stili:raccolta-salva',()=>Archivio.salva(archivio,raw)).ok);assert.equal(con('stili:raccolta-leggi',()=>Archivio.leggi(archivio)),raw);

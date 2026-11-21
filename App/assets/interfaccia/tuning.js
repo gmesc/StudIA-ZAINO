@@ -81,7 +81,6 @@
   if(finestra?.open||!consentiUscita())return;corrente={id:crypto.randomUUID(),pacchetto:p,nuovo:true,nascosto:false};apriAmbiente();
  }
  function nuovoQui(){if(preset(tipo))apriPreset(ZainoPreset.nuovo(tipo),true);else nuovo();}
- function caricaSfondo(){ZainoSfondiUI.apri({tipo,conferma:s=>{const p=R.nuovo(tipo);p.nome=s.nome.replace(/\.[^.]+$/,'').slice(0,40)||p.nome;p.stile.sfondoPersonale=s;if(tipo==='mappa')p.stile.sfondo='personale';nuovo(p);}});}
  // Un preinstallato non si modifica: chi lo apre da fuori (ZainoTuning.apri, «Personalizza in TUNING») trova la sua copia da salvare.
  function seleziona(id){if(finestra?.open||!consentiUscita())return;const r=righe.find(r=>r.id===id);if(!r)return;if(errori.has(id)){messaggio(errori.get(id));return;}if(R.preinstallato(r))return nuovo(R.clona(righe,id));corrente=r;apriAmbiente();}
  async function esporta(r){const p=await verifica(r.pacchetto),res=await vault.stili.esporta(p.tipo,JSON.stringify(p));if(res.error)throw Error(res.error);if(res.ok)messaggio('File esportato.');}
@@ -143,12 +142,12 @@
   let p;try{p=JSON.parse((await file.text()).replace(/^\uFEFF/,''));}catch(_){throw Error('JSON non leggibile.');}if(!p||!nomi[p.tipo])throw Error('Il file deve essere uno stile di mappa, slide o navbar.');p=await verifica(p);
   R.cambia({tipo:'salva',id:crypto.randomUUID(),pacchetto:p});tipo=p.tipo;vista='visibili';ricerca='';aggiornaFiltri();await carica();messaggio('Stile importato. Apri … → Modifica per modificarlo.');
  }
- let filtri,tipoSelect,cerca,sfondoButton,nuovoButton,importaButton,mostraLabel;
- function aggiornaFiltri(){sfondoButton.hidden=tipo==='navbar'||preset(tipo);importaButton.hidden=mostraLabel.hidden=preset(tipo);nuovoButton.textContent=NUOVO[tipo]||'Nuovo stile';for(const b of filtri.children)b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));tipoSelect.value=vista;cerca.value=ricerca;}
+ let filtri,tipoSelect,cerca,nuovoButton,importaButton,mostraLabel;
+ function aggiornaFiltri(){importaButton.hidden=mostraLabel.hidden=preset(tipo);nuovoButton.textContent=NUOVO[tipo]||'Nuovo stile';for(const b of filtri.children)b.setAttribute('aria-pressed',String(b.dataset.tipo===tipo));tipoSelect.value=vista;cerca.value=ricerca;}
  function prepara(){
   const testa=E('div',undefined,'tuning-testa'),testi=E('div');testi.append(E('h2','Il tuo ZAINO, il tuo stile'),E('p','Scegli uno stile, personalizzalo e ritrovalo negli editor.','tuning-nota'));
   const az=E('div',undefined,'tuning-toolbar'),file=E('input');file.type='file';file.accept='.json,application/json';file.hidden=true;file.id='tuningFile';file.onchange=()=>{const f=file.files[0];file.value='';importa(f).catch(e=>messaggio(e.message));};
-  sfondoButton=bottone('Carica sfondo…',caricaSfondo);nuovoButton=bottone('Nuovo stile',nuovoQui);importaButton=bottone('Importa stile…',()=>file.click());az.append(nuovoButton,sfondoButton,importaButton);
+  nuovoButton=bottone('Nuovo stile',nuovoQui);importaButton=bottone('Importa stile…',()=>file.click());az.append(nuovoButton,importaButton);
   const kit=bottone('Scarica kit chatbot…',async()=>{kit.disabled=true;messaggio('Scegli dove salvare il kit…');try{const r=await vault.stili.kit();if(r.error)throw Error(r.error);messaggio(r.annullato?'Download annullato.':'Kit salvato. Scompatta lo ZIP: contiene schema, esempi, prompt e guida per la community.');}finally{kit.disabled=false;}});kit.id='tuningKit';kit.title='Schema, esempi, prompt multimodale e guida per la community · ZIP';az.append(kit);
   testa.append(testi,az);filtri=E('div',undefined,'tuning-tipi');filtri.setAttribute('role','group');filtri.setAttribute('aria-label','Tipo di stile');
   for(const [k,n]of Object.entries({...nomi,...NOMI_PRESET})){const b=bottone(n,()=>{if(!consentiUscita())return;tipo=k;corrente=null;aggiornaFiltri();ridisegna();});b.dataset.tipo=k;filtri.append(b);}

@@ -70,7 +70,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
     A.equal(m.output,'','nessun avviso fisso sotto la testata, '+dove);
     if(larga===1440)await foto('tuning-impaginazione-'+tipo);
     if(tipo==='mappa'){
-     A.equal(await c.val(`${W}.document.querySelector('.mappa-aspetto-campi [data-aspetto=sfondo]').closest('label').nextElementSibling?.querySelector('button')?.textContent.trim()`),'Carica sfondo…','«Carica sfondo…» accanto allo Sfondo, nelle impostazioni');
+     A(await c.val(`${W}.document.querySelector('[data-aspetto=sfondo] option[value=raccolta]')!==null`),'la raccolta si apre dalla tendina Sfondo');
      // A 1440 px le impostazioni delle mappe (la misura di riferimento) ci stanno intere; più stretta, l'area scorre.
      if(larga===1440)A.equal(m.scorre,0,'le impostazioni delle mappe, la misura di riferimento, ci stanno intere ('+dove+')');
      const angolo=await c.val(`(()=>{const d=${W}.document,a=d.querySelector('.tuning-angolo'),t=d.querySelector('.mtela'),ra=a.getBoundingClientRect(),rt=t.getBoundingClientRect();return {dentro:t.contains(a),dx:ra.x-rt.x,dy:ra.y-rt.y,bottoni:[...a.querySelectorAll('button')].map(b=>[b.getAttribute('aria-label'),b.textContent.trim(),!!b.querySelector('svg')]),barra:!!d.querySelector('.mtoolbar'),titoletto:!!d.querySelector('#mAspetto summary'),leve:[...d.querySelectorAll('.tuning-impostazioni [data-vista]')].map(e=>e.closest('label').firstChild.textContent)};})()`);
@@ -90,7 +90,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      // Le sezioni affiancate: quella dell'oggetto cliccato (all'apertura il titolo), Sfondo e Righelli, coi titoletti; lo sfondo si carica dalla sua sezione.
      const sez=await c.val(`[...${W}.document.querySelectorAll('.presenta-sezione-affiancata')].map(x=>[x.firstElementChild.textContent,x.getBoundingClientRect().y])`);
      A.deepEqual(sez.map(x=>x[0]),['Titolo','Sfondo','Righelli'],'sezioni affiancate, '+dove);A(sez.every(x=>Math.abs(x[1]-sez[0][1])<1),'sulla stessa riga: '+q(sez));
-     A.equal(await c.val(`!!${W}.document.querySelector('.presenta-sezione-affiancata[data-voce=sfondo] [aria-label="Carica sfondo…"]')`),true,'«Carica sfondo…» nella sezione Sfondo');
+     A.equal(await c.val(`!!${W}.document.querySelector('.presenta-sezione-affiancata[data-voce=sfondo] [aria-label="Sfondi del vault…"]')`),true,'«Carica sfondo…» nella sezione Sfondo');
      // I righelli esterni: in basso e a sinistra della slide, fuori da essa, col quadratino in basso a sinistra.
      const g=await c.val(`(()=>{const d=${W}.document,r=e=>d.querySelector(e).getBoundingClientRect(),f=r('.presenta-anteprima'),x=r('.zaino-righello[data-asse=x]'),y=r('.zaino-righello[data-asse=y]'),a=r('.zaino-righelli-angolo'),l=r('.presenta-lavoro');return {f:{x:f.x,y:f.y,r:f.right,b:f.bottom},x:{x:x.x,y:x.y,r:x.right,b:x.bottom},y:{x:y.x,y:y.y,r:y.right,b:y.bottom},a:{x:a.x,y:a.y,r:a.right,b:a.bottom},l:{x:l.x,y:l.y,r:l.right,b:l.bottom}};})()`);
      vicino(g.x.b,g.l.b,'righello orizzontale in fondo all’anteprima, '+dove);vicino(g.y.x,g.l.x,'righello verticale a sinistra, '+dove);A(g.f.b<=g.x.y+.5&&g.f.x>=g.y.r-.5,'la slide sta fuori dai righelli: '+q(g));vicino(g.a.x,g.l.x,'quadratino a sinistra');vicino(g.a.b,g.l.b,'e in basso');vicino(g.x.r,g.l.r,'il righello arriva al bordo destro, '+dove);

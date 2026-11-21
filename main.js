@@ -813,6 +813,10 @@ ipcMain.handle('crediti:notice',async()=>{
   if(r.canceled||!r.filePath)return {annullato:true};
   return salvaEsportazione(r.filePath,creditiLib.notice(dati),'.txt');
 });
+const sfondiArchivio=require('./lib/sfondi-archivio');
+ipcMain.handle('sfondi:elenco',()=>({nomi:sfondiArchivio.elenco(vaultDir())}));
+ipcMain.handle('sfondi:leggi',(_e,{nome})=>({dati:sfondiArchivio.leggi(vaultDir(),nome)}));
+ipcMain.handle('sfondi:salva',(_e,{sfondo})=>({nome:sfondiArchivio.salva(vaultDir(),sfondo)}));
 /* La raccolta di TUNING sta nel VAULT, in TUNING/ (decisione dell'utente del 18 novembre 2026; prima in userData/tuning, il
    profilo). Alla prima lettura di ogni vault, se il vault non ha ancora TUNING/, si COPIA quella del profilo (il profilo resta
    com'è; una TUNING/ che c'è non si tocca mai): `stili:avviso` lo dice al renderer una volta. Il renderer passa solo il tipo. */

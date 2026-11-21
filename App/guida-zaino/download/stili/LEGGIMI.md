@@ -44,7 +44,7 @@ In **Stile e sfondo** puoi scegliere il tratto **Regolare**, **Squig · a mano**
 
 ## Carica uno sfondo
 
-In **TUNING → Mappe** o **Slide**, scegli **Carica sfondo…** (dentro l’editor di uno stile lo trovi nelle impostazioni: accanto a **Sfondo** nelle mappe, nella sezione **Sfondo** delle slide). Seleziona un file **SVG, PNG, JPEG o WebP** entro **10 MiB**, controlla l’anteprima e premi **Usa sfondo**. Si apre una nuova bozza di stile: assegna il nome e premi la spunta **Salva stile**. Nella finestra **Aspetto** di uno stile esistente trovi lo stesso pulsante per sostituire lo sfondo conservando gli altri dettagli.
+Apri uno stile in TUNING. In Mappe scegli **Sfondo → Sfondi del vault…**. In Slide scegli **Sfondi del vault…** nella sezione Sfondo. Con **+ dal PC** puoi importare un SVG, PNG, JPEG o WebP entro **10 MiB**. Controlla l’anteprima e premi **Usa sfondo**. ZAINO incorpora l’immagine nello stile e ne conserva una copia riutilizzabile in **SFONDI**, accanto a **TUNING** nella cartella dati. Salva lo stile con la spunta. La stessa raccolta è disponibile nelle mappe e in **PRESENTA → Sfondo → Immagine/GIF** degli altri zaini dello stesso vault.
 
 - **Slide:** il frame standard è **1280 × 720, rapporto 16:9**. Per esempio, un’immagine **1920 × 1080** riempie il frame senza deformazioni. **Riempi** conserva le proporzioni e taglia i bordi quando il rapporto è diverso; **Immagine intera** conserva tutto e può lasciare margini. Per presentazioni con misure diverse usa il loro rapporto larghezza/altezza.
 - **Mappe, Pattern:** il tassello si ripete e si muove insieme ai nodi durante spostamento e zoom. Regola la larghezza del tassello; l’altezza mantiene il rapporto originale. È adatto a reticoli e texture ripetibili.
@@ -54,7 +54,7 @@ La scelta Pattern/Immagine fissa è esplicita: il programma non la deduce dal co
 
 Le immagini vengono incorporate nello stile e nel documento: non dipendono dal file originale. Il lato maggiore viene limitato a **2560 px**, mantenendo le proporzioni; l’immagine incorporata non può superare **2 MiB**. Gli SVG vengono convertiti in immagini statiche: non conservano i vettori e non possono contenere script, animazioni o risorse esterne. Converti i testi SVG in tracciati per evitare sostituzioni di font. I file raster possono contenere fino a 36 megapixel.
 
-Uno stile con sfondo personale richiede una versione di ZAINO che mostri **Carica sfondo…**; le versioni precedenti possono rifiutare questi campi anche se il formato resta versione 1. Per chi deve solo presentare, l’esportazione HTML offline include anche lo sfondo.
+Uno stile con sfondo personale richiede una versione di ZAINO che supporti gli sfondi personali; le versioni precedenti possono rifiutare questi campi anche se il formato resta versione 1. Per chi deve solo presentare, l’esportazione HTML offline include anche lo sfondo.
 
 ![Carica sfondo: scelta esplicita fra pattern e immagine fissa.](tuning-sfondo.png)
 
