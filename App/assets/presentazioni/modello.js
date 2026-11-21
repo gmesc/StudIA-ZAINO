@@ -153,9 +153,9 @@
  }
  function limitaArea(box,area){const width=Math.min(box.width,area.width),height=Math.min(box.height,area.height);return {x:Math.max(area.x,Math.min(box.x,area.x+area.width-width)),y:Math.max(area.y,Math.min(box.y,area.y+area.height-height)),width,height};}
  // Le preferenze del gesto restano fuori dal documento e dall’esportazione.
- const PASSI_FRECCE=Object.freeze([.1,.25,.5,1,2,5]);
+ const PASSI_FRECCE=Object.freeze([1,2,5,10,20,50]);
  function passoFrecce(v){const n=Number(v);return PASSI_FRECCE.includes(n)?n:1;}
- function deltaFreccia(tasto,passo=1,veloce=false){const d=passoFrecce(passo)*(veloce?3:1);return ({ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,-d],ArrowDown:[0,d]})[tasto]||null;}
+ function deltaFreccia(tasto,passo=1,veloce=false,larghezza=1280,altezza=720){const d=passoFrecce(passo)*(veloce?3:1);return ({ArrowLeft:[-d*100/larghezza,0],ArrowRight:[d*100/larghezza,0],ArrowUp:[0,-d*100/altezza],ArrowDown:[0,d*100/altezza]})[tasto]||null;}
  function vincolaSpostamento(dx,dy,asse=null){
   if(!Number.isFinite(dx)||!Number.isFinite(dy))throw Error('Spostamento non valido.');
   if(!['x','y'].includes(asse))asse=dx||dy?(Math.abs(dx)>=Math.abs(dy)?'x':'y'):null;

@@ -375,5 +375,15 @@ async function impostazioniRimetti(p) {
     if(${p.chiuse}&&!document.getElementById('settingsModal').hidden)document.getElementById('settingsClose').click();return true;})()`);
 }
 
-module.exports = { collega, invia, val, clicca, punta, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
+async function fotoGesti(nome){
+  const cartella=process.env.ZAINO_FOTO_GESTI;if(!cartella)return;
+  const fs=require('node:fs'),path=require('node:path'),tema=await val('document.documentElement.dataset.theme');
+  fs.mkdirSync(cartella,{recursive:true});
+  try{for(const t of ['chiaro','scuro']){
+    await val('document.documentElement.dataset.theme='+JSON.stringify(t));await pausa(300);
+    const r=await invia('Page.captureScreenshot',{format:'png'});
+    fs.writeFileSync(path.join(cartella,nome+'-'+t+'.png'),Buffer.from(r.result.data,'base64'));
+  }}finally{await val('document.documentElement.dataset.theme='+JSON.stringify(tema||''));}
+}
+module.exports = { fotoGesti, collega, invia, val, clicca, punta, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
   wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, sceltaVisibile, ws: () => ws };

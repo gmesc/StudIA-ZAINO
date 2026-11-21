@@ -61,6 +61,8 @@ const g=D.mappa();assert.equal(g.nodi.length,7);assert.equal(g.nodi.filter(n=>n.
 for(const r of s.stili.filter(r=>r.pacchetto.tipo!=='mappa')){const d=D.presentazione(r.pacchetto);assert.equal(d.stacks.length,r.pacchetto.tipo==='navbar'?1:3,r.pacchetto.nome);assert(d.stacks.every(s=>s.slides.length===3));V.demo(d);V.leggi(JSON.stringify(D.estrai(r.pacchetto,d,d.stacks[0].slides[0])),r.pacchetto.tipo);}
 let d=D.presentazione(p);d.stacks[0].slides[0].blocks[0].style.italic=true;const completo=D.estrai(p,d,d.stacks[0].slides[0]);V.leggi(JSON.stringify(completo),'slide');const altro=D.presentazione(completo);assert(altro.stacks[2].slides[2].blocks[0].style.italic,'il formato conserva le modifiche grafiche del vero editor');
 let vuota=M.crea(crypto.randomUUID());const sid=vuota.stacks[0].slides[0].id;vuota=M.applica(vuota,{tipo:'stilePresentazione',slideId:sid,community:true,tema:{...completo.stile,nome:completo.nome}});vuota=M.applica(vuota,{tipo:'titoloSlide',slideId:sid,title:'Titolo nuovo'});assert(vuota.stacks[0].slides[0].blocks[0].style.italic,'anche un titolo aggiunto dopo eredita lo stile importato');assert(require('../lib/validate').validatePresentazione(vuota).ok);
+assert(d.stacks[0].slides[0].blocks.some(b=>b.type==='navbar'));
+assert(!vuota.stacks[0].slides[0].blocks.some(b=>b.type==='navbar'),'D11: il formato corrente dello stile Slide non trasferisce la navbar della demo');
 assert.throws(()=>V.demo({...d,assets:{externa:{}}}));
 { // Indietro e Avanti della navbar: in tondo, nell'ordine della presentazione.
  const nav=D.presentazione({...p,tipo:'navbar',stile:S.navbar(M.modelloComune('navbar'))}),ids=M.posizioni(nav).map(x=>x.slide.id);

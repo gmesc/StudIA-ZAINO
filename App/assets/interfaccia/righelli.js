@@ -75,9 +75,9 @@
  /* host: l'elemento (position:relative) dove stanno la slide e i righelli. rettangolo(): la slide in px rispetto a
     host. leggi()/scrivi(g): le guide dello stile. selezione(): il riquadro dell'oggetto selezionato o null. oggetti():
     i riquadri della slide. Restituisce aggiorna() (da chiamare quando la slide si sposta o cambia) e lo stato. */
- function crea({host,rettangolo,leggi,scrivi,selezione=()=>null,oggetti=()=>[]}){
+ function crea({host,rettangolo,leggi,scrivi,selezione=()=>null,oggetti=()=>[],magnetiche=()=>true}){
   let st=stato(),gesto=null,sopra=null;const R=SPESSORE;
-  const righello=asse=>{const c=E('canvas',null,'zaino-righello');c.dataset.asse=asse;c.setAttribute('role','img');return c;};
+  const righello=asse=>{const c=E('canvas',null,'zaino-righello');c.dataset.asse=asse;c.title='Linee guida: trascinale fuori dai righelli, doppio clic per cancellarle.';c.setAttribute('role','img');return c;};
   const rx=righello('x'),ry=righello('y'),angolo=E('button',null,'zaino-righelli-angolo'),strato=E('div',null,'zaino-guide'),velo=E('div',null,'zaino-righelli-velo'),cartello=E('span',null,'zaino-guida-valore'),croce=E('i',null,'zaino-origine');
   angolo.type='button';angolo.setAttribute('aria-label','Origine dei righelli');angolo.setAttribute('aria-haspopup','menu');angolo.setAttribute('aria-keyshortcuts','Shift+F10');
   rx.setAttribute('aria-label','Righello orizzontale: trascina verso l’alto per una linea guida orizzontale');ry.setAttribute('aria-label','Righello verticale: trascina verso destra per una linea guida verticale');
@@ -109,7 +109,7 @@
    const g=leggi()||{x:[],y:[]};
    for(const asse of ['x','y'])(g[asse]||[]).forEach((perc,i)=>{const l=E('i',null,'zaino-guida');l.dataset.asse=asse;l.dataset.indice=String(i);l.style[asse==='x'?'left':'top']=perc+'%';l.title=(asse==='x'?'Linea guida verticale · x ':'Linea guida orizzontale · y ')+etichetta(valore(asse,perc,st))+' px · trascina per spostarla, doppio clic per cancellarla';strato.append(l);});
    const o=origine(st),[W,H]=st.risoluzione;croce.style.left=o.x/W*100+'%';croce.style.top=(100-o.y/H*100)+'%';
-   angolo.title='Origine '+(st.origine.modo==='angolo'?'in basso a sinistra (0,0)':st.origine.modo==='centro'?'al centro della slide':'personale')+' · slide '+W+'×'+H+' px, tacche ogni '+st.passo+' px\nClic: origine al centro o in basso a sinistra · trascina: sposta l’origine · doppio clic: 0,0 · clic destro: misura e passo';
+   angolo.title='Quadratino: origine (clic destro: misura e passo). '+(st.origine.modo==='angolo'?'in basso a sinistra (0,0)':st.origine.modo==='centro'?'al centro della slide':'personale')+' · slide '+W+'×'+H+' px, tacche ogni '+st.passo+' px\nClic: origine al centro o in basso a sinistra · trascina: sposta l’origine · doppio clic: 0,0 · clic destro: misura e passo';
    angolo.dataset.origine=st.origine.modo;
   }
   // Durante un trascinamento le linee non si rifanno: si perderebbe quella presa.
@@ -129,7 +129,7 @@
   // Una guida: tirata fuori da un righello (i = -1, linea nuova) o presa dalla slide (i = il suo indice, si sposta lei).
   function trascinaGuida(e){
    if(gesto?.tipo!=='guida'||!muove(e))return;
-   const asse=gesto.asse,p=perc(asse,e),r=aggancia(asse,p,st,{riferimenti:riferimenti(oggetti())[asse],soglia:soglia(asse)}),dentro=p>=-.5&&p<=100.5;gesto.perc=dentro?Math.max(0,Math.min(100,r.perc)):NaN;
+   const asse=gesto.asse,p=perc(asse,e),r=magnetiche()?aggancia(asse,p,st,{riferimenti:riferimenti(oggetti())[asse],soglia:soglia(asse)}):{perc:p,agganciato:false},dentro=p>=-.5&&p<=100.5;gesto.perc=dentro?Math.max(0,Math.min(100,r.perc)):NaN;
    let l=gesto.linea;if(!l){l=gesto.linea=E('i',null,'zaino-guida zaino-guida-nuova');l.dataset.asse=asse;strato.append(l);}
    l.classList.add('zaino-guida-presa');l.style.visibility=dentro?'':'hidden';l.dataset.agganciata=String(r.agganciato);l.style[asse==='x'?'left':'top']=gesto.perc+'%';
    mostraCartello(e,dentro?(asse==='x'?'x ':'y ')+etichetta(valore(asse,gesto.perc,st))+(r.agganciato?' · agganciata':''):(gesto.i>=0?'Lascia qui per cancellarla':'Fuori dalla slide'));
@@ -183,8 +183,8 @@
   angolo.addEventListener('contextmenu',e=>{e.preventDefault();if(destro)destro.apri=true;else apriMenu(e.clientX,e.clientY);});
   angolo.addEventListener('pointerup',e=>{if(e.button!==2||!destro)return;const {apri}=destro;destro=null;if(apri)apriMenu(e.clientX,e.clientY);});
   angolo.addEventListener('keydown',e=>{if(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'){e.preventDefault();const r=angolo.getBoundingClientRect();apriMenu(r.right,r.top);}});
-  new ResizeObserver(aggiorna).observe(host);
-  return {aggiorna,get stato(){return st;},set stato(v){st=stato(v);aggiorna();}};
+  const osservatore=new ResizeObserver(aggiorna);osservatore.observe(host);
+  return {aggiorna,chiudi:()=>osservatore.disconnect(),get stato(){return st;},set stato(v){st=stato(v);aggiorna();}};
  }
  return Object.assign(api,{crea});
 }));

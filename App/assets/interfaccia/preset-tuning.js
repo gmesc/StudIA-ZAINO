@@ -86,19 +86,34 @@
  function leggi(tipo,raw){
   def(tipo);let s;try{s=JSON.parse(String(raw).replace(/^﻿/,''));}catch(_){throw Error('I preset di TUNING ('+tipo+') non sono leggibili. Il file è conservato.');}
   if(!s||typeof s!=='object'||s.formato!==FORMATO||s.tipo!==tipo||!Array.isArray(s.voci))throw Error('File dei preset non valido ('+tipo+'). Il file è conservato.');
-  if(s.versione!==VERSIONE)throw Error('I preset di TUNING ('+tipo+') sono di una ZAINO più recente. Il file è conservato.');
+  if(s.versione!==VERSIONE&&!(tipo==='disposizione'&&s.versione===2))throw Error('I preset di TUNING ('+tipo+') sono di una ZAINO più recente. Il file è conservato.');
   const k=Object.keys(s).find(k=>!['formato','versione','tipo','voci'].includes(k));if(k)throw Error('Campo «'+k+'» dei preset sconosciuto: serve una ZAINO più recente.');
   const ids=new Set(),nomi=new Set(),voci=s.voci.map(v=>{
    if(!v||typeof v!=='object')throw Error('Voce dei preset non valida ('+tipo+').');
    const k=Object.keys(v).find(k=>!['id','nome','valore'].includes(k));if(k)throw Error('Campo «'+k+'» di un preset sconosciuto: serve una ZAINO più recente.');
    if(typeof v.id!=='string'||!ID.test(v.id)||protetto(tipo,v.id)||ids.has(v.id))throw Error('Identificatore di un preset non valido ('+tipo+').');
    const n=nome(v.nome);if(nomi.has(chiave(n)))throw Error('Due preset si chiamano «'+n+'».');ids.add(v.id);nomi.add(chiave(n));
-   try{return {id:v.id,nome:n,valore:valida(tipo,v.valore)};}catch(e){throw Error('Preset «'+n+'»: '+e.message);}
+   try{
+    let valore=v.valore;
+    if(s.versione===2){
+     const {spazioPx,...zone}=valore;
+     if(!Number.isFinite(spazioPx)||Object.hasOwn(zone,'spazio'))throw Error('Spazio in pixel non valido.');
+     valore={...zone,spazio:spazioPx/7.2};
+    }
+    return {id:v.id,nome:n,valore:valida(tipo,valore)};}catch(e){throw Error('Preset «'+n+'»: '+e.message);}
   });
   return {formato:FORMATO,versione:VERSIONE,tipo,voci};
  }
  // Una voce per riga di chiavi, nello stesso ordine: il file si legge in un diff.
- function scrivi(s){const testo=JSON.stringify({formato:FORMATO,versione:VERSIONE,tipo:s.tipo,voci:s.voci.map(v=>({id:v.id,nome:v.nome,valore:v.valore}))},null,1)+'\n';leggi(s.tipo,testo);return testo;}
+ function scrivi(s){
+  const layout=s.tipo==='disposizione',voci=s.voci.map(({id,nome,valore})=>{
+   if(!layout)return {id,nome,valore};
+   const {spazio,...zone}=valida(s.tipo,valore);
+   return {id,nome,valore:{...zone,spazioPx:spazio*7.2}};
+  });
+  const testo=JSON.stringify({formato:FORMATO,versione:layout?2:VERSIONE,tipo:s.tipo,voci},null,1)+'\n';
+  leggi(s.tipo,testo);return testo;
+ }
  function elenco(s){return [...preset(s.tipo),...s.voci.map(v=>({...copia(v),protetto:false}))];}
  /* Un nome che nessun altro preset dello stesso tipo ha (preinstallati compresi, maiuscole a parte):
     «Griglia (copia)», poi «Griglia (copia) 2»… accorciando la base se il numero non ci sta. */

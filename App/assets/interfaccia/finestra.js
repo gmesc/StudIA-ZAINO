@@ -52,5 +52,15 @@
   // come il Tab del browser: un campo di testo raggiunto col Tab ha il suo testo selezionato
   if(p.matches('input:is([type=text],[type=search],[type=url],[type=email],[type=number],:not([type])),textarea'))p.select?.();
  },true);
- window.ZainoFinestra={barra,icona,fuoco};
+ function chiediConferma(titolo,messaggio,azione){
+  return new Promise(resolve=>{
+   const d=document.createElement('dialog'),testo=document.createElement('p');
+   d.className='zaino-modale tbar-ctl zaino-conferma';d.setAttribute('aria-label',titolo);testo.textContent=messaggio;
+   const fine=ok=>{if(d.open)d.close();d.remove();resolve(ok);};
+   d.append(barra({titolo,chiudi:{nome:'Annulla',fn:()=>fine(false)},conferma:{nome:azione,fn:()=>fine(true)}}).barra,testo);
+   d.addEventListener('cancel',e=>{e.preventDefault();fine(false);});
+   document.body.append(d);d.showModal();fuoco(d);
+  });
+ }
+ window.ZainoFinestra={barra,icona,fuoco,chiediConferma};
 })();

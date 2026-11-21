@@ -65,9 +65,9 @@ const differita=()=>{let resolve,reject;return {promise:new Promise((r,j)=>{reso
  assert.deepEqual(M.vincolaSpostamento(3,-20),{dx:0,dy:-20,asse:'y'});
  assert.deepEqual(M.vincolaSpostamento(3,50,'x'),{dx:3,dy:0,asse:'x'},'l’asse resta fermo finché si tiene Maiusc');
  assert.deepEqual(M.vincolaSpostamento(0,0),{dx:0,dy:0,asse:null});
- assert.deepEqual(M.deltaFreccia('ArrowRight',.25),[.25,0]);
- assert.deepEqual(M.deltaFreccia('ArrowUp',2,true),[0,-6]);
- assert.deepEqual(M.deltaFreccia('ArrowLeft',NaN),[-1,0]);
+ assert.deepEqual(M.deltaFreccia('ArrowRight',5,false,1000,500),[.5,0]);
+ assert.deepEqual(M.deltaFreccia('ArrowUp',2,true,1000,500),[0,-1.2]);
+ assert.deepEqual(M.deltaFreccia('ArrowLeft',NaN),[-100/1280,0]);
  assert.equal(M.deltaFreccia('a',1),null);
  for(const p of M.PASSI_FRECCE)assert.equal(M.passoFrecce(p),p);
  for(const p of [null,0,-1,100,'rotto'])assert.equal(M.passoFrecce(p),1);

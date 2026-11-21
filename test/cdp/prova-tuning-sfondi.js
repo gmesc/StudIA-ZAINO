@@ -54,7 +54,7 @@ async function frame(){const url=await c.val(W+'.document.querySelector("#presen
   await campo('Adattamento dello sfondo','contain');await premi('Usa sfondo');await editor();await campo('Nome dello stile','Carta slide UI');const player=await frame();await wait('!!document.querySelector(".presenta-carta")',player);await wait('[...document.querySelectorAll(".presenta-carta")].every(i=>i.complete&&i.naturalWidth===128)',player);A.equal(await player.val('getComputedStyle(document.querySelector(".presenta-carta")).objectFit'),'contain');await wait(W+'.document.querySelector(".presenta-mini-scena img.presenta-carta")?.naturalWidth===128||'+W+'.document.querySelector(".presenta-mini-scena").style.backgroundImage.includes("data:image/")');await foto('slide-sfondo-personale');await salva();
   await reload();const riaperti=await c.val('ZainoRaccolta.elenco(null,true)');A.equal(riaperti.find(r=>r.id===nav.id).pacchetto.nome,'Percorso personale UI');A.equal(riaperti.find(r=>r.pacchetto.nome==='Carta slide UI').pacchetto.stile.sfondoPersonale.adatta,'contain');
   await c.val('cambiaZaino("storia",true);bancoForma("uno");bancoAssegna("A","presenta")');
-  await wait('zainoAttivo()==="storia"&&!!document.querySelector("#presentaPane [aria-label=Documento]")');
+  await wait('zainoAttivo()==="storia"&&!!document.querySelector("#presentaPane [aria-label=PRESENTAZIONE]")');
   presentazione=await c.val('(async()=>{const r=await vault.presentazioni.comando({azione:"crea",corso:"storia",title:"Sfondo condiviso"});await ZainoPresenta.apri(r.documento.id);return r.documento.id;})()');
   await c.val('ZainoPresenta.selezionaOggetto("")');
   await c.clicca('#presentaPane [aria-label="Immagine/GIF di sfondo"]');

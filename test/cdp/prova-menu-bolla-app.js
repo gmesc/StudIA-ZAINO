@@ -365,9 +365,9 @@ async function campiPresenta(superficie,opz={}){
 }
 async function supPresenta(){
  const N='PRESENTA';
- await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')`,'PRESENTA a schermo');
+ await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')`,'PRESENTA a schermo');
  if(!await c.val('!!ZainoPresenta.documento')){
-  await comando('Documento');await comando('Nuova');await wait(`!!document.querySelector('#uiModal[open]')`,'il nome della presentazione');
+  await comando('PRESENTAZIONE');await comando('Nuova');await wait(`!!document.querySelector('#uiModal[open]')`,'il nome della presentazione');
   await c.val(`document.querySelector('#umInput').value='Giro delle tendine';document.querySelector('#umOk').click()`);await wait('!!ZainoPresenta.documento','la presentazione nuova');
  }
  S.doc=await c.val('ZainoPresenta.documento.id');
@@ -423,13 +423,13 @@ async function supPresenta(){
   if(!await c.val('!!'+E))nonRaggiunta(N+' · bolla dell’oggetto','Peso dell’oggetto','nella bolla aperta da «Comandi dell’oggetto» il select non c’è: '+q(await c.val(`[...document.querySelectorAll('.presenta-bubble select')].map(s=>s.getAttribute('aria-label'))`)));
   else await provaTendina(N+' · bolla dell’oggetto',E,{scegli:true,porta:apri,dopo:async()=>{await due();await c.pausa(350);}});
  });
- await prova('Aspetto nel popover',async()=>{
-  await scegli(O.testo);
-  const apri=async()=>{if(await c.val(`!!document.querySelector('.presenta-aspetto-popup:popover-open')`))return;if(!await c.val(`!!document.querySelector('.presenta-bubble:popover-open')`)){await comando('Comandi dell’oggetto');await wait(`!!document.querySelector('.presenta-bubble:popover-open')`,'la bolla dell’oggetto',40);}await comando('Aspetto dell’oggetto');await wait(`!!document.querySelector('.presenta-aspetto-popup:popover-open')`,'il popover dell’aspetto',40);await c.pausa(200);};
-  await apri();await provaTendina(N+' · Aspetto nel popover',`document.querySelector('.presenta-aspetto-popup select[aria-label="Fusione"]')`,{scegli:true,porta:apri,dopo:async()=>{await due();await c.pausa(350);}});
+ await prova('Fusione accanto ai colori',async()=>{
+  await scegli(O.testo);await provaTendina(N+' · Fusione',`document.querySelector('.presenta-colori select[aria-label="Fusione"]')`,{scegli:true,dopo:due});
  });
  await prova('bolla di scrittura',async()=>{
-  await scegli(O.testo);await comando('Scrivi sul foglio');await wait(`!!document.querySelector('.presenta-bubble:popover-open select[aria-label="Peso delle parole"]')`,'la bolla di scrittura',60);await c.pausa(400);
+  await scegli(O.testo);const foglio=await collegaFoglio();
+  try{await foglio.fval(`document.querySelector('[data-block-id="'+${q(O.testo)}+'"]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`);}finally{foglio.ws.close();}
+  await wait(`!!document.querySelector('.presenta-bubble:popover-open select[aria-label="Peso delle parole"]')`,'la bolla di scrittura',60);await c.pausa(400);
   /* Il peso vale per le parole SCELTE: si sceglie tutto il testo, come con Cmd+A, sennò non c'è niente da cambiare. */
   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'a',code:'KeyA',windowsVirtualKeyCode:65,modifiers:4,...(type==='keyDown'?{commands:['selectAll']}:{})});await c.pausa(400);
   await provaTendina(N+' · bolla di scrittura',`document.querySelector('.presenta-bubble select[aria-label="Peso delle parole"]')`,{scegli:true,dopo:async()=>{await due();await c.pausa(350);},fuocoAltrove:'dopo un formato PRESENTA rimette il fuoco sul foglio, dove si sta scrivendo'});
@@ -454,7 +454,7 @@ async function supTabella(){
 }
 /* ---- I dialoghi dei componenti: Squig e Drawably ------------------------------------------------ */
 async function supComponenti(){
- await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')&&!!ZainoPresenta.documento`,'PRESENTA con la presentazione di prova');
+ await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')&&!!ZainoPresenta.documento`,'PRESENTA con la presentazione di prova');
  const dopo=async()=>{await due();await c.pausa(300);};
  for(const [N,voce,D,scelta] of [['Dialogo «Componenti Squig»','Da Squig','.squig-dialog:not(.drawably-dialog)','.squig-scelta'],['Dialogo «Componenti Drawably»','Da Drawably','.drawably-dialog','.drawably-scelta']]){
   try{
@@ -624,7 +624,7 @@ async function supDialoghi(){
  const dopo=async()=>{await due();await c.pausa(350);};
  await chiudiTutto();
  try{
-  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=Documento]')&&!!ZainoPresenta.documento`,'PRESENTA');
+  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')&&!!ZainoPresenta.documento`,'PRESENTA');
   await c.val(`ZainoPresenta.selezionaOggetto('@stile')`);await due();await c.pausa(300);
   /* Dal 18 novembre 2026 «Stili della community…» non sta più nella sezione STILE (gli stili si importano in TUNING): il dialogo
      si apre qui direttamente, per provarne la tendina. */
@@ -650,6 +650,13 @@ async function supDialoghi(){
    guarda che lì la freccia lo sposti davvero (sennò la prova non proverebbe niente); poi, con lo stesso
    oggetto scelto e col fuoco ancora sulla slide, si apre una tendina con un clic vero e si premono le
    quattro frecce: la posizione dell'oggetto deve restare quella. */
+async function collegaFoglio(){const WS=require('ws');
+  const url=await c.val(`document.querySelector('#presentaPane iframe').src`),bersagli=await(await fetch('http://localhost:'+(process.env.STUDIA_PORTA||8999)+'/json')).json(),b=bersagli.find(x=>x.type==='iframe'&&x.url===url);
+  if(!b)throw Error('l’iframe della slide non è fra i bersagli di CDP');
+  const ws=new WS(b.webSocketDebuggerUrl);await new Promise((ok,ko)=>{ws.once('open',ok);ws.once('error',ko);});let n=0;const attese=new Map();ws.on('message',raw=>{const m=JSON.parse(raw);if(m.id){attese.get(m.id)?.(m);attese.delete(m.id);}});
+  const fval=async expression=>{const m=await new Promise(r=>{const id=++n;attese.set(id,r);ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});if(m.result.exceptionDetails)throw Error(q(m.result.exceptionDetails));return m.result.result.value;};
+  return {ws,fval};
+}
 async function supFrecce(O){
  const N='PRESENTA · frecce a bolla aperta',WS=require('ws');
  const esito={superficie:N,tendina:'Peso del carattere, con l’oggetto «testo» scelto sulla slide',chi:'select[aria-label="Peso del carattere"]',esito:'',differenze:[],note:[],foto:[],posto:{},voci:0,gesto:'frecce'};ESITI.push(esito);
@@ -657,10 +664,7 @@ async function supFrecce(O){
  try{
   await chiudiTutto();await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!ZainoPresenta.documento`,'la presentazione di prova');
   await c.val(`ZainoPresenta.selezionaOggetto(${q(O.testo)})`);await due();await c.pausa(400);
-  const url=await c.val(`document.querySelector('#presentaPane iframe').src`),bersagli=await(await fetch('http://localhost:'+(process.env.STUDIA_PORTA||8999)+'/json')).json(),b=bersagli.find(x=>x.type==='iframe'&&x.url===url);
-  if(!b)throw Error('l’iframe della slide non è fra i bersagli di CDP');
-  ws=new WS(b.webSocketDebuggerUrl);await new Promise((ok,ko)=>{ws.once('open',ok);ws.once('error',ko);});let n=0;const attese=new Map();ws.on('message',raw=>{const m=JSON.parse(raw);if(m.id){attese.get(m.id)?.(m);attese.delete(m.id);}});
-  const fval=async expression=>{const m=await new Promise(r=>{const id=++n;attese.set(id,r);ws.send(JSON.stringify({id,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});if(m.result.exceptionDetails)throw Error(q(m.result.exceptionDetails));return m.result.result.value;};
+  const collegamento=await collegaFoglio();ws=collegamento.ws;const fval=collegamento.fval;
   const pronta=async()=>{for(let i=0;i<60;i++){if(await fval(`document.querySelector('.reveal')?.dataset.modificaPronta==='true'&&document.querySelector('.reveal').dataset.bloccato==='false'`))return;await c.pausa(80);}throw Error('la slide non è pronta alla modifica');};
   const box=()=>c.val(`JSON.stringify(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.id===${q(O.testo)}).style.box)`);
   const sulFoglio=async()=>{await pronta();await fval(`document.querySelector('[data-block-id="'+${q(O.testo)}+'"]').focus({preventScroll:true})`);await c.pausa(120);};

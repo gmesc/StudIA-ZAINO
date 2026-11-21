@@ -2616,15 +2616,15 @@
     font-family:inherit; padding:0 .2rem; }
   .pdfpag :is(#pdfPagIn,#pdf2PagIn,.fonte-pagina-input,#citazionePaginaIn)[hidden]{ display:none; }
   /* selettore dei materiali da citare */
-  #matPop{ width:min(460px,94vw); padding:.5rem; }
+  #matPop{width:min(760px,94vw)}
   #matPop input{ width:100%; border:1px solid var(--line); color:var(--ink); padding:.4rem .5rem; font-size:13px; margin-bottom:.4rem; }
   #matLista{ max-height:300px; overflow:auto; display:flex; flex-direction:column; gap:1px; }
   .mat-voce{ display:flex; align-items:baseline; gap:.5rem; width:100%; text-align:left; border:0; background:transparent;
     cursor:pointer; font-family:inherit; font-size:12px; color:var(--ink); padding:.35rem .45rem; }
   .mat-voce:hover{ background:color-mix(in srgb, var(--teal) 14%, var(--panel)); }
   .mat-voce .mat-num{ font-weight:700; font-size:11px; color:var(--teal-strong); min-width:22px; }
-  .mat-voce .mat-nome{ flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .mat-voce .mat-tipo{ font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); white-space:nowrap; }
+  .mat-voce .mat-nome{ font-size:15px;flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mat-voce .mat-tipo{ font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); white-space:nowrap; }
   /* ===== Guida alla formattazione (dal «?» della barra dell'editor) ===== */
   #guidaModal,#creditsModal,#riquadriModal{ position:fixed; inset:0; z-index:230; display:flex; align-items:center; justify-content:center; background:rgb(0 0 0 / .35); padding:1.5rem; }/* il velo di tutte le finestre */
   #guidaModal[hidden],#creditsModal[hidden],#riquadriModal[hidden]{ display:none!important; }
@@ -9642,6 +9642,7 @@ function tendinaViva(sel, opt){
 }
 
 function closePops(){
+  if(document.getElementById('matPop')?.open)document.getElementById('matPop').close();
   window.ZainoPalette?.chiudi(false);
   document.querySelectorAll('[id^=notePdf][aria-expanded]').forEach(function(b){b.setAttribute('aria-expanded','false');});
   znavAiutoChiudi();
@@ -9661,7 +9662,7 @@ function closePops(){
      vista da un altro lato: togliergli `open` lo farebbe sparire lasciando il
      colore acceso sulla pagina — cioè ricreerebbe esattamente lo stato invisibile
      che si è appena finito di togliere, per un click sul «+» dello zoom. */
-  ['#noteExportMenu','#albumCercaPop','#albumOrdineMenu','#calloutMenu','#emojiPop','#helpPop','#matPop','#mappaPop','#bancoPop','#fontiBolla','#searchPop','#zainiMenu','#zainoPop','#pdfDocPop','#pdfSommarioPop','#plMediaPop','#pittorePop','#stratiPop']
+  ['#noteExportMenu','#albumCercaPop','#albumOrdineMenu','#calloutMenu','#emojiPop','#helpPop','#mappaPop','#bancoPop','#fontiBolla','#searchPop','#zainiMenu','#zainoPop','#pdfDocPop','#pdfSommarioPop','#plMediaPop','#pittorePop','#stratiPop']
     .forEach(function(s){ var e=$(s); if(e) e.removeAttribute('open'); });
   /* ⚠️ Il menu della selezione e la sua barra non si chiudono togliendo un
      attributo: hanno uno stato in una CLASSE (`open`, `aperta`) e due funzioni
@@ -12282,7 +12283,7 @@ function disegnaMateriali(){
       return '<button type="button" class="mat-voce" data-mat="'+escHtml(m.name)+'" data-tipo="'+escHtml(m.tipo)+'" data-num="'+escHtml(m.num||'')+'">'+
         '<span class="mat-num">'+escHtml(m.num||'--')+'</span>'+
         '<span class="mat-nome">'+escHtml(m.name)+'</span>'+
-        '<span class="mat-tipo">'+escHtml(misuraMateriale(m))+(m.fatto||modoAttivo()==='zaino'?'':' · non elaborato')+'</span></button>';
+        '<span class="mat-tipo">'+escHtml([misuraMateriale(m),$('#matZaino').selectedOptions[0]?.textContent,m.tipo==='pdf'?'p. '+(MATERIALI.zaino===corsoAttivo()&&ANTEPRIMA.file===m.name?(ANTEPRIMA.page||1):1):''].filter(Boolean).join(' · '))+(m.fatto||modoAttivo()==='zaino'?'':' · non elaborato')+'</span></button>';
     }).join('');
   });
   grid.innerHTML=html;
@@ -12295,8 +12296,10 @@ function apriMateriali(anchorEl, destinazione, opt={}){
   var pop=$('#matPop'); if(!pop) return;
   var s=$('#matCerca'); if(s) s.value=''; MATERIALI.filtro='';
   $('#matLista').innerHTML='<div class="ep-empty">Carico l’elenco…</div>';
-  popAt(pop, anchorEl);
-  caricaMateriali().then(function(){ disegnaMateriali(); setTimeout(function(){ if(s && pop.hasAttribute('open')) s.focus(); },20); }).catch(function(e){$('#matLista').textContent='Non riesco a leggere i materiali: '+e.message;});
+  closePops();
+  if(!pop.querySelector('.zaino-modale-barra'))pop.prepend(ZainoFinestra.barra({titolo:'Cita un materiale',chiudi:{nome:'Chiudi',fn:()=>pop.close()}}).barra);
+  pop.showModal();s?.focus();
+  caricaMateriali().then(function(){ disegnaMateriali(); }).catch(function(e){$('#matLista').textContent='Non riesco a leggere i materiali: '+e.message;});
 }
 
 /** Scelto un materiale: chiede minuto o pagina, prefillati con l'anteprima se combacia. */
@@ -14051,7 +14054,7 @@ document.addEventListener('click',function(e){
      lo si usa. `closePops()` chiude anche il menu della selezione, quindi
      senza questa eccezione il 🔗 si spegneva e si portava via la superficie da
      cui era stato premuto — cambiavi idea e dovevi riselezionare la frase. */
-  if(!(e.target.closest && (e.target.closest('.popmenu,[data-palette]')||e.target.closest('[id^=notePdf]')||e.target.closest('.ncb-callout')||e.target.closest('.ncb-emoji')||e.target.closest('.ncb-mat,[data-presenta-action=fonte]')||e.target.closest('#mVista')||e.target.closest('#bancoBtn')||e.target.closest('#mappaSvg .mfonte')||e.target.closest('#albumCerca')||e.target.closest('#albumOrdine')||e.target.closest('#searchBtn')||e.target.closest('#searchRes')||e.target.closest('#zainoScegli')||e.target.closest('#pdfDoc')||e.target.closest('.ctx-cita')))) closePops();
+  if(!(e.target.closest && (e.target.closest('.popmenu,[data-palette],#matPop')||e.target.closest('[id^=notePdf]')||e.target.closest('.ncb-callout')||e.target.closest('.ncb-emoji')||e.target.closest('.ncb-mat,[data-presenta-action=fonte]')||e.target.closest('#mVista')||e.target.closest('#bancoBtn')||e.target.closest('#mappaSvg .mfonte')||e.target.closest('#albumCerca')||e.target.closest('#albumOrdine')||e.target.closest('#searchBtn')||e.target.closest('#searchRes')||e.target.closest('#zainoScegli')||e.target.closest('#pdfDoc')||e.target.closest('.ctx-cita')))) closePops();
   var esporta=e.target.closest && e.target.closest('[data-note-export]');
   if(esporta){noteExportScegli(esporta.dataset.noteExport);return;}
   var a=e.target.closest && e.target.closest('.myotes a[data-note]');
@@ -17193,7 +17196,7 @@ try{
       });
     })();
     function openSettings(){ document.documentElement.dataset.settings='1'; sModal.hidden=false; ZainoFinestra.fuoco(sModal.querySelector('.media-card')); loadKeys(); }
-    function closeSettings(){ if(window.ZainoTuning&&!ZainoTuning.consentiUscita())return; document.documentElement.dataset.settings=''; sModal.hidden=true; }
+    async function closeSettings(){ if(window.ZainoTuning&&!await ZainoTuning.consentiUscita())return; document.documentElement.dataset.settings=''; sModal.hidden=true; }
     sBtn.hidden=false;
     sBtn.addEventListener('click', openSettings);
     document.getElementById('settingsClose').addEventListener('click', closeSettings);
@@ -17277,8 +17280,8 @@ try{
     var esc=escHtml;
 
     /* --- 1. schede --- */
-    function showTab(name){
-      if (name!=='tuning'&&modal.dataset.tuning==='true'&&window.ZainoTuning&&!ZainoTuning.consentiUscita())return;
+    async function showTab(name){
+      if (name!=='tuning'&&modal.dataset.tuning==='true'&&window.ZainoTuning&&!await ZainoTuning.consentiUscita())return;
       /* «zaino» non è più una scheda: sta con «utente» (gesti 2). Una scheda ricordata «zaino» apre «utente». */
       if (!['utente','tuning','ai','sicurezza'].includes(name)) name='utente';
       modal.querySelectorAll('.set-tab').forEach(function(t){ t.setAttribute('aria-selected', String(t.dataset.tab===name)); });
@@ -20886,9 +20889,10 @@ function mappaRinomina(id){
   // Il solo zoom non basta: anche il viewBox adatta la mappa al riquadro.
   var matrice=rect.getScreenCTM();
   var tipo=MappaDisegna.tipografiaNodo(nodo, {
-    fsNodo:MAPPA.vista.fsNodo, font:MappaAspetto.font(MAPPA.vista.aspetto)
+    aspetto:MAPPA.vista.aspetto, fsNodo:MAPPA.vista.fsNodo, font:MappaAspetto.font(MAPPA.vista.aspetto)
   }, matrice ? Math.hypot(matrice.c, matrice.d) : 1);
   c.style.font=tipo.peso+' '+tipo.fs+'px '+tipo.font;
+  c.style.textAlign=MAPPA.vista.aspetto?.allineamentoNodo||'center';c.style.lineHeight=MAPPA.vista.aspetto?.interlineaNodo||'';
   c.hidden=false;
   c.style.left=Math.round(r.left-t.left)+'px';
   c.style.top=Math.round(r.top-t.top)+'px';
@@ -22831,11 +22835,12 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 </script>
 <div id="calloutMenu" class="popmenu" role="menu" aria-label="Tipo di riquadro"></div>
 <div id="helpPop" class="popmenu" role="dialog" aria-label="Esempi di cosa scrivere"></div>
-<div id="matPop" class="popmenu" role="dialog" aria-label="Cita un materiale">
+<dialog id="matPop" class="zaino-modale tbar-ctl" aria-label="Cita un materiale">
   <label for="matZaino">Zaino della fonte</label><select id="matZaino" aria-label="Zaino della fonte"></select>
   <label for="matCerca">Cerca un materiale</label><input id="matCerca" type="search" placeholder="Cerca fra i materiali: numero, nome, tipo…" autocomplete="off">
   <div id="matLista"></div>
-</div>
+  <small>Scegli un materiale. Per i PDF puoi indicare la pagina.</small>
+</dialog>
 
 <!-- guida alla formattazione: si apre dal «?» della barra dell'editor -->
 <!-- gli stili dei riquadri: si apre da «Personalizza» in fondo al menu 📜 -->
@@ -23468,9 +23473,11 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/interfaccia/stili-ui.js"></script>
 <link rel="stylesheet" href="assets/interfaccia/stili.css">
 <script src="assets/interfaccia/sfondi-ui.js"></script>
+<script src="assets/interfaccia/righelli.js"></script>
 <script src="assets/interfaccia/tuning-preset.js"></script>
 <script src="assets/interfaccia/tuning.js"></script>
 <link rel="stylesheet" href="assets/interfaccia/tuning.css">
+<link rel="stylesheet" href="assets/interfaccia/righelli.css">
 <script src="assets/presentazioni/documento.js"></script>
 <script src="presentazioni-player/scrittura.js"></script>
 <script src="assets/presentazioni/barra.js"></script>

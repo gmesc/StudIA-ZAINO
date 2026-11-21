@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Stile ZAINO · versione 1",
+  "title": "Stile ZAINO",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -8,7 +8,10 @@
       "const": "zaino-stile"
     },
     "versione": {
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
     },
     "tipo": {
       "enum": [
@@ -91,6 +94,48 @@
         "properties": {
           "stile": {
             "$ref": "#/definitions/navbar"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tipo": {
+            "const": "mappa"
+          },
+          "stile": {
+            "anyOf": [
+              {
+                "required": [
+                  "pesoNodo"
+                ]
+              },
+              {
+                "required": [
+                  "interlineaNodo"
+                ]
+              },
+              {
+                "required": [
+                  "allineamentoNodo"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "versione": {
+            "const": 2
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "versione": {
+            "const": 1
           }
         }
       }
@@ -253,6 +298,33 @@
         },
         "bordiColorati": {
           "const": 1
+        },
+        "pesoNodo": {
+          "enum": [
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900
+          ]
+        },
+        "interlineaNodo": {
+          "enum": [
+            1,
+            1.15,
+            1.25,
+            1.5,
+            2
+          ]
+        },
+        "allineamentoNodo": {
+          "enum": [
+            "left",
+            "center",
+            "right"
+          ]
         }
       },
       "minProperties": 1

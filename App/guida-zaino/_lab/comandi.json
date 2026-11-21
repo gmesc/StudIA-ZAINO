@@ -1101,7 +1101,7 @@
     "items": [
       {
         "numero": 1,
-        "nome": "Documento",
+        "nome": "PRESENTAZIONE",
         "descrizione": "Apre i comandi per creare, rinominare, salvare, esportare o eliminare la presentazione.",
         "box": [
           1.8518518518518516,
@@ -1109,7 +1109,7 @@
           28.607253086419753,
           67.5
         ],
-        "selector": ".blocco[data-blocco='A'] button[title='Documento']"
+        "selector": ".blocco[data-blocco='A'] button[title='PRESENTAZIONE']"
       },
       {
         "numero": 2,

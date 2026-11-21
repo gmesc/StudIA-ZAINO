@@ -79,8 +79,8 @@ async function frameVal(expr){
   const pacchetto=await c.val('ZainoRaccolta.elenco("slide",true).find(r=>r.pacchetto.nome==='+q(nome)+').pacchetto');A.deepEqual(pacchetto.stile.guide,{x:[50],y:[30]},'le guide sono nello stile salvato');
   await c.val('document.getElementById("settingsClose").click()');await wait('document.getElementById("settingsModal").hidden');
   // 8. In PRESENTA: lo stile applicato porta le guide, che si vedono e agganciano un oggetto trascinato.
-  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=Documento]")');
-  await c.clicca('#presentaPane [aria-label=Documento]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova"]');
+  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector("#presentaPane [aria-label=PRESENTAZIONE]")');
+  await c.clicca('#presentaPane [aria-label=PRESENTAZIONE]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova"]');
   await wait('document.getElementById("uiModal").hasAttribute("open")');await c.val("document.getElementById('umInput').value='Guide';document.getElementById('umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   await c.val(`ZainoPresenta.modifica({tipo:'stilePresentazione',slideId:ZainoPresenta.slideSelezionata,tema:{...${q(pacchetto.stile)},nome:${q(pacchetto.nome)}},community:true,tutte:true},{struttura:true})`);
   for(let i=0;i<60&&!(await frameVal('document.querySelectorAll(".presenta-guide-stile i").length'));i++)await c.pausa(100);

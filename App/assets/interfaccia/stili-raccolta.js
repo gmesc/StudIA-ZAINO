@@ -7,8 +7,12 @@
   function leggiSalvato(){const api=root.vault?.stili;if(!api?.raccoltaLeggi)return localStorage.getItem(R.CHIAVE);const r=api.raccoltaLeggi();if(r.error)throw Error(r.error);return r.testo;}
   function scrivi(s){const raw=JSON.stringify(s),api=root.vault?.stili;if(api?.raccoltaSalva){const r=api.raccoltaSalva(raw);if(!r.ok)throw Error(r.error||'Raccolta non salvata.');}else localStorage.setItem(R.CHIAVE,raw);}
   root.ZainoRaccolta={
-   leggi(){const raw=leggiSalvato();if(raw!==null)return R.leggi(raw);
-    const precedente=localStorage.getItem(R.CHIAVE),stato=precedente===null?R.iniziale(k=>localStorage.getItem(k)):R.leggi(precedente);scrivi(stato);return stato;},
+   leggi(){const raw=leggiSalvato();if(raw!==null){
+     const s=R.leggi(raw);
+     if(s.stili.some(r=>r.nascosto)){for(const r of s.stili)r.nascosto=false;scrivi(s);root.toast?.('Gli stili nascosti sono di nuovo disponibili.');}
+     return s;
+    }
+    const precedente=localStorage.getItem(R.CHIAVE),stato=precedente===null?R.iniziale(k=>localStorage.getItem(k)):R.leggi(precedente);if(stato.stili.some(r=>r.nascosto)){for(const r of stato.stili)r.nascosto=false;root.toast?.('Gli stili nascosti sono di nuovo disponibili.');}scrivi(stato);return stato;},
    cambia(op){const nuovo=R.cambia(this.leggi(),op);scrivi(nuovo);root.dispatchEvent(new Event('zaino-stili-cambiati'));return nuovo;},
    preinstallato:R.preinstallato,
    nuovo:tipo=>R.nuovo(tipo,root.ZainoRaccolta.elenco(null,true)),
@@ -19,7 +23,7 @@
 })(globalThis,function(S,A,M,Q){
  'use strict';
  const CHIAVE='zaino.tuning.v1',tipi=['mappa','slide','navbar'];
- function pacchetto(tipo,nome,stile){return {formato:'zaino-stile',versione:1,tipo,nome,stile};}
+ function pacchetto(tipo,nome,stile){return {formato:'zaino-stile',versione:S.versione(tipo,stile),tipo,nome,stile};}
  function riga(id,p){return {id,pacchetto:p,nascosto:false};}
  function parse(s){try{return JSON.parse(s);}catch(_){throw Error('La raccolta degli stili non è leggibile. I dati salvati sono conservati.');}}
  const basePreinstallati=new Set([...Object.keys(A.PRESET).map(id=>'mappa-'+id),...Object.keys(M.STILI).map(id=>'slide-'+id),...Object.keys(M.NAVBAR).map(id=>'navbar-'+id)]);
@@ -94,7 +98,7 @@
   if(s?.versione!==1||!Array.isArray(s.stili))throw Error('Formato della raccolta degli stili non supportato.');
   for(const r of s.stili){
    const p=r?.pacchetto;
-   if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.nascosto!=='boolean'||p?.formato!=='zaino-stile'||p.versione!==1||!tipi.includes(p.tipo)||typeof p.nome!=='string'||!p.nome.trim()||p.nome.length>40||!p.stile||typeof p.stile!=='object'||Array.isArray(p.stile))throw Error('Raccolta degli stili non valida. I dati salvati sono conservati.');
+   if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.nascosto!=='boolean'||p?.formato!=='zaino-stile'||p.versione!==S.versione(p.tipo,p.stile)||!tipi.includes(p.tipo)||typeof p.nome!=='string'||!p.nome.trim()||p.nome.length>40||!p.stile||typeof p.stile!=='object'||Array.isArray(p.stile))throw Error('Raccolta degli stili non valida. I dati salvati sono conservati.');
    ids.add(r.id);
   }
   if(!s.presetProtetti){for(const p of predefiniti().filter(p=>basePreinstallati.has(p.id)))if(!ids.has(p.id))s.stili.push({...p,nascosto:true});s.presetProtetti=true;}

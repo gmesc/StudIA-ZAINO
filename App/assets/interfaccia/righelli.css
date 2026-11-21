@@ -1,0 +1,25 @@
+/* I RIGHELLI esterni e le linee guida (interfaccia/righelli.js). Spessore 20 px: ZainoRighelli.SPESSORE. */
+.zaino-righello{position:absolute;display:block;z-index:3;touch-action:none}
+.zaino-righello[data-asse=x]{left:20px;bottom:0;cursor:row-resize}
+.zaino-righello[data-asse=y]{left:0;top:0;cursor:col-resize}
+.zaino-righelli-angolo{position:absolute;left:0;bottom:0;z-index:4;width:20px;height:20px;padding:0;margin:0;border:0;border-radius:0;background:var(--panel);box-shadow:inset -1px 1px 0 var(--line);cursor:move;touch-action:none}
+/* Il quadratino disegna dov'è l'origine: un mirino nell'angolo in basso a sinistra, al centro, o vuoto se personale. */
+.zaino-righelli-angolo::before{content:'';position:absolute;width:7px;height:7px;border:1.5px solid var(--muted);border-radius:50%;left:3px;bottom:3px}
+.zaino-righelli-angolo[data-origine=centro]::before{left:5.5px;bottom:5.5px;border-color:var(--teal-strong)}
+.zaino-righelli-angolo[data-origine=libera]::before{left:5.5px;bottom:5.5px;border-style:dashed;border-color:var(--teal-strong)}
+.zaino-righelli-angolo:hover,.zaino-righelli-angolo[aria-expanded=true]{background:var(--teal-soft,var(--bg))}
+.zaino-righelli-angolo:focus-visible{outline:2px solid var(--teal-strong);outline-offset:-2px}
+.zaino-guide{position:absolute;z-index:2;pointer-events:none}
+.zaino-guida{position:absolute;pointer-events:auto;--guida:var(--teal-strong)}
+.zaino-guida[data-asse=x]{top:0;bottom:0;width:9px;margin-left:-4px;cursor:ew-resize;background:linear-gradient(var(--guida),var(--guida)) center/1px 100% no-repeat}
+.zaino-guida[data-asse=y]{left:0;right:0;height:9px;margin-top:-4px;cursor:ns-resize;background:linear-gradient(var(--guida),var(--guida)) center/100% 1px no-repeat}
+.zaino-guida[data-asse=x]:hover,.zaino-guida-presa[data-asse=x]{background-size:2px 100%}
+.zaino-guida[data-asse=y]:hover,.zaino-guida-presa[data-asse=y]{background-size:100% 2px}
+/* Mentre si trascina: piena se agganciata a un oggetto, tratteggiata se cade sul passo delle tacche. */
+.zaino-guida-presa[data-agganciata=false][data-asse=x]{background:repeating-linear-gradient(var(--guida) 0 6px,transparent 6px 10px) center/2px 100% no-repeat}
+.zaino-guida-presa[data-agganciata=false][data-asse=y]{background:repeating-linear-gradient(90deg,var(--guida) 0 6px,transparent 6px 10px) center/100% 2px no-repeat}
+.zaino-origine{position:absolute;width:13px;height:13px;margin:-7px 0 0 -7px;box-sizing:border-box;border:1.5px solid var(--teal-strong);border-radius:50%;pointer-events:none;background:linear-gradient(var(--teal-strong),var(--teal-strong)) center/1.5px 100% no-repeat,linear-gradient(var(--teal-strong),var(--teal-strong)) center/100% 1.5px no-repeat}
+.zaino-righelli-velo{position:absolute;inset:0;z-index:5}
+.zaino-righelli-velo[data-gesto=x]{cursor:ew-resize}.zaino-righelli-velo[data-gesto=y]{cursor:ns-resize}.zaino-righelli-velo[data-gesto=origine]{cursor:move}
+.zaino-guida-valore{position:absolute;z-index:6;pointer-events:none;padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--panel);font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.zaino-righelli-menu{display:flex;flex-direction:column;gap:8px;padding:10px 12px}

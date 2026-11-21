@@ -56,7 +56,7 @@
     if (!isFinite(scala) || scala <= 0) scala = 1;
     return { font: opt.font || 'Helvetica Neue, Helvetica, Arial, sans-serif',
       fs: (+opt.fsNodo || 12) * scala,
-      peso: nodo && nodo.genere === 'radice' ? 700 : 500 };
+      peso: opt.aspetto?.pesoNodo || (nodo && nodo.genere === 'radice' ? 700 : 500) };
   }
 
   function colore(nodo, gruppi) {
@@ -483,10 +483,11 @@
          riga sola, tagliata, nella fascia che il riquadro ha lasciato libera. Non
          è un ripiego — è la gerarchia giusta, perché su un nodo-immagine ciò che
          si legge per primo è lo schema, e la frase serve a dire quale schema è. */
+      var interlinea=stile?.interlineaNodo || 1.25;
       var ls = imm
         ? righe(testoN, Wn - 18, fsNodo, 1)
-        : righe(testoN, W - 18, fsNodo, Math.max(1, Math.floor((H - 10) / (fsNodo * 1.25))));
-      var y0 = imm ? riq.cyDid : p.y - (ls.length - 1) * fsNodo * 0.62;
+        : righe(testoN, W - 18, fsNodo, Math.max(1, Math.floor((H - 10) / (fsNodo * interlinea))));
+      var y0 = imm ? riq.cyDid : p.y - (ls.length - 1) * fsNodo * interlinea / 2;
 
       // il <title> è il suggerimento del sistema: su una card il testo è
       // troncato a due o tre righe, e questo è l'unico modo di leggerlo intero
@@ -605,8 +606,10 @@
             : '') +
           '</g>'
         : '';
+      var allineamento=stile?.allineamentoNodo,ancora=allineamento==='left'?'start':allineamento==='right'?'end':'middle';
+      var testoX=ancora==='start'?x+9:ancora==='end'?x+Wn-9:p.x;
       ls.forEach(function (riga, i) {
-        g.push('<text x="' + n1(p.x) + '" y="' + n1(y0 + i * fsNodo * 1.25) + '" text-anchor="middle" ' +
+        g.push('<text x="' + n1(testoX) + '" y="' + n1(y0 + i * fsNodo * interlinea) + '" text-anchor="' + ancora + '" ' +
           'dominant-baseline="middle" font-family="' + esc(font) + '" font-size="' + fsNodo + '" ' +
           'font-weight="' + tipografiaNodo(nodo, opt).peso + '" fill="' + tema.ink + '">' + esc(riga) + '</text>');
       });

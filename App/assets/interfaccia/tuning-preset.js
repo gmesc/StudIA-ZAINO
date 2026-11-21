@@ -30,7 +30,7 @@
  const ESEMPIO=Object.freeze({version:1,header:true,rows:[['Organo','Funzione','Quanti'],['Cuore','Pompa il sangue','1'],['Polmoni','Scambiano i gas','2'],['Reni','Filtrano il sangue','2']]});
  // L'anteprima di una tessera e dell'editor: la stessa funzione, così la galleria non mente sull'editor.
  function campione(host,tipo,valore){
-  const c=E('div');c.inert=true;host.replaceChildren(c);
+  const c=E('div');c.inert=true;const precedente=host.querySelector(':scope > [data-campione]');c.dataset.campione='';if(precedente)precedente.replaceWith(c);else host.prepend(c);
   // Come ZainoStiliUI.anteprima: la tessera è un bottone, e maiuscole e spaziatura dei bottoni non devono passare al campione.
   Object.assign(c.style,{fontWeight:'400',letterSpacing:'normal',textTransform:'none'});
   if(tipo==='tabella'){c.style.padding='24px';c.innerHTML=AppuntiTabelle.html({...ESEMPIO,style:valore});return;}
@@ -53,14 +53,15 @@
   const output=E('output');output.setAttribute('role','status');
   // Come gli altri editor di TUNING: anteprima sopra, impostazioni in basso nell'area comune (.tuning-impostazioni).
   const corpo=E('div',undefined,'squig-proprieta tuning-preset-corpo'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi tuning-impostazioni');corpo.append(anteprima,campi);
-  function chiudi(){if(modificato&&!confirm('Ci sono modifiche non salvate. Vuoi scartarle?'))return;modificato=false;d.close();}
+  let righelli=null;
+  async function chiudi(){if(modificato&&!await ZainoFinestra.chiediConferma('Modifiche non salvate','Scartare le modifiche?','Scarta'))return;modificato=false;d.close();}
   // Di sola icona, come «Componenti Squig»: x che chiude (chiedendo se c'è da scartare) e spunta che salva e chiude.
   const conErrore=fn=>()=>{try{fn();}catch(e){output.textContent=e.message;}};
   const salva=icona(SALVA[tipo],'check',conErrore(()=>{
    ZainoPreset.salva(tipo,{id:voce.id,nome:nome.value,valore});modificato=false;d.close();salvata(voce.id);
   }));
   ZainoFinestra.barra({dentro:bar,titolo,chiudi:icona('Chiudi','x',conErrore(chiudi)),conferma:salva});// la barra di tutte le finestre: la x rossa al passaggio
-  function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;}catch(e){output.textContent=e.message;salva.disabled=true;}}
+  function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;righelli?.aggiorna();}catch(e){output.textContent=e.message;salva.disabled=true;}}
   function cambia(k,v){if(v===undefined||v===null||v===''||v===false)delete valore[k];else valore[k]=v;modificato=true;aggiorna();ritocca();}
   // La forma del `campo` di squig/ui.js: etichetta sopra, `select` o casella o numero dentro `.presenta-campo`.
   function campo(nomeCampo,v,fn,{opzioni,tipo:t='text',min,max,step,unita,etichetta}={}){
@@ -105,9 +106,28 @@
       (le immagini stanno allora coi testi). Un numero vuoto o una zona che esce dalla slide è un errore
       DETTO sotto la testata, e la spunta «Salva layout» si spegne: ZainoPreset non salverebbe comunque. */
    const LATI=[['x','X'],['y','Y'],['width','larghezza'],['height','altezza']],maiuscola=t=>t[0].toUpperCase()+t.slice(1),NOMI={titolo:'Titolo',immagini:'Immagini',testi:'Testi'},ultima={immagini:valore.immagini||{x:7,y:29,width:40,height:59}};
-   const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%',etichetta:maiuscola(n)}));
+   let guide={x:[],y:[]},magnete=true;
+   const strumenti=E('div',undefined,'tbar');strumenti.setAttribute('aria-label','Guide del layout');
+   const strato=E('div',undefined,'tuning-righelli-layout');anteprima.append(strato);strato.hidden=true;
+   const toggle=(nome,simbolo,attivo,fn)=>{const b=ZainoFinestra.icona(nome,simbolo,()=>{attivo=!attivo;b.setAttribute('aria-pressed',String(attivo));fn(attivo);});b.setAttribute('aria-pressed',String(attivo));strumenti.append(b);};
+   toggle('Righelli','ruler',false,visibili=>{
+    strato.hidden=!visibili;
+    if(visibili&&!righelli)righelli=ZainoRighelli.crea({host:strato,rettangolo:()=>{
+     const h=strato.getBoundingClientRect(),mini=anteprima.querySelector('.presenta-schema-modello');if(!mini||strato.hidden)return null;const r=mini.getBoundingClientRect();
+     return {left:r.left-h.left,top:r.top-h.top,width:r.width,height:r.height};
+    },leggi:()=>guide,scrivi:g=>{guide=g;},magnetiche:()=>magnete,oggetti:()=>[valore.titolo,valore.immagini,valore.testi].filter(Boolean)});
+    righelli?.aggiorna();
+   });
+   toggle('Guide magnetiche','magnete',true,v=>{magnete=v;});
+   bar.insertBefore(strumenti,bar.querySelector('.tbspazio')||bar.lastChild);
+   const zona=k=>LATI.map(([l,n])=>campo(NOMI[k]+' · '+n,valore[k]?.[l]??ultima[k]?.[l],x=>{if(magnete&&!strato.hidden&&Number.isFinite(x)){
+     const asse=['x','width'].includes(l)?'x':'y',inizio=['width','height'].includes(l)?valore[k][asse]:0;
+     const vicina=guide[asse].find(g=>Math.abs(g-inizio-x)<=.5);if(vicina!==undefined)x=vicina-inizio;
+    }
+    const campoZona=d.querySelector('[aria-label="'+NOMI[k]+' · '+n+'"]');campoZona.value=x??'';
+    valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%',etichetta:maiuscola(n)}));
    const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
-   const spazio=campo('Spazio fra gli oggetti',valore.spazio,x=>{valore.spazio=x;modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%'});
+   const spazio=campo('Spazio fra gli oggetti',Number((valore.spazio*7.2).toFixed(2)),x=>{valore.spazio=x===undefined?undefined:x/7.2;modificato=true;aggiorna();},{tipo:'number',min:0,max:720,step:'any',unita:'px'});
    /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026). Ogni riga comincia col
       TITOLETTO della sua zona, e i quattro numeri si chiamano solo X, Y, Larghezza, Altezza (il nome accessibile resta
       «Titolo · X»…); in fondo la casella della zona delle immagini e lo spazio fra gli oggetti. I numeri restano
@@ -118,7 +138,7 @@
   }
   d.append(bar,identita,output,corpo);
   d.addEventListener('keydown',e=>e.stopPropagation());d.addEventListener('cancel',e=>{e.preventDefault();if(!ZainoPalette.aperta())chiudi();});
-  d.addEventListener('close',()=>{d.remove();if(finestra===d)finestra=null;ultimo?.focus?.();});
+  d.addEventListener('close',()=>{righelli?.chiudi();d.remove();if(finestra===d)finestra=null;ultimo?.focus?.();});
   // Il fuoco all'apertura va alla finestra, non alla x: lo stesso nei cinque editor di TUNING (tuning.js, apriAmbiente).
   document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);aggiorna();ritocca();modificato=!!nuova;
  }

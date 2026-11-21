@@ -3,7 +3,7 @@
  'use strict';
  const pubblico=window.top===window&&!!window.presentaPubblico,root=document.querySelector('.reveal');
  let testi={},clip=null,clipGiro=0,intervalloClip={start:0,end:0};
- const scrittura=PresentaScrittura({invia,metadati:()=>({...modificaFoglio,testi}),pronto:()=>!pubblico&&pronto&&!modificaFoglio?.bloccato,seleziona:b=>{termina(true);selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});},bubble:aggiornaBubble});
+ const scrittura=PresentaScrittura({invia,metadati:()=>({...modificaFoglio,testi}),pronto:()=>!modificaFoglio?.soloStile&&!pubblico&&pronto&&!modificaFoglio?.bloccato,seleziona:b=>{termina(true);selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});},bubble:aggiornaBubble});
  let animazioni=null,navbar=null,sfondo=null,frecce=null,richiestaFonte=null,menuFonte=null,mediaSospesi=[];
  const fonte=pubblico?PresentaFonte.crea({
   leggi:async o=>{
@@ -172,7 +172,7 @@
   if(cmd&&b){e.preventDefault();termina(true);invia('comandoOggetto',{comando:cmd,blockId:b?.dataset.blockId,slideId:modificaFoglio.slideId,firma:modificaFoglio.firma});return;}if(!b)return;
   if(e.key==='Enter'&&b.querySelector('[data-testo-id]')){e.preventDefault();scrittura.avvia(b.querySelector('[data-testo-id]'));return;}
   if(['Enter',' '].includes(e.key)){e.preventDefault();selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});return;}
-  if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(!gesto&&!avvia(b))return;gesto.tastiera=true;gesto.mosso=true;const scelti=gesto.boxes.filter(x=>gesto.ids.includes(x.id));let [dx,dy]=PresentaModello.deltaFreccia(e.key,modificaFoglio.passoFrecce,e.shiftKey);if(scelti.length>1){[dx,dy]=PresentaModello.limitaDelta(scelti.map(v=>v.box),dx,dy,modificaFoglio.areaUtile);}for(const v of scelti)v.box=PresentaModello.muovi(v.box,dx,dy,e.altKey&&scelti.length===1);mostraMisure();
+  if(!e.key.startsWith('Arrow'))return;e.preventDefault();if(!gesto&&!avvia(b))return;gesto.tastiera=true;gesto.mosso=true;const scelti=gesto.boxes.filter(x=>gesto.ids.includes(x.id));let [dx,dy]=PresentaModello.deltaFreccia(e.key,modificaFoglio.passoFrecce,e.shiftKey,deck.getConfig().width,deck.getConfig().height);if(scelti.length>1){[dx,dy]=PresentaModello.limitaDelta(scelti.map(v=>v.box),dx,dy,modificaFoglio.areaUtile);}for(const v of scelti)v.box=PresentaModello.muovi(v.box,dx,dy,e.altKey&&scelti.length===1);mostraMisure();
  });
  root.addEventListener('keyup',e=>{if(gesto?.tastiera&&e.key.startsWith('Arrow'))termina();});
  window.addEventListener('blur',()=>termina(true));
@@ -209,7 +209,9 @@
    else if(o.tipo==='vai')esegui(()=>{if(pronto){comando({azione:'vai',...o.posizione});if(o.editor)selezione({...modificaFoglio,...o.editor});segnalaIngombro();}});
   });parent.postMessage({tipo:'presenta-caricato'},'*');
  }
- root.addEventListener('dblclick',e=>{if(pubblico)return;const el=e.target.closest('[data-testo-id]');if(el){e.preventDefault();scrittura.avvia(el);}});
+ root.addEventListener('dblclick',e=>{if(pubblico||modificaFoglio?.soloStile)return;const blocco=e.target.closest('[data-block-id]');
+  if(blocco?.dataset.type==='table'){e.preventDefault();invia('modificaTabella',{blockId:blocco.dataset.blockId,firma:modificaFoglio?.firma});return;}
+  const el=e.target.closest('[data-testo-id]')||blocco?.querySelector('[data-testo-id]');if(el){e.preventDefault();scrittura.avvia(el);}});
  root.addEventListener('click',e=>{if(scrittura.attiva?.el.contains(e.target))return;if(e.target.closest('[data-apri-fonte]')){e.preventDefault();e.stopPropagation();apriFonte(e.target.closest('.presenta-blocco'));return;}if(e.shiftKey||modificaFoglio?.selezionati?.length>1)return;const a=e.target.closest('a');if(a&&!pubblico)e.preventDefault();if(!pubblico&&!modificaFoglio?.pulita){const b=e.target.closest('[data-block-id]');if(b){invia('seleziona',{blockId:b.dataset.blockId});mostraBubble(b,bersaglioNavbar||e.target);bersaglioNavbar=null;}}});
  root.addEventListener('play',e=>{if(!pubblico&&!prova){e.target.pause();e.target.muted=true;}},true);
  root.addEventListener('input',segnalaIngombro);root.addEventListener('load',segnalaIngombro,true);

@@ -63,7 +63,7 @@ const FINESTRE=[
 ];
 async function appunto(){await c.val(`(()=>{bancoForma('uno');bancoAssegna('A','appunti');if(NOTES.cur?.file!==${q(S.nota)})noteOpen(${q(S.nota)},NOTES);})()`);await wait('!!NOTES.cur&&!!NOTES.mde&&!!document.querySelector("#noteHost .note-lingua")','l’appunto');}
 async function presenta(){
- await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=Documento]')",'PRESENTA');
+ await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')",'PRESENTA');
  if(!S.doc){const r=await call({azione:'crea',title:'Finestre di prova'});A(r.ok,r.error);S.doc=r.documento.id;}
  if((await c.val('ZainoPresenta.documento?.id'))!==S.doc){await c.val(`ZainoPresenta.apri(${q(S.doc)})`);await wait(`ZainoPresenta.documento?.id===${q(S.doc)}`,'la presentazione di prova');}
 }

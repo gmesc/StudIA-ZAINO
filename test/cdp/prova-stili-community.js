@@ -50,7 +50,7 @@ async function scegli(file){
   await click('#mVista');await clicVero('document.querySelector("#mAspetto details > button")');await flusso('bosco','mappa');assert.equal(await c.val('MAPPA.vista.aspetto.raggio'),12);
   await c.val('mappaAnnulla()');assert.notEqual(await c.val('MAPPA.vista.aspetto.raggio'),12);await c.val('mappaRipeti();mappaFlush()');
   assert.equal(require('../../lib/mappe').apri(vault,'biologia',mappa).mappa.vista.aspetto.carta,'#F4F7F0');
-  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=Documento]');await click('[aria-label="Nuova"]');
+  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=PRESENTAZIONE]');await click('[aria-label="Nuova"]');
   await wait('!!document.querySelector("#uiModal[open]")');await c.val("document.querySelector('#umInput').value='Stili';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
   /* Dal 18 novembre 2026 la sezione STILE di PRESENTA non apre più «Stili della community…»: uno stile della community si importa in
      TUNING (che lo scrive nella raccolta) e si applica dalla sua tessera nella galleria. Qui lo si scrive nella raccolta come fa TUNING. */

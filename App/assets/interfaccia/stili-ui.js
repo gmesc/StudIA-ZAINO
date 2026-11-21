@@ -24,7 +24,7 @@
  }
  function apri({tipo,nome,stile,destinazione,valido,applica}){
   const api=window.vault.stili;
-  const corrente={formato:'zaino-stile',versione:1,tipo,nome,stile};
+  const corrente={formato:'zaino-stile',versione:ZainoStili.versione(tipo,stile),tipo,nome,stile};
   const d=el('dialog');d.className='stili-community zaino-modale tbar-ctl';d.setAttribute('aria-label','Stili della community · '+tipo);
   const titolo='Stili della community · '+tipo,info=el('p',destinazione),selettore=el('select'),file=el('input'),preview=el('div'),errore=el('output'),azioni=el('div'),campi=el('div');
   errore.setAttribute('role','status');preview.className='stili-campione';preview.setAttribute('aria-label','Anteprima dello stile');campi.className='stili-metadati';azioni.className='stili-azioni';

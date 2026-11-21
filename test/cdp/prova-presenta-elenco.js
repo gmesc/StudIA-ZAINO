@@ -18,7 +18,7 @@ async function foto(nome,sel){const r=await c.val(`(()=>{const r=document.queryS
   scrivi(rotta,'{"schemaVersion":1,"title":"Rot');scrivi(futura,JSON.stringify({...P.leggi(vault,'biologia',buona.id),id:futura,title:'Dal futuro',schemaVersion:3},null,2));
   fs.writeFileSync(path.join(dir,'note.txt'),'scritto in Obsidian');
   const fotografia=()=>JSON.stringify(fs.readdirSync(dir,{recursive:true}).sort().map(f=>{const p=path.join(dir,f);return [f,fs.statSync(p).isFile()?fs.readFileSync(p,'utf8'):'cartella'];}));const disco=fotografia();
-  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=Documento]')");
+  await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')");
   await c.val(`ZainoPresenta.apri(${q(buona.id)})`);await wait(`ZainoPresenta.documento?.id===${q(buona.id)}`,'la buona si apre');
   await wait("document.querySelectorAll('#zs-presenta [data-non-si-apre]').length===3",'tre righe nella barra laterale');
   const barra=await c.val(`(()=>{const s=document.getElementById('zs-presenta');return {voci:[...s.querySelectorAll('.zs-item > button[data-materiale]')].map(b=>b.title),righe:[...s.querySelectorAll('[data-non-si-apre]')].map(r=>r.textContent.trim()),icone:[...s.querySelectorAll('[data-non-si-apre] svg')].map(i=>i.dataset.icona),classi:[...new Set([...s.querySelectorAll('[data-non-si-apre]')].map(r=>r.className))],dopo:[...s.children].findIndex(e=>e.matches('[data-non-si-apre]'))>[...s.children].findIndex(e=>e.tagName==='UL')};})()`);

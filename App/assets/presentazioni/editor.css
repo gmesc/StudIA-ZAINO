@@ -386,3 +386,14 @@
 /* La bacchetta ha la struttura delle altre tessere (19 novembre 2026): l'icona nello spazio dello schema, il nome sotto. */
 .presenta-layout-compatti .presenta-stile-tessera>.presenta-bacchetta.tbtn{width:100%;height:100%;min-height:124px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:4px;gap:6px;white-space:normal;text-transform:none;letter-spacing:0;font-weight:var(--tb-peso)}/* il peso dei nomi delle altre tessere (non il 500 di .presenta-modello) */
 .presenta-layout-compatti .presenta-bacchetta-icona{width:100%;height:88px;box-sizing:border-box;display:grid;place-items:center;border:1px solid var(--line);background:var(--bg);flex:none}
+
+.presenta-campo>span:first-child,.presenta-sezione-affiancata>strong{font-size:var(--car-etichetta-corpo,13px);font-weight:var(--car-etichetta-peso,700)}
+.presenta-righelli>.presenta-campo,.presenta-aspetto-campi .presenta-campo:has([aria-label=Fusione]){width:max-content}
+.presenta-colori .presenta-bar{align-items:end;flex-wrap:wrap}
+.presenta-colori .presenta-bar>.presenta-campo{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 4px}
+.presenta-colori .presenta-campo>span{grid-column:1/-1}
+.presenta-colori .presenta-campo input[type=number]{width:6ch}
+.presenta-proprieta-foglio[data-voce=drawing] .presenta-posizione-campo{width:max-content}
+.presenta-proprieta-foglio[data-voce=drawing] .presenta-posizione-campo .ui-icon{width:16px;height:16px}
+.presenta-colori .presenta-campo:has([aria-label=Fusione]){width:max-content}
+.presenta-aspetto-campi .presenta-campo.note-tabella-valore{display:flex;flex-direction:column;align-items:flex-start}

@@ -40,10 +40,12 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   // Nuova: zone in percentuali; una zona fuori dalla slide spegne «Salva» e lo dice.
   await premi('Nuovo layout');await wait('!!'+F);A.equal(await c.val(campo('Nome del layout')+'.value'),'Layout personale');
   A.equal(await c.val(F+'.querySelector(".media-head strong").textContent'),'Layout · Layout personale');
-  A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>[b.getAttribute("aria-label"),b.textContent.trim(),!!b.querySelector("svg")])'),[['Chiudi','',true],['Salva layout','',true]],'x e spunta di sola icona');
+  A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>[b.getAttribute("aria-label"),b.textContent.trim(),!!b.querySelector("svg")])'),[['Righelli','',true],['Guide magnetiche','',true],['Chiudi','',true],['Salva layout','',true]],'x e spunta di sola icona');
+  await premi('Righelli');A(await c.val(F+'.querySelectorAll("canvas.zaino-righello").length===2'));
+  await premi('Guide magnetiche');A.equal(await c.val(bottone('Guide magnetiche')+'.getAttribute("aria-pressed")'),'false');
   await imposta('Testi · X','50');await imposta('Testi · larghezza','60');
   await wait(F+'.querySelector("output").textContent.includes("esce dalla slide")');A(await c.val(bottone('Salva layout')+'.disabled'),'un layout sbagliato non si salva');
-  await imposta('Testi · larghezza','43');await imposta('Spazio fra gli oggetti','6');
+  await imposta('Testi · larghezza','43');await imposta('Spazio fra gli oggetti','43.2');
   A(await c.val(F+'.querySelectorAll(".squig-anteprima .presenta-schema-modello i").length===4'),'anteprima con lo schema');
   A.equal(await c.val('Math.round(parseFloat('+F+'.querySelectorAll(".squig-anteprima .presenta-schema-modello i")[2].style.left))'),50,'l’anteprima segue i campi');
   await salva();A.deepEqual(await c.val(voce('Layout personale')+'.valore'),{titolo:{x:7,y:6,width:86,height:18},immagini:{x:7,y:29,width:40,height:59},testi:{x:50,y:29,width:43,height:59},spazio:6});
@@ -55,13 +57,13 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   await salva();A.equal(await c.val(voce('Immagine sopra (copia)')+'.valore.immagini'),null);
 
   // Modifica di una dell'utente: menu completo, il titolo scende.
-  A.deepEqual(await menu('Layout personale'),['Modifica','Clona','Elimina']);await premi('Modifica');await wait('!!'+F);
+  A.deepEqual(await menu('Layout personale'),['Modifica','Clona','Rinomina','Elimina']);await premi('Modifica');await wait('!!'+F);
   await imposta('Titolo · Y','10');await salva();A.equal(await c.val(voce('Layout personale')+'.valore.titolo.y'),10);
   const id=await c.val(voce('Layout personale')+'.id');
   await c.clicca('#settingsClose');
 
   // PRESENTA: la disposizione salvata è nella scheda «Disposizione», col suo nome, e sposta i riquadri.
-  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector(\'#presentaPane [aria-label="Documento"]\')');
+  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await wait('!!document.querySelector(\'#presentaPane [aria-label="PRESENTAZIONE"]\')');
   await c.val('void ZainoPresenta.nuova()');await wait('document.getElementById("uiModal").hasAttribute("open")');
   await c.val(`document.getElementById('umInput').value='Prova delle disposizioni';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');docId=await c.val('ZainoPresenta.documento.id');
   await c.clicca('#presentaPane [aria-label="Nuova slide"]');await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=colonne]');
@@ -86,7 +88,7 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
 
   // Elimina dall'interfaccia, con conferma.
   await c.val('ZainoTuning.apri("disposizione")');await wait('!!'+tessera('Immagine sopra (copia)'));
-  await menu('Immagine sopra (copia)');conferme=0;await premi('Elimina');await wait('!'+voce('Immagine sopra (copia)'));A.equal(conferme,1,'eliminare chiede conferma');await wait('!'+tessera('Immagine sopra (copia)'));
+  await menu('Immagine sopra (copia)');conferme=0;await premi('Elimina');await c.clicca('.zaino-conferma [aria-label=Elimina]');await wait('!'+voce('Immagine sopra (copia)'));await wait('!'+tessera('Immagine sopra (copia)'));
   console.log('✓ TUNING › Layout: preinstallati solo da clonare; nuovo, clona, modifica, elimina; x e spunta; zona sbagliata detta; scheda «Disposizione» di PRESENTA che lo usa.');
  }finally{await c.impostazioniRimetti(impostazioni).catch(()=>{});
   c.ws().off('message',dialoghi);

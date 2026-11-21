@@ -24,7 +24,7 @@ async function premi(nome){const e='[...(document.querySelector(".tuning-menu:po
  if(!r.ok)throw Error(nome+' coperto');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:r.x,y:r.y,button:'left',clickCount:1});}
 // Un clic vero dentro l'iframe della demo: le coordinate sono quelle della finestra.
 async function premiDentro(sel){const r=await c.val('(()=>{const f=document.querySelector(".tuning-finestra>iframe"),o=f.getBoundingClientRect(),e=f.contentDocument.querySelector('+q(sel)+'),r=e.getBoundingClientRect();return {x:o.x+r.x+r.width/2,y:o.y+r.y+r.height/2};})()');for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:r.x,y:r.y,button:'left',clickCount:1});}
-async function scarta(){await c.val(F+'.querySelector("[aria-label=Chiudi]").click()');await wait('!document.querySelector(".tuning-finestra")');}
+async function scarta(){await c.val(F+'.querySelector("[aria-label=Chiudi]").click()');await wait('document.querySelector(".zaino-conferma[open]")');await c.clicca('.zaino-conferma [aria-label=Scarta]');await wait('!document.querySelector(".tuning-finestra")');}
 async function apri(tipo,id){
  await c.val('document.querySelector(".tuning-tipi [data-tipo='+tipo+']").click()');await wait('document.querySelectorAll(".tuning-card").length>0');
  const card=id?'.tuning-card[data-stile-id="'+id+'"]':'.tuning-card';await wait('!!document.querySelector('+q(card)+')');
@@ -60,15 +60,20 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
        passaggio), e all'apertura il fuoco sta sulla FINESTRA, non sulla x, negli stessi modi per i cinque editor. */
     A.deepEqual(await c.val(`(()=>{const f=document.querySelector('.tuning-finestra[open]'),x=f.querySelector(':scope>.tbar [aria-label=Chiudi]'),a=document.activeElement;return {xRossa:!!x?.classList.contains('zaino-annulla'),fuocoSullaX:a===x,fuocoNellaFinestra:a===f||f.contains(a)};})()`),{xRossa:true,fuocoSullaX:false,fuocoNellaFinestra:true},'la x rossa e il fuoco fuori dalla x, '+dove);
     // L'area delle impostazioni: in fondo, alta H, da bordo a bordo (anche nella slide: sotto le miniature).
-    A(m.area,'area delle impostazioni ('+dove+')');vicino(m.area.h,m.H,'altezza dell’area delle impostazioni, '+dove);vicino(m.area.b,m.vh,'l’area tocca il fondo, '+dove);vicino(m.area.r,m.vw,'e il bordo destro, '+dove);
+    A(m.area,'area delle impostazioni ('+dove+')');if(tipo==='navbar')vicino(m.anteprima.h/(m.area.h+m.anteprima.h)*100,40,'anteprima orizzontale al 40%');else vicino(m.area.h,m.H,'altezza dell’area delle impostazioni, '+dove);vicino(m.area.b,m.vh,'l’area tocca il fondo, '+dove);vicino(m.area.r,m.vw,'e il bordo destro, '+dove);
     vicino(m.area.x,0,'il bordo sinistro dell’area, '+dove);cime[tipo]=m.area.y;
     // L'anteprima: sopra l'area, fino al bordo destro.
     vicino(m.anteprima.r,m.vw,'l’anteprima arriva al bordo destro, '+dove);vicino(m.anteprima.b,m.area.y,'e scende fino all’area delle impostazioni, '+dove);vicino(m.anteprima.x,tipo==='slide'?m.scaletta.r:0,'e parte dal bordo sinistro (la slide: dalle miniature), '+dove);
-    A.equal(m.schede,false,'niente schede, '+dove);A(m.testata.length===2&&m.testata[0]==='Chiudi','nella testata solo la x e la spunta, '+dove+': '+q(m.testata));A(!m.testata.includes('Carica sfondo…'),'«Carica sfondo…» non sta nella testata, '+dove);
+    A.equal(m.schede,false,'niente schede, '+dove);A(m.testata.at(-2)==='Chiudi'&&m.testata.length===(tipo==='disposizione'?4:2),'nella testata solo la x e la spunta, '+dove+': '+q(m.testata));A(!m.testata.includes('Carica sfondo…'),'«Carica sfondo…» non sta nella testata, '+dove);
     // «Nome e autore» chiuso, senza licenza.
     A.deepEqual(m.identita,{aperta:false,sommario:['tabella','disposizione'].includes(tipo)?'Nome':'Nome e autore',campi:tipo==='tabella'?['Nome dello stile']:tipo==='disposizione'?['Nome del layout']:['Nome dello stile','Autore']},'riquadro del nome, '+dove);
     A.equal(m.output,'','nessun avviso fisso sotto la testata, '+dove);
-    if(larga===1440)await foto('tuning-impaginazione-'+tipo);
+    if(larga===1440){
+     for(const tema of ['chiaro','scuro']){
+      await c.val(`document.documentElement.dataset.theme=${q(tema)};if(${W})(${W}).document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(250);
+      await foto('tuning-impaginazione-'+tipo+'-'+tema);
+     }
+    }
     if(tipo==='mappa'){
      A(await c.val(`${W}.document.querySelector('[data-aspetto=sfondo] option[value=raccolta]')!==null`),'la raccolta si apre dalla tendina Sfondo');
      // A 1440 px le impostazioni delle mappe (la misura di riferimento) ci stanno intere; più stretta, l'area scorre.
@@ -89,7 +94,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.equal(await c.val(W+'.document.querySelector(".presenta-anteprima").dataset.ritaglio'),'slide');
      // Le sezioni affiancate: quella dell'oggetto cliccato (all'apertura il titolo), Sfondo e Righelli, coi titoletti; lo sfondo si carica dalla sua sezione.
      const sez=await c.val(`[...${W}.document.querySelectorAll('.presenta-sezione-affiancata')].map(x=>[x.firstElementChild.textContent,x.getBoundingClientRect().y])`);
-     A.deepEqual(sez.map(x=>x[0]),['Titolo','Sfondo','Righelli'],'sezioni affiancate, '+dove);A(sez.every(x=>Math.abs(x[1]-sez[0][1])<1),'sulla stessa riga: '+q(sez));
+     A.deepEqual(sez.map(x=>x[0]),['Titolo','Sfondo','Righelli'],'sezioni affiancate, '+dove);A(sez[1][1]>sez[0][1]&&sez[2][1]>sez[1][1],'una riga per gruppo: '+q(sez));
      A.equal(await c.val(`!!${W}.document.querySelector('.presenta-sezione-affiancata[data-voce=sfondo] [aria-label="Sfondi del vault…"]')`),true,'«Carica sfondo…» nella sezione Sfondo');
      // I righelli esterni: in basso e a sinistra della slide, fuori da essa, col quadratino in basso a sinistra.
      const g=await c.val(`(()=>{const d=${W}.document,r=e=>d.querySelector(e).getBoundingClientRect(),f=r('.presenta-anteprima'),x=r('.zaino-righello[data-asse=x]'),y=r('.zaino-righello[data-asse=y]'),a=r('.zaino-righelli-angolo'),l=r('.presenta-lavoro');return {f:{x:f.x,y:f.y,r:f.right,b:f.bottom},x:{x:x.x,y:x.y,r:x.right,b:x.bottom},y:{x:y.x,y:y.y,r:y.right,b:y.bottom},a:{x:a.x,y:a.y,r:a.right,b:a.bottom},l:{x:l.x,y:l.y,r:l.right,b:l.bottom}};})()`);
@@ -120,7 +125,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
     }
     if(tipo==='tabella'||tipo==='disposizione'){
      const righe=await c.val(F+'.querySelectorAll(".tuning-impostazioni>.squig-riga").length'),colonne=await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...new Set([...r.children].map(e=>Math.round(e.getBoundingClientRect().x)))])`);
-     A.equal(righe,tipo==='tabella'?2:3,'righe dei campi, '+dove);if(larga===1440){const tutte=new Set(colonne.flat());A(tutte.size<=Math.max(...colonne.map(r=>r.length)),'i campi si incolonnano fra una riga e l’altra: '+q(colonne));A(m.scorre<=1,'i campi ci stanno interi, '+dove+': sforano di '+m.scorre+' px');}
+     A.equal(righe,tipo==='tabella'?2:3,'righe dei campi, '+dove);if(larga===1440){A(colonne.every(xs=>xs[0]>0),'le righe sono centrate: '+q(colonne));A(m.scorre<=1,'i campi ci stanno interi, '+dove+': sforano di '+m.scorre+' px');}
      if(tipo==='disposizione'){
       A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...r.children].map(e=>e.matches('strong')?'#'+e.textContent:e.querySelector('span')?.textContent))`),[['#Titolo','X','Y','Larghezza','Altezza'],['#Immagini','X','Y','Larghezza','Altezza','Zona per le immagini'],['#Testi','X','Y','Larghezza','Altezza','Spazio fra gli oggetti']],'un titoletto per zona e i campi senza il nome della zona');
       A.equal(await c.val(`${F}.querySelector('[aria-label="Immagini · larghezza"]')?.type`),'number','il nome accessibile resta completo');
@@ -131,7 +136,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
     }
     await scarta();
    }
-   for(const t of ['slide','navbar','tabella','disposizione'])vicino(cime[t],cime.mappa,'l’area delle impostazioni di '+t+' sta dove quella delle mappe ('+larga+'×'+alta+')');
+   for(const t of ['slide','tabella','disposizione'])vicino(cime[t],cime.mappa,'l’area delle impostazioni di '+t+' sta dove quella delle mappe ('+larga+'×'+alta+')');
   }
   // La licenza non si chiede, ma quella che c'è resta: la copia di un preinstallato Squig (MIT, autore) la conserva.
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});

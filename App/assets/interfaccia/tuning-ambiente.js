@@ -23,7 +23,7 @@
   const M=PresentaModello,S=ZainoStili,D=ZainoTuningDemoModello;
   window.toast=msg=>document.getElementById('demoErrore').textContent=msg;
   window.ZainoRaccolta={elenco:()=>[]};window.ZainoStiliUI={apri:()=>{}};
-  const cambiata=()=>ponte.cambiato(window),conMetadati=stile=>{const n={...p,stile};delete n.autore;delete n.licenza;return {...n,...ponte.metadati(window)};};
+  const cambiata=()=>ponte.cambiato(window),conMetadati=stile=>{const n={...p,versione:S.versione(p.tipo,stile),stile};delete n.autore;delete n.licenza;return {...n,...ponte.metadati(window)};};
   if(p.tipo==='mappa'){
    for(const f of ['assets/mappa/grafo.js','assets/mappa/relazioni.js','assets/mappa/layouts.js','assets/mappa/video.js','assets/mappa/disegna.js'])await script(f);
    document.body.dataset.demo='mappa';document.querySelector('#presentaPane').remove();
@@ -41,7 +41,7 @@
    /* Il corpo del testo dei nodi e dei legami e la forma dei collegamenti stanno con le altre impostazioni, coi
       componenti della griglia (mappa/aspetto-ui.js): il cursore con «N px» accanto e la tendina. I nomi sono quelli
       della vista delle mappe dell'app (#mappaPop: «Testo dei nodi», «Testo dei legami», «Stile delle linee»). */
-   function cursore(k,nome,min,max){const lab=E('label',nome),riga=E('span',undefined,'mappa-aspetto-range'),i=E('input'),o=E('output');i.type='range';i.className='zaino-slider';i.min=min;i.max=max;i.step=1;i.setAttribute('aria-label',nome);i.dataset.vista=k;i.oninput=()=>o.textContent=i.value+' px';i.onchange=()=>{mappaAnnullabile();MAPPA.vista[k]=Number(i.value);adatta();cambiata();};riga.append(i,o);lab.append(riga);leve[k]=i;return lab;}
+   function cursore(k,nome,min,max){const lab=E('label',nome),riga=E('span',undefined,'mappa-aspetto-range'),i=E('input'),o=E('output');i.type='number';o.textContent='px';i.min=min;i.max=max;i.step=1;i.setAttribute('aria-label',nome);i.dataset.vista=k;i.onchange=()=>{if(!i.value||!i.reportValidity())return;mappaAnnullabile();MAPPA.vista[k]=Number(i.value);adatta();cambiata();};riga.append(i,o);lab.append(riga);leve[k]=i;return lab;}
    function tendina(k,nome,opzioni){const lab=E('label',nome),i=E('select');i.setAttribute('aria-label',nome);i.dataset.vista=k;for(const [v,n]of opzioni)i.add(new Option(n,v));i.onchange=()=>{mappaAnnullabile();MAPPA.vista[k]=i.value;adatta();cambiata();};lab.append(i);leve[k]=i;return lab;}
    const aspetto=E('div');aspetto.id='mAspetto';comandi.append(aspetto);await script('assets/mappa/aspetto-ui.js');aspetto.querySelector('.mappa-preset')?.remove();for(const e of aspetto.querySelectorAll('button'))if(['Stili della community…','Gestisci in TUNING'].includes(e.textContent))e.remove();
    // Senza il titoletto «Stile e sfondo» (18 novembre 2026): i campi escono dal riquadro che si apre e chiude.
@@ -86,7 +86,7 @@
    const slideCorrente=()=>M.posizioni(ZainoPresenta.documento).find(x=>x.slide.id===ZainoPresenta.slideSelezionata)?.slide,R=p.tipo==='slide'?ZainoRighelli.SPESSORE:0;let rettangolo=null,righelli=null;
    misura=()=>{
     const area={larghezza:lavoro.clientWidth-R,altezza:lavoro.clientHeight-R};
-    if(p.tipo==='navbar'){const c=D.copertura(area);if(!c)return;Object.assign(frame.style,{width:c.larghezza+'px',height:c.altezza+'px',left:c.sinistra+'px',top:c.sopra+'px'});frame.dataset.ritaglio='navbar';return;}
+    if(p.tipo==='navbar'){document.body.dataset.orientamento=slideCorrente()?.blocks.find(b=>b.type==='navbar')?.orientation||'horizontal';const c=D.copertura(area);if(!c)return;Object.assign(frame.style,{width:c.larghezza+'px',height:c.altezza+'px',left:c.sinistra+'px',top:c.sopra+'px'});frame.dataset.ritaglio='navbar';return;}
     const r=D.ritaglio({x:0,y:0,width:100,height:100},area,{margine:0});if(!r)return;
     rettangolo={left:R+r.sinistra,top:r.sopra,width:r.larghezza,height:r.altezza};Object.assign(frame.style,{width:r.larghezza+'px',height:r.altezza+'px',left:rettangolo.left+'px',top:rettangolo.top+'px'});frame.dataset.ritaglio='slide';righelli?.aggiorna();
    };

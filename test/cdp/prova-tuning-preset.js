@@ -65,22 +65,22 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   // Un nome già usato si rifiuta e si dice: niente doppioni.
   await menu('Griglia (copia)');await premi('Clona');await wait('!!'+F);A.equal(await c.val(campo('Nome dello stile')+'.value'),'Griglia (copia) 2');
   await imposta('Nome dello stile','griglia');await premi('Salva stile');await wait(F+'?.querySelector("output").textContent.includes("Esiste già")');A(await c.val('!!'+F),'un salvataggio rifiutato lascia aperta la finestra');
-  accetta=true;conferme=0;await premi('Chiudi');await wait('!document.querySelector(".tuning-finestra")');A.equal(conferme,1,'una bozza mai salvata chiede conferma prima di sparire');
+  accetta=true;conferme=0;await premi('Chiudi');await c.clicca('.zaino-conferma [aria-label=Scarta]');await wait('!document.querySelector(".tuning-finestra")');
 
   // Modifica di uno dell'utente: menu completo, campi diversi, guardia sulle modifiche non salvate.
-  A.deepEqual(await menu('Tabella personale'),['Modifica','Clona','Elimina']);await premi('Modifica');await wait('!!'+F);
+  A.deepEqual(await menu('Tabella personale'),['Modifica','Clona','Rinomina','Elimina']);await premi('Modifica');await wait('!!'+F);
   await imposta('Tratto','dashed');await imposta('Distanza','5');await imposta('Testo come codice',true);
   await puntaEPremi(campo('Sfondo'),'Sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await puntaEPremi('document.querySelector(\'.zaino-palette:popover-open [data-colore="#ffffff"]\')','Bianco');
   await wait(campo('Sfondo')+'.value==="#ffffff"');
   await puntaEPremi(campo('Allineamento'),'Allineamento');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Allineamento · Centro"]\')','Centro');
   await wait(F+'.querySelector(".squig-anteprima td").style.textAlign==="center"');
   await puntaEPremi(campo('Posizione nella cella'),'Posizione nella cella');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Posizione nella cella · In basso"]\')','In basso');
-  accetta=false;conferme=0;await premi('Chiudi');for(let i=0;i<30&&!conferme;i++)await c.pausa(50);A.equal(conferme,1,'modifiche non salvate: si chiede prima di chiudere');A(await c.val('!!'+F));
+  accetta=false;conferme=0;await premi('Chiudi');await c.clicca('.zaino-conferma [aria-label=Annulla]');A(await c.val('!!'+F));
   conferme=0;await salva();A.deepEqual(await c.val(voce('Tabella personale')+'.valore'),{background:'#ffffff',borderMode:'grid',borderStyle:'dashed',borderWidth:2,borderColor:'#a3a3a3',borderGap:5,code:true,align:'center',verticalAlign:'bottom'});
   A.equal(conferme,0,'salvato: si chiude senza domande');
 
   // Elimina, con conferma.
-  await menu('Tabella personale');accetta=true;await premi('Elimina');await wait('!'+voce('Tabella personale'));await wait('!'+tessera('Tabella personale'));
+  await menu('Tabella personale');accetta=true;await premi('Elimina');await c.clicca('.zaino-conferma [aria-label=Elimina]');await wait('!'+voce('Tabella personale'));await wait('!'+tessera('Tabella personale'));
 
   // La galleria regge le finestre strette, e il file sopravvive al ricaricamento.
   for(const width of [700,390,1400]){await c.invia('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await c.pausa(80);A(await c.val('document.getElementById("tuningPane").scrollWidth<=innerWidth+1'),'TUNING senza scorrimento orizzontale a '+width);}

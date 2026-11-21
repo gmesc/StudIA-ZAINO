@@ -77,11 +77,12 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  assert.throws(()=>P.salva(s0,{id:'image-top',nome:'Immagine sopra',valore:tutti[2].valore}),/non si modificano/);
  assert.throws(()=>P.elimina(s0,'image-left'),/non si eliminano/);
  const n=P.nuovo(s0);assert.equal(n.nome,'Layout personale');assert.deepEqual(n.valore,tutti[0].valore);
+ assert.equal(P.leggi('disposizione',JSON.stringify({...s0,voci:[{id:'vecchio',nome:'Vecchio',valore:n.valore}]})).voci[0].valore.spazio,n.valore.spazio);
  const mia={...n.valore,testi:{...n.valore.testi,x:50,width:43},spazio:6},s1=P.salva(s0,{id:'d1',nome:n.nome,valore:mia});
  assert.equal(P.clona(s1,'image-top').nome,'Immagine sopra (copia)');assert.equal(P.nuovo(s1).nome,'Layout personale 2');
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'testo a sinistra',valore:mia}),/Esiste già/);
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'Larga',valore:{...mia,testi:{x:50,y:29,width:60,height:59}}}),/esce dalla slide/);
- assert.throws(()=>P.leggi('disposizione',P.scrivi(s1).replace('"spazio": 6','"spazio": 6, "colonne": 2')),/serve una ZAINO più recente/);
+ assert.throws(()=>P.leggi('disposizione',P.scrivi(s1).replace('"spazioPx":','"colonne": 2, "spazioPx":')),/serve una ZAINO più recente/);
  const testo=P.scrivi(s1);assert.deepEqual(P.leggi('disposizione',testo),s1);
  // Quello che sta nel file PRESENTA lo usa così com'è.
  const slide={blocks:[{id:'T',type:'title'},{id:'i',type:'image'},{id:'a',type:'text'}]},box=M.disponi(slide,P.leggi('disposizione',testo).voci[0].valore);

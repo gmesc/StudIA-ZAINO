@@ -8,7 +8,7 @@ async function click(nome){
  let menuMiniature=false;
  if(/^(Riga [1-4]|Colonna [1-4]|(Alto|Centro|Basso) (sinistra|centro|destra))$/.test(nome)&&!await c.val('!!document.querySelector(".presenta-posizione-popup:popover-open")'))await click('Posizione');
  // Le voci del menu «Documento» hanno nomi corti (Nuova, Salva, Chiudi…): si cercano DENTRO il menu, che il gesto prima apre.
- const voceDocumento=['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'].includes(nome);if(voceDocumento)await click('Documento');
+ const voceDocumento=['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'].includes(nome);if(voceDocumento)await click('PRESENTAZIONE');
  // Le voci di «+ Inserisci» hanno nomi corti (Testo, Forma, Tabella…) che nel pannello sono anche altro — «Testo» è una scheda —:
  // si chiamano «Inserisci › Testo» e si cercano DENTRO il menu, che il gesto prima apre.
  const voceInserisci=nome.startsWith('Inserisci › ');if(voceInserisci){await click('Inserisci');nome=nome.slice(12);}
@@ -46,8 +46,22 @@ async function click(nome){
  if(nome==='Nuova slide'){await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=vuota]');}
 }
 
+async function doppioClicTesto(){
+ const id=await c.val('ZainoPresenta.bloccoSelezionato'),sel='[data-block-id="'+id+'"]';
+ await frameWait('!!document.querySelector('+q(sel)+')&&document.querySelector(".reveal").dataset.modificaPronta==="true"');
+ await frameVal('document.querySelector('+q(sel)+').dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
+ await frameWait('!!document.querySelector("[contenteditable=true]")');
+}
 async function scrivi(nome,valore){
- if(nome==='Titolo della slide')await click('Titolo');
+ if(nome==='Titolo della slide'){
+  await click('Inserisci › Titolo');await doppioClicTesto();
+  await frameVal('(()=>{const e=document.querySelector("[contenteditable=true]"),r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()');
+  await frameClient.invia('Input.insertText',{text:valore});await click('Termina scrittura');return;
+ }
+ if(nome==='Testo · Markdown e formule'){
+  // Un blocco Markdown esistente deve conservare la formula quando si riapre sul foglio.
+  await c.val(`(()=>{const z=ZainoPresenta,s=PresentaModello.trova(z.documento,z.slideSelezionata).slide,b=s.blocks.find(b=>b.id===z.bloccoSelezionato),blocco={...b,markdown:${q(valore)}};delete blocco.richText;z.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:blocco},{struttura:true});})()`);return;
+ }
  const tipo=await c.val(`document.querySelector('#presentaPane [aria-label='+${q(JSON.stringify(nome))}+']')?.tagName`);
  if(tipo==='BUTTON'){await click(nome);await wait('!!document.querySelector(".presenta-input-popup:popover-open")');}
  await c.val(`(()=>{const e=document.querySelector('.presenta-input-popup [aria-label='+${q(JSON.stringify(nome))}+']')||document.querySelector('#presentaPane [aria-label='+${q(JSON.stringify(nome))}+']');e.value=${q(valore)};e.dispatchEvent(new Event('input',{bubbles:true}));})()`);
@@ -94,11 +108,11 @@ async function riordinaMiniature(da,a,dentro=false){
   await wait('!!document.getElementById("presentaDocumenti").closest(".bhead")');
   assert(!await c.val('!!document.querySelector("#presentaPane #presentaDocumenti")'),'PRESENTA: selettore nella testata, assente dalla toolbar');
   assert(!await c.val(`!!document.querySelector('#gobboPane').closest('.blocco').querySelector('[data-proietta]')`),'le note private non offrono la proiezione generica');
-  await wait('!!document.querySelector(\'#presentaPane [aria-label="Documento"]\')');
+  await wait('!!document.querySelector(\'#presentaPane [aria-label="PRESENTAZIONE"]\')');
   assert(await c.val(`['presenta','gobbo'].every(k=>[...document.querySelector('.bsel').options].some(o=>o.value===k))`));
   // BARRA E MENU «DOCUMENTO» (richieste dell'utente, 17 novembre 2026): il bottone «Presenta» non sta più nella barra — resta solo il
   // play dell'intestazione del banco —, e le voci del menu non ripetono «presentazione».
-  {await click('Documento');const m=await c.val(`({voci:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.getAttribute('aria-label')),testi:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.textContent.trim().toLowerCase()),barra:[...document.querySelectorAll('#presentaPane .presenta-bar > *')].map(e=>(e.getAttribute('aria-label')||e.textContent).trim()),play:!!document.querySelector('.bhead [aria-label="Presenta le slide a schermo intero"]')})`);
+  {await click('PRESENTAZIONE');const m=await c.val(`({voci:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.getAttribute('aria-label')),testi:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.textContent.trim().toLowerCase()),barra:[...document.querySelectorAll('#presentaPane .presenta-bar > *')].map(e=>(e.getAttribute('aria-label')||e.textContent).trim()),play:!!document.querySelector('.bhead [aria-label="Presenta le slide a schermo intero"]')})`);
    assert.deepEqual(m.voci,['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'],'voci del menu Documento');assert(m.testi.every(t=>!/presentazione/.test(t)),'nessuna voce ripete «presentazione»: '+JSON.stringify(m.testi));
    assert(!m.barra.some(n=>/^presenta\b/i.test(n)),'il bottone «Presenta» non sta più nella barra: '+JSON.stringify(m.barra));assert(m.play,'resta il play dell’intestazione del banco');await c.val('document.querySelector("#presentaPane .presenta-voci-menu").closest("[popover]").hidePopover()');}
   await click('Nuova');await wait('document.getElementById("uiModal").hasAttribute("open")');
@@ -113,7 +127,7 @@ async function riordinaMiniature(da,a,dentro=false){
 
   assert(await c.val('(()=>{const r=document.querySelector(".presenta-tipografia");return r.scrollWidth<=r.clientWidth+1;})()'),'la riga font stretta non taglia comandi e non richiede scroll orizzontale');
   // Riduzione, menu annidati, tastiera e ritorno dei medesimi controlli nella riga.
-  await c.val('window.__rigaFont=document.querySelector(".presenta-tipografia");window.__campiFont=[...__rigaFont.querySelectorAll("input,select")];__rigaFont.style.maxWidth="270px"');
+  await c.val('window.__rigaFont=document.querySelector(".presenta-tipografia");window.__campiFont=[...__rigaFont.querySelectorAll("input,select")];__rigaFont.style.maxWidth="115px"');
   await wait('!document.querySelector(".presenta-altri").hidden');await click('Altri comandi di testo');
   assert(await c.val('(()=>{const p=document.querySelector(".presenta-tipografia-popup"),r=p.getBoundingClientRect();return p.matches(":popover-open")&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})()'),'bubble dentro la finestra');
   fs.writeFileSync('/private/tmp/presenta-overflow-menu.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
@@ -406,7 +420,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await wait(`!!document.querySelector('[aria-label="Carattere delle parole"]')`);
   assert.equal(await c.val(`getComputedStyle(document.querySelector('[aria-label="Corsivo sulle parole"]')).fontStyle`),'italic');
   assert.equal(await c.val(`getComputedStyle(document.querySelector('[aria-label="Sottolineato sulle parole"]')).textDecorationLine`),'underline');
-  await cicloRighelli(1);await click('Testo');await click('Scrivi sul foglio');await frameWait('!!document.querySelector("[contenteditable=true]")');assert(await frameVal('!!document.querySelector(".presenta-guide-fisse")'),'guide conservate durante la scrittura');fs.writeFileSync('/private/tmp/presenta-guide-reali.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));await cicloRighelli(3);await click('Testo');await click('Scrivi sul foglio');await frameWait('!!document.querySelector("[contenteditable=true]")');
+  await cicloRighelli(1);await click('Testo');await doppioClicTesto();await frameWait('!!document.querySelector("[contenteditable=true]")');assert(await frameVal('!!document.querySelector(".presenta-guide-fisse")'),'guide conservate durante la scrittura');fs.writeFileSync('/private/tmp/presenta-guide-reali.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));await cicloRighelli(3);await click('Testo');await doppioClicTesto();await frameWait('!!document.querySelector("[contenteditable=true]")');
 
   await frameVal(`(()=>{const el=document.querySelector('[data-testo-id="'+${q(textId)}+'"]'),n=el.firstChild.firstChild,r=document.createRange();r.setStart(n,3);r.setEnd(n,13);const s=getSelection();s.removeAllRanges();s.addRange(r);document.dispatchEvent(new Event('selectionchange'));})()`);
   await wait(`!!document.querySelector('[aria-label="Carattere delle parole"]')`);
@@ -436,28 +450,14 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`ZainoPresenta.apri(${q(id)})`);await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText'),testoRicco);
   assert(await frameVal('!!document.querySelector(".katex")'));
-  await click('Testo');await click('Scrivi sul foglio');await frameWait('!!document.querySelector("[contenteditable=true]")');
+  await click('Testo');await doppioClicTesto();await frameWait('!!document.querySelector("[contenteditable=true]")');
   await frameClient.invia('Input.insertText',{text:' Fine della spiegazione.'});
   await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText.some(n=>n.text?.includes("Fine della spiegazione"))');
   await click('Termina scrittura');await frameWait('!document.querySelector("[contenteditable=true]")');
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText'),testoRicco);
   await click('Ripeti nella presentazione');await c.val('ZainoPresenta.flush()');
   fs.writeFileSync('/private/tmp/presenta-parole-reale.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  // Il popup ricco riusa l’editor sul foglio e conserva formule e stili delle altre parole.
-  const primaPopup=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText');
-  await click('Testo');await click('Modifica testo');await wait('!!document.querySelector(".presenta-input-popup [contenteditable=true]")');
-  assert(await c.val('!!document.querySelector(".presenta-input-popup [data-atomo]")'),'formula presente anche nel campo popup');
-  assert.equal(await c.val('parseFloat(getComputedStyle(document.querySelector(".presenta-input-ricco [contenteditable]")).fontSize)'),await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.fontSize'),'il popup eredita le dimensioni del riquadro');
-  fs.writeFileSync('/private/tmp/presenta-popup-testo.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await c.invia('Input.insertText',{text:' Nel popup.'});await c.val('ZainoPresenta.flush()');
-  assert(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText.some(n=>n.text?.includes("Nel popup."))'));
-  await c.val(`(()=>{const el=[...document.querySelectorAll('.presenta-input-ricco [data-stile]')].find(e=>e.textContent==='clorofilla'),r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);document.dispatchEvent(new Event('selectionchange'));})()`);
-  await click('Carattere delle parole');await click('TestMe Sans');await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText.some(n=>n.text==="clorofilla"&&n.style?.fontFamily==="testme")');
-  const dopoPopup=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText');
-  assert.deepEqual(dopoPopup.filter(n=>n.text===undefined),primaPopup.filter(n=>n.text===undefined));
-  const attesoPopup={...primaPopup.find(n=>n.text==='clorofilla')?.style,fontFamily:'testme'};delete attesoPopup.fontWeight;assert.deepEqual(dopoPopup.find(n=>n.text==='clorofilla')?.style,attesoPopup,'TestMe usa Regular e conserva gli altri formati della parola');
-  await c.clicca('.presenta-input-popup [aria-label="Chiudi campo"]');await click('Annulla nella presentazione');await click('Annulla nella presentazione');
-  assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText'),primaPopup);
+  assert(!await c.val(`document.querySelector('#presentaPane [aria-label="Modifica testo"],#presentaPane [aria-label="Scrivi sul foglio"]')`),'la scrittura avviene direttamente sul blocco');
   // Stili annullabili e proposta di disposizione che non modifica nulla prima di Applica.
   const primaStile=await c.val('ZainoPresenta.documento.stacks');
   await click('Stile');

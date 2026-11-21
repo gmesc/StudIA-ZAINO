@@ -12,12 +12,15 @@ const NOME='document.querySelector(\'.tuning-finestra [aria-label="Nome dello st
 async function input(selector,value){await c.val('(()=>{const i='+W+'.document.querySelector('+q(selector)+');if(!i)throw Error("Campo non trovato");i.value='+q(String(value))+';i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));})()');}
 // La spunta salva e CHIUDE (come in «Componenti Squig»); il «salvato» lo dice la galleria.
 async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');}
-async function scarta(esc=false){let n=0;const l=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening'){n++;c.invia('Page.handleJavaScriptDialog',{accept:true});}};c.ws().on('message',l);try{if(esc){for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});}else await premi('Chiudi');await wait('!document.querySelector(".tuning-finestra")');}finally{c.ws().off('message',l);}return n;}
+async function scarta(esc=false){
+ if(esc){for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});}else await premi('Chiudi');
+ await wait('document.querySelector(".zaino-conferma[open]")||!document.querySelector(".tuning-finestra")');
+ const conferma=await c.val('!!document.querySelector(".zaino-conferma[open]")');if(conferma)await c.clicca('.zaino-conferma [aria-label=Scarta]');
+ await wait('!document.querySelector(".tuning-finestra")');return Number(conferma);
+}
 async function rifiutaChiusura(){
- let conferme=0;const listener=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening'){conferme++;c.invia('Page.handleJavaScriptDialog',{accept:false});}};
- c.ws().on('message',listener);
- try{await premi('Chiudi');for(let n=0;n<30&&!conferme;n++)await c.pausa(50);A.equal(conferme,1,'Annulla/Ripeti richiede conferma prima di scartare');await wait('!!document.querySelector(".tuning-finestra[open]")');}
- finally{c.ws().off('message',listener);}
+ await premi('Chiudi');await wait('document.querySelector(".zaino-conferma[open]")');
+ await c.clicca('.zaino-conferma [aria-label=Annulla]');await wait('!document.querySelector(".zaino-conferma")&&document.querySelector(".tuning-finestra[open]")');
 }
 async function cronologia(tasto){await c.val(W+'.document.getElementById("presentaPane").dispatchEvent(new KeyboardEvent("keydown",{key:'+q(tasto)+',metaKey:true,bubbles:true,cancelable:true}))');}
 const riga=id=>'ZainoRaccolta.elenco(null,true).find(r=>r.id==='+q(id)+')';
@@ -28,11 +31,10 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
  const raccoltaPrima=await c.val('JSON.stringify(ZainoRaccolta.leggi())');
  const prima=await c.val('({...localStorage})'),materiale=await c.val('JSON.stringify({vista:MAPPA.vista,presenta:ZainoPresenta.documento})');
  try{
-  await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});await click('#settingsBtn');await click('[data-tab=tuning]');await wait('document.querySelectorAll(".tuning-card").length>=5');
+  await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});await click('#settingsBtn');await click('[data-tab=tuning]');await click('.tuning-tipi [data-tipo=mappa]');await wait('document.querySelectorAll(".tuning-card").length>=5');
   A(await c.val('[...document.querySelectorAll("#tuningPane button")].some(b=>b.textContent==="Nuovo stile")'));
   // Un preinstallato si CLONA soltanto (come tabelle e layout), si esporta e si nasconde; non si modifica né si elimina.
-  await menu('mappa-lavagna');A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Clona','Esporta','Nascondi']);await premi('Nascondi');A(!await c.val('!!document.querySelector("#mAspetto [data-stile-id=mappa-lavagna]")'));
-  await c.val('(()=>{const s=document.querySelector(".tuning-filtri select");s.value="nascosti";s.dispatchEvent(new Event("change"));})()');await menu('mappa-lavagna');await premi('Mostra');await c.val('(()=>{const s=document.querySelector(".tuning-filtri select");s.value="visibili";s.dispatchEvent(new Event("change"));})()');await foto('tuning-gallery');
+  await menu('mappa-lavagna');A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Clona','Esporta']);await c.val('document.querySelector(".tuning-menu:popover-open").hidePopover()');await foto('tuning-gallery');
   A.match(await c.val('(()=>{try{ZainoRaccolta.cambia({tipo:"salva",id:"mappa-lavagna",pacchetto:{...'+riga('mappa-lavagna')+'.pacchetto,nome:"Altro nome"}});return "salvato";}catch(e){return e.message;}})()'),/non si modificano: clonalo/,'la raccolta rifiuta di cambiare un preinstallato');
   const lavagna=await c.val(riga('mappa-lavagna')+'.pacchetto'),quanti=await c.val('ZainoRaccolta.elenco(null,true).length');
   await clona('mappa-lavagna');
@@ -40,9 +42,11 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-finestra .media-head button")].filter(b=>!b.hidden).map(b=>[b.getAttribute("aria-label")||b.textContent,b.textContent.trim(),!!b.querySelector("svg")])'),[['Chiudi','',true],['Salva stile','',true]]);
   // La copia si chiama «… (copia)», e finché non la salvi non c'è: chiudere chiede se scartarla.
   A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia)');A.equal(await scarta(true),1,'una copia mai salvata chiede conferma');A(await c.val('!settingsModal.hidden&&document.querySelector(".tuning-tipi [data-tipo=mappa]").getAttribute("aria-pressed")==="true"'),'D6 Esc conserva Mappe');A.equal(await c.val('ZainoRaccolta.elenco(null,true).length'),quanti,'scartata, la copia non entra nella raccolta');
-  await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await foto('tuning-mappa');await salva();
-  const mia=await c.val(dalNome(lavagna.nome+' (copia)')+'?.id');A(mia,'la copia salvata è nella raccolta');A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna,'il preinstallato resta com’era');
-  await menu(mia);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Nascondi','Elimina'],'uno stile dell’utente: Modifica ed Elimina');await c.val('document.querySelector(".tuning-menu:popover-open")?.hidePopover()');
+  await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await input('[data-aspetto=pesoNodo]',800);await input('[data-aspetto=interlineaNodo]',1.5);await input('[data-aspetto=allineamentoNodo]','right');
+  A(await c.val(W+`.document.querySelector('[data-id="foresta"] text[font-weight="800"][text-anchor="end"]')!==null`));
+  await foto('tuning-mappa');await salva();
+  const mia=await c.val(dalNome(lavagna.nome+' (copia)')+'?.id');A(mia,'la copia salvata è nella raccolta');A.equal(await c.val(riga(mia)+'.pacchetto.versione'),2);A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna,'il preinstallato resta com’era');
+  await menu(mia);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Rinomina','Elimina'],'uno stile dell’utente: Modifica ed Elimina');await c.val('document.querySelector(".tuning-menu:popover-open")?.hidePopover()');
   // Aperto da fuori (ZainoTuning.apri, «Personalizza in TUNING»), un preinstallato dà la sua copia, col primo nome libero.
   await c.val('ZainoTuning.apri("mappa","mappa-lavagna")');await pronto();A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia) 2');A.equal(await scarta(),1);
   await apri(mia);
@@ -54,7 +58,10 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
    A(errore.testo===errore.rosso&&errore.testo!==errore.normale,'l’errore del demo di TUNING è in --err-ink ('+tema+'): '+JSON.stringify(errore));
   }
   await input('[data-aspetto=raggio]',20);
-  let accetta=false;const conferma=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:accetta});};c.ws().on('message',conferma);await premi('Chiudi');A(await c.val('!!document.querySelector(".tuning-finestra[open]")'));accetta=true;await premi('Chiudi');c.ws().off('message',conferma);await wait('!document.querySelector(".tuning-finestra")');A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);
+  await premi('Chiudi');await c.clicca('.zaino-conferma [aria-label=Annulla]');A(await c.val('!!document.querySelector(".tuning-finestra[open]")'));await scarta();A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);
+  await menu(mia);await premi('Rinomina');await wait('document.querySelector("#uiModal[open]")');
+  await c.val('document.getElementById("umInput").value="Mappa personale rinominata";document.getElementById("umOk").click()');await wait(riga(mia)+'.pacchetto.nome==="Mappa personale rinominata"');
+  A.equal(await c.val(riga(mia)+'.pacchetto.stile.pesoNodo'),800);
   await click('.tuning-tipi [data-tipo=navbar]');const steps=await c.val(riga('navbar-steps')+'.pacchetto');await clona('navbar-steps');await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===3');
   // La navbar si prova su un giro: una slide principale e due di approfondimento (18 novembre 2026).
   A.equal(await c.val(W+'.ZainoPresenta.documento.stacks.length'),1);await input('[aria-label="Diametro dei cerchi"]',48);await foto('tuning-navbar');await salva();
@@ -67,8 +74,8 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.equal(await c.val(dalNome(leggibile.nome+' (copia)')+'.pacchetto.stile.titolo'),68);A.deepEqual(await c.val(riga('slide-leggibile')+'.pacchetto'),leggibile);
   A.equal(await c.val('JSON.stringify({vista:MAPPA.vista,presenta:ZainoPresenta.documento})'),materiale,'la demo non modifica i materiali aperti');
   const root=(await c.invia('DOM.getDocument')).result.root.nodeId,nodeId=(await c.invia('DOM.querySelector',{nodeId:root,selector:'#tuningFile'})).result.nodeId;await c.invia('DOM.setFileInputFiles',{nodeId,files:[path.resolve(__dirname,'../../App/guida-zaino/download/stili/bosco.zaino-stile.json')]});await wait('ZainoRaccolta.elenco("mappa").some(r=>r.pacchetto.nome==="Bosco")');const id=await c.val('ZainoRaccolta.elenco("mappa").find(r=>r.pacchetto.nome==="Bosco").id');
-  await menu(id);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Nascondi','Elimina']);
-  const listener=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:true});};c.ws().on('message',listener);await premi('Elimina');c.ws().off('message',listener);await wait('!'+riga(id));
+  await menu(id);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Rinomina','Elimina']);
+  await premi('Elimina');await c.clicca('.zaino-conferma [aria-label=Elimina]');await wait('!'+riga(id));
   for(const width of [700,390,1400]){await c.invia('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await c.pausa(80);A(await c.val('document.getElementById("tuningPane").scrollWidth<=innerWidth+1'));}
   await click('#settingsClose');await reload();A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.equal(await c.val(riga(nav)+'.pacchetto.stile.grafica.markerSize'),48);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna);A(!await c.val(riga(id)));
   console.log('✓ TUNING: menu per tile allineato ai preset, preinstallati solo da clonare (anche da ZainoTuning.apri), x e spunta di sola icona, importati eliminabili; editor reali su demo 3×3 e 7 nodi/2 immagini; salvataggio, isolamento materiali, visibilità e riavvio.');

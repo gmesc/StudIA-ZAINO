@@ -20,10 +20,10 @@ async function righelli(){await c.clicca('#presentaPane [aria-label=Righelli]');
  const prima=await c.val('({banco:bancoStato(),attivo:BANCO.attivo,storage:{...localStorage},tema:document.documentElement.dataset.theme})');let doc;
  try{
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
-  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await aspetta('!!document.querySelector("#presentaPane [aria-label=Documento]")');
-  await c.clicca('#presentaPane [aria-label=Documento]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova"]');
+  await c.val("cambiaZaino('biologia',true);bancoForma('uno');bancoAssegna('A','presenta')");await aspetta('!!document.querySelector("#presentaPane [aria-label=PRESENTAZIONE]")');
+  await c.clicca('#presentaPane [aria-label=PRESENTAZIONE]');await c.pausa(200);await c.clicca('#presentaPane [aria-label="Nuova"]');
   await aspetta('document.getElementById("uiModal").hasAttribute("open")');await c.val("document.getElementById('umInput').value='Righelli';document.getElementById('umOk').click()");await aspetta('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
-  await c.val('localStorage.removeItem("studia.presenta.passoFrecce")');
+  await c.val('localStorage.removeItem("studia.presenta.passoFreccePx")');
   await righelli();
   await c.clicca('#presentaPane .presenta-mini-menu');await aspetta('!!document.querySelector(".presenta-voci-menu")?.closest(":popover-open")');
   const punto=await c.val('(()=>{const r=document.querySelector("#presentaPane iframe").getBoundingClientRect();return{x:r.right-r.width*.1,y:r.bottom-r.height*.12};})()');
@@ -50,10 +50,10 @@ async function righelli(){await c.clicca('#presentaPane [aria-label=Righelli]');
    await c.clicca(CICLO);await c.pausa(250);// acceso (2×2) per la prova delle guide
    for(const acceso of [false,true]){
     if(acceso)await c.clicca(GUIDE);await c.pausa(250);await via();
-    const l=await c.val(LEGGI(GUIDE));A.equal(l.testo,'Guide magnetiche');A.equal(l.verde,acceso,tema+': «Guide magnetiche» '+(acceso?'acceso è verde':'spento non è verde'));
+    const l=await c.val(LEGGI(GUIDE));A.equal(l.testo,'');A.equal(l.verde,acceso,tema+': «Guide magnetiche» '+(acceso?'acceso è verde':'spento non è verde'));
    }
    // Restano verdi dopo un cambio di scheda e ritorno (il pannello si ridisegna).
-   await c.clicca('#presentaPane [aria-label=Titolo]');await c.pausa(400);await righelli();await via();
+   await c.clicca('#presentaPane [aria-label=Sfondo]');await c.pausa(400);await righelli();await via();
    for(const sel of [CICLO,GUIDE]){const l=await c.val(LEGGI(sel));A(l.verde,tema+': dopo il cambio di scheda «'+l.testo+'» è ancora verde ('+l.fondo+')');}
    // Per ripartire spenti nel tema dopo: ciclo fino a «spenti», guide spente.
    while((await c.val(LEGGI(CICLO))).pressed==='true'){await c.clicca(CICLO);await c.pausa(200);}

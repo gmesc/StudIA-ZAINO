@@ -7,7 +7,7 @@
      approfondimento, che Indietro e Avanti percorrono in tondo (`vicina`). Le slide restano 3×3. */
   d.stacks=(p.tipo==='navbar'?['La foresta']:['La foresta','Le piante','Gli animali']).map((nome,h)=>({id:id(),slides:[nome,'Osserviamo da vicino','Colleghiamo le idee'].map((titolo,v)=>{
    const s=M.slide(id);s.title=v?nome+' · '+titolo:titolo;
-   s.blocks=[{id:id(),type:'title',slot:'title',markdown:s.title,style:{box:{x:8,y:12,width:84,height:18},fontSize:54,color:'#0f766e'}},{id:id(),type:'text',slot:'body',markdown:['Ogni elemento della foresta è collegato agli altri.','La luce, l’acqua e il suolo permettono alla vita di crescere.','Osserva i dettagli e scopri nuove relazioni.'][v],style:{box:{x:8,y:36,width:84,height:42},fontSize:32,color:'#20242b'}},navbarDemo(p,id)];
+   s.blocks=[{id:id(),type:'title',slot:'title',markdown:s.title,style:{box:{x:8,y:12,width:84,height:18},fontSize:54,color:'#0f766e'}},{id:id(),type:'text',slot:'body',markdown:['Ogni elemento della foresta è collegato agli altri.\nLe radici degli alberi trattengono il terreno.','La luce attraversa la chioma degli alberi.\nNel sottobosco le felci crescono all’ombra, dove il terreno conserva più a lungo l’acqua.','Osserva le tracce sulla corteccia.\nQuale animale è passato di qui?\nConfronta le tue ipotesi con quelle del gruppo.'][v],style:{box:{x:8,y:36,width:84,height:42},fontSize:32,color:'#20242b'}},navbarDemo(p,id)];
    // Nella demo della navbar si vedono solo lo sfondo e la navbar (18 novembre 2026): i suoi step prendono il nome dal titolo della slide, non dal blocco.
    if(p.tipo==='navbar')s.blocks=s.blocks.filter(b=>b.type==='navbar');return s;
   })}));

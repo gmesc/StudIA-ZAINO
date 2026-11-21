@@ -97,7 +97,7 @@
 /* Come gli altri editor: anteprima sopra, da bordo a bordo, e l'area delle impostazioni in basso (.tuning-impostazioni). */
 .tuning-finestra>.tuning-preset-corpo{flex:1;min-height:0;overflow:hidden;width:100%;max-width:none;margin:0;padding:0;box-sizing:border-box}
 .tuning-finestra .tuning-preset-corpo>.squig-anteprima{flex:1 1 0;min-height:0;margin:0;border:0;border-radius:0;background:var(--bg);color:var(--ink)}
-.tuning-finestra .tuning-preset-corpo>.squig-anteprima>div{width:min(100%,640px);max-height:100%}
+.tuning-finestra .tuning-preset-corpo>.squig-anteprima>[data-campione]{width:min(100%,640px);max-height:100%}
 /* Le tre righe del layout, tutte di numeri (65 px l'una), ci stanno intere nell'area solo con 6 px fra le righe e 12 in
    alto: con 12 e 16, come nelle mappe, sforavano di 8 px (misurato il 18 novembre 2026). */
 .tuning-finestra .tuning-preset-corpo>.squig-campi{display:flex;flex-direction:column;gap:6px;padding-top:12px}
@@ -113,3 +113,10 @@
 .tuning-finestra .tuning-preset-corpo>.squig-anteprima>div:has(>table){width:auto;zoom:1.75}
 /* Il titoletto di una riga del layout: in testa alla riga, all'altezza delle etichette dei campi. */
 .tuning-finestra .tuning-preset-corpo .squig-riga>.tuning-titoletto-riga{align-self:start;padding-top:2px}
+
+.tuning-gallery>h3{grid-column:1/-1;margin:8px 0 0;font-size:var(--car-etichetta-corpo,13px)}
+.tuning-finestra .tuning-preset-corpo .squig-riga{grid-template-columns:repeat(auto-fit,minmax(120px,max-content));justify-content:center;gap:8px 12px}
+
+.tuning-preset-corpo>.squig-anteprima{position:relative}
+.tuning-righelli-layout{position:absolute;inset:0;pointer-events:none}
+.tuning-righelli-layout :is(canvas,button,.zaino-guida,.zaino-righelli-velo){pointer-events:auto}

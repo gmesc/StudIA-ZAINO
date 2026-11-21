@@ -1,6 +1,7 @@
 /* Lucide 1.61.0 (ISC) e matita con tratto locale. Generato da bin/icone-ui.js. Licenza in assets/licenze/lucide.txt. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.UiIcone=factory();}(typeof self!=='undefined'?self:this,function(){
  var dati={
+ "magnete": "<path d=\"M4 4v9a8 8 0 0 0 16 0V4h-5v9a3 3 0 0 1-6 0V4zM4 9h5m6 0h5\"/>",
  "circle": "<circle cx=\"12\" cy=\"12\" r=\"9\"/>",
  "laser-pointer": "<path d=\"m4 20 9-9m-7 8-1-1M14 4V2m4 4 2-2m0 6h2\"/><circle cx=\"14\" cy=\"10\" r=\"2\"/>",
  "mouse-pointer-2": "<path d=\"m5 3 14 9-7 1-3 7Z\"/>",
