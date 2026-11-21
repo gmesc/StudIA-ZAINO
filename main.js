@@ -226,6 +226,15 @@ app.whenReady().then(() => {
   powerMonitor.on('resume', programmaPromemoria);
 });
 
+// La 1.5 non sa difendere il vecchio nome del formato 2. Proteggiamo anche
+// gli zaini che l’utente non aprirà in questa sessione, prima di mostrare il banco.
+function proteggiMappeVault(vault) {
+  if (!vault) return;
+  const errori = require('./lib/migrazione-mappe').proteggiVault(vault);
+  if (errori.length) dialog.showErrorBox('Protezione delle mappe incompleta',
+    'Prima di usare una versione precedente di ZAINO, risolvi questi errori.\n' + errori.join('\n'));
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 880, title: 'ZAINO', backgroundColor: '#ffffff',
@@ -241,6 +250,7 @@ function createWindow() {
   const lim=require('./lib/lim').installa({win,appDir:path.join(__dirname,'App'),vaultDir,cestina:p=>shell.trashItem(p)});
   require('./lib/proiezione').installa({lim,win,BrowserWindow,screen:require('electron').screen,appDir:path.join(__dirname,'App')});
   require('./lib/presentazioni-ipc').installa({win,shell,appDir:path.join(__dirname,'App'),vaultDir,leggiFonte:risolviCitazione,cestina:p=>shell.trashItem(p),dialog,BrowserWindow,screen:require('electron').screen,net:require('electron').net,app,nativeImage:require('electron').nativeImage});
+  proteggiMappeVault(vaultDir());
   win.loadFile(appFile);
 }
 app.whenReady().then(() => { createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
@@ -303,6 +313,7 @@ ipcMain.handle('vault:choose', async () => {
   if (r.canceled || !r.filePaths[0]) return null;
   const vault = r.filePaths[0];
   disco.esegui({lettura:[vault],scrittura:[vault]},()=>scaffold(vault));
+  proteggiMappeVault(vault);
   const c = readCfg(); c.vaultPath = vault; writeCfg(c);
   return vault;
 });

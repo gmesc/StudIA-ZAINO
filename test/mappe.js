@@ -140,11 +140,51 @@ pulisci();
   check('il validatore storico rifiuta il nome protetto', false, require('../lib/appunti').nomeValido(promossa.file));
   check('il nome leggibile della mappa è invariato', 'Vista', promossa.mappa.titolo);
   check('il passaggio conserva una sola mappa', [promossa.file], M.elenco(VAULT, PROG).mappe.map(m => m.file));
+  check('una vecchia copia aperta v1 non cancella la tipografia appena salvata', true,
+    Boolean(M.salva(VAULT, PROG, promossa.file, { formato: 1, titolo: 'Vista' }).error));
   const memoria = M.apri(VAULT, PROG, promossa.file).mappa.memorie[0];
   check('il peso nella disposizione resta sul disco', 800, memoria.vista.aspetto.pesoNodo);
   const rinominata = M.rinomina(VAULT, PROG, promossa.file, 'Dopo');
   check('la rinomina resta protetta', 'Dopo..v2.json', rinominata.file);
   check('il cestino riceve la mappa protetta', true, M.rimuovi(VAULT, PROG, rinominata.file));
+}
+
+sezione('Mappe di formato 2 create prima del suffisso protetto');
+pulisci();
+{
+  const byte = JSON.stringify({ formato: 2, titolo: 'Prima', vista: { aspetto: { pesoNodo: 800 } },
+    memorie: [], creato: '2026-01-01', aggiornato: '2026-01-02' }, null, 1);
+  scriviGrezzo('Prima.json', byte);
+  scriviGrezzo('Prima..v2.json', '{"formato":1,"titolo":"Altra"}');
+  const aperta = M.apri(VAULT, PROG, 'Prima.json');
+  check('aprendo il vecchio nome si riceve quello protetto libero', 'Prima 2..v2.json', aperta.mappa?.file);
+  check('i byte sopravvivono identici alla protezione', byte, fs.readFileSync(path.join(DIR, aperta.mappa.file), 'utf8'));
+  check('il vecchio nome non è disponibile al lettore storico', false, fs.existsSync(path.join(DIR, 'Prima.json')));
+  check('l’omonima non viene toccata', '{"formato":1,"titolo":"Altra"}', fs.readFileSync(path.join(DIR, 'Prima..v2.json'), 'utf8'));
+}
+
+sezione('Il vault protegge anche le mappe degli zaini non aperti');
+{
+  const migrazione = require('../lib/migrazione-mappe');
+  const zaini = require('../lib/zaini');
+  const cartelle = ['Primo', 'Secondo'].map(titolo => {
+    const { id } = zaini.crea(VAULT, titolo);
+    const d = M.dir(VAULT, id);
+    fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'Già esistente.json'), '{"formato":2,"titolo":"Originale"}');
+    fs.writeFileSync(path.join(d, 'Di ieri.json'), '{"formato":1}');
+    fs.writeFileSync(path.join(d, 'Di domani.json'), '{"formato":3,"dato":true}');
+    return d;
+  });
+  for (let giro = 0; giro < 2; giro++) {
+    check('la protezione del vault riesce anche ripetuta', [], migrazione.proteggiVault(VAULT));
+    for (const d of cartelle) {
+      check('solo il nome del formato 2 è cambiato',
+        ['Di domani.json', 'Di ieri.json', 'Già esistente..v2.json'], fs.readdirSync(d).sort());
+      check('i byte della mappa sono identici', '{"formato":2,"titolo":"Originale"}',
+        fs.readFileSync(path.join(d, 'Già esistente..v2.json'), 'utf8'));
+    }
+  }
 }
 
 /* --------------------------------------- 3. cartella assente ≠ errore */
