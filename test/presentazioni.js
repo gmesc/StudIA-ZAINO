@@ -69,6 +69,16 @@ const F=require('./fixtures/presentazioni');
     assert.deepEqual(misto.slice(0,3).filter(n=>n.text).map(n=>[n.text,n.link]),[['prima ',url],[' dopo',url]]);
     assert(C.testoHTML(misto).includes('<strong>'+linkCodice.replace('manuale','a`b')+'</strong>'),
       'il codice conserva il link per riferimento e il grassetto, in linea con le parole adiacenti');
+    const citazione='> Apri [`manuale`][guida].';
+    const conRiferimento=citazione+'\n\nNota.\n\n[guida]: <'+url+'>';
+    const dalFoglio=C.testoDaMarkdown(conRiferimento).map(n=>n.text ? {...n,text:n.text.replace('Nota.','Nota aggiornata.')} : n);
+    const conNota=M.applica(dopo,{tipo:'testoInLinea',slideId,blockId:blocco.id,richText:dalFoglio});
+    await P.salva(v,'scienze',conNota,dopo.revision);
+    const citata=P.leggi(v,'scienze',dopo.id);
+    const resa=C.compila(citata);
+    assert(citata.stacks[0].slides[0].blocks.find(b=>b.id===blocco.id).markdown.includes('Nota aggiornata.'));
+    assert(resa.html.includes(linkCodice),'la citazione usa la definizione del link anche dopo la riapertura');
+    assert(resa.testi[blocco.id].atomi.some(html=>html?.includes(linkCodice)),'il codice resta collegato riaprendo l’editor');
     fs.rmSync(P.directory(v,'scienze',esempio.id),{recursive:true});
   }
   const convertito=C.testoDaMarkdown('La **clorofilla** e \(x^2\)');

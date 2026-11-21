@@ -10,12 +10,12 @@
   try{return katex.renderToString(latex,{displayMode:display,throwOnError:true,trust:false,strict:'error',maxExpand:1000,maxSize:20,output:'htmlAndMathml'});}
   catch(e){errors.push({contesto,error:e.message});return '<span class="presenta-formula-errore" role="status">Formula da correggere: <code>'+esc(latex)+'</code></span>';}
  }
- function markdown(testo,errors=[],contesto='testo',inline=false){
+ function markdown(testo,errors=[],contesto='testo',inline=false,riferimenti){
   function tokens(ts){return (ts||[]).map(token).join('');}
   function token(t){
    const inner=()=>t.tokens?tokens(t.tokens):esc(t.text||'');
    switch(t.type){
-    case 'space':return '';
+    case 'space':case 'def':return '';
     case 'formulaZaino':return formula(t.latex,t.display,errors,contesto);
     case 'paragraph':return inline?inner():'<p>'+inner()+'</p>';
     case 'heading':return inline?inner():'<h'+t.depth+'>'+inner()+'</h'+t.depth+'>';
@@ -38,7 +38,9 @@
     default:return esc(t.raw||'');
    }
   }
-  const albero=parser.lexer(testo);
+  const lexer=new parser.Lexer(parser.defaults);
+  Object.assign(lexer.tokens.links,riferimenti);
+  const albero=lexer.lex(testo);
   if(inline==='frammento')inline=albero.length===1&&albero[0].type==='paragraph';
   return tokens(albero);
  }
@@ -65,9 +67,20 @@
   for(const t of parser.lexer(testo)){if(t.type==='space')continue;if(out.length)out.push({text:'\n\n'});if(t.type==='paragraph'||t.type==='text')inline(t.tokens||[{type:'text',text:t.text}]);else out.push({markdown:t.raw});}
   return T.normalizza(out);
  }
- function testoHTML(ns,errors=[],contesto='testo'){
-  T.esigi(ns);return ns.map(n=>{if(n.latex!==undefined)return formula(n.latex,n.display,errors,contesto);if(n.markdown!==undefined)return markdown(n.markdown,errors,contesto,'frammento');let s='<span style="'+esc(T.css(n.style,M.CARATTERI))+'">'+esc(n.text).replace(/\n/g,'<br>')+'</span>';if(n.link)s='<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+s+'</a>';return s;}).join('');
+ function frammentiHTML(ns,errors,contesto){
+  T.esigi(ns);
+  // Una citazione può usare una definizione che sta in un altro frammento dello stesso testo.
+  const atomi=ns.filter(n=>n.markdown!==undefined);
+  const riferimenti=atomi.length>1 ? parser.lexer(T.markdown(ns)).links : undefined;
+  return ns.map(n=>{
+   if(n.latex!==undefined)return formula(n.latex,n.display,errors,contesto);
+   if(n.markdown!==undefined)return markdown(n.markdown,errors,contesto,'frammento',riferimenti);
+   let s='<span style="'+esc(T.css(n.style,M.CARATTERI))+'">'+esc(n.text).replace(/\n/g,'<br>')+'</span>';
+   if(n.link)s='<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+s+'</a>';
+   return s;
+  });
  }
+ function testoHTML(ns,errors=[],contesto='testo'){return frammentiHTML(ns,errors,contesto).join('');}
  function fragments(contenuto,id,s){
   const azioni=A.tempi(A.sequenza(s.animations)).filter(a=>a.targetId===id),primo=azioni[0];
   for(const a of azioni.reverse())contenuto='<div class="fragment presenta-animazione" data-effetto="'+a.effect+'" data-entrata="'+(a===primo&&A.effetti[a.effect].entrata)+'" data-animazione="'+esc(JSON.stringify(a))+'" data-fragment-index="'+M.indiceFragment(a.step)+'">'+contenuto+'</div>';
@@ -90,7 +103,13 @@
  function personale(s){return '<img class="presenta-carta" src="'+esc(s.dati)+'" alt="" aria-hidden="true" style="object-fit:'+s.adatta+'">';}
  function compila(documento,{fonti=false}={}){
   if(valida){const r=valida(documento);if(!r.ok)throw Error(r.errors.join('; '));}M.esigi(documento);const d=M.pubblica(documento),errors=[],testi={},origini=new Map(fonti?M.posizioni(documento).flatMap(p=>p.slide.blocks).filter(b=>F.rimando(b)).map(b=>[b.id,b.source.kind]):[]);
-  function testo(b,inline=false){const ns=b.richText||testoDaMarkdown(b.markdown);testi[b.id]={nodes:ns,atomi:ns.map(n=>n.text===undefined?testoHTML([n],[],b.id):null)};return '<span class="presenta-testo" data-ricco="'+!!b.richText+'" data-testo-id="'+esc(b.id)+'">'+(b.richText?testoHTML(ns,errors,b.id):markdown(b.markdown,errors,b.id,inline))+'</span>';}
+  function testo(b,inline=false){
+   const ns=b.richText||testoDaMarkdown(b.markdown);
+   const parti=frammentiHTML(ns,b.richText?errors:[],b.id);
+   testi[b.id]={nodes:ns,atomi:ns.map((n,i)=>n.text===undefined?parti[i]:null)};
+   const html=b.richText?parti.join(''):markdown(b.markdown,errors,b.id,inline);
+   return '<span class="presenta-testo" data-ricco="'+!!b.richText+'" data-testo-id="'+esc(b.id)+'">'+html+'</span>';
+  }
   function blocco(b,s,h,v){
    let contenuto='';
    if(b.type==='page-number')contenuto='<span class="presenta-numero-pagina">'+M.numeroPagina(h,v,d.stacks.length)+'</span>';
