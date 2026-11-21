@@ -178,9 +178,20 @@ const F=require('./fixtures/presentazioni');
   assert.throws(()=>session.comando({...env,documentRevision:0,azione:'avanti'}),/precedente/);assert.throws(()=>session.comando({...env,azione:'eval'}));
   const pck=require('../lib/pacchetto');assert(pck.esclusioni('scienze',{appunti:false}).includes('scienze/PRESENTAZIONI/*'));assert(pck.esclusioni('scienze',{appunti:true}).includes('scienze/PRESENTAZIONI/*/_bozza.json'));
   const {EventEmitter}=require('node:events'),win=new EventEmitter();win.isDestroyed=()=>false;const handlers={},messages=[];
-  win.webContents={mainFrame:{url:'file:///app/StudIA.html'},ipc:{handle:(k,fn)=>handlers[k]=fn},send:(...args)=>messages.push(args)};
-  require('../lib/presentazioni-ipc').installa({win,appDir:'/app',vaultDir:()=>v,dialog:{showOpenDialog:async()=>({canceled:false,filePaths:[v+'-scelto.webm']})},nativeImage:{createFromPath:p=>{assert.equal(p,asset);return {getSize:()=>({width:3200,height:1600}),resize:taille=>{assert.deepEqual(taille,{width:1600,height:800});return {toDataURL:()=>'data:image/png;base64,'+F.png.toString('base64')};}};}},cestina:async()=>{throw Error('cestino non disponibile');}});
+  const appDir=path.resolve(__dirname,'../App');
+  let percorsoScelto=v+'-scelto.webm';
+  win.webContents={mainFrame:{url:require('node:url').pathToFileURL(path.join(appDir,'StudIA.html')).href},ipc:{handle:(k,fn)=>handlers[k]=fn},send:(...args)=>messages.push(args)};
+  require('../lib/presentazioni-ipc').installa({win,appDir,vaultDir:()=>v,dialog:{showOpenDialog:async()=>({canceled:false,filePaths:[percorsoScelto]})},nativeImage:{createFromPath:p=>{assert.equal(p,asset);return {getSize:()=>({width:3200,height:1600}),resize:taille=>{assert.deepEqual(taille,{width:1600,height:800});return {toDataURL:()=>'data:image/png;base64,'+F.png.toString('base64')};}};}},cestina:async()=>{throw Error('cestino non disponibile');}});
   const invoke=(o,e={sender:win.webContents,senderFrame:win.webContents.mainFrame})=>handlers['presenta:comando'](e,o);
+  const destinazione=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-export-scelto-'));
+  try{
+   percorsoScelto=destinazione;
+   const risposta=await invoke({azione:'esporta',corso:'scienze',id:d.id,baseRevision:d.revision});
+   assert(risposta.ok,risposta.error);
+   assert.equal(path.dirname(risposta.cartella),fs.realpathSync(destinazione));
+   assert.deepEqual(fs.readFileSync(path.join(risposta.cartella,r.asset.path)),F.png);
+  }finally{fs.rmSync(destinazione,{recursive:true,force:true});}
+  percorsoScelto=v+'-scelto.webm';
   fs.writeFileSync(v+'-scelto.webm',F.video);const scelto=await invoke({azione:'file',corso:'scienze',id:d.id,baseRevision:d.revision,filePath:'/percorso/non-autorizzato'});assert(scelto.ok,scelto.error);assert.equal(scelto.asset.kind,'video');assert(!JSON.stringify(scelto).includes(v));fs.unlinkSync(v+'-scelto.webm');
   assert.equal((await invoke({azione:'strumenti',corso:'scienze'})).sfondiMedia,true);
   assert.deepEqual((await invoke({azione:'strumenti',corso:'scienze'})).effetti,Object.keys(M.EFFETTI),'il renderer conosce il catalogo del processo che salva');
