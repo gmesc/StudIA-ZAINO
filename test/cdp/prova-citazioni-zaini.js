@@ -180,6 +180,7 @@ async function provaCitazioniClip(fileNota){
   await c.val(`NOTES.mde.codemirror.setCursor(NOTES.mde.codemirror.lineCount(),0)`);
   const prima=await c.val('NOTES.mde.value()');
   await c.val(`apriMateriali(document.querySelector('#noteHost .ncb-mat'),NOTES)`);await wait(`!!document.getElementById('matZaino')`);
+  assert(await c.val("document.getElementById('matPop').open&&document.activeElement.id==='matCerca'"),'la finestra si apre con la ricerca pronta');
   await c.val(`document.getElementById('matZaino').value='biologia';document.getElementById('matZaino').dispatchEvent(new Event('change',{bubbles:true}))`);
   await wait(`!!document.querySelector('#matLista [data-mat="01 Botanica.pdf"]')`);
  await c.fotoGesti('materiali');

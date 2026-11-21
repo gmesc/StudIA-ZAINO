@@ -359,11 +359,11 @@
 .presenta-navbar-colore .presenta-colori>span{font-size:var(--tbig-fs);line-height:1.3}
 .presenta-navbar-campione.tbtn{width:100%;max-width:128px;min-width:0;gap:6px;border:1px solid var(--line);background:var(--bg);justify-content:flex-start;text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
 .presenta-navbar-campione>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.presenta-navbar-opacita{flex:0 0 64px;max-width:64px}
+.presenta-navbar-opacita{flex:0 0 76px;max-width:76px}
 .presenta-navbar-opacita .presenta-campo{display:flex;flex-direction:row;align-items:center;gap:2px;border:1px solid var(--line);height:var(--tb-h);padding:0 4px}
 .presenta-navbar-opacita .presenta-campo>span{display:none}
-.presenta-navbar-opacita .presenta-percento{height:100%;width:42px;min-height:0;padding:0;border:0;background:transparent;font-size:12px;text-align:right;appearance:textfield}
-.presenta-navbar-opacita .presenta-percento::-webkit-inner-spin-button{appearance:none}
+.presenta-navbar-opacita .presenta-percento{height:100%;width:54px;min-height:0;padding:0;border:0;background:transparent;font-size:12px;text-align:right}
+.presenta-navbar-opacita .presenta-percento::-webkit-inner-spin-button{opacity:1}
 .presenta-navbar-opacita output{min-width:0;font-size:12px}
 .presenta-navbar-palette{max-height:70vh;overflow:auto;width:min(440px,calc(100vw - 16px))}
 .presenta-navbar-palette-contenuto{display:grid;gap:12px}

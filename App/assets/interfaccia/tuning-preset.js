@@ -115,7 +115,7 @@
     if(visibili&&!righelli)righelli=ZainoRighelli.crea({host:strato,rettangolo:()=>{
      const h=strato.getBoundingClientRect(),mini=anteprima.querySelector('.presenta-schema-modello');if(!mini||strato.hidden)return null;const r=mini.getBoundingClientRect();
      return {left:r.left-h.left,top:r.top-h.top,width:r.width,height:r.height};
-    },leggi:()=>guide,scrivi:g=>{guide=g;},magnetiche:()=>magnete,oggetti:()=>[valore.titolo,valore.immagini,valore.testi].filter(Boolean)});
+    },leggi:()=>guide,scrivi:g=>{guide=g;righelli.aggiorna();},magnetiche:()=>magnete,oggetti:()=>[valore.titolo,valore.immagini,valore.testi].filter(Boolean)});
     righelli?.aggiorna();
    });
    toggle('Guide magnetiche','magnete',true,v=>{magnete=v;});

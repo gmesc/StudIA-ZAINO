@@ -52,7 +52,6 @@
    function tendina(nome,prop,scelte,anteprima,soloIcone=false){const b=bottone('',()=>opzioni(c,b,prop,scelte,anteprima,soloIcone));b.classList.add('pdf-segni-tendina');b.setAttribute('aria-haspopup','true');b.dataset.parametro=prop;const valore=s[prop],titolo=scelte.find(x=>x[0]===valore)?.[1]||String(valore);if(anteprima)b.innerHTML=anteprima(valore);else b.append(E('span',titolo));b.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');b.title=nome+' · '+titolo;return campo(nome,b);}
    function colore(nome,prop){const b=bottone('',()=>scegliColore(c,b,prop,nome));b.dataset.parametro=prop;b.classList.add('pdf-segni-colore');const sw=E('i',null,'zaino-campione');sw.style.backgroundColor=s[prop];b.append(sw,E('span',PresentaColori.etichetta(s[prop])));b.title=nome+' · '+s[prop]+' · palette Tailwind';return campo(nome,b);}
    colore(M.haTesto(s)?'Testo':'Colore','colore');
-   if(s.tipo==='postit')colore('Sfondo','fondo');
    if(!M.haTesto(s))tendina('Spessore','spessore',M.SPESSORI.map((v,i)=>[v,['Fine','Medio','Spesso','Molto spesso'][i]+' · '+v+' pt']),campioneTratto);
    if(s.tipo==='freccia'){
     tendina('Punta','punta',[['pallino','Pallino'],['aperta','Due lati'],['triangolo','Triangolo pieno'],['t','Terminale a T']],campionePunta);
@@ -87,7 +86,7 @@
    controllo.setAttribute('aria-label',n);l.append(controllo);campi.append(l);
   }
   const applica=()=>fine({testo:input.value,stile});
-  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:applica}}).barra,input,campi);
+  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:applica}}).barra,input,campi,E('small',segno.fontUi==='atkinson'?'Atkinson Hyperlegible':'Font dell’interfaccia'));
   if(esistente)campi.append(iconButton('Elimina segno','trash-2',()=>fine({elimina:true})));
   d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applica();}e.stopPropagation();};document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);
  });}

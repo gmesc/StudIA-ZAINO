@@ -101,7 +101,7 @@
 /* Le tre righe del layout, tutte di numeri (65 px l'una), ci stanno intere nell'area solo con 6 px fra le righe e 12 in
    alto: con 12 e 16, come nelle mappe, sforavano di 8 px (misurato il 18 novembre 2026). */
 .tuning-finestra .tuning-preset-corpo>.squig-campi{display:flex;flex-direction:column;gap:6px;padding-top:12px}
-.tuning-finestra .tuning-preset-corpo .squig-riga{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tuning-colonna),1fr));gap:12px 24px;align-items:end}
+.tuning-finestra .tuning-preset-corpo .squig-riga{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,max-content));justify-content:center;gap:8px 12px;align-items:end}
 /* Ogni campo è largo quanto il suo contenuto, dall'inizio della colonna: i bottoni d'icona (allineamento, posizione) non si allargano. */
 .tuning-finestra .tuning-preset-corpo .squig-riga>*{justify-self:start;max-width:100%}
 /* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */
@@ -115,7 +115,6 @@
 .tuning-finestra .tuning-preset-corpo .squig-riga>.tuning-titoletto-riga{align-self:start;padding-top:2px}
 
 .tuning-gallery>h3{grid-column:1/-1;margin:8px 0 0;font-size:var(--car-etichetta-corpo,13px)}
-.tuning-finestra .tuning-preset-corpo .squig-riga{grid-template-columns:repeat(auto-fit,minmax(120px,max-content));justify-content:center;gap:8px 12px}
 
 .tuning-preset-corpo>.squig-anteprima{position:relative}
 .tuning-righelli-layout{position:absolute;inset:0;pointer-events:none}

@@ -61,9 +61,7 @@
   conta.textContent=filtrate.length+' '+(filtrate.length===1?'stile':'stili');
   for(const r of filtrate.sort((a,b)=>Number(R.preinstallato(b))-Number(R.preinstallato(a)))){
    if(!R.preinstallato(r)&&!lista.querySelector('h3'))lista.append(E('h3','Personali'));
-   /* Le stesse voci, nello stesso ordine, dei preset (Modifica, Clona, Elimina): in mezzo le due che solo gli
-      stili della community hanno, Esporta e Nascondi. Un preinstallato si CLONA soltanto (la raccolta rifiuta
-      di modificarlo, stili-raccolta.js) e non si elimina: si nasconde. */
+   // Le modifiche a un preinstallato passano dalla sua copia personale.
    const voci=[['Clona',()=>nuovo(R.clona(righe,r.id)),errori.has(r.id)],['Esporta',()=>esporta(r)]];
    if(!R.preinstallato(r))voci.unshift(['Modifica',()=>seleziona(r.id),errori.has(r.id)]),voci.push(['Rinomina',()=>rinomina(r)],['Elimina',async()=>{if(await ZainoFinestra.chiediConferma('Elimina stile','Eliminare «'+r.pacchetto.nome+'» dalla raccolta?','Elimina')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
    tessera({id:r.id,nome:r.pacchetto.nome,info:(R.preinstallato(r)?'Preinstallato':'Personale'),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
@@ -121,7 +119,11 @@
   const p=await w.ZainoTuningAmbiente.leggi();datiAmbiente(w);
   ZainoSfondiUI.apri({tipo:corrente.pacchetto.tipo,valore:p.stile.sfondoPersonale,conferma:s=>{if(w!==ambienteFrame?.contentWindow)throw Error('L’editor è cambiato. Riapri lo sfondo.');w.ZainoTuningAmbiente.sfondo(s);modificato=true;}});
  }
- async function chiudiAmbiente(){if(modificato&&!await consentiUscita())return;finestra.close();}
+ async function chiudiAmbiente(){if(modificato&&!await consentiUscita())return;
+  const dalBanco=tipo==='mappa'&&document.getElementById('settingsModal').dataset.provenienza==='mappa';
+  finestra.close(dalBanco?'banco':'');
+  if(dalBanco)document.getElementById('settingsClose').click();
+ }
  // La spunta salva e CHIUDE, come nelle altre finestre; se lo stile non si salva, la finestra resta aperta con l'errore.
  async function salvaAmbiente(){
   const w=ambienteFrame.contentWindow,p=await verifica(await w.ZainoTuningAmbiente.leggi());
@@ -140,7 +142,7 @@
   const output=E('output');output.setAttribute('role','status');
   const salva=icona('Salva stile','check',()=>salvaAmbiente().catch(e=>output.textContent=e.message));salva.disabled=true;salva.dataset.attendiEditor='';ZainoFinestra.barra({dentro:bar,titolo,chiudi:icona('Chiudi','x',chiudiAmbiente),conferma:salva});// la barra di tutte le finestre: la x rossa al passaggio
   ambienteFrame=E('iframe');ambienteFrame.title='Editor demo · '+nomi[corrente.pacchetto.tipo];ambienteFrame.src='assets/interfaccia/tuning-ambiente.html';
-  finestra.append(bar,identita,output,ambienteFrame);finestra.addEventListener('cancel',e=>{e.preventDefault();chiudiAmbiente();});finestra.addEventListener('close',()=>{finestra.remove();finestra=ambienteFrame=null;modificato=false;ultimoFocus?.focus();});
+  finestra.append(bar,identita,output,ambienteFrame);finestra.addEventListener('cancel',e=>{e.preventDefault();chiudiAmbiente();});finestra.addEventListener('close',()=>{const fuoco=finestra.returnValue==='banco'?document.getElementById('mVista'):ultimoFocus;finestra.remove();finestra=ambienteFrame=null;modificato=false;fuoco?.focus();});
   finestra.metadati=()=>({nome:nome.value,...(autore.value.trim()?{autore:autore.value.trim()}:{}),...(origine.licenza?{licenza:origine.licenza}:{})});
   /* Il fuoco all'apertura va alla FINESTRA, non alla x (cancelletto del 19 novembre 2026: in Mappe, Slide e Navbar cadeva sulla
      x, in Tabella e Layout no). Lo stesso nei cinque editor: Invio o Spazio non chiudono per sbaglio, Tab entra nei comandi. */
@@ -173,7 +175,9 @@
   const corpo=E('div',undefined,'tuning-corpo');lista=E('div',undefined,'tuning-gallery');lista.setAttribute('aria-label','Galleria degli stili');corpo.append(lista);stato=E('output',undefined,'tuning-stato');stato.setAttribute('role','status');host.append(testa,file,ricercaBox,stato,corpo);aggiornaFiltri();
  }
  function mostra(){if(!mostrato){prepara();mostrato=true;}if(!sporco())carica();}
- async function apri(t,id){if(modificato&&!await consentiUscita()||ZainoTuningPreset.aperta())return;if(nomi[t]||preset(t))tipo=t;corrente=null;daAprire=id||null;ricerca='';document.getElementById('settingsBtn').click();document.querySelector('[data-tab=tuning]').click();if(mostrato){aggiornaFiltri();ridisegna();}}
+ async function apri(t,id){if(modificato&&!await consentiUscita()||ZainoTuningPreset.aperta())return;if(nomi[t]||preset(t))tipo=t;corrente=null;daAprire=id||null;ricerca='';
+  const impostazioni=document.getElementById('settingsModal'),dalBanco=t==='mappa'&&impostazioni.hidden&&window.bancoVisibile?.('mappa');
+  document.getElementById('settingsBtn').click();if(dalBanco)impostazioni.dataset.provenienza='mappa';document.querySelector('[data-tab=tuning]').click();if(mostrato){aggiornaFiltri();ridisegna();}}
  window.ZainoTuning={mostra,apri,consentiUscita,datiAmbiente,framePresenta,vistaDemo,pronto,cambiato,sfondoAmbiente,metadati,identitaStile};
  new MutationObserver(()=>{if(!document.getElementById('settingsModal').hidden&&document.getElementById('settingsModal').dataset.tuning==='true')mostra();}).observe(document.getElementById('settingsModal'),{attributes:true,attributeFilter:['hidden']});
  if(document.getElementById('settingsModal').dataset.tuning==='true')mostra();

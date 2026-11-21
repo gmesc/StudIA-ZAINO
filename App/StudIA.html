@@ -12280,7 +12280,7 @@ function disegnaMateriali(){
     var g=gruppi[k]; if(!g || !g.length) return;
     html+='<div class="ep-cat">'+escHtml(modoAttivo()==='zaino'&&k===''?'Materiali':RUOLI_ETICHETTA[k])+'</div>';
     html+=g.map(function(m){
-      return '<button type="button" class="mat-voce" data-mat="'+escHtml(m.name)+'" data-tipo="'+escHtml(m.tipo)+'" data-num="'+escHtml(m.num||'')+'">'+
+      return '<button type="button" class="mat-voce" title="'+escHtml(m.name)+'" data-mat="'+escHtml(m.name)+'" data-tipo="'+escHtml(m.tipo)+'" data-num="'+escHtml(m.num||'')+'">'+
         '<span class="mat-num">'+escHtml(m.num||'--')+'</span>'+
         '<span class="mat-nome">'+escHtml(m.name)+'</span>'+
         '<span class="mat-tipo">'+escHtml([misuraMateriale(m),$('#matZaino').selectedOptions[0]?.textContent,m.tipo==='pdf'?'p. '+(MATERIALI.zaino===corsoAttivo()&&ANTEPRIMA.file===m.name?(ANTEPRIMA.page||1):1):''].filter(Boolean).join(' · '))+(m.fatto||modoAttivo()==='zaino'?'':' · non elaborato')+'</span></button>';
@@ -17195,7 +17195,7 @@ try{
         }).catch(function(){ vb.disabled=false; });
       });
     })();
-    function openSettings(){ document.documentElement.dataset.settings='1'; sModal.hidden=false; ZainoFinestra.fuoco(sModal.querySelector('.media-card')); loadKeys(); }
+    function openSettings(){ delete sModal.dataset.provenienza; document.documentElement.dataset.settings='1'; sModal.hidden=false; ZainoFinestra.fuoco(sModal.querySelector('.media-card')); loadKeys(); }
     async function closeSettings(){ if(window.ZainoTuning&&!await ZainoTuning.consentiUscita())return; document.documentElement.dataset.settings=''; sModal.hidden=true; }
     sBtn.hidden=false;
     sBtn.addEventListener('click', openSettings);

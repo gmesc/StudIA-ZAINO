@@ -42,6 +42,9 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   A.equal(await c.val(F+'.querySelector(".media-head strong").textContent'),'Layout · Layout personale');
   A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>[b.getAttribute("aria-label"),b.textContent.trim(),!!b.querySelector("svg")])'),[['Righelli','',true],['Guide magnetiche','',true],['Chiudi','',true],['Salva layout','',true]],'x e spunta di sola icona');
   await premi('Righelli');A(await c.val(F+'.querySelectorAll("canvas.zaino-righello").length===2'));
+  const traguardo=await c.val(`(()=>{const d=${F},h=d.querySelector('.zaino-righello[data-asse=y]').getBoundingClientRect(),r=d.querySelector('.presenta-schema-modello').getBoundingClientRect();return {da:{x:h.left+6,y:r.y+r.height/2},a:{x:r.x+r.width*.5,y:r.y+r.height/2}};})()`);
+  for(const [type,p] of [['mousePressed',traguardo.da],['mouseMoved',traguardo.a],['mouseReleased',traguardo.a]])await c.invia('Input.dispatchMouseEvent',{type,button:'left',buttons:type==='mouseReleased'?0:1,clickCount:1,...p});
+  await wait(F+'.querySelector(".zaino-guida[data-asse=x]")');await imposta('Testi · X','50.5');A.equal(await c.val(campo('Testi · X')+'.value'),'50','il bordo si aggancia alla guida');
   await premi('Guide magnetiche');A.equal(await c.val(bottone('Guide magnetiche')+'.getAttribute("aria-pressed")'),'false');
   await imposta('Testi · X','50');await imposta('Testi · larghezza','60');
   await wait(F+'.querySelector("output").textContent.includes("esce dalla slide")');A(await c.val(bottone('Salva layout')+'.disabled'),'un layout sbagliato non si salva');

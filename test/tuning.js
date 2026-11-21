@@ -61,6 +61,10 @@ const g=D.mappa();assert.equal(g.nodi.length,7);assert.equal(g.nodi.filter(n=>n.
 for(const r of s.stili.filter(r=>r.pacchetto.tipo!=='mappa')){const d=D.presentazione(r.pacchetto);assert.equal(d.stacks.length,r.pacchetto.tipo==='navbar'?1:3,r.pacchetto.nome);assert(d.stacks.every(s=>s.slides.length===3));V.demo(d);V.leggi(JSON.stringify(D.estrai(r.pacchetto,d,d.stacks[0].slides[0])),r.pacchetto.tipo);}
 let d=D.presentazione(p);d.stacks[0].slides[0].blocks[0].style.italic=true;const completo=D.estrai(p,d,d.stacks[0].slides[0]);V.leggi(JSON.stringify(completo),'slide');const altro=D.presentazione(completo);assert(altro.stacks[2].slides[2].blocks[0].style.italic,'il formato conserva le modifiche grafiche del vero editor');
 let vuota=M.crea(crypto.randomUUID());const sid=vuota.stacks[0].slides[0].id;vuota=M.applica(vuota,{tipo:'stilePresentazione',slideId:sid,community:true,tema:{...completo.stile,nome:completo.nome}});vuota=M.applica(vuota,{tipo:'titoloSlide',slideId:sid,title:'Titolo nuovo'});assert(vuota.stacks[0].slides[0].blocks[0].style.italic,'anche un titolo aggiunto dopo eredita lo stile importato');assert(require('../lib/validate').validatePresentazione(vuota).ok);
+for(const {slide} of M.posizioni(d)){
+ const esempio=slide.blocks.find(b=>b.type==='text');
+ assert(require('../App/assets/presentazioni/reveal-adapter').markdown(esempio.markdown).includes('<br>'),'il testo di esempio occupa almeno due righe anche con un font piccolo');
+}
 assert(d.stacks[0].slides[0].blocks.some(b=>b.type==='navbar'));
 assert(!vuota.stacks[0].slides[0].blocks.some(b=>b.type==='navbar'),'D11: il formato corrente dello stile Slide non trasferisce la navbar della demo');
 assert.throws(()=>V.demo({...d,assets:{externa:{}}}));
@@ -95,10 +99,12 @@ console.log('✓ Demo reali: 3×3 slide (navbar: un giro di 3, Indietro e Avanti
   let doc=D.presentazione(completo);doc={...doc,id:originale.id,zainoId:originale.zainoId,revision:originale.revision};
   const nav=s.stili.find(r=>r.id==='navbar-steps').pacchetto;nav.stile.grafica.markerSize=48;for(const pos of M.posizioni(doc))pos.slide.blocks=pos.slide.blocks.map(b=>b.type==='navbar'?S.bloccoNavbar(b,nav.stile):b);
   await P.salva(v,'scienze',doc,originale.revision);
-  const mappa=Mappe.salva(v,'scienze',null,{titolo:'Demo trasferita',nodi:[{id:'a',testo:'Foresta'}],archi:[],vista:S.vista({}, {font:'testme',raggio:18,carta:'#dcefe7'})});assert(!mappa.error,mappa.error);
+  const mappa=Mappe.salva(v,'scienze',null,{titolo:'Demo trasferita',nodi:[{id:'a',testo:'Foresta'}],archi:[],vista:S.vista({}, {font:'testme',raggio:18,carta:'#dcefe7',pesoNodo:800,interlineaNodo:1.5,allineamentoNodo:'right'})});assert(!mappa.error,mappa.error);
   fs.cpSync(path.join(v,'Zaini'),path.join(ricevente,'Zaini'),{recursive:true});
   const riaperto=P.leggi(ricevente,'scienze',doc.id),slide=riaperto.stacks[0].slides[0];assert(slide.blocks.find(b=>b.type==='title').style.italic);assert.equal(slide.blocks.find(b=>b.type==='navbar').style.navbar.markerSize,48);
-  const json=JSON.parse(fs.readFileSync(path.join(ricevente,'Zaini/scienze/MAPPE',mappa.file),'utf8'));assert.equal(json.vista.aspetto.raggio,18);assert.equal(json.vista.aspetto.carta,'#dcefe7');
+  const json=JSON.parse(fs.readFileSync(path.join(ricevente,'Zaini/scienze/MAPPE',mappa.file),'utf8'));assert.equal(json.formato,2);assert.equal(json.vista.aspetto.pesoNodo,800);assert.equal(json.vista.aspetto.interlineaNodo,1.5);assert.equal(json.vista.aspetto.allineamentoNodo,'right');
+  assert.equal(Mappe.entroFormato({memorie:[{vista:json.vista}]}).formato,2);assert.equal(Mappe.entroFormato({vista:{aspetto:{raggio:18}}}).formato,1);
+  assert.equal(json.vista.aspetto.raggio,18);assert.equal(json.vista.aspetto.carta,'#dcefe7');
   console.log('✓ Zaino trasferito: mappa, slide e navbar conservano gli stili nei file, senza la raccolta del profilo autore.');
  }finally{fs.rmSync(radice,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
