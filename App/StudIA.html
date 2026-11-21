@@ -21717,7 +21717,7 @@ function mappaAttiva(b){
        altri (figlio, fratello, elimina, e domani il colore), e non può essere
        anche quello che apre una fonte. La fonte ha il suo pallino, che è il
        segno che già diceva «qui sotto c'è qualcosa» — e adesso si preme. */
-    if(mappaMie()){ mappaSeleziona(b.id); return; }
+    if(mappaMie()){ mappaSeleziona(b.id); $('#mappaSvg').focus({preventScroll:true}); return; }
     /* Su una mappa generata il click porta AL TESTO: un concetto è un posto del
        corso, e il nodo dice quale.
        ⚠️ Prima la condizione era `genere==='capitolo'`, cioè i nodi-contenitore
@@ -21853,6 +21853,15 @@ document.addEventListener('keydown', function(e){
     e.preventDefault(); if(e.shiftKey) mappaRipeti(); else mappaAnnulla(); return;
   }
   if(!MAPPA.sel) return;
+  const freccia={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(freccia && !e.defaultPrevented && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && t.closest?.('#mappaSvg')){
+    const pos=MAPPA.res?.pos[MAPPA.sel];if(!pos)return;
+    e.preventDefault();
+    if(!e.repeat)mappaAnnullabile(MappaModifica.descriviAzione('Sposta',MAPPA.mia.grafo,MAPPA.sel));
+    mappaRiquadroFerma();
+    mappaApplica(MappaModifica.sposta(MAPPA.mia.grafo,MAPPA.sel,{x:pos.x+freccia[0],y:pos.y+freccia[1]}),MAPPA.sel);
+    return;
+  }
   if(e.key==='Tab'){ e.preventDefault(); mappaFiglio(); return; }
   if(e.key==='Enter'){
     // Invio su un pallino di ramo lo apre: quel gesto ha già il suo gestore
@@ -22096,7 +22105,7 @@ document.addEventListener('input', function(e){
         MappaModifica.annullabile(mappaPila(),
           MappaModifica.descriviAzione('Sposta', dn.g0, dn.id), dn.g0);
         MAPPA.sel=dn.id;
-        mappaTocca(); mappaRidisegna();
+        mappaTocca(); mappaRidisegna(); tela().focus({preventScroll:true});
         return;
       }
       // premuto e rilasciato senza muoversi: era un tocco sulla card
@@ -22669,7 +22678,7 @@ window.addEventListener('keydown', function(e){
     <button class="mbtn" id="mChiudi" type="button" title="Chiudi la mappa" aria-label="Chiudi la mappa">&#10005;</button>
   </div>
   <div class="mtela">
-    <svg id="mappaSvg" role="list" aria-label="Diagramma"></svg>
+    <svg id="mappaSvg" tabindex="0" role="list" aria-label="Diagramma"></svg>
     <div class="mvuota" id="mVuota" hidden></div>
     <div class="mmodo" id="mModo" hidden></div>
   </div>

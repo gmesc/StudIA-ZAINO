@@ -20,7 +20,14 @@ try{
   await c.val(`(()=>{const s=document.querySelector('.bhead #mAmbito');s.value=${q(documento)};s.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await wait(`MAPPA.mia.file===${q(documento)}&&document.querySelector('.bhead .bdoc .tlab')?.textContent===${q(titolo)}`);
  }
- await wait(`document.querySelectorAll('#mappaSvg .mnodo').length===3`);await c.val(`document.getElementById('mVista').click()`);A.equal(await c.val(`document.querySelector('[data-aspetto="raggio"]').value`),'0');await wait(`Array.from(document.querySelectorAll('.mappa-preset-campione img')).every(i=>i.complete&&i.naturalWidth>0)`);await c.clicca('[data-preset="leggibile"]');
+ await wait(`document.querySelectorAll('#mappaSvg .mnodo').length===3`);
+ await c.clicca('#mappaSvg .mnodo[data-id="b"] rect');await wait("MAPPA.sel==='b'");
+ const x0=await c.val("MAPPA.res.pos.b.x");
+ for(let passo=1;passo<=2;passo++){
+  for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});
+  A.equal(await c.val('mappaNodoSel().x'),x0+passo,'il nodo risponde alla freccia '+passo);
+ }
+ await c.val("mappaAnnulla();mappaAnnulla()");await c.val(`document.getElementById('mVista').click()`);A.equal(await c.val(`document.querySelector('[data-aspetto="raggio"]').value`),'0');await wait(`Array.from(document.querySelectorAll('.mappa-preset-campione img')).every(i=>i.complete&&i.naturalWidth>0)`);await c.clicca('[data-preset="leggibile"]');
  A.equal(await c.val('MAPPA.vista.aspetto.font'),'atkinson');A.equal(await c.val(`document.querySelector('#mappaSvg .mnodo rect').getAttribute('rx')`),'8');
  A(await c.val(`document.querySelector('#mappaSvg .mnodo text').getAttribute('font-family').includes('Atkinson')`));
  A.equal(await c.val(`MAPPA.vista.aspetto.carta`),'#fffbed');
