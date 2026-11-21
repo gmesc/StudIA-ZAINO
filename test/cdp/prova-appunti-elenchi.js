@@ -85,7 +85,11 @@ async function scegli(selBottone,valoreVoce){await c.clicca(selBottone);await wa
   // I numeri scritti nel file (2, 3, 4…) non contano sotto il primo livello: il markup non porta nessun «start» annidato.
   const htmlNum=await c.val(`renderNoteMd(${q('1. ewrwe\n   2. erewrwer\n      3. dftrter\n5. dsgffgdsfg')},{mappa:false})`);
   A(!/start=/.test(htmlNum),'nessun start sotto il primo livello: '+htmlNum);
- await c.fotoGesti('elenchi');
+ if(process.env.ZAINO_FOTO_GESTI){
+  await seleziona('- [ ] Rileggere il capitolo\n- [x] Preparare gli appunti\n\n* La foresta\n  * Alberi\n    * Conifere\n      * Abete',0,0);
+  await c.val('if(!NOTES.mde.isPreviewActive())NOTES.mde.togglePreview()');await wait("document.querySelector('#noteHost .editor-preview li')");
+  await c.fotoGesti('elenchi');await c.val('NOTES.mde.togglePreview()');
+ }
   const foto=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/zaino-appunti-elenchi.png',Buffer.from(foto.result.data,'base64'));
   /* Sul FOGLIO A4 i numeri degli elenchi e il primo carattere di un paragrafo non si tagliano (prova a mano del 17 novembre
      2026: «il piede dei numeri 1 ... perde un pezzo, come se venisse croppato dal margine sinistro della pagina»). L'area

@@ -46,15 +46,22 @@ async function click(nome){
  if(nome==='Nuova slide'){await wait('!!document.querySelector(".presenta-scelta-modello[open]")');await c.clicca('.presenta-scelta-modello [data-modello=vuota]');}
 }
 
-async function doppioClicTesto(){
- const id=await c.val('ZainoPresenta.bloccoSelezionato'),sel='[data-block-id="'+id+'"]';
- await frameWait('!!document.querySelector('+q(sel)+')&&document.querySelector(".reveal").dataset.modificaPronta==="true"');
- await frameVal('document.querySelector('+q(sel)+').dispatchEvent(new MouseEvent("dblclick",{bubbles:true}))');
- await frameWait('!!document.querySelector("[contenteditable=true]")');
+async function doppioClicBlocco(){
+ const id=await c.val('ZainoPresenta.bloccoSelezionato'),sel='section.present .presenta-slide [data-block-id="'+id+'"]';
+ await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"center",behavior:"instant"})');
+ await frameWait('document.querySelector(".reveal").dataset.modificaPronta==="true"&&document.querySelector(".reveal").dataset.bloccato==="false"');
+ const bersaglio=`(()=>{const b=document.querySelector(${q(sel)});if(!b)return null;const r=b.getBoundingClientRect();for(const k of [.5,.15,.85]){const x=r.left+r.width*k,y=r.top+r.height/2;if(document.elementFromPoint(x,y)?.closest('[data-block-id]')===b)return {x,y};}return null;})()`;
+ await frameWait(bersaglio);const p=await frameVal(bersaglio);
+ const f=await c.val('(()=>{const e=document.querySelector("#presentaPane iframe"),r=e.getBoundingClientRect();return {x:r.x,y:r.y,k:r.width/e.clientWidth};})()');
+ for(const n of [1,2])for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:f.x+p.x*f.k,y:f.y+p.y*f.k,button:'left',buttons:type==='mousePressed'?1:0,clickCount:n});
 }
+async function doppioClicTesto(){await doppioClicBlocco();await frameWait('!!document.querySelector("[contenteditable=true]")');}
+
 async function scrivi(nome,valore){
  if(nome==='Titolo della slide'){
-  await click('Inserisci › Titolo');await doppioClicTesto();
+  const titolo=await c.val("PresentaModello.trova(ZainoPresenta.documento,ZainoPresenta.slideSelezionata).slide.blocks.find(b=>b.type==='title')?.id");
+  if(titolo)await c.val('ZainoPresenta.selezionaOggetto('+q(titolo)+')');else await click('Inserisci › Titolo');
+  await doppioClicTesto();
   await frameVal('(()=>{const e=document.querySelector("[contenteditable=true]"),r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()');
   await frameClient.invia('Input.insertText',{text:valore});await click('Termina scrittura');return;
  }
@@ -160,15 +167,15 @@ async function riordinaMiniature(da,a,dentro=false){
   }
   await click('Sfondo');assert(!await c.val('document.querySelector("#presentaPane .presenta-aiuto").hidden'),'l’avviso riguarda la slide intera e resta cambiando tab');
   // Atkinson supera la propria riga di pochi pixel, ma resta dentro il riquadro: nessun taglio.
-  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:54,box:{x:7,y:7,width:24.775,height:11.25}}}},{struttura:true})`);
+  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},richText:[{text:'Tabelle'}],markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:54,box:{x:7,y:7,width:24.775,height:11.25}}}},{struttura:true})`);
   await wait('document.querySelector("#presentaPane .presenta-aiuto").hidden');
   assert(await frameVal('(()=>{const b=document.querySelector("[data-slot=title]"),c=b.querySelector(".presenta-contenuto");return b.scrollHeight<=b.clientHeight+1&&c.scrollHeight>c.clientHeight+1;})()'),'il titolo entra nel riquadro anche se le metriche interne superano la riga');
   // A 110 anche il riquadro esterno conta la discendente vuota del font: le lettere entrano.
-  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:110,box:{x:7,y:6,width:86,height:18}}}},{struttura:true})`);
+  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},richText:[{text:'Tabelle'}],markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:110,box:{x:7,y:6,width:86,height:18}}}},{struttura:true})`);
   await frameWait('getComputedStyle(document.querySelector("[data-slot=title]")).fontSize==="110px"');
   assert(await frameVal('(()=>{const b=document.querySelector("[data-slot=title]");return b.scrollHeight>b.clientHeight+1;})()'),'riproduce il falso allarme delle metriche nel contenitore esterno');
   await wait('document.querySelector("#presentaPane .presenta-aiuto").hidden');
-  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:110,box:{x:7,y:6,width:86,height:8}}}},{struttura:true})`);
+  await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:{...${q(provaAvviso.titolo)},richText:[{text:'Tabelle'}],markdown:'Tabelle',style:{fontFamily:'atkinson',fontSize:110,box:{x:7,y:6,width:86,height:8}}}},{struttura:true})`);
   await wait('!document.querySelector("#presentaPane .presenta-aiuto").hidden');
   await c.val(`ZainoPresenta.modifica({tipo:'blocco',slideId:${q(provaAvviso.slide)},blockId:${q(provaAvviso.titolo.id)},block:${q(provaAvviso.titolo)}},{struttura:true});ZainoPresenta.modifica({tipo:'eliminaSlide',slideId:${q(slideVuota)}},{struttura:true})`);
   await wait('document.querySelector("#presentaPane .presenta-aiuto").hidden');
@@ -488,7 +495,7 @@ async function riordinaMiniature(da,a,dentro=false){
    if(tab==='Stile')assert(await c.val('(()=>{const g=document.querySelector(".presenta-stili-galleria").getBoundingClientRect(),c=document.querySelector(".presenta-stili-controlli").getBoundingClientRect();return g.left>c.right&&Math.abs(g.top-c.top)<2;})()'),'galleria affiancata nello split largo');
    if(['Testo','Titolo'].includes(tab))assert(await c.val(`(()=>{const p=document.querySelector('[aria-label="Posizione"]').getBoundingClientRect(),i=document.querySelector(".presenta-interlinea").getBoundingClientRect();return p.width<=90&&i.width<=161;})()`),'Posizione e interlinea compatti');
    if(['Testo','Titolo','Immagine'].includes(tab))assert(await c.val(`(()=>{const a=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return ['Grassetto','Corsivo','Sottolineato','Posizione'].every(n=>{const b=document.querySelector('#presentaPane [aria-label="'+n+'"]').getBoundingClientRect();return b.width===0||a.width===0||Math.abs(b.bottom-a.bottom)<1&&Math.abs(b.height-a.height)<1;});})()`) ,'formati e posizione nella riga del font');
-   if(tab==='Titolo')assert(await c.val(`(()=>{const e=document.querySelector('.presenta-titolo-campo'),a=e.querySelector('button').getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.querySelector(':scope>span')?.textContent==='Titolo'&&a.width<=161&&Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1;})()`),'etichetta Titolo sopra il campo breve allineato al font');
+   if(tab==='Titolo')assert(!await c.val("document.querySelector('.presenta-titolo-campo')"),'il titolo si modifica con il doppio clic sul foglio');
    fs.writeFileSync('/private/tmp/presenta-'+tab.toLowerCase()+'-largo.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
    if(tab==='Titolo'){await click('Posizione');fs.writeFileSync('/private/tmp/presenta-posizione-bubble.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));for(let n=0;n<2;n++)for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});}
   }
@@ -560,7 +567,7 @@ async function riordinaMiniature(da,a,dentro=false){
   const TD='.presenta-tabella-dialog',editorTabella=await c.val(`(()=>{const d=document.querySelector(${q(TD)}),testi=s=>[...d.querySelectorAll(s)].map(e=>e.getAttribute('aria-label')||e.textContent.trim());
    const sezione=n=>{d.querySelector('[data-sezione="'+n+'"]').click();return testi('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,[data-formato],select,button[aria-haspopup])');};
    return {stesso:d.classList.contains('note-tabella-dialog'),nome:d.getAttribute('aria-label'),schede:testi('[role=tab]'),barra:testi('.note-tabella-bar>*'),intestazione:!!d.querySelector('.note-tabella-intestazione'),tabella:sezione('tabella'),testo:sezione('testo'),colore:sezione('colore'),celle:d.querySelectorAll('.note-tabella-celle textarea').length,pallini:d.querySelectorAll('.note-tabella-pallino').length,limite:d.querySelector('.note-tabella-celle textarea').maxLength};})()`);
-  assert.deepEqual(editorTabella,{stesso:true,nome:'Modifica tabella nella slide',schede:['Tabella','Testo','Bordi','Colore'],barra:['Tabella','Stile','','Annulla','Applica'],intestazione:true,tabella:['Altezza','Larghezza'],
+  assert.deepEqual(editorTabella,{stesso:true,nome:'Modifica tabella nella slide',schede:['Tabella','Testo','Bordi','Colore'],barra:['Tabella','Stile','Comandi della tabella','','Annulla','Applica'],intestazione:true,tabella:['Altezza','Larghezza'],
    testo:['Font','Font','Peso','Peso','Dimensione','Grassetto','Corsivo','Sottolineato','Codice','Interlinea','Interlinea','Allineamento','Allineamento del testo','Posizione nella cella'],colore:['Testo','Testo della cella','Sfondo','Sfondo della cella'],celle:4,pallini:5,limite:2000},
    'in PRESENTA lo stesso dialogo con TUTTI i comandi di APPUNTI: Stile, Bordi, intestazione, misure, Codice, posizione nella cella, colori di cella, il pallino dell’angolo');
   assert.deepEqual(await c.val(SUPERFICIE(TD)),{...superficieSistema,bottoni:superficieSistema.bottoni},'«Sistema la slide» e l’editor delle tabelle stanno sulla stessa superficie');
@@ -597,7 +604,7 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(await c.val(`(()=>{const e=document.querySelector('#presentaPane [aria-label="Modifica la tabella"]'),a=e.getBoundingClientRect(),b=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return e.parentElement.classList.contains('presenta-tipografia')&&a.width<180&&(b.width===0||Math.abs(a.bottom-b.bottom)<1&&Math.abs(a.height-b.height)<1);})()`),'«Modifica» compatto nella riga del font');
   const layoutTabella=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta");document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"})');
   fs.writeFileSync('/private/tmp/presenta-tabella-compatta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await click('Modifica la tabella');assert.equal(await c.val(`document.querySelector('#presentaPane [aria-label="Modifica la tabella"]').textContent.trim()`),'Modifica','il bottone dice «Modifica»');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-pallino[data-asse="riga"][data-i="2"]');assert.equal(await c.val(`(()=>{document.querySelector('.presenta-tabella-dialog [data-sezione="tabella"]').click();return document.querySelector('.presenta-tabella-dialog [aria-label="Altezza in pixel"]').value;})()`),'80','scritto 80, riaperto, si legge 80');await c.clicca('.presenta-tabella-dialog .note-tabella-bar [aria-label="Annulla"]');
+  await doppioClicBlocco();assert.equal(await c.val(`document.querySelector('#presentaPane [aria-label="Modifica la tabella"]').textContent.trim()`),'Modifica','il bottone dice «Modifica»');await wait('!!document.querySelector(".presenta-tabella-dialog[open]")');assert.equal(await c.val(`document.querySelector('.presenta-tabella-dialog [aria-label="Riga 1 · Colonna 1"]').value`),'Organismo','riaperto, l’editor mostra la tabella della slide');await c.clicca('.presenta-tabella-dialog .note-tabella-pallino[data-asse="riga"][data-i="2"]');assert.equal(await c.val(`(()=>{document.querySelector('.presenta-tabella-dialog [data-sezione="tabella"]').click();return document.querySelector('.presenta-tabella-dialog [aria-label="Altezza in pixel"]').value;})()`),'80','scritto 80, riaperto, si legge 80');await c.clicca('.presenta-tabella-dialog .note-tabella-bar [aria-label="Annulla"]');
   await c.val(`BANCO.stato=${q(layoutTabella)};bancoSalva();bancoDisegna()`);
   await click('Annulla nella presentazione');await click('Annulla nella presentazione');
   // La disposizione cambia; il DOM dell'editor e la bozza restano gli stessi.

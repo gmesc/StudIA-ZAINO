@@ -44,7 +44,6 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Un pixel di ritocco resta quando un font del catalogo arriva dopo (il bottone del font si rimisura): non sposta un clic. Prima: 45 px.
   await c.pausa(500);const dopo=await c.val(`Math.round(document.querySelector(${q(D+' [data-formato="bold"]')}).getBoundingClientRect().left)`);A(Math.abs(dopo-subito)<=2,'il «G» sta dove stava appena aperta la scheda Testo, la riga non salta: '+subito+' → '+dopo);
   A.deepEqual(await c.val(STATO),VUOTO,'all’apertura niente è scelto');
- await c.fotoGesti('tabella');
   // Gesti 2 («Sì, ovunque»): all'apertura il fuoco è sulla finestra, non sul pallino dell'angolo come prima.
   A.equal(await c.val(`document.activeElement===document.querySelector(${q(D)})`),true,'all’apertura il fuoco è sulla finestra');
   // La scheda Testo: UN blocco su una riga, senza titoletto; un Font solo; niente «Applica a» (17 novembre, sera).
@@ -157,6 +156,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
      più celle in colonne diverse → larghezza spenta. Niente «Applica a» né titoletto della scelta. */
   const MISURE=`(()=>{const d=document.querySelector(${q(D)}),l=d.querySelector('[aria-label="Larghezza in percentuale"]');return {larghezza:!l.disabled,etichette:[...d.querySelectorAll('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,.note-tabella-cella-attiva>strong)')].map(x=>x.textContent)};})()`;
   A.deepEqual(await c.val(MISURE),{larghezza:false,etichette:['Altezza','Larghezza']},'riga scelta: la larghezza è spenta; resta «Fondi»');
+  await c.fotoGesti('tabella');
   const altezza=async v=>{await c.val(`(()=>{const i=document.querySelector(${q(D+' [aria-label="Altezza in millimetri"]')});i.value=${q(v)};i.dispatchEvent(new Event('input',{bubbles:true}));})()`);};
   const alte=()=>c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-pallino[data-asse="riga"]')})].map(p=>Math.round(p.closest('.note-tabella-celle').querySelector('textarea[data-riga="'+p.dataset.i+'"]').parentElement.getBoundingClientRect().height))`);
   await c.clicca(C2);A.equal((await c.val(MISURE)).larghezza,true,'colonna scelta: la larghezza è accesa');

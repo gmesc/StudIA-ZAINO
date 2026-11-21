@@ -114,6 +114,10 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
       // In verticale torna al centro, con un riquadro alto.
       await c.val(`(()=>{const s=[...${W}.document.querySelectorAll('.presenta-campi select')].find(s=>[...s.options].some(o=>o.value==='vertical'));s.value='vertical';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);await c.pausa(500);
       const vv=await navbar(),verticale=await misure();vicino(verticale.anteprima.w/verticale.vw*100,40,'anteprima verticale al 40%');vicino(verticale.area.x,verticale.anteprima.r,'impostazioni a destra della navbar verticale');A.equal(vv.orientamento,'vertical');A(vv.box.height>vv.box.width,'verticale: riquadro alto '+q(vv.box));A(Math.abs(vv.centro.dx)<=2&&Math.abs(vv.centro.dy)<=2,'e di nuovo al centro: '+q(vv.centro));
+      for(const tema of ['chiaro','scuro']){
+       await c.val(`document.documentElement.dataset.theme=${q(tema)};(${W}).document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(250);
+       await foto('tuning-impaginazione-navbar-verticale-'+tema);
+      }
      }
      if(larga===1440){
       // Un giro: una principale e due approfondimenti; Avanti e Indietro in tondo.
