@@ -4,17 +4,9 @@
  // Stesso gesto nel foglio isolato e nella superficie del banco, anche senza un campo a fuoco.
  function cronologiaTasto(e){if(e.altKey||!(e.metaKey||e.ctrlKey))return null;const k=String(e.key||'').toLowerCase();return k==='s'?'salva':k==='y'||k==='z'&&e.shiftKey?'ripeti':k==='z'?'annulla':null;}
 
- /* ⚠️ DUE VERSIONI, e la seconda solo quando serve — la stessa forma delle tabelle degli appunti. Una
-    presentazione è versione 2 se, e solo se, ha un campo che una ZAINO di prima non conosce: almeno una tabella
-    «ricca» (un blocco `table` col campo `tabella`: bordi, colori di cella, larghezze, celle unite… vedi
-    appunti/tabelle.js), le LINEE GUIDA di uno stile (`temaTesto.guide`, i righelli di TUNING; cancelletto del 18
-    novembre 2026: senza, la presentazione restava 1 e lo schema di prima la rifiutava per il campo, non per la
-    versione) o un disegno Drawably «senza colore». Tutte le altre restano versione 1, scritte byte per byte come prima,
-    e le ZAINO più vecchie continuano ad aprirle.
-    Una ZAINO vecchia davanti a una versione 2 dice «Versione del documento non supportata» e non la
-    tocca: si vede, non si perde. La versione non la sceglie nessuno: la CALCOLA `versione(d)` a ogni
-    modifica (`applica`), e `valida` rifiuta un numero che non corrisponde al contenuto. */
- const VERSIONE=1, VERSIONE_TABELLE=2, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ // La versione minima dipende dai campi realmente salvati. Un lettore più
+ // vecchio riconosce una versione futura prima di normalizzare i dati.
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -65,7 +57,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -73,7 +65,18 @@
  /* Un disegno Drawably «senza colore» (Carta o Contorno a 'none', cancelletto del 18 novembre 2026) è un valore che lo
     schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
  const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
- function versione(d){return (d.stacks||[]).some(p=>(p.slides||[]).some(s=>s.temaTesto?.guide!==undefined||(s.blocks||[]).some(b=>b.tabella!==undefined||senzaColore(b))))?VERSIONE_TABELLE:VERSIONE;}
+ function versione(d){
+  let minima=VERSIONE;
+  const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
+  for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
+   if(slide.temaTesto?.guide!==undefined)minima=VERSIONE_TABELLE;
+   for(const blocco of slide.blocks||[]){
+    if(metadatiNuovi(blocco)||(Array.isArray(blocco.items)&&blocco.items.some(metadatiNuovi)))return VERSIONE_ENFASI_E_TITOLI;
+    if(blocco.tabella!==undefined||senzaColore(blocco))minima=VERSIONE_TABELLE;
+   }
+  }
+  return minima;
+ }
  function crea(zaino,title='Nuova presentazione',id=nuovoId){return {schemaVersion:VERSIONE,id:id(),zainoId:zaino,title,revision:0,settings:{width:1280,height:720,theme:'zaino-light',navigationMode:'default',reducedMotion:false},assets:{},stacks:[{id:id(),slides:[slide(id)]}]};}
  function posizioni(d){return d.stacks.flatMap((p,h)=>p.slides.map((s,v)=>({slide:s,stack:p,h,v})));}
  function trova(d,id){const p=posizioni(d).find(p=>p.slide.id===id);if(!p)throw Error('Slide non più disponibile.');return p;}
@@ -214,8 +217,8 @@
  function copiaOggetto(d,slideId,blockId){const block=trova(d,slideId).slide.blocks.find(b=>b.id===blockId);if(!block)throw Error('Seleziona un oggetto da copiare.');return {documentId:d.id,block:copia(block)};}
  function valida(d){
   const errors=[];if(!d||typeof d!=='object'||Array.isArray(d))return {ok:false,errors:['Documento non valido.']};
-  if(![VERSIONE,VERSIONE_TABELLE].includes(d.schemaVersion))errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
-  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca, con le linee guida o con un disegno Drawably senza colore, e solo di quelle.');
+  if(!VERSIONI.includes(d.schemaVersion))errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
+  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: il numero non corrisponde ai campi salvati.');
   if(!ID.test(d.id||'')||typeof d.zainoId!=='string'||!d.zainoId||/[\\/\x00]/.test(d.zainoId))errors.push('Identità del documento non valida.');
   if(typeof d.title!=='string'||!d.title.trim()||d.title.length>140)errors.push('Titolo non valido.');
   if(!Number.isSafeInteger(d.revision)||d.revision<0)errors.push('Revisione non valida.');

@@ -79,6 +79,30 @@ const F=require('./fixtures/presentazioni');
     assert(citata.stacks[0].slides[0].blocks.find(b=>b.id===blocco.id).markdown.includes('Nota aggiornata.'));
     assert(resa.html.includes(linkCodice),'la citazione usa la definizione del link anche dopo la riapertura');
     assert(resa.testi[blocco.id].atomi.some(html=>html?.includes(linkCodice)),'il codice resta collegato riaprendo l’editor');
+    const sorgenteMetadati='Consulta **`manuale`** e [guida]('+url+' "Scheda A"). Nota.';
+    const iniziali=C.testoDaMarkdown(sorgenteMetadati);
+    const nuovi=iniziali.map(n=>n.text?.endsWith('Nota.') ? {...n,text:n.text+' Nuova parola.'} : n);
+    const conMetadati=M.applica(citata,{tipo:'testoInLinea',slideId,blockId:blocco.id,richText:nuovi});
+    await P.salva(v,'scienze',conMetadati,citata.revision);
+    const finito=P.leggi(v,'scienze',citata.id);
+    const finale=finito.stacks[0].slides[0].blocks.find(b=>b.id===blocco.id);
+    assert(finale.markdown.includes('**`manuale`**'),'il grassetto del codice deve restare sul disco');
+    assert(finale.markdown.includes('"Scheda A"'),'il titolo del link deve restare sul disco');
+    assert.equal(finale.richText.find(n=>n.text==='guida').linkTitle,'Scheda A','l’etichetta resta modificabile');
+    const anteprimaFinale=C.compila(finito).html;
+    assert(anteprimaFinale.includes('<strong><code>manuale</code></strong>'));
+    assert(anteprimaFinale.includes('title="Scheda A"'));
+    assert.equal(finito.schemaVersion,3);
+    assert.equal(dopo.schemaVersion,1,'il codice collegato senza titolo resta leggibile dalle versioni di prima');
+    for(const md of ['**A`manuale`Z**','**`uno` e `due`**','*prima **`codice`** dopo*']){
+     assert.equal(T.markdown(C.testoDaMarkdown(md)),md,'l’enfasi resta sullo stesso intervallo del sorgente');
+    }
+    const distinti=C.testoDaMarkdown('[a]('+url+' "Primo")[b]('+url+' "Secondo")');
+    assert.deepEqual(distinti.map(n=>n.linkTitle),['Primo','Secondo']);
+    assert.deepEqual(C.testoDaMarkdown(T.markdown(distinti)),distinti);
+    assert.equal(T.collega(distinti,0,1,null)[0].linkTitle,undefined);
+    const lista={stacks:[{slides:[{blocks:[{items:[{richText:distinti}]}]}]}]};
+    assert.equal(M.versione(lista),3,'il titolo è protetto anche nelle voci di un elenco');
     fs.rmSync(P.directory(v,'scienze',esempio.id),{recursive:true});
   }
   const convertito=C.testoDaMarkdown('La **clorofilla** e \(x^2\)');

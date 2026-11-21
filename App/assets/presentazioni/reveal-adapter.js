@@ -31,7 +31,7 @@
     case 'html':return esc(t.raw);
     case 'image':return esc(t.text);
     case 'link':{
-     let u;try{u=new URL(t.href);}catch(_){}return u&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?'<a href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+inner()+'</a>':inner();
+     let u;try{u=new URL(t.href);}catch(_){}return u&&['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?'<a href="'+esc(u.href)+'"'+(t.title?' title="'+esc(t.title)+'"':'')+' target="_blank" rel="noopener noreferrer">'+inner()+'</a>':inner();
     }
     case 'list':{const tag=t.ordered?'ol':'ul';return '<'+tag+'>'+t.items.map(i=>'<li>'+tokens(i.tokens)+'</li>').join('')+'</'+tag+'>';}
     case 'table':return '<table><thead><tr>'+t.header.map(c=>'<th>'+tokens(c.tokens)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map(c=>'<td>'+tokens(c.tokens)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -45,7 +45,11 @@
   return tokens(albero);
  }
  function testoDaMarkdown(testo){
-  const out=[];function inline(ts,style={},link){for(const t of ts||[]){
+  const out=[];
+  function atomo(frammento,style){
+   out.push(Object.keys(style).length?{markdown:frammento,style}:{markdown:frammento});
+  }
+  function inline(ts,style={},link){for(const t of ts||[]){
    if(['strong','em'].includes(t.type))inline(t.tokens,{...style,[t.type==='strong'?'bold':'italic']:true},link);
    else if(t.type==='link'&&T.linkValido(t.href))inline(t.tokens,style,t);
    // Gli atomi Markdown non hanno il campo link. Il loro frammento deve
@@ -54,15 +58,12 @@
     const href=new URL(link.href).href;
     const titolo=link.title?' "'+link.title.replace(/["\\]/g,'\\$&')+'"':'';
     const etichetta='['+t.raw+']';
-    let frammento=link.raw.startsWith(etichetta+'(') ? link.raw : etichetta+'(<'+href+'>'+titolo+')';
-    if(style.bold)frammento='**'+frammento+'**';
-    if(style.italic)frammento='*'+frammento+'*';
-    out.push({markdown:frammento});
+    atomo(link.raw.startsWith(etichetta+'(') ? link.raw : etichetta+'(<'+href+'>'+titolo+')',style);
    }
-   else if(t.type==='formulaZaino')out.push({latex:t.latex,display:t.display});
+   else if(t.type==='formulaZaino'&&!style.bold&&!style.italic)out.push({latex:t.latex,display:t.display});
    else if(t.type==='br')out.push({text:'\n'});
-   else if(['text','escape'].includes(t.type)){if(t.tokens)inline(t.tokens,style,link);else out.push({text:t.text,...(Object.keys(style).length?{style}:{}),...(link?{link:link.href}:{})});}
-   else out.push({markdown:t.raw||t.text||''});
+   else if(['text','escape'].includes(t.type)){if(t.tokens)inline(t.tokens,style,link);else out.push({text:t.text,...(Object.keys(style).length?{style}:{}),...(link?{link:link.href}:{}),...(link?.title?{linkTitle:link.title}:{})});}
+   else atomo(t.raw||t.text||'',style);
   }}
   for(const t of parser.lexer(testo)){if(t.type==='space')continue;if(out.length)out.push({text:'\n\n'});if(t.type==='paragraph'||t.type==='text')inline(t.tokens||[{type:'text',text:t.text}]);else out.push({markdown:t.raw});}
   return T.normalizza(out);
@@ -74,9 +75,9 @@
   const riferimenti=atomi.length>1 ? parser.lexer(T.markdown(ns)).links : undefined;
   return ns.map(n=>{
    if(n.latex!==undefined)return formula(n.latex,n.display,errors,contesto);
-   if(n.markdown!==undefined)return markdown(n.markdown,errors,contesto,'frammento',riferimenti);
+   if(n.markdown!==undefined)return markdown(T.markdown([n]),errors,contesto,'frammento',riferimenti);
    let s='<span style="'+esc(T.css(n.style,M.CARATTERI))+'">'+esc(n.text).replace(/\n/g,'<br>')+'</span>';
-   if(n.link)s='<a href="'+esc(n.link)+'" target="_blank" rel="noopener noreferrer">'+s+'</a>';
+   if(n.link)s='<a href="'+esc(n.link)+'"'+(n.linkTitle?' title="'+esc(n.linkTitle)+'"':'')+' target="_blank" rel="noopener noreferrer">'+s+'</a>';
    return s;
   });
  }

@@ -14,7 +14,7 @@ const P=require('../lib/presentazioni'),M=require('../App/assets/presentazioni/m
   const dir=path.join(v,'Zaini/scienze/PRESENTAZIONI'),scrivi=(id,testo)=>{fs.mkdirSync(path.join(dir,id));fs.writeFileSync(path.join(dir,id,'presentazione.json'),testo);};
   const rotta='aaaaaaaa-0000-4000-8000-000000000001',futura='aaaaaaaa-0000-4000-8000-000000000002',altrove='aaaaaaaa-0000-4000-8000-000000000003',vuota='aaaaaaaa-0000-4000-8000-000000000004',link='aaaaaaaa-0000-4000-8000-000000000005';
   scrivi(rotta,'{"schemaVersion":1,"title":"Rot');
-  scrivi(futura,JSON.stringify({...P.leggi(v,'scienze',a.id),id:futura,title:'Dal futuro',schemaVersion:3},null,2));
+  scrivi(futura,JSON.stringify({...P.leggi(v,'scienze',a.id),id:futura,title:'Dal futuro',schemaVersion:4},null,2));
   scrivi(altrove,JSON.stringify({...P.leggi(v,'scienze',a.id),id:altrove,title:'Di un altro zaino',zainoId:'00000000-0000-4000-8000-0000000000ff'},null,2));
   fs.mkdirSync(path.join(dir,vuota));
   fs.writeFileSync(path.join(dir,'note.txt'),'appunti scritti in Obsidian');fs.mkdirSync(path.join(dir,'Archivio'));
@@ -53,7 +53,7 @@ const P=require('../lib/presentazioni'),M=require('../App/assets/presentazioni/m
      supportata» all'apertura —, non un errore tecnico dello schema («/schemaVersion must be equal to one of the allowed
      values»), che era quello che usciva. E non la riscrive. */
   const V=require('../lib/validate');
-  for(const futuro of [{...P.leggi(v,'scienze',a.id),schemaVersion:3},{...P.leggi(v,'scienze',a.id),schemaVersion:3,campoNuovo:{x:1}},{...P.leggi(v,'scienze',a.id),schemaVersion:'3'}])
+  for(const futuro of [{...P.leggi(v,'scienze',a.id),schemaVersion:4},{...P.leggi(v,'scienze',a.id),schemaVersion:4,campoNuovo:{x:1}},{...P.leggi(v,'scienze',a.id),schemaVersion:'3'}])
    assert.deepEqual(V.validatePresentazione(futuro).errors,['Versione del documento non supportata: nessuna riscrittura consentita.'],'la versione prima dello schema: '+JSON.stringify(futuro.schemaVersion));
   assert.throws(()=>P.leggi(v,'scienze',futura),/Versione del documento non supportata/,'aperta direttamente lo dice');
   await assert.rejects(P.salva(v,'scienze',{...JSON.parse(fs.readFileSync(path.join(dir,futura,'presentazione.json'),'utf8'))},1),/Versione del documento non supportata/,'e non si riscrive');

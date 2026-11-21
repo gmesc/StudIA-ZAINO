@@ -7,7 +7,8 @@
     "schemaVersion": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "id": {
@@ -1528,6 +1529,10 @@
               "link": {
                 "type": "string",
                 "maxLength": 2000
+              },
+              "linkTitle": {
+                "type": "string",
+                "maxLength": 100000
               }
             }
           },
@@ -1558,6 +1563,14 @@
               "markdown": {
                 "type": "string",
                 "maxLength": 100000
+              },
+              "style": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "bold": { "type": "boolean" },
+                  "italic": { "type": "boolean" }
+                }
               }
             }
           }

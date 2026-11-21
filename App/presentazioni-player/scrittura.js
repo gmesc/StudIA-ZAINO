@@ -13,17 +13,20 @@
   function ripristina(){if(!attiva||!range)return;const a=punto(range.inizio),b=punto(range.fine),r=document.createRange();r.setStart(...a);r.setEnd(...b);const s=getSelection();s.removeAllRanges();s.addRange(r);}
   function disegna(){const {el,nodes,atomi}=attiva;el.replaceChildren();for(const n of nodes){
    const span=document.createElement('span');
-   if(n.text!==undefined){span.dataset.stile=JSON.stringify(n.style||{});if(n.link)span.dataset.link=n.link;span.style.cssText=T.css(n.style,M.CARATTERI);span.textContent=n.text;}
+   if(n.text!==undefined){span.dataset.stile=JSON.stringify(n.style||{});if(n.link)span.dataset.link=n.link;if(n.linkTitle!==undefined)span.title=n.linkTitle;span.style.cssText=T.css(n.style,M.CARATTERI);span.textContent=n.text;}
    else{const k=JSON.stringify(n);span.dataset.atomo=k;span.contentEditable='false';span.innerHTML=atomi.get(k)||'';span.title='Contenuto Markdown o formula: modificabile dal campo sorgente';}
    el.append(span);
   }if(!nodes.length)el.append(document.createElement('br'));}
-  function leggi(){const out=[];function visita(n,style={},link){if(n.nodeType===3){out.push({text:n.data,...(Object.keys(style).length?{style}:{}),...(link?{link}:{})});return;}if(n.nodeType!==1)return;
+  function leggi(){const out=[];function visita(n,style={},collegamento={}){if(n.nodeType===3){out.push({text:n.data,...(Object.keys(style).length?{style}:{}),...collegamento});return;}if(n.nodeType!==1)return;
    if(n.hasAttribute('data-atomo')){const atom=n.dataset.atomo;if(attiva.atomi.has(atom))out.push(JSON.parse(atom));return;}
    if(n.tagName==='BR'){out.push({text:'\n'});return;}
    if(n.dataset.stile){try{const s=JSON.parse(n.dataset.stile);if(T.stileValido(s))style={...style,...s};}catch(_){}}
-   if(n.dataset.link&&T.linkValido(n.dataset.link))link=n.dataset.link;
+   if(n.dataset.link&&T.linkValido(n.dataset.link)){
+    collegamento={link:n.dataset.link};
+    if(n.hasAttribute('title'))collegamento.linkTitle=n.title;
+   }
    const blocco=['DIV','P'].includes(n.tagName);if(blocco&&out.length&&!out.at(-1).text?.endsWith('\n'))out.push({text:'\n'});
-   for(const c of n.childNodes)visita(c,style,link);
+   for(const c of n.childNodes)visita(c,style,collegamento);
   }for(const c of attiva.el.childNodes)visita(c);return T.normalizza(out);}
   function salva(){if(!attiva)return null;try{const nodes=leggi();if(JSON.stringify(nodes)===JSON.stringify(attiva.nodes))return null;attiva.nodes=nodes;invia('testoInLinea',{...attiva.identita,richText:nodes});bubble(attiva.blocco);return null;}catch(e){invia('errore',{error:e.message});return e.message;}}
   function termina(avvisa=true){if(!attiva)return;salva();const a=attiva;attiva=null;range=null;a.el.removeAttribute('contenteditable');a.el.removeAttribute('role');a.el.removeAttribute('aria-multiline');a.blocco.removeAttribute('data-scrittura');if(avvisa)invia('fineScrittura',a.identita);}

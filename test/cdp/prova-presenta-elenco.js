@@ -15,7 +15,7 @@ async function foto(nome,sel){const r=await c.val(`(()=>{const r=document.queryS
  try{
   buona=await P.crea(vault,'biologia','Lezione buona');
   const scrivi=(id,testo)=>{fs.mkdirSync(path.join(dir,id));fs.writeFileSync(path.join(dir,id,'presentazione.json'),testo);};
-  scrivi(rotta,'{"schemaVersion":1,"title":"Rot');scrivi(futura,JSON.stringify({...P.leggi(vault,'biologia',buona.id),id:futura,title:'Dal futuro',schemaVersion:3},null,2));
+  scrivi(rotta,'{"schemaVersion":1,"title":"Rot');scrivi(futura,JSON.stringify({...P.leggi(vault,'biologia',buona.id),id:futura,title:'Dal futuro',schemaVersion:4},null,2));
   fs.writeFileSync(path.join(dir,'note.txt'),'scritto in Obsidian');
   const fotografia=()=>JSON.stringify(fs.readdirSync(dir,{recursive:true}).sort().map(f=>{const p=path.join(dir,f);return [f,fs.statSync(p).isFile()?fs.readFileSync(p,'utf8'):'cartella'];}));const disco=fotografia();
   await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait("!!document.querySelector('#presentaPane [aria-label=PRESENTAZIONE]')");
