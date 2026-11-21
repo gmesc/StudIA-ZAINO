@@ -70,6 +70,13 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
    assert.deepEqual([0,1,2,3].map(k=>/<w:lvlText w:val="([^"]*)"/.exec(lvl(k))[1]),['%1.','%1.%2','%1.%2.%3','%1.%2.%3.%4'],'i numeri si compongono: la radice si vede');
    assert.deepEqual([0,1,2].map(k=>/<w:start w:val="(\d+)"/.exec(lvl(k))[1]),['3','1','1'],'solo il primo livello parte dal numero scritto');
    assert(/Atkinson Hyperlegible/.test(lvl(1)),'il numero ha il font dell\'appunto');
+   for(const k of [0,3,8]){
+    const livello=lvl(k);
+    assert.match(livello,/<w:lvlJc w:val="right"/,'il bordo destro del numero è fisso anche con più cifre');
+    assert.match(livello,/<w:suff w:val="tab"/);
+    const testo=/<w:ind[^>]*w:left="(\d+)"/.exec(livello)[1];
+    assert(livello.includes('<w:tab w:val="num" w:pos="'+testo+'"'),'il testo ha una tabulazione esplicita al suo rientro');
+   }
    const tratti=strFromU8(unzipSync(await crea({titolo:'Trattini',font:'Arial',albero:e('root',[ul(0,[li([t('a'),ul(1,[li([t('b')])],{segno:'trattino'})])],{segno:'trattino'})])}))['word/numbering.xml']);
    assert.equal((tratti.slice(tratti.indexOf('w:abstractNumId="2"')).match(/<w:lvlText w:val="–"/g)||[]).length,9,'il trattino è lo stesso a tutti i livelli');
    const dentro=strFromU8(unzipSync(await crea({titolo:'Dentro',font:'Arial',albero:e('root',[ol(0,[li([t('a'),ul(1,[li([t('b')])])])])])}))['word/document.xml']);
