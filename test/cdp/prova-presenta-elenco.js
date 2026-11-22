@@ -42,7 +42,7 @@ async function foto(nome,sel){const r=await c.val(`(()=>{const r=document.queryS
    if(${q(prima.tema)})document.documentElement.dataset.theme=${q(prima.tema)};else delete document.documentElement.dataset.theme;
    localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna();return true;})()`).catch(e=>console.log('⚠️ ripristino: '+e.message));
   for(const f of [rotta,futura,'note.txt'])fs.rmSync(path.join(dir,f),{recursive:true,force:true});
-  if(buona)fs.rmSync(path.join(dir,buona.id),{recursive:true,force:true});// zaino di prova: si toglie dal disco, senza passare dal Cestino
+  if(buona)fs.rmSync(P.directory(vault,'biologia',buona.id),{recursive:true,force:true});// zaino di prova: si toglie dal disco, senza passare dal Cestino
   const avvio=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait(`performance.timeOrigin!==${avvio}&&!!window.ZainoPresenta&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`,'l’app ricaricata');
  }
  c.ws().close();
