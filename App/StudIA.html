@@ -19991,6 +19991,7 @@ function mappaApriMia(file){
       return mappaCaricaElenco().then(function(){ mappaAmbiti(); mappaRidisegna(); });
     }
     var m=r.mappa;
+    if(r.avviso) toast(r.avviso,true);
     MAPPA.pila=MappaModifica.pila(20); // La cronologia appartiene al documento appena aperto.
     MAPPA.mia={ file:m.file||file, titolo:m.titolo||'', corso:p,
                 doc:m, baseImpronta:r.impronta, grafo:{ titolo:m.titolo, nodi:m.nodi||[], archi:m.archi||[] },
@@ -20023,6 +20024,9 @@ function mappaApriMia(file){
 function mappaSalva(silenzioso){
   if(!mappaMie() || !MAPPA.mia.grafo) return Promise.resolve();
   var mia=MAPPA.mia;
+  if(mia.rinominaInCorso) return mia.rinominaInCorso.catch(function(){}).then(function(){
+    if(MAPPA.mia===mia && (mia.sporca || mia.vistaSporca)) return mappaSalva(silenzioso);
+  });
   // Il primo salvataggio con tipografia può cambiare il file. Il prossimo
   // deve partire dal nome restituito, anche se arriva durante l'autosalvataggio.
   if(mia.salvataggio) return mia.salvataggio.then(function(ok){
@@ -20067,8 +20071,9 @@ function mappaSalva(silenzioso){
     mappaSegnoSporco();
     if(r.protetta){
       mappaSegna();
-      toast('Mappa salvata. Per modificare la tipografia serve questa versione di ZAINO.', true);
-    } else if(!silenzioso && !inCopia) toast('Mappa salvata', true);
+      toast('Mappa salvata. '+(r.avviso || 'Per modificare la tipografia serve questa versione di ZAINO.'), true);
+    } else if(r.avviso) toast(r.avviso,true);
+    else if(!silenzioso && !inCopia) toast('Mappa salvata', true);
     return mappaCaricaElenco().then(function(){ mappaAmbiti(); });
   }).catch(function(e){
     console.error('mappe/salva:', e);
@@ -20088,7 +20093,7 @@ function mappaSalva(silenzioso){
  *  in miniatura, e qui non la si ripete. */
 function mappaDaSalvare(){
   return typeof MAPPA!=='undefined' && MAPPA && mappaMie() && MAPPA.mia.grafo &&
-    (MAPPA.mia.sporca || MAPPA.mia.vistaSporca || MAPPA.mia.salvataggio);
+    (MAPPA.mia.sporca || MAPPA.mia.vistaSporca || MAPPA.mia.salvataggio || MAPPA.mia.rinominaInCorso);
 }
 async function mappaFlush(){
   if(!mappaDaSalvare()) return;
@@ -21060,23 +21065,25 @@ function mappaEliminaMappa(){
  */
 function mappaRinominaMappa(){
   if(!mappaMie() || !MAPPA.mia.file) return;
-  var api=mappeApi(), p=MAPPA.mia.corso||corsoAttivo();
-  if(!api||!p) return;
-  var vecchio=MAPPA.mia.titolo||'';
+  var mia=MAPPA.mia, file=mia.file, api=mappeApi(), p=mia.corso||corsoAttivo();
+  if(!api||!p||mia.rinominaInCorso) return;
+  function stessoEditor(){ return mappaMie() && MAPPA.mia===mia && !!mia.file; }
+  function corrente(){ return stessoEditor() && mia.file===file; }
+  var vecchio=mia.titolo||'';
   /* Nello zaino la finestra chiede una cosa in più, la stessa degli appunti: da
      quale documento nasce la mappa. Nei corsi non si chiede — là il legame è
      con la lezione e il capitolo da cui la mappa è stata seminata, e cambiarlo
      a mano vorrebbe dire dire il falso su da dove viene. */
   var zaino = modoAttivo()==='zaino';
-  var matVecchio = String((MAPPA.mia.doc && MAPPA.mia.doc.materiale) || '');
+  var matVecchio = String((mia.doc && mia.doc.materiale) || '');
   var prep = zaino
     ? documentiPdf(p).then(function(lista){
         return { etichetta:'Nasce dal documento', valore:matVecchio, voci:docVoci(lista, matVecchio) }; })
     : Promise.resolve(null);
-  prep.then(function(campo){
-    return askText('Nuovo titolo della mappa', vecchio, campo);
+  return prep.then(function(campo){
+    return corrente() ? askText('Nuovo titolo della mappa', vecchio, campo) : null;
   }).then(function(r0){
-    if(r0===null) return;
+    if(r0===null || !corrente()) return;
     var t=(zaino ? r0.testo : r0);
     var matNuovo = zaino ? String(r0.scelta||'') : matVecchio;
     t=(t||'').trim();
@@ -21087,33 +21094,37 @@ function mappaRinominaMappa(){
        un campo cambiato solo in memoria verrebbe sovrascritto dalla copia
        vecchia, e sparirebbe senza un errore. Stessa trappola degli appunti,
        stessa cura. */
-    if(zaino && matNuovo!==matVecchio && MAPPA.mia.doc){
-      MAPPA.mia.doc.materiale=matNuovo;
+    if(zaino && matNuovo!==matVecchio && mia.doc){
+      mia.doc.materiale=matNuovo;
       /* ⚠️ E la si dichiara SPORCA, o non si salva: `mappaFlush()` esce subito
          se la mappa non ha modifiche in canna (`!sporca && !vistaSporca`).
          Scrivere nel documento in memoria e chiamare flush sembra salvare, e
          invece non fa niente — misurato leggendo `mappaFlush`, non a schermo:
          a schermo sarebbe sembrato a posto fino alla riapertura. */
-      MAPPA.mia.sporca=true;
+      mappaTocca();
     }
     return mappaFlush().then(function(){
-      if(t===vecchio) return { file:MAPPA.mia.file, mappa:MAPPA.mia.doc, impronta:MAPPA.mia.baseImpronta };   // cambiato solo il documento
-      return api.rinomina(p, MAPPA.mia.file, t, MAPPA.mia.baseImpronta);
-    }).then(function(r){
-      r=r||{};
-      if(r.error || !r.file){ toast('Mappa non rinominata: '+(r.error||'?'), false); return; }
-      MAPPA.mia.file=r.file;
-      MAPPA.mia.titolo=(r.mappa&&r.mappa.titolo)||t;
-      if(r.mappa) MAPPA.mia.doc=r.mappa;
-      MAPPA.mia.baseImpronta=r.impronta;
-      return mappaCaricaElenco().then(function(){
-        mappaSincronizzaComandi(); mappaAmbiti();
-        /* Il messaggio dice quello che è successo davvero: cambiare solo il
-           documento e sentirsi dire «rinominata» fa dubitare di aver sbagliato
-           gesto. */
-        toast(t===vecchio ? 'Documento della mappa aggiornato'
-                          : ('Mappa rinominata: «'+MAPPA.mia.titolo+'»'), true);
-      });
+      if(!stessoEditor() || mia.rinominaInCorso) return;
+      if((mia.titolo||'')!==vecchio){ toast('La mappa aperta è cambiata. Ripeti la rinomina sulla copia desiderata.',false); return; }
+      file=mia.file; // Il nostro flush può avere dato il nome protetto alla stessa mappa.
+      if(t===vecchio){ toast('Documento della mappa aggiornato',true); return; }
+      var rev=mia.rev;
+      mia.rinominaInCorso=api.rinomina(p,file,t,mia.baseImpronta).then(function(r){
+        if(!r || r.error || !r.file) throw Error(r?.error || 'Rinomina non confermata.');
+        if(corrente()){
+          mia.titolo=r.mappa?.titolo || t;
+          mia.file=r.file;
+          mia.baseImpronta=r.impronta;
+          if(r.mappa) mia.doc=rev===mia.rev ? r.mappa : Object.assign({},mia.doc,{titolo:mia.titolo,file:r.file,aggiornato:r.mappa.aggiornato});
+          if(mia.grafo) mia.grafo.titolo=mia.titolo;
+          mappaSegna();
+        }
+        return mappaCaricaElenco().then(function(){
+          mappaSincronizzaComandi(); mappaAmbiti();
+          toast('Mappa rinominata: «'+(r.mappa?.titolo || t)+'»'+(r.avviso?' '+r.avviso:''),true);
+        });
+      }).finally(function(){ mia.rinominaInCorso=null; });
+      return mia.rinominaInCorso;
     });
   }).catch(function(e){
     console.error('mappe/rinomina:', e); toast('Mappa non rinominata: '+((e&&e.message)||e), false);
