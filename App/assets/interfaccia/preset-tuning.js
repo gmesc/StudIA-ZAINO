@@ -31,6 +31,7 @@
   function stato(tipo){const r=api().presetLeggi(tipo);if(r.error)throw Error(r.error);return r.testo==null?P.vuoto(tipo):P.leggi(tipo,r.testo);}
   function scrivi(tipo,s){const r=api().presetSalva(tipo,P.scrivi(s));if(!r?.ok)throw Error(r?.error||'Preset non salvati.');root.dispatchEvent(new CustomEvent('zaino-preset-cambiati',{detail:{tipo}}));return s;}
   root.ZainoPreset={TIPI:P.TIPI,CHIAVI_TABELLA:P.CHIAVI_TABELLA,valida:P.valida,protetto:P.protetto,
+   spazioInPixel:P.spazioInPixel,percentualeDaPixel:P.percentualeDaPixel,
    elenco:tipo=>P.elenco(stato(tipo)),
    nuovo:tipo=>P.nuovo(stato(tipo)),
    clona:(tipo,id)=>P.clona(stato(tipo),id),
@@ -80,6 +81,19 @@
  const chiave=n=>n.trim().toLocaleLowerCase('it');
  function nome(n){if(typeof n!=='string'||!n.trim())throw Error('Dai un nome al preset.');n=n.trim();if(n.length>NOME_MAX)throw Error('Il nome ha al massimo '+NOME_MAX+' caratteri.');return n;}
  function vuoto(tipo){def(tipo);return {formato:FORMATO,versione:VERSIONE,tipo,voci:[]};}
+ // La slide è alta 720 px. PRESENTA usa le percentuali anche quando il campo nell'editor è in pixel.
+ const PX_PER_PERCENTO=7.2;
+ const percentualeDaPixel=px=>px/PX_PER_PERCENTO;
+ const spazioInPixel=voce=>voce.spazioPx??voce.valore.spazio*PX_PER_PERCENTO;
+ function voceLayout(id,nome,valore,px){
+  const voce={id,nome,valore:valida('disposizione',valore)};
+  if(px!==undefined){
+   if(!Number.isFinite(px)||px<0||percentualeDaPixel(px)!==voce.valore.spazio)throw Error('Spazio in pixel non valido.');
+   // Due numeri in pixel diversi possono arrotondarsi alla stessa percentuale.
+   if(spazioInPixel(voce)!==px)voce.spazioPx=px;
+  }
+  return voce;
+ }
  /* Il file dell'utente. ⚠️ Un campo che questo codice non conosce si RIFIUTA, come nelle tabelle: una
     ZAINO di prima che lo ignorasse lo perderebbe in silenzio alla prima riscrittura. L'errore lascia il
     file com'è: chi legge non scrive (lib/stili-archivio.js rifiuta di salvare sopra un file illeggibile). */
@@ -94,24 +108,29 @@
    if(typeof v.id!=='string'||!ID.test(v.id)||protetto(tipo,v.id)||ids.has(v.id))throw Error('Identificatore di un preset non valido ('+tipo+').');
    const n=nome(v.nome);if(nomi.has(chiave(n)))throw Error('Due preset si chiamano «'+n+'».');ids.add(v.id);nomi.add(chiave(n));
    try{
-    let valore=v.valore;
-    if(s.versione===2){
-     const {spazioPx,...zone}=valore;
-     if(!Number.isFinite(spazioPx)||Object.hasOwn(zone,'spazio'))throw Error('Spazio in pixel non valido.');
-     valore={...zone,spazio:spazioPx/7.2};
+    if(tipo==='disposizione'){
+     if(s.versione===2 && v.valore && Object.hasOwn(v.valore,'spazioPx')){
+      const {spazioPx,...zone}=v.valore;
+      if(Object.hasOwn(zone,'spazio')||!Number.isFinite(spazioPx))throw Error('Spazio in pixel non valido.');
+      return voceLayout(v.id,n,{...zone,spazio:percentualeDaPixel(spazioPx)},spazioPx);
+     }
+     return voceLayout(v.id,n,v.valore);
     }
-    return {id:v.id,nome:n,valore:valida(tipo,valore)};}catch(e){throw Error('Preset «'+n+'»: '+e.message);}
+    return {id:v.id,nome:n,valore:valida(tipo,v.valore)};}catch(e){throw Error('Preset «'+n+'»: '+e.message);}
   });
   return {formato:FORMATO,versione:VERSIONE,tipo,voci};
  }
  // Una voce per riga di chiavi, nello stesso ordine: il file si legge in un diff.
  function scrivi(s){
-  const layout=s.tipo==='disposizione',voci=s.voci.map(({id,nome,valore})=>{
-   if(!layout)return {id,nome,valore};
-   const {spazio,...zone}=valida(s.tipo,valore);
-   return {id,nome,valore:{...zone,spazioPx:spazio*7.2}};
+  const disposizione=s.tipo==='disposizione';
+  const voci=s.voci.map(({id,nome,valore,spazioPx})=>disposizione?voceLayout(id,nome,valore,spazioPx):{id,nome,valore});
+  const versione=voci.some(v=>v.spazioPx!==undefined)?2:VERSIONE;
+  const suDisco=versione===1?voci:voci.map(voce=>{
+   const {id,nome,valore}=voce,{spazio,...zone}=valore,spazioPx=spazioInPixel(voce);
+   // In una raccolta mista una percentuale storica può a sua volta perdere precisione in pixel.
+   return {id,nome,valore:percentualeDaPixel(spazioPx)===spazio?{...zone,spazioPx}:valore};
   });
-  const testo=JSON.stringify({formato:FORMATO,versione:layout?2:VERSIONE,tipo:s.tipo,voci},null,1)+'\n';
+  const testo=JSON.stringify({formato:FORMATO,versione,tipo:s.tipo,voci:suDisco},null,1)+'\n';
   leggi(s.tipo,testo);return testo;
  }
  function elenco(s){return [...preset(s.tipo),...s.voci.map(v=>({...copia(v),protetto:false}))];}
@@ -125,17 +144,24 @@
  // Nuovo e clona NON salvano: danno la bozza che l'editor apre; diventa un preset al primo «Salva».
  function nuovo(s){return {id:null,nome:nomeUnico(s,def(s.tipo).nomeBase),valore:preset(s.tipo)[0].valore};}
  // La copia di una copia è «Griglia (copia) 2», non «Griglia (copia) (copia)».
- function clona(s,id){const v=trova(s,id),base=v.nome.replace(/ \(copia\)(?: \d+)?$/,'');return {id:null,nome:nomeUnico(s,base.slice(0,NOME_MAX-8).trimEnd()+' (copia)'),valore:copia(v.valore)};}
+ function clona(s,id){
+  const v=trova(s,id),base=v.nome.replace(/ \(copia\)(?: \d+)?$/,'');
+  const bozza={id:null,nome:nomeUnico(s,base.slice(0,NOME_MAX-8).trimEnd()+' (copia)'),valore:copia(v.valore)};
+  if(v.spazioPx!==undefined)bozza.spazioPx=v.spazioPx;
+  return bozza;
+ }
  function salva(s,v){
   if(protetto(s.tipo,v?.id))throw Error('I preset preinstallati non si modificano: clonalo e cambia la copia.');
   if(typeof v?.id!=='string'||!ID.test(v.id))throw Error('Identificatore del preset non valido.');
   const n=nome(v.nome);if(elenco(s).some(x=>x.id!==v.id&&chiave(x.nome)===chiave(n)))throw Error('Esiste già un preset che si chiama «'+n+'».');
-  const voce={id:v.id,nome:n,valore:valida(s.tipo,v.valore)},voci=s.voci.map(copia),i=voci.findIndex(x=>x.id===v.id);
+  const voci=s.voci.map(copia),i=voci.findIndex(x=>x.id===v.id),prima=voci[i];
+  const px=v.spazioPx===undefined && prima && prima.valore.spazio===v.valore?.spazio ? prima.spazioPx : v.spazioPx;
+  const voce=s.tipo==='disposizione'?voceLayout(v.id,n,v.valore,px):{id:v.id,nome:n,valore:valida(s.tipo,v.valore)};
   if(i>=0)voci[i]=voce;else voci.push(voce);return {...s,voci};
  }
  function elimina(s,id){
   if(protetto(s.tipo,id))throw Error('I preset preinstallati non si eliminano.');
   if(!s.voci.some(v=>v.id===id))throw Error('Preset non più disponibile.');return {...s,voci:s.voci.filter(v=>v.id!==id).map(copia)};
  }
- return {FORMATO,TIPI,CHIAVI_TABELLA,valida,preset,protetto,vuoto,leggi,scrivi,elenco,nomeUnico,nuovo,clona,salva,elimina};
+ return {FORMATO,TIPI,CHIAVI_TABELLA,valida,preset,protetto,vuoto,leggi,scrivi,elenco,nomeUnico,nuovo,clona,salva,elimina,spazioInPixel,percentualeDaPixel};
 });

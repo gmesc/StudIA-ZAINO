@@ -47,7 +47,7 @@
  function apri({tipo,bozza,nuova=false,salvata=()=>{}}){
   if(aperta())return;
   const {conUnita,riga,icona}=window.ZainoSquigUI.comuni,ultimo=document.activeElement;
-  const voce={id:bozza.id||crypto.randomUUID(),nome:bozza.nome};let valore=copia(bozza.valore),modificato=!!nuova;
+  const voce={id:bozza.id||crypto.randomUUID(),nome:bozza.nome,spazioPx:bozza.spazioPx};let valore=copia(bozza.valore),modificato=!!nuova;
   const d=finestra=E('dialog',undefined,'tuning-finestra tbar-ctl'),bar=E('div',undefined,'tbar media-head'),titolo=E('strong');
   function intesta(){titolo.textContent=TITOLI[tipo]+' · '+voce.nome;d.setAttribute('aria-label',titolo.textContent);}intesta();
   const output=E('output');output.setAttribute('role','status');
@@ -58,7 +58,7 @@
   // Di sola icona, come «Componenti Squig»: x che chiude (chiedendo se c'è da scartare) e spunta che salva e chiude.
   const conErrore=fn=>()=>{try{fn();}catch(e){output.textContent=e.message;}};
   const salva=icona(SALVA[tipo],'check',conErrore(()=>{
-   ZainoPreset.salva(tipo,{id:voce.id,nome:nome.value,valore});modificato=false;d.close();salvata(voce.id);
+   ZainoPreset.salva(tipo,{...voce,nome:nome.value,valore});modificato=false;d.close();salvata(voce.id);
   }));
   ZainoFinestra.barra({dentro:bar,titolo,chiudi:icona('Chiudi','x',conErrore(chiudi)),conferma:salva});// la barra di tutte le finestre: la x rossa al passaggio
   function aggiorna(){try{campione(anteprima,tipo,ZainoPreset.valida(tipo,valore));output.textContent='';salva.disabled=false;righelli?.aggiorna();}catch(e){output.textContent=e.message;salva.disabled=true;}}
@@ -127,7 +127,10 @@
     const campoZona=d.querySelector('[aria-label="'+NOMI[k]+' · '+n+'"]');campoZona.value=x??'';
     valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%',etichetta:maiuscola(n)}));
    const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
-   const spazio=campo('Spazio fra gli oggetti',Number((valore.spazio*7.2).toFixed(2)),x=>{valore.spazio=x===undefined?undefined:x/7.2;modificato=true;aggiorna();},{tipo:'number',min:0,max:720,step:'any',unita:'px'});
+   const spazio=campo('Spazio fra gli oggetti',ZainoPreset.spazioInPixel(bozza),px=>{
+    if(px!==undefined&&px===ZainoPreset.spazioInPixel({...voce,valore}))return;
+    voce.spazioPx=px;valore.spazio=px===undefined?undefined:ZainoPreset.percentualeDaPixel(px);modificato=true;aggiorna();
+   },{tipo:'number',min:0,max:720,step:'any',unita:'px'});
    /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026). Ogni riga comincia col
       TITOLETTO della sua zona, e i quattro numeri si chiamano solo X, Y, Larghezza, Altezza (il nome accessibile resta
       «Titolo · X»…); in fondo la casella della zona delle immagini e lo spazio fra gli oggetti. I numeri restano

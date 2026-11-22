@@ -82,13 +82,57 @@ const P=require('../App/assets/interfaccia/preset-tuning'),T=require('../App/ass
  assert.equal(P.clona(s1,'image-top').nome,'Immagine sopra (copia)');assert.equal(P.nuovo(s1).nome,'Layout personale 2');
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'testo a sinistra',valore:mia}),/Esiste già/);
  assert.throws(()=>P.salva(s1,{id:'d2',nome:'Larga',valore:{...mia,testi:{x:50,y:29,width:60,height:59}}}),/esce dalla slide/);
- assert.throws(()=>P.leggi('disposizione',P.scrivi(s1).replace('"spazioPx":','"colonne": 2, "spazioPx":')),/serve una ZAINO più recente/);
+ const sconosciuto=JSON.parse(P.scrivi(s1));sconosciuto.voci[0].valore.colonne=2;
+ assert.throws(()=>P.leggi('disposizione',JSON.stringify(sconosciuto)),/serve una ZAINO più recente/);
  const testo=P.scrivi(s1);assert.deepEqual(P.leggi('disposizione',testo),s1);
  // Quello che sta nel file PRESENTA lo usa così com'è.
  const slide={blocks:[{id:'T',type:'title'},{id:'i',type:'image'},{id:'a',type:'text'}]},box=M.disponi(slide,P.leggi('disposizione',testo).voci[0].valore);
  assert.deepEqual(box.find(v=>v.id==='a').box,{x:50,y:29,width:43,height:53});
  assert.deepEqual(M.disponi(slide,tutti[1].valore),M.disponi(slide,'text-left'),'il preinstallato di TUNING è la disposizione di PRESENTA');
  assert.equal(Dsp.PRESET['image-left'].nome,tutti[0].nome);
+}
+
+// Il formato dipende dai dati: la 1.5 legge anche percentuali frazionarie.
+{
+ const tipo='disposizione',vuoto=P.vuoto(tipo);
+ const storico={id:'storia',nome:'Storia',valore:{...P.nuovo(vuoto).valore,spazio:10.5}};
+ const v1={...vuoto,voci:[storico]},aperto=P.leggi(tipo,JSON.stringify(v1));
+ const file=s=>JSON.parse(P.scrivi(s));
+ assert.deepEqual(file(vuoto),vuoto);
+ assert.deepEqual(file(P.salva(aperto,storico)),v1);
+ const rinominato=P.salva(aperto,{...storico,nome:'Storia antica'});
+ assert.equal(file(rinominato).versione,1);
+ assert.equal(file(P.salva(rinominato,{...P.clona(rinominato,'storia'),id:'copia'})).versione,1);
+ const conPixel=px=>({id:'ottica',nome:'Ottica',valore:{...storico.valore,spazio:px/7.2},spazioPx:px});
+ // 13 px tornano esattamente a 13 anche passando dal campo percentuale della 1.5.
+ const compatibile=P.salva(aperto,conPixel(13));
+ assert.equal(file(compatibile).versione,1);
+ assert.equal(file(compatibile).voci[1].valore.spazio*7.2,13);
+ // Due pixel distinti possono dare lo stesso Number in percentuale.
+ assert.notEqual((15/7.2)*7.2,15);
+ const mista=P.salva(aperto,conPixel(15)),suDisco=file(mista);
+ assert.equal(suDisco.versione,2);assert.equal(suDisco.voci[1].valore.spazioPx,15);
+ const riletta=P.leggi(tipo,JSON.stringify(suDisco));
+ assert.deepEqual(riletta.voci[0].valore,storico.valore,'anche la percentuale v1 resta esatta nella raccolta mista');
+ const ottica=P.elenco(riletta).find(v=>v.id==='ottica');
+ assert.equal(ottica.spazioPx,15);assert.equal(ottica.valore.spazio,15/7.2);
+ assert.equal(file(P.salva(riletta,{id:ottica.id,nome:'Ottica nuova',valore:ottica.valore})).voci[1].valore.spazioPx,15);
+ assert.equal(file(P.salva(riletta,{...P.clona(riletta,'ottica'),id:'clone'})).voci[2].valore.spazioPx,15);
+ assert.deepEqual(file(P.elimina(riletta,'ottica')),v1);
+ const ambigua=JSON.parse(JSON.stringify(suDisco));ambigua.voci[1].valore.spazio=0;
+ assert.throws(()=>P.leggi(tipo,JSON.stringify(ambigua)),/Spazio/);
+ const futura=JSON.stringify({...suDisco,versione:3});assert.throws(()=>P.leggi(tipo,futura),/più recente/);
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-layout-v1-'));
+ try{
+  const raw='\uFEFF'+JSON.stringify(v1,null,4).replace(/\n/g,'\r\n')+'\r\n';
+  A.salvaPreset(dir,tipo,raw);
+  const letto=P.leggi(tipo,A.leggiPreset(dir,tipo));
+  A.salvaPreset(dir,tipo,P.scrivi(P.salva(letto,storico)));
+  assert.equal(A.leggiPreset(dir,tipo),raw,'un Salva invariato conserva anche tutti i byte originali');
+  A.salvaPreset(dir,tipo,P.scrivi(mista));assert.deepEqual(JSON.parse(A.leggiPreset(dir,tipo)),suDisco);
+  fs.writeFileSync(path.join(dir,'preset-disposizione.json'),futura);
+  assert.throws(()=>A.salvaPreset(dir,tipo,P.scrivi(mista)),/Non lo sovrascrivo/);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 
 // ---- L’archivio (nel vault, in TUNING/, dal 18 novembre 2026: qui una cartella qualunque) ------------------------------
