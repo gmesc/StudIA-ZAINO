@@ -420,8 +420,11 @@ sezione('L\'album viaggia col corso, e chi lo riceve lo sa');
   check('con gli appunti parte', false, PAC.esclusioni('TD', { appunti: true }).some((x) => /ALBUM/.test(x)));
   check('e il comando di esportazione lo esclude davvero', true,
     PAC.comandoEsporta('TD', '/tmp/x.zip', { appunti: false }).args.includes('TD/ALBUM/*'));
-  check('le mappe invece non hanno interruttore e partono sempre', false,
-    PAC.esclusioni('TD', { appunti: false }).some((x) => /MAPPE/.test(x)));
+  const esclusioniMappe=appunti=>PAC.esclusioni('TD',{appunti}).filter(x=>x.includes('/MAPPE'));
+  check('il commutatore degli appunti non cambia quali mappe partono',esclusioniMappe(true),esclusioniMappe(false));
+  check('nella prima passata sono riservati solo i nomi di servizio',[
+    'TD/MAPPE/.*..v1.json','TD/MAPPE/.*..ritiro-v1.json','TD/MAPPE/.pubblica-*','TD/MAPPE/.*.tmp-*'
+  ],esclusioniMappe(false));
 }
 
 /* ---------------- il ritaglio viene da un PUNTO, e il punto ha due forme -----

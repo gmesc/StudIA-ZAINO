@@ -7,6 +7,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const M = require('../lib/mappe'), Z = require('../lib/zaini'), gruppi = require('../lib/gruppi-fonti');
 const G = require('../App/assets/fonti/gruppi');
 const corso = 'scienze';
+const fotoProva = '1a2b3c4d5e';
 const impronta = file => createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 
 // npm può girare da un archivio privo di Git. Nel cancelletto si carica anche
@@ -17,15 +18,19 @@ function editorStorico() {
     apri(v,id,file) { return {mappa:JSON.parse(fs.readFileSync(path.join(M.dir(v,id),file),'utf8'))}; },
     salva(v,id,file,mappa) {
       const doc = {...mappa}; delete doc.file;
-      require('../lib/appunti').writeAtomic(path.join(M.dir(v,id),file), JSON.stringify(doc,null,2)+'\n');
+      const dir=M.dir(v,id);
+      fs.mkdirSync(dir,{recursive:true});
+      file=file || doc.titolo+'.json';
+      require('../lib/appunti').writeAtomic(path.join(dir,file), JSON.stringify(doc,null,2)+'\n');
       return {file,mappa:{...doc,file}};
     }
   };
 }
 
 function processo(tipo,vault,file) {
-  const api = tipo==='storico' ? editorStorico() : M;
-  const lib=tipo==='storico' && process.env.ZAINO_MAPPE_LETTORE_15
+  const vecchia=tipo==='storico' || tipo==='crea-storica', crea=tipo.startsWith('crea-');
+  const api = vecchia ? editorStorico() : M;
+  const lib=vecchia && process.env.ZAINO_MAPPE_LETTORE_15
     ? path.dirname(process.env.ZAINO_MAPPE_LETTORE_15) : path.resolve(__dirname,'../lib');
   const sicurezza=require(path.join(lib,'sicurezza-app')), disco=require(path.join(lib,'permessi-disco'));
   function comando(canale,fn) {
@@ -33,7 +38,7 @@ function processo(tipo,vault,file) {
     return disco.esegui(regole,fn);
   }
   const apri = f => comando('mappe:apri',()=>api.apri(vault,corso,f));
-  const aperta = apri(file);
+  const aperta = crea ? {mappa:{titolo:'Luce',nodi:[{id:'n1',testo:''}]}} : apri(file);
   assert(aperta.mappa,aperta.error);
   const dir = M.dir(vault,corso), origine = path.join(dir,file);
   function sosta(pronto,via) {
@@ -44,7 +49,10 @@ function processo(tipo,vault,file) {
       Atomics.wait(attesa,0,0,5);
     }
   }
-  if(tipo==='v1-arresto'){
+  if(tipo==='crea-storica'){
+    const rename=fs.renameSync;
+    fs.renameSync=(da,a)=>{if(a===origine)sosta('base-letta','continua');return rename(da,a);};
+  } else if(tipo==='v1-arresto'){
     const rename=fs.renameSync;
     fs.renameSync=(da,a)=>{const r=rename(da,a);if(da===origine || a===origine)process.exit(23);return r;};
   } else if (tipo==='v1-durante') {
@@ -68,7 +76,7 @@ function processo(tipo,vault,file) {
         return originale(da,a,...args);
       };
     }
-  } else if (tipo!=='storico' && tipo!=='v1-dopo') {
+  } else if (!crea && !vecchia && tipo!=='v1-dopo') {
     // La versione storica salva nell’ultimo istante, anche dopo una eventuale rilettura.
     for (const nome of ['unlinkSync','renameSync']) {
       const originale = fs[nome];
@@ -93,9 +101,10 @@ function processo(tipo,vault,file) {
     if (msg==='chiudi') return process.disconnect();
     if (msg.apri) return process.send(apri(msg.apri));
     const storico=msg==='secondo'?'Altra conferma dalla 1.5':'Lezione dalla 1.5';
-    aperta.mappa.nodi[0].testo = tipo==='storico' ? storico : 'Lezione dalla nuova ZAINO';
-    if (tipo!=='storico' && !tipo.startsWith('v1-')) aperta.mappa.vista.aspetto.pesoNodo=800;
-    const r=comando('mappe:salva',()=>api.salva(vault,corso,file,aperta.mappa,undefined,aperta.impronta));
+    aperta.mappa.nodi[0].testo = vecchia ? storico : 'Lezione dalla nuova ZAINO';
+    if(tipo.startsWith('v1-'))aperta.mappa.nodi[0].album=fotoProva;
+    if (!crea && !vecchia && !tipo.startsWith('v1-')) aperta.mappa.vista.aspetto.pesoNodo=800;
+    const r=comando('mappe:salva',()=>api.salva(vault,corso,crea?null:file,aperta.mappa,undefined,aperta.impronta));
     process.send({...r,byte:r.file && impronta(path.join(dir,r.fileVersione || r.file))});
   });
   process.send('aperta');
@@ -112,17 +121,41 @@ function assegnaGruppo(vault,file) {
   assert.equal(gruppi.salva(vault,corso,stato,'mappe').error,'');
 }
 function membri(vault,id=corso) { return gruppi.leggi(vault,id,'mappe').stato.gruppi[0].files; }
+
+async function riapriPacchetto(vault,attesi,appunti) {
+  const pk=require('../lib/pacchetto'), esegui=require('node:child_process').execFileSync;
+  const zaino=Z.cartella(vault,corso), radice=path.dirname(zaino);
+  fs.writeFileSync(path.join(zaino,'_corso.md'),'# Lezione inventata');
+  const estratto=path.join(vault,'ricevuto-'+appunti), zip=path.join(vault,'lezione-'+appunti+'.zip');
+  const r=await require('../lib/pacchetto-scrittura').scrivi(radice,corso,zip,appunti);
+  const destinazione=path.join(estratto,'Zaini');
+  fs.mkdirSync(destinazione,{recursive:true});
+  const estrai=pk.comandoEstrai(zip,destinazione);esegui(estrai.cmd,estrai.args);
+  assert.deepEqual(new Set(M.elenco(estratto,corso).mappe.map(m=>m.file)),new Set(attesi),
+    'Dallo ZIP si devono riaprire tutte le mappe confermate.');
+  assert.equal(r.info.mappe,attesi.length);
+  const dir=M.dir(estratto,corso);
+  for(const f of attesi){
+    assert(M.apri(estratto,corso,f).mappa);
+    assert.equal(impronta(path.join(dir,f)),impronta(path.join(M.dir(vault,corso),f)));
+  }
+  assert.deepEqual(new Set(membri(estratto)),new Set(attesi));
+  assert.deepEqual(fs.readdirSync(dir).filter(f=>f.startsWith('.')),attesi.filter(f=>f.startsWith('.')));
+  assert(editorStorico().apri(estratto,corso,attesi[0]).mappa);
+}
+
 async function salvataggiV1(vault,ordine) {
-  const originale=creaMappa(vault,'Luce');
-  assegnaGruppo(vault,originale.file);
+  const primaCreazione=ordine==='creazione';
+  const originale=primaCreazione ? {file:'Luce.json'} : creaMappa(vault,'Luce');
+  if(!primaCreazione)assegnaGruppo(vault,originale.file);
   const figli=[];
   async function avvia(tipo) {
     const p=fork(__filename,[tipo,vault,originale.file],{stdio:['ignore','ignore','inherit','ipc']});
     figli.push({p,uscita:once(p,'exit')});assert.equal(await messaggio(p),'aperta');return p;
   }
   try {
-    const moderna=await avvia('v1-'+ordine),storica=await avvia('storico');
-    const salvataggio=richiesta(moderna,'salva');
+    const moderna=await avvia(primaCreazione?'crea-moderna':'v1-'+ordine),storica=await avvia(primaCreazione?'crea-storica':'storico');
+    const salvataggio=richiesta(primaCreazione?storica:moderna,'salva');
     let nuova;
     if(ordine!=='dopo'){
       const limite=Date.now()+12000;
@@ -131,9 +164,14 @@ async function salvataggiV1(vault,ordine) {
         await new Promise(r=>setTimeout(r,5));
       }
     } else nuova=await salvataggio;
-    const vecchia=await richiesta(storica,'salva');
+    let vecchia;
+    if(primaCreazione){
+      nuova=await richiesta(moderna,'salva');
+      assegnaGruppo(vault,originale.file);
+    }else vecchia=await richiesta(storica,'salva');
     fs.writeFileSync(path.join(vault,'continua'),'');
-    nuova=nuova || await salvataggio;
+    if(primaCreazione)vecchia=await salvataggio;
+    else nuova=nuova || await salvataggio;
     assert(!vecchia.error,vecchia.error);assert(!nuova.error,nuova.error);
     for(const {p} of figli)p.send('chiudi');
     await Promise.all(figli.map(f=>f.uscita));
@@ -158,6 +196,11 @@ async function salvataggiV1(vault,ordine) {
     assert.equal(segno,'mie:'+attesi[1]);
     assert(elenco.some(m=>m.file===segno.slice(4)));
     assert.deepEqual(new Set(membri(vault)),new Set(attesi));
+    if(ordine==='dopo'){
+      await riapriPacchetto(vault,attesi,true);
+      await riapriPacchetto(vault,attesi,false);
+      assert.deepEqual(require('../lib/album').usi(vault,corso,fotoProva).mappe,[attesi[1]]);
+    }
     console.log('✓ v1, scrittori '+storica.pid+' e '+moderna.pid+' su '+originale.file+', nuovi lettori '+legge15.pid+' e '+leggeNuova.pid+'. Riaperti '+attesi.join(' e ')+' con i rispettivi byte e gruppo.');
   } finally {
     fs.writeFileSync(path.join(vault,'continua'),'');
@@ -182,7 +225,7 @@ async function arrestoV1(vault){
 }
 
 async function v1Singola(vault) {
-  const originale=creaMappa(vault,'Prisma');
+  const originale=creaMappa(vault,'Prisma [A]');
   assegnaGruppo(vault,originale.file);
   let m=originale;
   for(const testo of ['Prima revisione','Seconda revisione']){
@@ -209,6 +252,7 @@ async function v1Singola(vault) {
   const voci=esegui('unzip',['-Z1',zip],{encoding:'utf8'}).split('\n');
   assert(voci.includes(corso+'/MAPPE/'+m.file));
   assert(!voci.some(f=>f.startsWith(corso+'/MAPPE/.')),'La copia privata è entrata nello ZIP.');
+  await riapriPacchetto(vault,[m.file],false);
   const rinominata=M.rinomina(vault,corso,m.file,'Luce nel prisma',m.impronta);
   assert(!rinominata.error,rinominata.error);
   assert.deepEqual(M.elenco(vault,corso).mappe.map(e=>e.file),[rinominata.file]);
@@ -348,6 +392,7 @@ async function prove() {
     ['salvataggio v1 mentre viene ritirata la base',v=>salvataggiV1(v,'ritiro')],
     ['la 1.5 rioccupa il nome prima della pubblicazione v1',v=>salvataggiV1(v,'pubblicazione')],
     ['salvataggio v1 dopo la conferma',v=>salvataggiV1(v,'dopo')],
+    ['due prime creazioni v1 hanno già scelto lo stesso nome',v=>salvataggiV1(v,'creazione')],
     ['v1 singola leggibile da entrambe, rinomina e cestino',v1Singola],
     ['arresto v1 dopo il ritiro e ripresa del vault',arrestoV1],
     ['convivenza',v=>salvataggi(v,'nuovo')],['nome rioccupato dalla 1.5',v=>salvataggi(v,'rioccupato')],
