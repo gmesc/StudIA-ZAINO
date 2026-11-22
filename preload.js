@@ -202,10 +202,10 @@ const vaultApi = {
     nodi: corso => sync('mappe','nodi',corso),
     apri: (corso, file) => ipcRenderer.invoke('mappe:apri', { corso, file }),
     // `file` assente = mappa nuova; il nome scelto torna in `{ file }`
-    salva: (corso, file, mappa) => ipcRenderer.invoke('mappe:salva', { corso, file, mappa }),
-    rimuovi: (corso, file) => ipcRenderer.invoke('mappe:rimuovi', { corso, file }),
+    salva: (corso, file, mappa, baseImpronta) => ipcRenderer.invoke('mappe:salva', { corso, file, mappa, baseImpronta }),
+    rimuovi: (corso, file, baseImpronta) => ipcRenderer.invoke('mappe:rimuovi', { corso, file, baseImpronta }),
     // rinomina cambia il titolo dentro la mappa E il nome del file: restano d'accordo
-    rinomina: (corso, file, titolo) => ipcRenderer.invoke('mappe:rinomina', { corso, file, titolo }),
+    rinomina: (corso, file, titolo, baseImpronta) => ipcRenderer.invoke('mappe:rinomina', { corso, file, titolo, baseImpronta }),
     // «Modifica una copia»: il grafo è quello di MappaGenera.daCapitolo/daLezione
     semina: (corso, grafo, meta) => ipcRenderer.invoke('mappe:semina', { corso, grafo, meta })
   },
@@ -268,7 +268,7 @@ const vaultApi = {
   },
   zaino: {
     gruppiLeggi: (corso, sezione) => ipcRenderer.invoke('zaino:gruppi-leggi', { corso, sezione }),
-    gruppiSalva: (corso, stato, sezione) => ipcRenderer.invoke('zaino:gruppi-salva', { corso, stato, sezione }),
+    gruppiSalva: (corso, stato, sezione, base) => ipcRenderer.invoke('zaino:gruppi-salva', { corso, stato, sezione, base }),
     list: () => ipcRenderer.invoke('zaino:list'),
     create: (nome) => ipcRenderer.invoke('zaino:create', { nome }),
     /* Torna `{ id, title, spostato }`: `id` è quello NUOVO — quando il titolo

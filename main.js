@@ -28,11 +28,14 @@ const readline = require('readline');
 const os = require('os');
 const { pathToFileURL } = require('url');
 
-require('./lib/presentazioni-vista').registra(require('electron').protocol);
 // Electron usa il nome interno per ritrovare le chiavi già cifrate nel portachiavi.
 app.setName('StudIA - ZAINO');
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'studia-zaino'));
 
+let win;
+// Il profilo effettivo è già scelto, anche quando il banco ne passa uno temporaneo.
+if (!require('./lib/istanza-unica').avvia(app, () => win, createWindow)) return;
+require('./lib/presentazioni-vista').registra(require('electron').protocol);
 
 const CFG = path.join(app.getPath('userData'), 'config.json');
 const readCfg = () => { try { return JSON.parse(fsNativo.readFileSync(disco.percorso(app.getPath('userData'),CFG), 'utf8')); } catch (e) { return {}; } };
@@ -181,7 +184,6 @@ ipcMain.handle('costs:log', (e, entry) => {
   return { ok: true };
 });
 
-let win;
 const promemoria = require('./lib/promemoria').archivio(app.getPath('userData'));
 let timerPromemoria;
 let notificaPromemoria;
@@ -262,8 +264,12 @@ function createWindow() {
   proteggiMappeVault(vault);
   proteggiPresentazioniVault(vault);
   win.loadFile(appFile);
+  return win;
 }
-app.whenReady().then(() => { createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
+app.whenReady().then(() => {
+  if (!win || win.isDestroyed()) createWindow();
+  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+});
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
 // ---- lettura ad alta voce con la sintesi di sistema (macOS `say`) ----
@@ -543,7 +549,7 @@ ipcMain.handle('citazioni:risolvi',(_e,o={})=>risolviCitazione(o.rimando));
 ipcMain.handle('zaino:list', () => zainiLib.elenco(vaultDir()));
 const gruppiFontiLib = require('./lib/gruppi-fonti');
 ipcMain.handle('zaino:gruppi-leggi', (e, { corso, sezione } = {}) => gruppiFontiLib.leggi(vaultDir(), corso, sezione));
-ipcMain.handle('zaino:gruppi-salva', (e, { corso, stato, sezione } = {}) => gruppiFontiLib.salva(vaultDir(), corso, stato, sezione));
+ipcMain.handle('zaino:gruppi-salva', (e, { corso, stato, sezione, base } = {}) => gruppiFontiLib.salva(vaultDir(), corso, stato, sezione, base));
 /* Eliminare uno zaino: la cartella intera nel Cestino di sistema, mai `rm`.
    È il gesto più grosso dell'app — dentro ci sono anche appunti e mappe — e
    la conferma con i conti la fa il renderer, che li sa dire. */
@@ -2393,9 +2399,9 @@ ipcMain.handle('mappe:apri', (e, { corso, file } = {}) => {
 
 // `file` assente = mappa nuova: il nome nasce dal titolo e torna indietro, così
 // il renderer sa su quale file continuerà a salvare
-ipcMain.handle('mappe:salva', (e, { corso, file, mappa } = {}) => {
+ipcMain.handle('mappe:salva', (e, { corso, file, mappa, baseImpronta } = {}) => {
   const d = mappeDove(corso); if (d.error) return { error: d.error };
-  return mappeLib.salva(d.v, corso, file, mappa || {});
+  return mappeLib.salva(d.v, corso, file, mappa || {}, undefined, baseImpronta);
 });
 
 /* ⚠️ `shell.trashItem` e non `unlink`: mappe, appunti e immagini dell'album
@@ -2403,9 +2409,9 @@ ipcMain.handle('mappe:salva', (e, { corso, file, mappa } = {}) => {
    copia da nessuna parte — e devono poter tornare dal Cestino di sistema come
    già i documenti, i media e gli zaini. `lib/` non conosce Electron: la
    funzione si inietta, come in `fonti.elimina`. */
-ipcMain.handle('mappe:rimuovi', async (e, { corso, file } = {}) => {
+ipcMain.handle('mappe:rimuovi', async (e, { corso, file, baseImpronta } = {}) => {
   const d = mappeDove(corso); if (d.error) return { ok: false, error: d.error };
-  return { ok: await mappeLib.rimuovi(d.v, corso, file, { cestina: (p) => shell.trashItem(p) }), error: '' };
+  return { ok: await mappeLib.rimuovi(d.v, corso, file, { baseImpronta, cestina: (p) => shell.trashItem(p) }), error: '' };
 });
 
 /* Le cancellazioni di appunti e album passano di qui — e non da preload, dove
@@ -2426,9 +2432,9 @@ ipcMain.handle('album:rimuovi', async (e, { corso, id, opt } = {}) => {
   return albumLib.rimuovi(d.v, corso, id, Object.assign({}, opt, { cestina: (p) => shell.trashItem(p) }));
 });
 
-ipcMain.handle('mappe:rinomina', (e, { corso, file, titolo } = {}) => {
+ipcMain.handle('mappe:rinomina', (e, { corso, file, titolo, baseImpronta } = {}) => {
   const d = mappeDove(corso); if (d.error) return { error: d.error };
-  return mappeLib.rinomina(d.v, corso, file, titolo);
+  return mappeLib.rinomina(d.v, corso, file, titolo, baseImpronta);
 });
 
 // «Modifica una copia»: il grafo arriva già costruito dal renderer (è

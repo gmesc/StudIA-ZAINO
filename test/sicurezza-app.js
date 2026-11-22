@@ -20,7 +20,7 @@ assert(!r.scrittura.includes('/vault/Zaini/biologia/APPUNTI'));
 assert(r.scrittura.includes('/vault/Zaini/biologia/_lavorazione/rag'));
 assert.throws(()=>S.privilegi('mappe:salva',{corso:'../../fuori'},base),/non valido/);
 const m=S.privilegi('mappe:salva',{corso:'biologia'},base);
-assert.deepEqual(m.scrittura,['/vault/Zaini/biologia/MAPPE']);
+assert.deepEqual(m.scrittura,['/vault/Zaini/biologia/MAPPE','/vault/Zaini/biologia/_lavorazione/salvataggi-mappe']);
 const p=S.privilegi('vault:sync',{gruppo:'notes',metodo:'leggi',args:['biologia']},base);
 assert.deepEqual(p.scrittura,[]);
 const w=S.privilegi('vault:sync',{gruppo:'notes',metodo:'save',args:['biologia']},base);

@@ -11324,6 +11324,7 @@ function cambiaZaino(id, silenzioso){
     return window.ZainoPresenta.flush().then(function(){return cambiaZaino(id,silenzioso);}).catch(function(e){toast('Presentazione non salvata: '+e.message,false);});
   }
   if(!id || id===MODO.zaino){ modoAggiorna(); return; }
+  if(mappaDaSalvare()) return mappaFlush().then(function(){ return cambiaZaino(id,silenzioso); }).catch(function(e){ toast(e.message,false); });
   if(contenitoreMolla()===false) return;
   MODO.zaino=id;
   try{ localStorage.setItem('studia.zaino', id); }catch(e){}
@@ -11349,6 +11350,7 @@ function cambiaZaino(id, silenzioso){
  */
 function contenitoreMolla(){
   if(window.ZainoPresenta?.daSalvare){toast('Salva prima la presentazione aperta.',false);return false;}
+  if(mappaDaSalvare()){ toast('Salva prima la mappa aperta.',false); return false; }
   /* Non solo il flush: l'appunto aperto e l'elenco sono del contenitore che
      si sta lasciando, e devono uscire di scena con lui. */
   try{ if(typeof noteMolla==='function'){ if(noteMolla()===false) return false; }else noteFlush(); }catch(e){ toast('Appunti non salvati: '+e.message,false); return false; }
@@ -11356,7 +11358,6 @@ function contenitoreMolla(){
   try{ if(typeof ascoltoFlush==='function') ascoltoFlush(); }catch(e){}
   try{
     if(typeof MAPPA!=='undefined' && MAPPA && MAPPA.registro==='mie'){
-      mappaFlush();
       MAPPA.registro='generata'; MAPPA.identita=null;
       MAPPA.mia.file=''; MAPPA.mia.grafo=null; MAPPA.mia.doc=null;
       MAPPA.mia.sporca=false; MAPPA.mia.vistaSporca=false;
@@ -11379,13 +11380,18 @@ function contenitoreMolla(){
   try{ apertoMolla(); }catch(e){}
 }
 
-async function scegliCartellaVault(){try{await window.ZainoPresenta?.flush();}catch(e){toast('Presentazione non salvata: '+e.message,false);return null;}return window.vault.choose();}
+async function salvaDocumentiDelContenitore(){
+  await window.ZainoPresenta?.flush();
+  await mappaFlush();
+}
+async function scegliCartellaVault(){try{await salvaDocumentiDelContenitore();}catch(e){toast(e.message,false);return null;}return window.vault.choose();}
 
 /** Commuta. È l'unica porta: il click sul logo passa di qui, e nient'altro. */
 async function cambiaModo(m){
   if (m !== 'zaino') return;
   var nuovo = (m==='zaino') ? 'zaino' : 'corso';
   if(nuovo===modoAttivo()) return;
+  try{await mappaFlush();}catch(e){toast(e.message,false);return;}
   if(contenitoreMolla()===false) return;
   MODO.ora=nuovo;
   try{ localStorage.setItem('studia.modo', nuovo); }catch(e){}
@@ -11521,7 +11527,7 @@ async function znavSalva(stato, id, sezione, svuotaSelezione){
   ZNAV.salva=true; var ok=false;
   try{
     var aperti=sezione==='fonti'?fontiPercorsiAperti(id):{};
-    var r=await window.vault.zaino.gruppiSalva(id,stato,sezione);
+    var r=await window.vault.zaino.gruppiSalva(id,stato,sezione,sezione==='mappe'?ZNAV.gruppi[sezione]:undefined);
     if(!r || r.error) throw new Error((r&&r.error)||'salvataggio non riuscito');
     ok=true;
     if(svuotaSelezione && id===zainoAttivo()) ZNAV.selezione[sezione]=[];
@@ -11893,7 +11899,7 @@ async function zainoRinomina(id){
   if(!nome){ toast('Il nome non può essere vuoto', false); return; }
   if(nome===vecchio) return;                                 // niente da fare
   var eraAttivo=(zainoAttivo()===id);
-  if(eraAttivo){try{await window.ZainoPresenta?.flush();}catch(e){toast('Presentazione non salvata: '+e.message,false);return;}if(contenitoreMolla()===false)return;}
+  if(eraAttivo){try{await salvaDocumentiDelContenitore();}catch(e){toast(e.message,false);return;}if(contenitoreMolla()===false)return;}
   var r;
   try{ r=await window.vault.zaino.rinomina(id, nome); }
   catch(e){ toast('Non rinominato: '+((e&&e.message)||e), false); return; }
@@ -11927,7 +11933,7 @@ async function zainoElimina(id){
   /* Se è quello aperto, prima si molla: è la cautela di ogni cambio di
      contenitore, e qui il contenitore non sta cambiando — sta sparendo. */
   var eraAttivo=(zainoAttivo()===id);
-  if(eraAttivo){try{await window.ZainoPresenta?.flush();}catch(e){toast('Presentazione non salvata: '+e.message,false);return;}if(contenitoreMolla()===false)return;}
+  if(eraAttivo){try{await salvaDocumentiDelContenitore();}catch(e){toast(e.message,false);return;}if(contenitoreMolla()===false)return;}
   var r;
   try{ r=await window.vault.zaino.elimina(id); }
   catch(e){ toast('Non eliminato: '+((e&&e.message)||e), false); return; }
@@ -16379,19 +16385,14 @@ document.addEventListener('keydown',function(e){
 });
 /* Il salvataggio automatico ha 1,8 s di ritardo: chiudere o ricaricare la finestra
    in quella finestra di tempo buttava via l'ultima riga scritta. Ora si sbriga prima. */
-window.addEventListener('beforeunload', function(e){ if(!noteFlush()){e.preventDefault();e.returnValue=false;return;} rigaFlush(); });
+window.addEventListener('beforeunload', function(e){ if(!noteFlush() || mappaDaSalvare()){e.preventDefault();e.returnValue=false;mappaFlush().catch(()=>{});return;} rigaFlush(); });
 document.addEventListener('visibilitychange', function(){ if(document.hidden)noteStati().forEach(function(s){if(s.dirty)noteSave(true,s);}); });
-/* Le mappe si salvano PRIMA: quando la finestra passa in secondo piano e quando
-   perde il fuoco, non alla chiusura.
-   ⚠️ `noteFlush()` dentro `beforeunload` funziona solo perché gli appunti si
-   attendono la coda con note:flush prima di chiudere. Le mappe passano da `invoke`, e
-   una promessa lanciata in `beforeunload` è una corsa che si perde sempre: la
-   finestra si chiude prima della risposta. Meglio scrivere un attimo prima, e
-   spesso, che credere di avere una rete all'ultimo istante. */
+/* Blur e cambio di visibilità anticipano il flush. La chiusura attende la conferma
+   dal main e una ricarica con salvataggi pendenti conserva la finestra. */
 document.addEventListener('visibilitychange', function(){
-  if(document.hidden){ try{ mappaFlush(); }catch(e){} }
+  if(document.hidden) mappaFlush().catch(()=>{});
 });
-window.addEventListener('blur', function(){ try{ mappaFlush(); }catch(e){} });
+window.addEventListener('blur', function(){ mappaFlush().catch(()=>{}); });
 /* I segni di lettura e ascolto hanno lo stesso patto delle mappe: passano da
    `invoke`, quindi niente reti in `beforeunload` — si scrive quando la
    finestra passa in secondo piano o perde il fuoco, che arriva sempre prima
@@ -19992,7 +19993,7 @@ function mappaApriMia(file){
     var m=r.mappa;
     MAPPA.pila=MappaModifica.pila(20); // La cronologia appartiene al documento appena aperto.
     MAPPA.mia={ file:m.file||file, titolo:m.titolo||'', corso:p,
-                doc:m, grafo:{ titolo:m.titolo, nodi:m.nodi||[], archi:m.archi||[] },
+                doc:m, baseImpronta:r.impronta, grafo:{ titolo:m.titolo, nodi:m.nodi||[], archi:m.archi||[] },
                 sporca:false, vistaSporca:false, timer:null, seq:MAPPA.mia.seq||0, rev:0 };
     // la vista è la sua: leve, zoom e rami chiusi tornano com'erano
     mappaVistaDaFile(m.vista);
@@ -20024,14 +20025,15 @@ function mappaSalva(silenzioso){
   var mia=MAPPA.mia;
   // Il primo salvataggio con tipografia può cambiare il file. Il prossimo
   // deve partire dal nome restituito, anche se arriva durante l'autosalvataggio.
-  if(mia.salvataggio) return mia.salvataggio.then(function(){
-    if(MAPPA.mia===mia && (mia.sporca || mia.vistaSporca)) return mappaSalva(silenzioso);
+  if(mia.salvataggio) return mia.salvataggio.then(function(ok){
+    if(ok!==false && MAPPA.mia===mia && (mia.sporca || mia.vistaSporca)) return mappaSalva(silenzioso);
+    return ok;
   });
   var api=mappeApi();
   // si salva nel corso della MAPPA, non in quello che stai guardando adesso:
   // è la stessa regola di `NOTES.courseId` per gli appunti
   var p=MAPPA.mia.corso || corsoAttivo();
-  if(!api||!p){ if(!silenzioso) toast('Mappe disponibili solo nell’app', false); return Promise.resolve(); }
+  if(!api||!p){ if(!silenzioso) toast('Mappe disponibili solo nell’app', false); return Promise.resolve(false); }
   clearTimeout(MAPPA.mia.timer); MAPPA.mia.timer=null;
   var seq=++MAPPA.mia.seq, rev=MAPPA.mia.rev||0, file=MAPPA.mia.file;
   /* Si riparte dal documento letto dal disco: `creato`, `lezioneId`, `capitoloId`
@@ -20043,17 +20045,21 @@ function mappaSalva(silenzioso){
     vista:mappaVistaVersoFile()
   });
   delete doc.file;
-  mia.salvataggio=api.salva(p, file||null, doc).then(function(r){
+  mia.salvataggio=api.salva(p, file||null, doc, mia.baseImpronta).then(async function(r){
     r=r||{};
-    if(r.error){
-      console.error('mappe/salva:', r.error);
-      toast('Salvataggio della mappa fallito: '+r.error, false);
-      MAPPA.mia.timer=setTimeout(function(){ mappaSalva(true); }, 5000);
-      return;
+    var inCopia=r.erroreConflitto;
+    if(inCopia){
+      // Se un altro editor ha già pubblicato, l’autosalvataggio conserva le modifiche locali a parte.
+      var copia=Object.assign({}, doc, {titolo:doc.titolo+' (copia in conflitto)'});
+      r=await api.salva(p, null, copia);
     }
-    if(seq!==MAPPA.mia.seq) return;      // ne è partito un altro dopo: comanda quello
+    if(!r || r.error || !r.file || !r.mappa) throw Error(r?.error || 'Il salvataggio non è stato confermato.');
+    if(inCopia) toast('La mappa è cambiata in un altro editor. Le tue modifiche sono in «'+r.file+'».',true);
+    if(mia!==MAPPA.mia || mia.file!==file || seq!==mia.seq) return;
     MAPPA.mia.file=r.file||file;
+    if(inCopia){ mia.titolo=r.mappa.titolo; mappaSegna(); }
     MAPPA.mia.doc=r.mappa||doc;
+    mia.baseImpronta=r.impronta;
     if(r.mappa && rev===(MAPPA.mia.rev||0)){
       MAPPA.mia.grafo={ titolo:r.mappa.titolo, nodi:r.mappa.nodi, archi:r.mappa.archi };
       MAPPA.mia.sporca=false; MAPPA.mia.vistaSporca=false;
@@ -20062,12 +20068,16 @@ function mappaSalva(silenzioso){
     if(r.protetta){
       mappaSegna();
       toast('Mappa salvata. Per modificare la tipografia serve questa versione di ZAINO.', true);
-    } else if(!silenzioso) toast('Mappa salvata', true);
+    } else if(!silenzioso && !inCopia) toast('Mappa salvata', true);
     return mappaCaricaElenco().then(function(){ mappaAmbiti(); });
   }).catch(function(e){
     console.error('mappe/salva:', e);
     toast('Salvataggio della mappa fallito: '+((e&&e.message)||e), false);
-    MAPPA.mia.timer=setTimeout(function(){ mappaSalva(true); }, 5000);
+    if(MAPPA.mia===mia && mia.file===file){
+      clearTimeout(mia.timer);
+      mia.timer=setTimeout(function(){ if(MAPPA.mia===mia && mia.file===file) mappaSalva(true); }, 5000);
+    }
+    return false;
   }).finally(function(){ mia.salvataggio=null; });
   return mia.salvataggio;
 }
@@ -20076,9 +20086,16 @@ function mappaSalva(silenzioso){
  *  il cambio registro, la chiusura, il cambio corso e la finestra che perde
  *  il fuoco. Negli appunti ce ne sono due, con guardie diverse: è la trappola ④
  *  in miniatura, e qui non la si ripete. */
-function mappaFlush(){
-  if(!mappaMie() || (!MAPPA.mia.sporca && !MAPPA.mia.vistaSporca)) return Promise.resolve();
-  return mappaSalva(true);
+function mappaDaSalvare(){
+  return typeof MAPPA!=='undefined' && MAPPA && mappaMie() && MAPPA.mia.grafo &&
+    (MAPPA.mia.sporca || MAPPA.mia.vistaSporca || MAPPA.mia.salvataggio);
+}
+async function mappaFlush(){
+  if(!mappaDaSalvare()) return;
+  const mia=MAPPA.mia;
+  while(MAPPA.mia===mia && mappaDaSalvare()){
+    if(await mappaSalva(true)===false) throw Error('Mappa non salvata. Le modifiche sono ancora aperte.');
+  }
 }
 
 /** Cambia registro. Prima si mette al sicuro quello che c'è. */
@@ -20125,7 +20142,7 @@ function mappaRegistro(reg){
       mappaSegna();
       mappaRidisegna();
     });
-  });
+  }).catch(function(e){toast(e.message,false);});
 }
 
 /** Mappa nuova. Nasce con un nodo solo — il titolo — perché una tela vuota non
@@ -20371,7 +20388,7 @@ function mappaApri(){
 function mappaChiudi(){
   // chiudere non è annullare: quello che c'era in canna si scrive. `closeEditor`
   // degli appunti fa lo stesso, e la mappa non aveva nessuna rete equivalente
-  mappaFlush();
+  mappaFlush().catch(()=>{});
   // e non si lasciano in piedi gesti a metà: riaprendo la mappa, una modalità
   // «collega» rimasta accesa cambierebbe il significato del primo click
   if(MAPPA.rinomina) mappaRinominaChiudi(true);
@@ -20999,17 +21016,20 @@ function mappaEliminaMappa(){
   if(!mappaMie() || !MAPPA.mia.file) return;
   var api=mappeApi(), p=MAPPA.mia.corso||corsoAttivo();
   if(!api||!p) return;
-  var file=MAPPA.mia.file, titolo=MAPPA.mia.titolo||file;
+  var mia=MAPPA.mia, file=mia.file, titolo=mia.titolo||file;
   if(!window.confirm('Eliminare la mappa «'+titolo+'»?\n\nVa nel Cestino di sistema.')) return;
-  // quello che era in canna non si scrive più: si sta cancellando il bersaglio
-  clearTimeout(MAPPA.mia.timer); MAPPA.mia.timer=null;
-  MAPPA.mia.sporca=false; MAPPA.mia.vistaSporca=false;
-  Promise.resolve(api.rimuovi(p, file)).then(function(r){
+  var rev;
+  return mappaFlush().then(function(){
+    if(MAPPA.mia!==mia || mia.file!==file) throw Error('La mappa aperta è cambiata. Ripeti il comando sulla copia desiderata.');
+    rev=mia.rev;
+    return api.rimuovi(p, file, mia.baseImpronta);
+  }).then(function(r){
     var fatto = r && (r.ok===true || r===true);
     if(!fatto){
-      toast('Mappa non eliminata'+((r&&r.error)?': '+r.error:''), false);
+      toast('Mappa non eliminata. '+((r&&r.error)||'Aggiorna l’elenco e riprova.'), false);
       return mappaCaricaElenco().then(function(){ mappaAmbiti(); });
     }
+    if(MAPPA.mia!==mia || mia.file!==file || mia.rev!==rev || mappaDaSalvare()) return;
     MAPPA.mia.file=''; MAPPA.mia.grafo=null; MAPPA.mia.doc=null; MAPPA.sel=null;
     if(MAPPA.pila) MappaModifica.svuota(MAPPA.pila);   // la pila indicava nodi di quella mappa
     return mappaCaricaElenco().then(function(){
@@ -21042,7 +21062,7 @@ function mappaRinominaMappa(){
   if(!mappaMie() || !MAPPA.mia.file) return;
   var api=mappeApi(), p=MAPPA.mia.corso||corsoAttivo();
   if(!api||!p) return;
-  var file=MAPPA.mia.file, vecchio=MAPPA.mia.titolo||'';
+  var vecchio=MAPPA.mia.titolo||'';
   /* Nello zaino la finestra chiede una cosa in più, la stessa degli appunti: da
      quale documento nasce la mappa. Nei corsi non si chiede — là il legame è
      con la lezione e il capitolo da cui la mappa è stata seminata, e cambiarlo
@@ -21077,14 +21097,15 @@ function mappaRinominaMappa(){
       MAPPA.mia.sporca=true;
     }
     return mappaFlush().then(function(){
-      if(t===vecchio) return { file:file, mappa:MAPPA.mia.doc };   // cambiato solo il documento
-      return api.rinomina(p, file, t);
+      if(t===vecchio) return { file:MAPPA.mia.file, mappa:MAPPA.mia.doc, impronta:MAPPA.mia.baseImpronta };   // cambiato solo il documento
+      return api.rinomina(p, MAPPA.mia.file, t, MAPPA.mia.baseImpronta);
     }).then(function(r){
       r=r||{};
       if(r.error || !r.file){ toast('Mappa non rinominata: '+(r.error||'?'), false); return; }
       MAPPA.mia.file=r.file;
       MAPPA.mia.titolo=(r.mappa&&r.mappa.titolo)||t;
-      if(MAPPA.mia.doc) MAPPA.mia.doc.titolo=MAPPA.mia.titolo;
+      if(r.mappa) MAPPA.mia.doc=r.mappa;
+      MAPPA.mia.baseImpronta=r.impronta;
       return mappaCaricaElenco().then(function(){
         mappaSincronizzaComandi(); mappaAmbiti();
         /* Il messaggio dice quello che è successo davvero: cambiare solo il
