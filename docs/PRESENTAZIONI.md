@@ -294,7 +294,7 @@ Zaini/<cartella dello zaino>/PRESENTAZIONI/<UUID presentazione>/
   assets/<SHA256>.<estensione>
 ```
 
-La lettura non crea cartelle. `schemaVersion` identifica il formato del contenuto. Il documento contiene l’UUID stabile dello zaino. Il salvataggio confronta la revisione e l’impronta del documento aperto dentro un lucchetto per presentazione condiviso tra processi. Se la revisione è cambiata o un altro editor sta ancora scrivendo, l’editor conserva la modifica in bozza. Le versioni di formato sconosciute e i campi non riconosciuti vengono rifiutati.
+La lettura non crea cartelle. `schemaVersion` identifica il formato del contenuto. Il documento contiene l’UUID stabile dello zaino. Il salvataggio confronta la revisione e l’impronta del documento aperto dentro un lucchetto per presentazione condiviso tra processi. I lucchetti in `.presenta-salvataggi/` nella radice del vault seguono l’identità dello zaino quando cambia nome. Se la revisione è cambiata o un altro editor sta ancora scrivendo, l’editor conserva la modifica in bozza. Le versioni di formato sconosciute e i campi non riconosciuti vengono rifiutati.
 
 `presentazione.json` rimane il file delle versioni precedenti. Le nuove presentazioni e il primo salvataggio con la versione aggiornata usano `presentazione-salvata.json`. Se un editor precedente salva ancora nel vecchio file, PRESENTA offre quel salvataggio tra le copie di recupero. `_origine-presentazione.json` conserva l’impronta iniziale per distinguere i nuovi salvataggi storici. Le versioni precedenti continuano a leggere la propria copia dei documenti già esistenti. Il pacchetto della versione aggiornata include il documento corrente ed esclude i file di recupero.
 

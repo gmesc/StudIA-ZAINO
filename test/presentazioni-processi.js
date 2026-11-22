@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {fork,execFileSync}=require('node:child_process');
+const {randomUUID}=require('node:crypto');
 const {once}=require('node:events');
 const radice=path.resolve(__dirname,'..'),corso='scienze';
 const carica=(albero,nome)=>require(path.join(albero,nome));
@@ -84,13 +85,31 @@ async function prova(albero=radice,storici=[]){
    a.figlio.kill('SIGKILL');await a.arresto;
    const salvato=await P.salva(vault,corso,{...d,title:'Dopo il riavvio'},d.revision);
    assert.equal(P.leggi(vault,corso,d.id).title,salvato.title);
-   assert(!fs.readdirSync(P.directory(vault,corso)).some(n=>n.startsWith('.salvataggio')));
+   assert.deepEqual(fs.readdirSync(P.directoryLucchetti(vault)),[]);
    const directory=P.directory(vault,corso,d.id),cestino=path.join(root,'nel-cestino');
    await P.elimina(vault,corso,d.id,origine=>fs.promises.rename(origine,cestino));
    assert(!fs.readdirSync(cestino).some(n=>n.startsWith('.salvataggio')));
    await fs.promises.rename(cestino,directory);
    const ripristinata=await P.apri(vault,corso,d.id);
    await P.salva(vault,corso,{...ripristinata.documento,title:'Dopo il ripristino'},salvato.revision,ripristinata.impronta);
+  }
+  {
+   const {vault,d}=await prepara('rinominato',albero);
+   const a=avvia(albero,vault,d.id,'Mentre lo zaino cambia nome',true);
+   await a.ricevi('pronto');
+   const sospeso=a.ricevi('sospeso');a.figlio.send('salva');await sospeso;
+   const zaini=carica(albero,'lib/zaini'),rinominato=zaini.rinomina(vault,corso,'Scienze naturali');
+   assert(!rinominato.error,rinominato.error);
+   const nuovoCorso='scienze-naturali',aperta=await P.apri(vault,nuovoCorso,d.id);
+   const modifica={...aperta.documento,title:'Dopo la rinomina'};
+   await assert.rejects(P.salva(vault,nuovoCorso,modifica,aperta.documento.revision,aperta.impronta),/altro editor/);
+   const finito=a.ricevi('finito');a.figlio.send('continua');assert((await finito).errore);
+   await P.salva(vault,nuovoCorso,modifica,aperta.documento.revision,aperta.impronta);
+   assert.equal(P.leggi(vault,nuovoCorso,d.id).title,modifica.title);
+   assert.deepEqual(fs.readdirSync(P.directoryLucchetti(vault)),[]);
+   const percorso=P.file(vault,nuovoCorso,randomUUID(),P.FILE_CORRENTE);
+   fs.mkdirSync(percorso,{recursive:true});
+   assert.throws(()=>P.correnti(path.join(vault,'Zaini',nuovoCorso)),/non è un file/);
   }
   for(const [i,storico] of storici.entries()){
    for(const sospeso of ['storico','aggiornato']){
