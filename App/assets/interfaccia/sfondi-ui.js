@@ -69,9 +69,18 @@
   function mostra(){const pattern=modo.value==='pattern';tileLabel.hidden=!pattern;fitLabel.hidden=pattern;descrizione.textContent=pattern?'Il tassello si ripete e si sposta insieme ai nodi, anche durante lo zoom.':'L’immagine resta ferma. Le proporzioni vengono mantenute: riempi ritaglia, immagine intera può lasciare margini.';if(corrente)Object.assign(preview.style,F.css({...dati(),nome:nome.value.trim()||corrente.nome}));}
   function bottone(n,fn){const b=E('button',n);b.type='button';b.className='tbtn';b.onclick=fn;return b;}
   // La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): «Usa sfondo» è la spunta in alto a destra, Annulla la x.
-  const usa=ZainoFinestra.icona('Usa sfondo','check',async()=>{try{const sfondo=dati();F.esigi(sfondo);usa.disabled=true;
-   if(importato){const r=await vault.sfondi.salva(sfondo);if(r.error)throw Error(r.error);}
-   if(d.open){await conferma(sfondo);d.close();}}catch(e){stato.textContent=e.message;usa.disabled=false;}});usa.disabled=!corrente;
+  const usa=ZainoFinestra.icona('Usa sfondo','check',async()=>{
+   const n=giro,sfondo=dati();
+   const attuale=()=>d.open&&n===giro&&sfondo.nome===nome.value.trim()&&sfondo.modo===modo.value&&
+    sfondo.adatta===adatta.value&&sfondo.passo===Number(passo.value);
+   try{
+    F.esigi(sfondo);usa.disabled=true;
+    if(importato){const r=await vault.sfondi.salva(sfondo);if(r.error)throw Error(r.error);}
+    if(!attuale())return;
+    await conferma(sfondo);if(attuale())d.close();
+   }catch(e){if(attuale())stato.textContent=e.message;}
+   finally{if(d.open&&n===giro)usa.disabled=!corrente;}
+  });usa.disabled=!corrente;
   file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;const n=++giro;usa.disabled=true;stato.textContent='Preparazione dell’immagine…';try{const s=await immagine(f);if(!d.open||n!==giro)return;corrente=s;importato=true;raccolta.value='';nome.value=s.nome;mostra();stato.textContent=s.larghezza+' × '+s.altezza+' px. Con «Usa sfondo» sarà disponibile negli altri zaini di questo vault.'+(/\.svg$/i.test(f.name)?' SVG convertito in immagine statica.':'');}catch(e){if(n===giro)stato.textContent=e.message;}finally{if(n===giro)usa.disabled=!corrente;}};
   modo.onchange=adatta.onchange=passo.onchange=()=>{try{mostra();}catch(e){stato.textContent=e.message;}};
   if(corrente){nome.value=corrente.nome;modo.value=corrente.modo;adatta.value=corrente.adatta;passo.value=corrente.passo;}

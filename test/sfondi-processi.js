@@ -24,7 +24,7 @@ async function attendiFile(file) {
   }
 }
 
-async function figlio(radice, ruolo, colore) {
+async function figlio(radice, ruolo, colore, nomeRichiesto) {
   const vault = path.join(radice, 'vault');
   const ctx = { vault, appDir: path.resolve(__dirname, '..'), userData: path.join(radice, 'profilo-' + ruolo), temporanei: radice };
   const canale = (nome, fn) => disco.esegui(sicurezza.privilegi('sfondi:' + nome, {}, ctx), fn);
@@ -33,12 +33,12 @@ async function figlio(radice, ruolo, colore) {
     return Object.fromEntries(nomi.map(nome => [nome, canale('leggi', () => archivio.leggi(vault, nome))]));
   }
 
-  const destinazione = path.join(vault, 'SFONDI', 'Carta.png');
+  const raccolta = path.join(vault, 'SFONDI');
   const primoPronto = path.join(radice, 'primo-pronto'), secondoPronto = path.join(radice, 'secondo-pronto');
   // Ferma il primo processo dopo la scelta del nome e prima della pubblicazione.
   // Il secondo lo sblocca quando ha incontrato il lucchetto o ha già concluso il salvataggio.
   function primaDiPubblicare(file) {
-    if (file !== destinazione) return;
+    if (path.dirname(file) !== raccolta || !file.endsWith('.png')) return;
     if (ruolo === 'interrotto') process.exit(21);
     if (ruolo !== 'primo') return;
     fs.writeFileSync(primoPronto, '');
@@ -55,34 +55,34 @@ async function figlio(radice, ruolo, colore) {
     try { return await rename(da, a); }
     catch (e) {
       if (ruolo === 'secondo' && ['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(e.code) &&
-          path.dirname(a) === path.dirname(destinazione) && path.basename(a).startsWith('.')) {
+          path.dirname(a) === raccolta && path.basename(a).startsWith('.')) {
         fs.writeFileSync(secondoPronto, '');
       }
       throw e;
     }
   };
-  const sfondo = { nome: 'Carta', dati: dati(colore), larghezza: 1, altezza: 1, modo: 'immagine', adatta: 'cover', passo: 128 };
+  const sfondo = { nome: nomeRichiesto, dati: dati(colore), larghezza: 1, altezza: 1, modo: 'immagine', adatta: 'cover', passo: 128 };
   const nome = await canale('salva', () => archivio.salva(vault, sfondo));
   if (ruolo === 'secondo') fs.writeFileSync(secondoPronto, '');
   return { nome, pid: process.pid };
 }
 
-async function avvia(radice, ruolo, colore = '') {
-  const { stdout } = await esegui(process.execPath, [__filename, radice, ruolo, colore], {timeout: 20000});
+async function avvia(radice, ruolo, colore = '', nome = 'Carta') {
+  const { stdout } = await esegui(process.execPath, [__filename, radice, ruolo, colore, nome], {timeout: 20000});
   return JSON.parse(stdout);
 }
 
-async function concorrenza(radice, altroColore) {
+async function concorrenza(radice, altroColore, nome = 'Carta', baseAttesa = 'Carta') {
   fs.mkdirSync(radice);
   const [a, b] = await Promise.all([
-    avvia(radice, 'primo', 'rosso'),
-    attendiFile(path.join(radice, 'primo-pronto')).then(() => avvia(radice, 'secondo', altroColore))
+    avvia(radice, 'primo', 'rosso', nome),
+    attendiFile(path.join(radice, 'primo-pronto')).then(() => avvia(radice, 'secondo', altroColore, nome))
   ]);
   assert.notEqual(a.pid, b.pid);
   const riaperti = await avvia(radice, 'lettore');
   assert.equal(riaperti[a.nome], dati('rosso'), 'Il nome confermato al primo processo deve riaprire il suo PNG');
   assert.equal(riaperti[b.nome], dati(altroColore), 'Il nome confermato al secondo processo deve riaprire il suo PNG');
-  const nomi = altroColore === 'rosso' ? ['Carta.png'] : ['Carta (2).png', 'Carta.png'];
+  const nomi = altroColore === 'rosso' ? [baseAttesa + '.png'] : [baseAttesa + ' (2).png', baseAttesa + '.png'];
   assert.deepEqual(Object.keys(riaperti).sort(), nomi);
   console.log('✓ PID %d, rosso → %s. PID %d, %s → %s. Un nuovo lettore ha verificato entrambi i PNG.', a.pid, a.nome, b.pid, altroColore, b.nome);
 }
@@ -92,6 +92,7 @@ async function prova() {
   try {
     await concorrenza(path.join(radice, 'diversi'), 'blu');
     await concorrenza(path.join(radice, 'uguali'), 'rosso');
+    await concorrenza(path.join(radice, 'punti'), 'blu', '. .Copertina.png', 'Copertina');
     const interrotto = path.join(radice, 'interruzione');
     fs.mkdirSync(interrotto);
     await assert.rejects(avvia(interrotto, 'interrotto', 'rosso'), {code: 21});
