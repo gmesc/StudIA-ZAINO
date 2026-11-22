@@ -75,10 +75,10 @@ async function testata(client,dialog,titolo,chiudi,origine,file,finestra=false){
   // Durante la scrittura del nome il link non intercetta Spazio o i clic.
   await frame.val(`document.querySelector('[data-block-id="${diretto.id}"]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`);await aspetta(`!!document.querySelector('.presenta-link-fonte [contenteditable=true]')`,frame);
   await tasto(' ',frame);assert.equal(await c.val(`document.querySelector('#citazioneDialog').open`),false);assert(await frame.val(`document.querySelector('[contenteditable=true]').textContent.endsWith(' ')`));await tasto('Escape',frame);await aspetta(`!document.querySelector('[contenteditable=true]')`,frame);await c.val('ZainoPresenta.flush()');d=await c.val('ZainoPresenta.documento');
-  const p=await call({azione:'presenta',id,baseRevision:d.revision});assert(p.ok,p.error);
+  const proiezione=await c.val('ZainoPresenta.presenta().then(()=>ZainoPresenta.regia.stato.sessionId)');assert(proiezione);
   const t=(await targets()).find(t=>t.type==='page'&&t.url.endsWith('/presentazioni-player/index.html'));assert(t);const pubblico=await collega(t);await aspetta(`document.querySelector('.reveal').dataset.pronto==='true'`,pubblico);
   assert(!await pubblico.val(`document.documentElement.outerHTML.includes('NOTE_PRIVATE_DA_NON_TRASMETTERE')`));assert.equal(await pubblico.val(`typeof vault`),'undefined');
-  const avanza=await call({azione:'sessione',sessionId:p.regia.stato.sessionId,comando:'avanti'});assert(avanza.ok,avanza.error);await aspetta(`!!document.querySelector('[data-effetto="grow"].visible')`,pubblico);await c.pausa(250);
+  const avanza=await call({azione:'sessione',sessionId:proiezione,comando:'avanti'});assert(avanza.ok,avanza.error);await aspetta(`!!document.querySelector('[data-effetto="grow"].visible')`,pubblico);await c.pausa(250);
   await menu(parola.id,pubblico);await clicca('.presenta-fonte-menu button',pubblico);await aspetta(`!!document.querySelector('.presenta-fonte[open]')`,pubblico);
   const scala=()=>pubblico.val(`getComputedStyle(document.querySelector('[data-effetto="grow"]')).transform`),fermo=await scala(),statoPrima=await regia();
   await aspetta(`document.querySelector('.presenta-fonte output').textContent==='2 di 3'&&!!document.querySelector('.presenta-fonte .page[data-page-number="2"] canvas')`,pubblico);await c.pausa(450);assert.equal(await scala(),fermo,'il timer Anime resta esattamente fermo');

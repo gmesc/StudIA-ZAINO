@@ -25,7 +25,7 @@ const S=require('../App/assets/squig/catalogo'),Q=require('../App/assets/squig/t
   d=M.applica(d,{tipo:'inserisciComune',slideId:sid,type:'navbar'});
   let nav=d.stacks[0].slides[0].blocks.find(b=>b.type==='navbar');d=M.applica(d,{tipo:'blocco',slideId:sid,blockId:nav.id,block:require('../App/assets/interfaccia/stili').bloccoNavbar(nav,nuovi.find(r=>r.pacchetto.tipo==='navbar').pacchetto.stile)});
   A(valida(d).ok,JSON.stringify(valida(d).errors));d=await P.salva(cartella,'scienze',d,d.revision);const letto=P.leggi(cartella,'scienze',d.id);A.deepEqual(letto.stacks[0].slides[0].blocks.find(b=>b.type==='drawing').drawing,drawing);
-  const out=await X.esporta(cartella,'scienze',d.id,cartella,d.revision),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('presenta-squig-cornice'));A(html.includes('Patrick Hand'));A(!html.includes('catalogo.js'),'l’export usa i vettori salvati senza caricare il catalogo');
+  const out=await X.esporta(cartella,'scienze',d.id,cartella,d.revision,P.impronta(d)),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('presenta-squig-cornice'));A(html.includes('Patrick Hand'));A(!html.includes('catalogo.js'),'l’export usa i vettori salvati senza caricare il catalogo');
   for(const f of ['fonts/PatrickHand-Regular.ttf','fonts/OFL-PatrickHand.txt','licenze/squig.txt','licenze/phosphor-icons.txt','licenze/roughjs.txt'])A(fs.statSync(path.join(out.cartella,f)).size>500,f);
  }finally{fs.rmSync(cartella,{recursive:true,force:true});}
  console.log('✓ Squig: 155 componenti × 3 misure, SVG sicuri e stabili, 3 stili coordinati, migrazione, mappe, salvataggio, font e licenze nell’export offline.');

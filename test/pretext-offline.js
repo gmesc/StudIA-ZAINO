@@ -9,7 +9,7 @@ app.whenReady().then(async()=>{
  d=M.applica(d,{tipo:'titoloSlide',slideId:s,title:'La foresta è una rete di relazioni tra piante, animali e ambiente'});const bid=d.stacks[0].slides[0].blocks[0].id;
  d=M.applica(d,{tipo:'blocco',slideId:s,blockId:bid,block:{...d.stacks[0].slides[0].blocks[0],style:{fontFamily:'atkinson',fontSize:48,box:{x:10,y:10,width:50,height:65}}}});
  d=M.applica(d,{tipo:'animazioni',slideId:s,animations:[{targetId:bid,effect:'lines',step:1,start:'click',duration:.4,sequenceOrder:'reverse',sequenceOverlap:50}]});d.stacks[0].slides[0].notes.markdown='PRIVATO_PRETEXT';d=await P.salva(v,'scienze',d,d.revision);
- fs.mkdirSync(path.join(tmp,'export'));const r=await X.esporta(v,'scienze',d.id,path.join(tmp,'export'),d.revision),dest=path.join(tmp,'spostata');fs.renameSync(r.cartella,dest);
+ fs.mkdirSync(path.join(tmp,'export'));const r=await X.esporta(v,'scienze',d.id,path.join(tmp,'export'),d.revision,P.impronta(d)),dest=path.join(tmp,'spostata');fs.renameSync(r.cartella,dest);
  A(fs.readFileSync(path.join(dest,'runtime/licenze/pretext.txt'),'utf8').includes('UNICODE LICENSE V3'));
  win=new BrowserWindow({show:false,width:1400,height:1000,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false,partition:'pretext-prova'}});
  win.webContents.on('console-message',e=>{if(e.level==='error')errori.push(e.message);});win.webContents.session.webRequest.onBeforeRequest({urls:['<all_urls>']},(req,cb)=>{if(!req.url.startsWith('file:'))rete.push(req.url);cb({cancel:!req.url.startsWith('file:')});});

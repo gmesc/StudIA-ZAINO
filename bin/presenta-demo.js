@@ -15,7 +15,7 @@ async function genera(dest){
   d=M.applica(d,{tipo:'inserisciBlocco',slideId:d.stacks[0].slides[0].id,...audio});
   d=M.applica(d,{tipo:'statoSuccessivo',slideId:d.stacks[1].slides[0].id,direzione:'sotto'});
   d.stacks[1].slides[1].blocks[1].style={fontSize:52,color:'#357a38'};
-  d=await P.salva(v,'scienze',d,d.revision);fs.mkdirSync(dest,{recursive:true});return await require('../lib/presentazioni-export').esporta(v,'scienze',d.id,dest,d.revision);
+  d=await P.salva(v,'scienze',d,d.revision);fs.mkdirSync(dest,{recursive:true});return await require('../lib/presentazioni-export').esporta(v,'scienze',d.id,dest,d.revision,P.impronta(d));
  }finally{fs.rmSync(v,{recursive:true,force:true});}
 }
 if(require.main===module){const dest=process.argv[2];if(!dest||!path.isAbsolute(dest))throw Error('Indica una cartella di destinazione assoluta.');genera(dest).then(r=>console.log(JSON.stringify(r,null,2))).catch(e=>{console.error(e);process.exitCode=1;});}

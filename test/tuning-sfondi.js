@@ -77,7 +77,7 @@ console.log('✓ Sfondi comuni senza duplicazione, copia/incolla, export HTML, a
   require('../lib/zaini').crea(v,'Sfondi');let doc=await P.crea(v,'sfondi','Sfondo incorporato'),sid=doc.stacks[0].slides[0].id;
   doc=M.applica(doc,{tipo:'stilePresentazione',slideId:sid,tema:{...p.stile,nome:p.nome},community:true,tutte:true});doc=await P.salva(v,'sfondi',doc,doc.revision);
   fs.cpSync(v,copia,{recursive:true});fs.rmSync(v,{recursive:true});const spostato=P.leggi(copia,'sfondi',doc.id);assert.deepEqual(M.sfondoSlide(spostato,spostato.stacks[0].slides[0]).backgroundCustom,fondo);
-  const out=await X.esporta(copia,'sfondi',doc.id,root,doc.revision);assert(fs.readFileSync(path.join(out.cartella,'index.html'),'utf8').includes(png));assert(fs.existsSync(path.join(out.cartella,'runtime/reveal.js')));
+  const out=await X.esporta(copia,'sfondi',doc.id,root,doc.revision,P.impronta(doc));assert(fs.readFileSync(path.join(out.cartella,'index.html'),'utf8').includes(png));assert(fs.existsSync(path.join(out.cartella,'runtime/reveal.js')));
   console.log('✓ Sfondo visibile nei dati dopo trasferimento dello zaino e incorporato nell’export HTML offline reale.');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

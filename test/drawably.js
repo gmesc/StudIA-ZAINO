@@ -39,7 +39,7 @@ A(!V.valida({...base,drawably:{...base.drawably,seme:-1}}),'metadati Drawably in
   {const nc=D.nuova('card');nc.proprieta.carta='none';const conNone=M.applica(d,{tipo:'inserisciBlocco',slideId:sid,block:{type:'drawing',slot:'body',drawing:D.disegno(nc),style:{box:{x:20,y:60,width:40,height:20}}}});
    A.equal(conNone.schemaVersion,2,'un disegno «senza colore» porta la versione 2 (lo schema di prima non conosce «none»)');A(valida(conNone).ok,JSON.stringify(valida(conNone).errors));
    A.match(M.valida({...JSON.parse(JSON.stringify(conNone)),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente/);}
-  const out=await X.esporta(tmp,'scienze',d.id,tmp,d.revision),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('Patrick Hand'));A(!html.includes('drawably/catalogo.js'));A(fs.statSync(path.join(out.cartella,'licenze/drawably.txt')).size>1000);
+  const out=await X.esporta(tmp,'scienze',d.id,tmp,d.revision,P.impronta(d)),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('Patrick Hand'));A(!html.includes('drawably/catalogo.js'));A(fs.statSync(path.join(out.cartella,'licenze/drawably.txt')).size>1000);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
  console.log('✓ Drawably: 23 elementi × 3 misure, geometrie originali, sicurezza SVG/metadati, tratti chiusi, «senza colore» per Carta e Contorno, persistenza e export offline.');
 })().catch(e=>{console.error(e);process.exitCode=1});
