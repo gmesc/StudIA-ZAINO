@@ -153,7 +153,8 @@ async function prova(albero=radice,storici=[]){
     assert.equal(recuperata.title,titoloStorico);
     assert.equal(P.precedente(vault,corso,d.id).title,titoloAttuale);
     const zaini=path.join(vault,'Zaini'),zip=path.join(vault,'prova.zip');
-    const opzioni={appunti:true,presentazioniCorrenti:P.correnti(path.join(zaini,corso))};
+    const {correnti:presentazioniCorrenti,separati:presentazioniSeparate,incompleti:presentazioniIncomplete}=P.archivi(path.join(zaini,corso));
+    const opzioni={appunti:true,presentazioniCorrenti,presentazioniSeparate,presentazioniIncomplete};
     const cmd=pacchetto.comandoEsporta(corso,zip,opzioni);
     execFileSync(cmd.cmd,cmd.args,{cwd:zaini,stdio:'pipe'});
     const contenuto=execFileSync('unzip',['-Z1',zip],{encoding:'utf8'});
@@ -163,6 +164,13 @@ async function prova(albero=radice,storici=[]){
     assert(pacchetto.presentazioniCondivisibili(corso,voci,opzioni.presentazioniCorrenti));
     assert(!pacchetto.presentazioniCondivisibili(corso,[...voci,vecchio],[]));
     assert(!pacchetto.presentazioniCondivisibili(corso,[vecchio],opzioni.presentazioniCorrenti));
+    const primaDelCestino=fs.readFileSync(P.file(vault,corso,d.id));
+    await carica(storico,'lib/presentazioni').elimina(vault,corso,d.id,
+     dir=>fs.promises.rename(dir,path.join(vault,'cestino-storico')));
+    assert.deepEqual(fs.readFileSync(P.file(vault,corso,d.id)),primaDelCestino);
+    assert(P.elenco(vault,corso).some(p=>p.id===d.id));
+    const rimaste=(await P.apri(vault,corso,d.id)).bozze;
+    assert(rimaste.some(b=>b.daEditorPrecedente&&b.documento.title===titoloStorico));
     console.log('✓ PRESENTA concorrente: '+path.basename(storico)+', sospeso '+sospeso+', entrambe le revisioni recuperate.');
    }
   }

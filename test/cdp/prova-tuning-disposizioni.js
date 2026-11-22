@@ -1,4 +1,5 @@
 'use strict';
+const P=require('../../lib/presentazioni');
 /* TUNING › Layout (il tipo interno resta «disposizione»): le tre di PRESENTA come preinstallate da clonare
    soltanto; nuovo, clona, modifica ed elimina per quelli dell'utente; un errore di zona detto e la spunta
    spenta; e il layout salvato che compare nella scheda «Disposizione» di PRESENTA e sposta davvero i
@@ -99,7 +100,7 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   await c.val('vault.stili.presetSalva("disposizione",'+q(filePrima)+'??JSON.stringify({formato:"zaino-preset",versione:1,tipo:"disposizione",voci:[]},null,1)+"\\n")');
   if(await c.val('!document.getElementById("settingsModal").hidden'))await c.clicca('#settingsClose');
   try{await c.val('ZainoPresenta.chiudi()');await c.val(`BANCO.stato=${q(banco)};bancoSalva();bancoDisegna()`);}catch(_){}
-  if(docId)fs.rmSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',docId),{recursive:true,force:true});
+  if(docId)fs.rmSync(P.directory(v,'biologia',docId),{recursive:true,force:true});
   await c.invia('Emulation.clearDeviceMetricsOverride');
  }
  process.exit(0);

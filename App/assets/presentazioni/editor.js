@@ -799,6 +799,7 @@
    await carica(r,{daBozza});
    if(r.bozzeIlleggibili)window.toast?.('Alcune bozze della presentazione non sono leggibili.',false);
    if(r.protezioneBozzaFallita)window.toast?.('La bozza precedente è leggibile, ma non è stato possibile scriverne una copia di recupero.',false);
+   if(r.replicaStoricaIncompleta)window.toast?.('La presentazione è protetta. La copia per gli editor precedenti verrà riprovata alla prossima apertura.',false);
    const bozza=await scegliBozza(r.bozze??[],r.documento);
    if(z!==corso||D.documento?.id!==id)return;
    if(bozza){

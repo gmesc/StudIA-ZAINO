@@ -1,4 +1,5 @@
 'use strict';
+const P=require('../../lib/presentazioni');
 /* LA VESTE DI SQUIG PER TUTTE LE FINESTRE (richiesta dell'utente del 17 novembre 2026: «tutti i modali […] devono avere lo
    stile uguale ai modali 'Componente squig' e 'componente drawably': angoli arrotondati e bottoni con le icone annulla e usa
    in alto a destra. Questo stile deve essere lo stile di default per tutte le finestre, per esempio anche quella di
@@ -162,7 +163,7 @@ async function chiudi(){await c.val(`(()=>{document.querySelectorAll('[popover]:
   await c.val(`(async()=>{try{await ZainoPresenta.flush();}catch(e){}try{ZainoPresenta.chiudi();}catch(e){}try{noteMolla();}catch(e){}
    if(${q(prima.tema)})document.documentElement.dataset.theme=${q(prima.tema)};else delete document.documentElement.dataset.theme;
    localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna();return true;})()`).catch(e=>console.log('⚠️ ripristino: '+e.message));
-  if(S.doc)fs.rmSync(path.join(vault,'Zaini/biologia/PRESENTAZIONI',S.doc),{recursive:true,force:true});
+  if(S.doc)fs.rmSync(P.directory(vault,'biologia',S.doc),{recursive:true,force:true});
   if(S.nota)try{require('../../lib/appunti').remove(vault,'biologia',S.nota);}catch(e){}
   if(S.album)try{require('../../lib/album').rimuovi(vault,'biologia',S.album,{insisti:true});}catch(e){}
   await c.invia('Emulation.clearDeviceMetricsOverride');

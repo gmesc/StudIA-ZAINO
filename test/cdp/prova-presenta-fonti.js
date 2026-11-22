@@ -1,4 +1,5 @@
 'use strict';
+const P=require('../../lib/presentazioni');
 // Solo vault sintetico: keyword e ritaglio reali, menu, PDF e ripresa dei timer.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),WS=require('ws'),c=require('./cdp'),M=require('../../App/assets/presentazioni/modello');
 const q=JSON.stringify,clients=[];
@@ -109,7 +110,7 @@ async function testata(client,dialog,titolo,chiudi,origine,file,finestra=false){
   if(altraFonte)fs.rmSync(altraFonte,{force:true});
   if(spostato&&fs.existsSync(spostato+'.prova'))fs.renameSync(spostato+'.prova',spostato);
   await c.val('ZainoPresenta.chiudi()');if(immagine)await c.val(`vault.album.rimuovi('biologia',${q(immagine)},{insisti:true})`);
-  if(id)fs.rmSync(path.join(vault,'Zaini/biologia/PRESENTAZIONI',id),{recursive:true,force:true});
-  await c.val(`vault.evidenze.salva('biologia',${q(prima.evidenze)});localStorage.clear();Object.entries(${q(prima.storage)}).forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna()`);if(prima.presentaId&&fs.existsSync(path.join(vault,'Zaini/biologia/PRESENTAZIONI',prima.presentaId)))await c.val(`ZainoPresenta.apri(${q(prima.presentaId)})`);for(const p of clients)p.ws.close();c.ws()?.close();
+  if(id)fs.rmSync(P.directory(vault,'biologia',id),{recursive:true,force:true});
+  await c.val(`vault.evidenze.salva('biologia',${q(prima.evidenze)});localStorage.clear();Object.entries(${q(prima.storage)}).forEach(([k,v])=>localStorage.setItem(k,v));BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};bancoDisegna()`);if(prima.presentaId&&fs.existsSync(P.directory(vault,'biologia',prima.presentaId)))await c.val(`ZainoPresenta.apri(${q(prima.presentaId)})`);for(const p of clients)p.ws.close();c.ws()?.close();
  }
 })().catch(e=>{console.error(e);for(const p of clients)p.ws.close();c.ws()?.close();process.exitCode=1;});

@@ -1,6 +1,7 @@
 'use strict';
+const P=require('../../lib/presentazioni');
 // Attraversa il preload e l'IPC dell'app, senza richiedere un'interfaccia ancora da progettare.
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
+const assert=require('node:assert/strict'),fs=require('node:fs'),c=require('./cdp');
 const M=require('../../App/assets/presentazioni/modello');
 (async()=>{
  await c.collega();let documento;
@@ -22,7 +23,7 @@ const M=require('../../App/assets/presentazioni/modello');
   assert.equal((await call({azione:'apri',id:d.id})).documento.title,'Fondazioni PRESENTA');
   console.log('✓ PRESENTA nell’app ZAINO: preload, salvataggio, riapertura, conflitti, recupero, formule e note private');
  }finally{
-  if(documento){const vault=await c.val('window.vault.path');if(vault.includes('studia-zaino-prova-'))fs.rmSync(path.join(vault,'Zaini/biologia/PRESENTAZIONI',documento.id),{recursive:true,force:true});}
+  if(documento){const vault=await c.val('window.vault.path');if(vault.includes('studia-zaino-prova-'))fs.rmSync(P.directory(vault,'biologia',documento.id),{recursive:true,force:true});}
   c.ws()?.close();
  }
 })().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});

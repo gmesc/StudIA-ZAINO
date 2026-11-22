@@ -235,6 +235,14 @@ function proteggiMappeVault(vault) {
     'Prima di usare una versione precedente di ZAINO, risolvi questi errori.\n' + errori.join('\n'));
 }
 
+function proteggiPresentazioniVault(vault) {
+  if (!vault) return;
+  const avvisa = errori => {
+    if (errori.length && vault === vaultDir()) dialog.showErrorBox('Protezione di PRESENTA incompleta', errori.join('\n'));
+  };
+  require('./lib/presentazioni').proteggiVault(vault).then(avvisa, err => avvisa([err.message]));
+}
+
 function createWindow() {
   win = new BrowserWindow({
     width: 1320, height: 880, title: 'ZAINO', backgroundColor: '#ffffff',
@@ -250,7 +258,9 @@ function createWindow() {
   const lim=require('./lib/lim').installa({win,appDir:path.join(__dirname,'App'),vaultDir,cestina:p=>shell.trashItem(p)});
   require('./lib/proiezione').installa({lim,win,BrowserWindow,screen:require('electron').screen,appDir:path.join(__dirname,'App')});
   require('./lib/presentazioni-ipc').installa({win,shell,appDir:path.join(__dirname,'App'),vaultDir,leggiFonte:risolviCitazione,cestina:p=>shell.trashItem(p),dialog,BrowserWindow,screen:require('electron').screen,net:require('electron').net,app,nativeImage:require('electron').nativeImage});
-  proteggiMappeVault(vaultDir());
+  const vault = vaultDir();
+  proteggiMappeVault(vault);
+  proteggiPresentazioniVault(vault);
   win.loadFile(appFile);
 }
 app.whenReady().then(() => { createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
@@ -315,6 +325,7 @@ ipcMain.handle('vault:choose', async () => {
   disco.esegui({lettura:[vault],scrittura:[vault]},()=>scaffold(vault));
   proteggiMappeVault(vault);
   const c = readCfg(); c.vaultPath = vault; writeCfg(c);
+  proteggiPresentazioniVault(vault);
   return vault;
 });
 
@@ -1041,11 +1052,11 @@ ipcMain.handle('course:export', async (e, { corso, appunti } = {}) => {
 
   const salta = [corsiLib.LAVORAZIONE].concat(appunti ? [] : ['APPUNTI']);
   const totale = contaFileRicorsivo(path.join(radice, corso), salta) || 1;
-  const correnti = () => appunti ? require('./lib/presentazioni').correnti(path.join(radice, corso)) : [];
-  const presentazioniCorrenti = correnti();
+  const archivi = () => appunti ? require('./lib/presentazioni').archivi(path.join(radice, corso)) : {correnti:[],separati:[],incompleti:[]};
+  const {correnti:presentazioniCorrenti,separati:presentazioniSeparate,incompleti:presentazioniIncomplete} = archivi();
   const cartella = await fs.promises.mkdtemp(path.join(path.dirname(r.filePath), '.pacchetto-'));
   const temporaneo = path.join(cartella, 'corso.zip');
-  const { cmd, args } = pacchetto.comandoEsporta(corso, temporaneo, { appunti: !!appunti, presentazioniCorrenti });
+  const { cmd, args } = pacchetto.comandoEsporta(corso, temporaneo, { appunti: !!appunti, presentazioniCorrenti, presentazioniSeparate, presentazioniIncomplete });
 
   try {
     const esito = await new Promise((resolve) => {
@@ -1076,7 +1087,10 @@ ipcMain.handle('course:export', async (e, { corso, appunti } = {}) => {
       });
     });
     if (esito.error) return esito;
-    const verifica = await leggiPacchetto(temporaneo, voci => pacchetto.presentazioniCondivisibili(corso, voci, correnti()));
+    const verifica = await leggiPacchetto(temporaneo, voci => {
+      const {correnti,separati}=archivi();
+      return pacchetto.presentazioniCondivisibili(corso,voci,correnti,separati);
+    });
     if (!verifica.ok) return { error: verifica.motivo };
     const size = (await fs.promises.stat(temporaneo)).size;
     await fs.promises.rename(temporaneo, r.filePath);

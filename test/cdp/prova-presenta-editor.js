@@ -259,7 +259,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val(`(()=>{const e=document.querySelector('[aria-label="Visualizzazione sfondo"]');e.value='contain';e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await frameWait(`document.querySelector('section.present').dataset.backgroundSize==='contain'`);fs.writeFileSync('/private/tmp/presenta-sfondo-immagine.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await scegliSfondo('Immagine/GIF di sfondo','Immagine · Sfondo animato');await c.val('ZainoPresenta.flush()');
-  const gifAsset=await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId]');assert.equal(gifAsset.mimeType,'image/gif');assert.deepEqual(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,gifAsset.path)),Fsfondo.gif,'GIF originale conservata senza conversione in immagine statica');
+  const gifAsset=await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId]');assert.equal(gifAsset.mimeType,'image/gif');assert.deepEqual(fs.readFileSync(path.join(P.directory(v,'biologia',id),gifAsset.path)),Fsfondo.gif,'GIF originale conservata senza conversione in immagine statica');
   await frameWait(`(()=>{const el=document.querySelector('section.present');return el.dataset.backgroundImage?.endsWith('.gif')&&document.querySelector('.slide-background.present .slide-background-content').style.backgroundImage.includes('.gif');})()`);
   await scegliSfondo('Video di sfondo','Video · 04 Sfondo.webm');
   await frameWait(`(()=>{const m=document.querySelector('.slide-background.present video');return !!m&&m.readyState>=2&&m.paused&&m.muted&&m.loop;})()`);
@@ -654,7 +654,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val('vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');
   fs.writeFileSync('/private/tmp/presenta-ultimo-stato.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   try{await c.val('ZainoPresenta.chiudi()');await c.val(`BANCO.stato=${q(banco)};bancoSalva();bancoDisegna()`);}catch(_){}
-  if(id)fs.rmSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id),{recursive:true,force:true});
+  if(id)fs.rmSync(P.directory(v,'biologia',id),{recursive:true,force:true});
   // Le immagini possono essere deduplicate: elimina solo gli ID creati dalla prova.
   for(const aid of albumProva){const r=require('../../lib/album').rimuovi(v,'biologia',aid,{insisti:true});assert(r.tolto,r.error);}
   for(const [file,prima] of materialiProva){if(prima)fs.writeFileSync(file,prima);else fs.rmSync(file,{force:true});}
