@@ -14,13 +14,15 @@ const v2 = Buffer.from('{"formato":2,"titolo":"Luce","nodi":[{"id":"n","testo":"
 const v1 = Buffer.from('{"formato":1,"titolo":"Lezione","nodi":[{"id":"n","testo":"Ultimo salvataggio 1.5"}]}\n');
 const [fase, vault] = process.argv.slice(2);
 
-if (fase === 'privata' || fase === 'visibile') {
+const interruzioni = ['ritiro','visibile','privata'];
+if (interruzioni.includes(fase)) {
   const rename = fs.renameSync;
   fs.renameSync = (da,a,...args) => {
     const r = rename(da,a,...args);
     const privata = path.basename(a) === storico && path.basename(path.dirname(a)).startsWith('preparazione-v2-');
     const visibile = path.basename(a).startsWith('Recupero migrazione ');
-    if (fase === 'privata' ? privata : visibile) process.exit(67);
+    const ritiro = da === path.join(M.dir(vault,corso),storico) && path.basename(a).startsWith('Recupero mappa ');
+    if ({privata,visibile,ritiro}[fase]) process.exit(67);
     return r;
   };
   proteggiVault(vault);
@@ -36,8 +38,8 @@ if (fase === 'privata' || fase === 'visibile') {
   assert.deepEqual(gruppi.leggi(vault,corso,'mappe').stato.gruppi[0].files,[protetto]);
   assert.deepEqual(fs.readdirSync(path.join(path.dirname(dir),require('../lib/mappe-scrittura').AREA)),[]);
 } else {
-  for (const punto of ['visibile','privata']) {
-    const fittizio = fs.mkdtempSync(path.join(os.tmpdir(),'zaino-migrazione-'));
+  for (const punto of interruzioni) {
+    const fittizio = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zaino-migrazione-')));
     try {
       assert.equal(require('../lib/zaini').crea(fittizio,corso).id,corso);
       const dir = M.dir(fittizio,corso);
@@ -52,7 +54,7 @@ if (fase === 'privata' || fase === 'visibile') {
         const r = spawnSync(process.execPath,[__filename,azione,fittizio],{encoding:'utf8',timeout:20000});
         assert.equal(r.status,azione===punto ? 67 : 0,r.error?.message || r.stderr);
       }
-      console.log('✓ Una sola v2 nel suo gruppo dopo due riavvii — preparazione '+punto);
+      console.log('✓ Una sola v2 nel suo gruppo dopo due riavvii — '+punto);
     } finally { fs.rmSync(fittizio,{recursive:true,force:true}); }
   }
 }
