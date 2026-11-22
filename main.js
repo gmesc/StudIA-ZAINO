@@ -1041,42 +1041,52 @@ ipcMain.handle('course:export', async (e, { corso, appunti } = {}) => {
 
   const salta = [corsiLib.LAVORAZIONE].concat(appunti ? [] : ['APPUNTI']);
   const totale = contaFileRicorsivo(path.join(radice, corso), salta) || 1;
-  const { cmd, args } = pacchetto.comandoEsporta(corso, r.filePath, { appunti: !!appunti });
-  try { fs.unlinkSync(r.filePath); } catch (_) {}          // zip aggiungerebbe a un file esistente
+  const correnti = () => appunti ? require('./lib/presentazioni').correnti(path.join(radice, corso)) : [];
+  const presentazioniCorrenti = correnti();
+  const cartella = await fs.promises.mkdtemp(path.join(path.dirname(r.filePath), '.pacchetto-'));
+  const temporaneo = path.join(cartella, 'corso.zip');
+  const { cmd, args } = pacchetto.comandoEsporta(corso, temporaneo, { appunti: !!appunti, presentazioniCorrenti });
 
-  return await new Promise((resolve) => {
-    const p = spawn(cmd, args, { cwd: radice });
-    let fatti = 0, ultimo = 0;
-    const avanza = (buf) => {
-      for (const ln of String(buf).split('\n')) {
-        if (!/^\s*(adding|updating):/.test(ln)) continue;
-        fatti++;
-        const ora = Date.now();
-        if (ora - ultimo > 200) {                          // niente raffiche di messaggi al renderer
-          ultimo = ora;
-          if (win && !win.isDestroyed()) {
-            win.webContents.send('course:export:progress', {
-              fatti, totale, percento: Math.min(99, Math.round(fatti / totale * 100))
-            });
+  try {
+    const esito = await new Promise((resolve) => {
+      const p = spawn(cmd, args, { cwd: radice });
+      let fatti = 0, ultimo = 0;
+      const avanza = (buf) => {
+        for (const ln of String(buf).split('\n')) {
+          if (!/^\s*(adding|updating):/.test(ln)) continue;
+          fatti++;
+          const ora = Date.now();
+          if (ora - ultimo > 200) {                          // niente raffiche di messaggi al renderer
+            ultimo = ora;
+            if (win && !win.isDestroyed()) {
+              win.webContents.send('course:export:progress', {
+                fatti, totale, percento: Math.min(99, Math.round(fatti / totale * 100))
+              });
+            }
           }
         }
-      }
-    };
-    p.stdout.on('data', avanza);
-    let err = '';
-    p.stderr.on('data', (d) => { err += String(d); });
-    p.on('error', (e2) => resolve({ error: 'zip non disponibile: ' + e2.message }));
-    p.on('close', (code) => {
-      if (code !== 0 && code !== 12) return resolve({ error: 'esportazione non riuscita' + (err ? ': ' + err.trim() : ' (codice ' + code + ')') });
-      let size = 0; try { size = fs.statSync(r.filePath).size; } catch (_) {}
-      if (win && !win.isDestroyed()) win.webContents.send('course:export:progress', { fatti: totale, totale, percento: 100 });
-      resolve({ file: r.filePath, size, file_count: fatti });
+      };
+      p.stdout.on('data', avanza);
+      let err = '';
+      p.stderr.on('data', (d) => { err += String(d); });
+      p.on('error', (e2) => resolve({ error: 'zip non disponibile: ' + e2.message }));
+      p.on('close', code => {
+        if (code !== 0 && code !== 12) return resolve({ error: 'esportazione non riuscita' + (err ? ': ' + err.trim() : ' (codice ' + code + ')') });
+        resolve({ file_count: fatti });
+      });
     });
-  });
+    if (esito.error) return esito;
+    const verifica = await leggiPacchetto(temporaneo, voci => pacchetto.presentazioniCondivisibili(corso, voci, correnti()));
+    if (!verifica.ok) return { error: verifica.motivo };
+    const size = (await fs.promises.stat(temporaneo)).size;
+    await fs.promises.rename(temporaneo, r.filePath);
+    if (win && !win.isDestroyed()) win.webContents.send('course:export:progress', { fatti: totale, totale, percento: 100 });
+    return { file: r.filePath, size, ...esito };
+  } finally { await fs.promises.rm(cartella, { recursive: true, force: true }); }
 });
 
 /** Elenca il contenuto di un pacchetto senza estrarlo. */
-function leggiPacchetto(zip) {
+function leggiPacchetto(zip, controlla) {
   return new Promise((resolve) => {
     const { cmd, args } = pacchetto.comandoElenca(zip);
     const p = spawn(cmd, args);
@@ -1084,7 +1094,14 @@ function leggiPacchetto(zip) {
     p.stdout.on('data', (d) => { out += String(d); });
     p.stderr.on('data', (d) => { err += String(d); });
     p.on('error', (e) => resolve({ ok: false, motivo: 'unzip non disponibile: ' + e.message }));
-    p.on('close', () => resolve(out.trim() ? pacchetto.esamina(out.split('\n')) : { ok: false, motivo: err.trim() || 'zip illeggibile' }));
+    p.on('close', code => {
+      if (code!==0 || !out.trim()) return resolve({ ok: false, motivo: err.trim() || 'zip illeggibile' });
+      const voci = out.split('\n');
+      try {
+        if (controlla && !controlla(voci)) return resolve({ ok: false, motivo: 'Le presentazioni sono cambiate durante l’esportazione. Riprova.' });
+        resolve(pacchetto.esamina(voci));
+      } catch (e) { resolve({ ok: false, motivo: e.message }); }
+    });
   });
 }
 

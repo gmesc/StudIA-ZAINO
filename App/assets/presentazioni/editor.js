@@ -32,7 +32,10 @@
  let barreAdattive=[],statoColoriNavbar='normal',navbarBersaglio=null,navbarParte='forma';
  let avviso,bloccoId='',oggettiNav,oggettiFirma='',richiestaMisure=null,appuntiOggetto=null;
  let host,bar,corpo,scaletta,campi,frame,stato,vuoto,editor,gobbo,gobboBar,gobboCorpo,gobboStato;
- const bottoni={},D=PresentaDocumento.crea({salva:async(d,baseRevision)=>(await call({azione:'salva',documento:d,baseRevision})).documento,
+ let baseImpronta;
+ const bottoni={},D=PresentaDocumento.crea({salva:async(d,baseRevision)=>{
+  const r=await call({azione:'salva',documento:d,baseRevision,baseImpronta});baseImpronta=r.impronta;return r.documento;
+ },
   bozza:(d,baseRevision,sessione)=>call({azione:'bozza',documento:d,baseRevision,sessione}),cambiata:()=>{if(D.sporco)window.ZainoTuningDemo?.cambiata();if(host)disegna();}});
  async function salvaScrittura(){
   const errore=inputAperto?.salva();if(errore)throw Error(errore);
@@ -754,7 +757,7 @@
  function sposta(delta){const p=posizione();if(p.v===0){if(p.h+delta<0||p.h+delta>=D.documento.stacks.length)return;op({tipo:'spostaArgomento',delta},{struttura:true});}
   else{const index=p.v+delta;if(index<1||index>=p.stack.slides.length)return;op({tipo:'spostaSlide',stackId:p.stack.id,index},{struttura:true});}}
  async function ricaricaLista(){const z=corso,n=++giro;if(!z)return;const r=await call({azione:'elenco'},z);if(n!==giro||z!==corso)return;elenco=r.elenco;nonApribili=r.nonApribili||[];disegna();}
- async function carica(d,{daBozza=false}={}){D.apri(d,{daBozza});fineScrittura();appuntiOggetto=null;selezioneGiro++;bloccoId='';richiestaMisure=null;slideId=d.stacks[0].slides[0].id;bloccoId=d.stacks[0].slides[0].blocks.find(b=>b.type==='title')?.id||'';miniature.clear();scalettaFirma='';firma='';quadro=null;campiSlide();disegna();}
+ async function carica({documento:d,impronta},{daBozza=false}={}){D.apri(d,{daBozza});baseImpronta=impronta;fineScrittura();appuntiOggetto=null;selezioneGiro++;bloccoId='';richiestaMisure=null;slideId=d.stacks[0].slides[0].id;bloccoId=d.stacks[0].slides[0].blocks.find(b=>b.type==='title')?.id||'';miniature.clear();scalettaFirma='';firma='';quadro=null;campiSlide();disegna();}
  function scegliBozza(bozze,documento){
   const viste=new Set([JSON.stringify({...documento,revision:0})]);
   const diverse=bozze.filter(({documento})=>{
@@ -767,7 +770,8 @@
    const scelta=E('select');scelta.setAttribute('aria-label','Bozza da recuperare');
    diverse.forEach((bozza,i)=>{
     const data=new Date(bozza.data).toLocaleString('it-IT');
-    const voce=E('option',(i+1)+'. '+bozza.documento.title+' · '+data+' · revisione '+bozza.baseRevision);
+    const origine=bozza.daEditorPrecedente?' · editor precedente':'';
+    const voce=E('option',(i+1)+'. '+bozza.documento.title+' · '+data+' · revisione '+bozza.baseRevision+origine);
     voce.value=String(i);scelta.append(voce);
    });
    let selezionata=null;
@@ -792,7 +796,7 @@
    }
    if(z!==corso)return;
    const r=await call({azione:'apri',id},z);if(z!==corso)return;
-   await carica(r.documento,{daBozza});
+   await carica(r,{daBozza});
    if(r.bozzeIlleggibili)window.toast?.('Alcune bozze della presentazione non sono leggibili.',false);
    if(r.protezioneBozzaFallita)window.toast?.('La bozza precedente è leggibile, ma non è stato possibile scriverne una copia di recupero.',false);
    const bozza=await scegliBozza(r.bozze??[],r.documento);
@@ -806,7 +810,7 @@
    listaErrore='';await ricaricaLista();
   }finally{occupato=false;disegna();}
  }
- async function nuova(){if(occupato)return;const title=await window.askText('Titolo della presentazione','Nuova presentazione');if(title===null)return;if(!title.trim())throw Error('Scrivi un titolo.');const z=corso;occupato=true;disegna();try{await salvaTutto();if(z!==corso)return;const r=await call({azione:'crea',title:title.trim()},z);if(z!==corso)return;await carica(r.documento);await ricaricaLista();}finally{occupato=false;disegna();}}
+ async function nuova(){if(occupato)return;const title=await window.askText('Titolo della presentazione','Nuova presentazione');if(title===null)return;if(!title.trim())throw Error('Scrivi un titolo.');const z=corso;occupato=true;disegna();try{await salvaTutto();if(z!==corso)return;const r=await call({azione:'crea',title:title.trim()},z);if(z!==corso)return;await carica(r);await ricaricaLista();}finally{occupato=false;disegna();}}
  async function pronta(){const z=corso,id=D.documento?.id;if(!id)throw Error('Crea o apri una presentazione.');await salvaTutto();fineScrittura();if(z!==corso||id!==D.documento?.id)throw Error('La presentazione è cambiata durante il salvataggio. Ripeti il comando.');return {d:D.documento,z};}
  async function rinomina(){const t=await askText('Titolo della presentazione',D.documento.title);if(t!==null){modifica({tipo:'titolo',title:t.trim()});await salvaTutto();await ricaricaLista();}}
  async function chiudi(){await salvaTutto();fineScrittura();selezioneGiro++;await call({azione:'lascia'});D.svuota();slideId='';previewGiro++;firma='';quadro=null;frame.contentWindow.postMessage({presenta:canale,tipo:'quadro',documento:{html:'',settings:{width:1280,height:720,theme:'zaino-light',navigationMode:'default'}}},'*');campiSlide();disegna();}

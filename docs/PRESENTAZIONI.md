@@ -283,17 +283,22 @@ I contratti drag `application/x-studia-album` e `application/x-studia-evidenza` 
 
 ```text
 Zaini/<cartella dello zaino>/PRESENTAZIONI/<UUID presentazione>/
+  presentazione-salvata.json
+  _precedente-salvata.json
   presentazione.json
   _precedente.json
+  _origine-presentazione.json
   _bozza.json
   _bozza-<UUID della sessione>.json
   _bozza-storica-<SHA256>.json
   assets/<SHA256>.<estensione>
 ```
 
-La lettura non crea cartelle. `schemaVersion` identifica il formato; `revision` cresce soltanto nel main dopo il salvataggio. Il documento contiene l’UUID stabile dello zaino, non il nome della sua cartella. Un salvataggio deve indicare la revisione di partenza: se è cambiata, viene rifiutato senza sovrascrivere il documento. Le versioni di formato sconosciute e i campi non riconosciuti vengono rifiutati, senza riscritture distruttive.
+La lettura non crea cartelle. `schemaVersion` identifica il formato del contenuto. Il documento contiene l’UUID stabile dello zaino. Il salvataggio confronta la revisione e l’impronta del documento aperto dentro un lucchetto per presentazione condiviso tra processi. Se la revisione è cambiata o un altro editor sta ancora scrivendo, l’editor conserva la modifica in bozza. Le versioni di formato sconosciute e i campi non riconosciuti vengono rifiutati.
 
-`bozza` registra il contenuto da recuperare in un file per sessione. `recupera` può leggere una bozza separatamente da `apri`, anche se il documento principale è illeggibile. L’apertura offre le bozze leggibili e, quando trova un `_bozza.json` in formato 3, ne conserva una copia con lo stesso contenuto. Gli editor precedenti possono ancora scrivere in `_bozza.json`. Per applicare una bozza serve una scelta esplicita. Prima del recupero, la revisione salvata viene conservata in un file di recupero. `_precedente.json` conserva la revisione precedente. Un errore nella sostituzione atomica conserva il file corrente. La coda continua a funzionare dopo l’errore.
+`presentazione.json` rimane il file delle versioni precedenti. Le nuove presentazioni e il primo salvataggio con la versione aggiornata usano `presentazione-salvata.json`. Se un editor precedente salva ancora nel vecchio file, PRESENTA offre quel salvataggio tra le copie di recupero. `_origine-presentazione.json` conserva l’impronta iniziale per distinguere i nuovi salvataggi storici. Le versioni precedenti continuano a leggere la propria copia dei documenti già esistenti. Il pacchetto della versione aggiornata include il documento corrente ed esclude i file di recupero.
+
+`bozza` registra il contenuto da recuperare in un file per sessione. `recupera` può leggere una bozza separatamente da `apri`, anche se il documento principale è illeggibile. L’apertura offre le bozze leggibili e, quando trova un `_bozza.json` in formato 3, ne conserva una copia con lo stesso contenuto. Gli editor precedenti possono ancora scrivere in `_bozza.json`. Per applicare una bozza serve una scelta esplicita. Prima del recupero, la revisione salvata viene conservata in un file di recupero. `_precedente-salvata.json` conserva la revisione precedente della versione aggiornata. Un errore nella sostituzione atomica conserva il file corrente. La coda continua a funzionare dopo l’errore.
 
 Immagini e media vengono copiati nella cartella della presentazione prima di inserirne il riferimento. Le copie identiche dello stesso formato riusano il file con impronta SHA256. I ritagli portano soltanto i pixel dell’Album, non il PDF completo. Rimandi e provenienza sono separati dalla copia. Gli originali restano nelle raccolte. Non c’è ancora raccolta automatica delle risorse inutilizzate: devono restare disponibili per annulla/ripeti e bozze.
 

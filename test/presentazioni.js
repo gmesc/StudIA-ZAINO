@@ -216,7 +216,7 @@ const F=require('./fixtures/presentazioni');
   const risultati=await Promise.allSettled([P.salva(v,'scienze',{...d,title:'Prima scrittura'},2),P.salva(v,'scienze',{...d,title:'Scrittura obsoleta'},2)]);
   assert.equal(risultati[0].status,'fulfilled');assert.equal(risultati[1].status,'rejected');assert.equal(P.leggi(v,'scienze',d.id).title,'Prima scrittura');d=risultati[0].value;
   const prima=fs.readFileSync(P.file(v,'scienze',d.id),'utf8'),rename=fs.promises.rename;
-  fs.promises.rename=async(a,b)=>{if(path.basename(b)==='presentazione.json')throw Error('disco pieno');return rename(a,b);};
+  fs.promises.rename=async(a,b)=>{if(path.basename(b)===P.FILE_CORRENTE)throw Error('disco pieno');return rename(a,b);};
   try{
    await assert.rejects(P.salva(v,'scienze',{...d,title:'Non deve sostituire'},3),/disco pieno/);
    await assert.rejects(P.crea(v,'scienze','Creazione interrotta'),/disco pieno/);
@@ -269,6 +269,10 @@ const F=require('./fixtures/presentazioni');
   const next=session.autorita(env,'pubblico');assert.throws(()=>session.conferma({...com,h:1,v:0,fragmentIndex:1}),/obsoleta/);assert(!JSON.stringify(next.documento).includes('NOTA_PRIVATA'));assert.equal(next.stato.fragmentIndex,0);
   assert.throws(()=>session.comando({...env,documentRevision:0,azione:'avanti'}),/precedente/);assert.throws(()=>session.comando({...env,azione:'eval'}));
   const pck=require('../lib/pacchetto');assert(pck.esclusioni('scienze',{appunti:false}).includes('scienze/PRESENTAZIONI/*'));assert(pck.esclusioni('scienze',{appunti:true}).includes('scienze/PRESENTAZIONI/*/_bozza.json'));assert(pck.esclusioni('scienze',{appunti:true}).includes('scienze/PRESENTAZIONI/*/_bozza-*.json'));
+  const ingresso='scienze/PRESENTAZIONI/'+d.id+'/',nuovo=ingresso+P.FILE_CORRENTE,vecchio=ingresso+P.FILE_STORICO;
+  assert(pck.presentazioniCondivisibili('scienze',[nuovo],[d.id]));
+  assert(!pck.presentazioniCondivisibili('scienze',[vecchio],[d.id]));
+  assert(!pck.presentazioniCondivisibili('scienze',[vecchio,nuovo],[]));
   const {EventEmitter}=require('node:events'),win=new EventEmitter();win.isDestroyed=()=>false;const handlers={},messages=[];
   const appDir=path.resolve(__dirname,'../App');
   let percorsoScelto=v+'-scelto.webm';
@@ -296,6 +300,7 @@ const F=require('./fixtures/presentazioni');
   assert(!(await invoke({azione:'elenco',corso:'scienze'},{sender:win.webContents,senderFrame:{url:win.webContents.mainFrame.url}})).ok,'sottopagine senza accesso al vault');
   assert(!(await invoke({azione:'elimina',corso:'scienze',id:d.id})).ok);assert(P.leggi(v,'scienze',d.id));assert(messages.some(m=>m[0]==='presenta:cambiata'));
   const rinomina=require('../lib/zaini').rinomina(v,'scienze','Scienze naturali');assert(!rinomina.error);assert.equal(P.leggi(v,'scienze-naturali',d.id).zainoId,d.zainoId,'la rinomina dello zaino conserva documenti e identità');
-  console.log('✓ PRESENTA: modello, storia, pile, animazioni, matematica, risorse, revisioni, recupero, privacy, sessioni, export e IPC');
+  await require('./presentazioni-processi').prova();
+  console.log('✓ PRESENTA: modello, storia, pile, animazioni, matematica, risorse, revisioni, salvataggi da processi distinti, recupero, privacy, sessioni, export e IPC');
  }finally{fs.rmSync(v,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

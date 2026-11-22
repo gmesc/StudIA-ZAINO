@@ -92,7 +92,7 @@ assert.equal(D.copertura({larghezza:0,altezza:10}),null);
   try{
     require('../lib/zaini').crea(v,'Scienze');let doc=await P.crea(v,'scienze','Lezione');const sd=M.posizioni(doc)[0].slide;
     doc=await P.salva(v,'scienze',M.applica(doc,{tipo:'stilePresentazione',slideId:sd.id,tema,community:true,tutte:true}),doc.revision);
-    const file=path.join(v,'Zaini/scienze/PRESENTAZIONI',doc.id,'presentazione.json'),prima=fs.readFileSync(file,'utf8');
+    const file=P.file(v,'scienze',doc.id),prima=fs.readFileSync(file,'utf8');
     const riletta=P.leggi(v,'scienze',doc.id);await P.salva(v,'scienze',riletta,riletta.revision);
     const dopo=fs.readFileSync(file,'utf8');
     assert.equal(dopo,prima.replace('"revision": '+riletta.revision,'"revision": '+(riletta.revision+1)),'senza guide: versione 1, byte per byte');

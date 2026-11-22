@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
+const P=require('../../lib/presentazioni');
 const q=JSON.stringify;
 async function wait(expr,client=c){for(let n=0;n<120;n++){if(await client.val(expr))return;await c.pausa(100);}throw Error('Attesa: '+expr+'; menu aperti: '+JSON.stringify(await client.val(`[...document.querySelectorAll(':popover-open')].map(e=>({classe:e.className,testo:e.textContent}))`)));}
 // Una tessera del menu dei colori: il menu scorre, quindi prima la si porta in vista.
@@ -412,7 +413,7 @@ async function riordinaMiniature(da,a,dentro=false){
   const ordinePrima=await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))');await riordinaMiniature(ordinePrima[0][0],ordinePrima[1][0]);await wait('ZainoPresenta.documento.stacks[0].slides[0].id==='+q(ordinePrima[1][0]));assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides.length'),2);await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))'),ordinePrima);
   await riordinaMiniature(ordinePrima[0][0],ordinePrima[1][0],true);await wait('ZainoPresenta.documento.stacks.length===1');
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides.map(s=>s.id)'),[ordinePrima[1][0],...ordinePrima[0],...ordinePrima[1].slice(1)]);
-  await c.val('ZainoPresenta.flush()');assert.equal(JSON.parse(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,'presentazione.json'))).stacks.length,1);
+  await c.val('ZainoPresenta.flush()');assert.equal(JSON.parse(fs.readFileSync(P.file(v,'biologia',id))).stacks.length,1);
   await click('Annulla nella presentazione');assert.deepEqual(await c.val('ZainoPresenta.documento.stacks.map(s=>s.slides.map(s=>s.id))'),ordinePrima);
 
   await click('Duplica slide');await wait('PresentaModello.posizioni(ZainoPresenta.documento).length===4');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),3);await click('Ripeti nella presentazione');assert.equal(await c.val('PresentaModello.posizioni(ZainoPresenta.documento).length'),4);await click('Annulla nella presentazione');
@@ -450,7 +451,7 @@ async function riordinaMiniature(da,a,dentro=false){
   fs.writeFileSync('/private/tmp/presenta-parole-selezionate.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   const testoRicco=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").richText');
   assert.equal(testoRicco[0].style,undefined);assert(testoRicco.some(n=>n.latex==='x^2'));assert.equal(testoRicco.find(n=>n.text==='clorofilla').style.bold,false);
-  await c.val('ZainoPresenta.flush()');assert.deepEqual(JSON.parse(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,'presentazione.json'))).stacks[0].slides[0].blocks.find(b=>b.type==='text').richText,testoRicco);
+  await c.val('ZainoPresenta.flush()');assert.deepEqual(JSON.parse(fs.readFileSync(P.file(v,'biologia',id))).stacks[0].slides[0].blocks.find(b=>b.type==='text').richText,testoRicco);
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.map(b=>b.style?.box)'),geometrieTesto);
   for(const type of ['keyDown','keyUp'])await frameClient.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await frameWait('!document.querySelector("[contenteditable=true]") && document.querySelector(".reveal").dataset.bloccato==="false"');
@@ -612,7 +613,7 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(await c.val('window.__presentaPane===document.getElementById("presentaPane")'));assert.equal(await c.val('ZainoPresenta.documento.id'),id);
   await c.val(`bancoForma('due-col');bancoAssegna('A','presenta');bancoAssegna('C','gobbo')`);
   await scrivi('Titolo della slide','Ultima battuta prima del cambio');await c.val("cambiaZaino('storia',true)");await wait('zainoAttivo()==="storia" && !ZainoPresenta.documento');
-  assert.equal(JSON.parse(fs.readFileSync(path.join(v,'Zaini/biologia/PRESENTAZIONI',id,'presentazione.json'))).stacks[0].slides[0].title,'Ultima battuta prima del cambio');
+  assert.equal(JSON.parse(fs.readFileSync(P.file(v,'biologia',id))).stacks[0].slides[0].title,'Ultima battuta prima del cambio');
   await c.val("cambiaZaino('biologia',true)");await wait('!!ZainoPresenta.documento');assert.equal(await c.val('ZainoPresenta.documento.id'),id);
   await c.val(`(()=>{const d=ZainoPresenta.documento,assetId=Object.keys(d.assets).find(k=>d.assets[k].kind==='video');ZainoPresenta.modifica({tipo:'sfondoMedia',slideId:d.stacks[1].slides[0].id,backgroundMedia:{assetId,fit:'cover',muted:true,loop:true}},{struttura:true});})()`);
   await c.val(`(()=>{const tela=document.createElement('canvas');tela.width=320;tela.height=180;tela.getContext('2d').fillRect(0,0,320,180);ZainoPresenta.modifica({tipo:'sfondoPersonale',slideId:ZainoPresenta.documento.stacks[0].slides[0].id,sfondo:{nome:'Sfondo pubblico',dati:tela.toDataURL(),larghezza:320,altezza:180,modo:'immagine',adatta:'contain',passo:128}},{struttura:true});})()`);
