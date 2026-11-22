@@ -4,13 +4,28 @@ const fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {fork,execFileSync}=require('node:child_process');
 const {randomUUID}=require('node:crypto');
 const {once}=require('node:events');
+const {pathToFileURL}=require('node:url');
 const radice=path.resolve(__dirname,'..'),corso='scienze';
 const carica=(albero,nome)=>require(path.join(albero,nome));
+
+function ponte(albero,vault,zaino=corso){
+ let gestore;
+ const appDir=path.join(albero,'App'),mainFrame={url:pathToFileURL(path.join(appDir,'StudIA.html')).href};
+ const webContents={mainFrame,ipc:{handle:(_canale,fn)=>{gestore=fn;}},send(){}};
+ const win={webContents,isDestroyed:()=>false};
+ carica(albero,'lib/presentazioni-ipc').installa({win,appDir,vaultDir:()=>vault});
+ return async richiesta=>{
+  const esito=await gestore({sender:webContents,senderFrame:mainFrame},{corso:zaino,...richiesta});
+  if(!esito.ok)throw Error(esito.error);
+  return esito;
+ };
+}
 
 async function editor(albero,vault,id,titolo,sospendi){
  const P=carica(albero,'lib/presentazioni'),A=carica(albero,'lib/appunti');
  const D=carica(albero,'App/assets/presentazioni/documento');
  const iniziale=P.leggi(vault,corso,id),baseImpronta=P.impronta?.(iniziale);
+ const comando=ponte(albero,vault);
  const scrivi=A.writeAtomicAsync;
  if(sospendi==='attendi')A.writeAtomicAsync=async(destinazione,byte)=>{
   if(path.basename(destinazione)===(P.FILE_CORRENTE||'presentazione.json')){
@@ -18,8 +33,10 @@ async function editor(albero,vault,id,titolo,sospendi){
   }
   return scrivi(destinazione,byte);
  };
- const sessione=D.crea({salva:(d,r)=>P.salva(vault,corso,d,r,baseImpronta),
-  bozza:(d,r,s)=>P.bozza(vault,corso,d,r,s),ritardo:60000});
+ const sessione=D.crea({
+  salva:async(documento,baseRevision)=>(await comando({azione:'salva',documento,baseRevision,baseImpronta})).documento,
+  bozza:(documento,baseRevision,sessione)=>comando({azione:'bozza',documento,baseRevision,sessione}),ritardo:60000
+ });
  sessione.apri(iniziale);sessione.applica({tipo:'titolo',title:titolo});
  if(P.FILE_CORRENTE){
   const slide=iniziale.stacks[0].slides[0],blocco=slide.blocks.find(b=>b.type==='text');
@@ -83,7 +100,8 @@ async function prova(albero=radice,storici=[]){
    await a.ricevi('pronto');
    const sospeso=a.ricevi('sospeso');a.figlio.send('salva');await sospeso;
    a.figlio.kill('SIGKILL');await a.arresto;
-   const salvato=await P.salva(vault,corso,{...d,title:'Dopo il riavvio'},d.revision);
+   const comando=ponte(albero,vault),{documento:salvato}=await comando({azione:'salva',
+    documento:{...d,title:'Dopo il riavvio'},baseRevision:d.revision,baseImpronta:P.impronta(d)});
    assert.equal(P.leggi(vault,corso,d.id).title,salvato.title);
    assert.deepEqual(fs.readdirSync(P.directoryLucchetti(vault)),[]);
    const directory=P.directory(vault,corso,d.id),cestino=path.join(root,'nel-cestino');
