@@ -47,6 +47,17 @@ function processo(tipo,vault,file) {
       Atomics.wait(attesa,0,0,5);
     }
   }
+  if(tipo==='arresto-ricevuta' || tipo==='arresto-copia'){
+    const rename=fs.renameSync;
+    fs.renameSync=(da,a,...args)=>{
+      const r=rename(da,a,...args);
+      const punto=tipo==='arresto-ricevuta' ? path.basename(a).startsWith('migrazione-v2-') : a===path.join(dir,'Luce..v2.json');
+      if(punto)process.exit(67);
+      return r;
+    };
+    const r=apri(file);
+    throw Error('La migrazione non ha raggiunto il punto di arresto. '+r.error);
+  }
   if(tipo==='migrazione'){
     process.on('message',azione=>{
       if(azione==='chiudi')return process.disconnect();
@@ -252,6 +263,44 @@ async function ripresaMigrazione(vault,ostacolo) {
   assert.deepEqual(membri(vault),[protetto]);
   assert.deepEqual(M.elenco(vault,corso).mappe.map(m=>m.file),[protetto]);
   assert.deepEqual(fs.readFileSync(path.join(dir,protetto)),bytes);
+}
+
+async function identitaDopoMigrazione(vault,modo) {
+  const dir=M.dir(vault,corso), file='Luce.json', protetto='Luce..v2.json';
+  const origine=path.join(dir,file), destinazione=path.join(dir,protetto);
+  const bytes=Buffer.from('{"formato":2,"titolo":"Luce","vista":{"aspetto":{"pesoNodo":800}}}');
+  fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(origine,bytes);
+  if(modo==='completata'){
+    assert.equal(M.apri(vault,corso,file).mappa.file,protetto);
+    fs.writeFileSync(origine,bytes,{flag:'wx'});
+  }else{
+    const tipo=modo==='sostituita'?'arresto-copia':'arresto-ricevuta';
+    const p=fork(__filename,[tipo,vault,file],{stdio:['ignore','ignore','inherit','ipc']});
+    assert.equal((await once(p,'exit'))[0],67);
+    if(modo==='v1'){
+      editorStorico().salva(vault,corso,file,{titolo:'Luce',nodi:[{id:'n1',testo:'Conferma 1.5 dopo arresto'}]});
+      const storica=fs.readFileSync(origine);
+      assert.deepEqual(require('../lib/migrazione-mappe').proteggiVault(vault),[]);
+      assert.deepEqual(new Set(M.elenco(vault,corso).mappe.map(m=>m.file)),new Set([file,protetto]));
+      assert.deepEqual(fs.readFileSync(destinazione),bytes);
+      assert.deepEqual(fs.readFileSync(origine),storica);
+      return;
+    }
+    const altra=path.join(dir,'indipendente-in-arrivo');
+    fs.writeFileSync(altra,bytes);fs.renameSync(altra,destinazione);
+  }
+  let stato=gruppi.leggi(vault,corso,'mappe').stato;
+  stato=G.sposta(G.crea(stato,'prima','Prima'),file,'prima');
+  stato=G.sposta(G.crea(stato,'seconda','Seconda'),protetto,'seconda');
+  assert.equal(gruppi.salva(vault,corso,stato,'mappe').error,'');
+  const r=M.apri(vault,corso,file);
+  assert.notEqual(r.mappa?.file,protetto,'Due documenti con identico contenuto sono stati fusi.');
+  assert.equal(r.mappa?.file,'Luce 2..v2.json',r.error);
+  assert.deepEqual(require('../lib/migrazione-mappe').proteggiVault(vault),[]);
+  assert.deepEqual(new Set(M.elenco(vault,corso).mappe.map(m=>m.file)),new Set([protetto,r.mappa.file]));
+  assert.deepEqual(gruppi.leggi(vault,corso,'mappe').stato.gruppi.map(g=>[g.id,g.files]),[
+    ['prima',[r.mappa.file]],['seconda',[protetto]]]);
+  for(const nome of [r.mappa.file,protetto])assert.deepEqual(fs.readFileSync(path.join(dir,nome)),bytes);
 }
 
 async function salvataggiV1(vault,ordine) {
@@ -504,6 +553,7 @@ async function prove() {
     ['una v2 omonima preesistente con gli stessi byte resta una mappa distinta',v=>migrazioneConcorrente(v,'apri','identica')],
     ['ripresa dopo un errore di scrittura dei gruppi',v=>ripresaMigrazione(v,'gruppi')],
     ['ripresa dopo un lucchetto occupato',v=>ripresaMigrazione(v,'lucchetto')],
+    ...['arresto','sostituita','completata','v1'].map(modo=>['Identità dei documenti dopo migrazione — '+modo,v=>identitaDopoMigrazione(v,modo)]),
     ['salvataggio v1 durante la scrittura',v=>salvataggiV1(v,'durante')],
     ['salvataggio v1 mentre viene ritirata la base',v=>salvataggiV1(v,'ritiro')],
     ['la 1.5 rioccupa il nome prima della pubblicazione v1',v=>salvataggiV1(v,'pubblicazione')],
