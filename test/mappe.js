@@ -572,9 +572,10 @@ pulisci();
 sezione('L\'esportazione non perde le mappe');
 {
   const fuori = pacchetto.esclusioni(PROG, { appunti: false });
-  check('MAPPE non compare fra le esclusioni', false, fuori.some((x) => x.indexOf('/MAPPE') >= 0));
+  const privateV1=['.*..v1.json','.*..ritiro-v1.json','.pubblica-*','.*.tmp-*'].map(f=>PROG+'/MAPPE/'+f);
+  check('in MAPPE sono esclusi soltanto i file privati di salvataggio', privateV1, fuori.filter(x=>x.includes('/MAPPE')));
   const cmd = pacchetto.comandoEsporta(PROG, '/tmp/x.zip', {});
-  check('né nel comando di zip', false, cmd.args.some((x) => String(x).indexOf('MAPPE') >= 0));
+  check('lo zip include le mappe pubbliche e omette soltanto i quattro percorsi privati', privateV1, cmd.args.filter(x=>x.includes('/MAPPE')));
 
   const voci = [
     PROG + '/_corso.md',
@@ -619,7 +620,12 @@ sezione('Rinominare cambiando solo le maiuscole NON distrugge la mappa');
   const s = M.salva(VAULT, PROG, null, { titolo: 'Neuroni', nodi: [{ id: 'a', testo: 'x' }], archi: [] });
   const r = M.rinomina(VAULT, PROG, s.file, 'neuroni');
   check('la rinomina riesce', undefined, r.error);
-  check('e la mappa è ancora su disco', 1, fs.readdirSync(DIR).length);
+  const presenti=fs.readdirSync(DIR);
+  check('una sola mappa pubblica dopo il cambio di maiuscole', [r.file], presenti.filter(f=>!f.startsWith('.')));
+  for(const f of presenti.filter(f=>f.startsWith('.'))){
+    check('la sola copia privata ammessa è quella confermata',r.file,require('../lib/mappe-versioni-v1').originale(f));
+    check('la copia privata rispecchia esattamente i byte pubblici',true,fs.readFileSync(path.join(DIR,r.file)).equals(fs.readFileSync(path.join(DIR,f))));
+  }
   check('l\'elenco la vede ancora', 1, M.elenco(VAULT, PROG).mappe.length);
   /* Il nome tornato deve essere quello VERO: su un volume che non distingue le
      maiuscole il file conserva le sue, e un nome che `list()` non elenca

@@ -15,6 +15,15 @@ const rifiutato = /Accesso al disco negato|Collegamento|hard link|simbolico/i;
   const esterno = path.join(fuori, 'prezioso.txt');
   native.writeFileSync(letto, 'contenuto'); native.writeFileSync(esterno, 'originale');
   try {
+    const pubblicato=path.join(dentro,'pubblicato.json');
+    P.esegui({lettura:[dentro],scrittura:[dentro]},()=>{
+      assert(P.conFileNuovo(pubblicato,'prima',pubblica=>pubblica()));
+      assert.equal(P.conFileNuovo(pubblicato,'seconda',pubblica=>pubblica()),false);
+      assert.equal(fs.readFileSync(pubblicato,'utf8'),'prima');
+      assert.equal(fs.statSync(pubblicato).nlink,1);
+      assert.throws(()=>P.conFileNuovo(esterno,'altro',pubblica=>pubblica()),rifiutato);
+    });
+    P.esegui({lettura:[dentro],scrittura:[]},()=>assert.throws(()=>P.conFileNuovo(pubblicato,'altro',p=>p()),rifiutato));
     P.esegui({ lettura: [dentro], scrittura: [dentro] }, () => {
       assert.throws(() => fs.writeFileSync(esterno, 'alterato'), rifiutato);
       assert.equal(fs.readFileSync(letto, 'utf8'), 'contenuto');

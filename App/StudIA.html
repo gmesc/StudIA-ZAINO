@@ -19594,7 +19594,7 @@ function mappaSalvaVista(){
  * legge quel file a distinguere due formati.
  */
 function mappaSegnoOra(){
-  if(mappaMie()) return MAPPA.mia.file ? 'mie:'+MAPPA.mia.file : 'mie';
+  if(mappaMie()) return MAPPA.mia.file ? 'mie:'+(MAPPA.mia.fileVersione || MAPPA.mia.file) : 'mie';
   return 'gen:'+(MAPPA.ambito||'');
 }
 /** Segna che cosa si sta guardando ADESSO. La chiamano i punti in cui QUELLO
@@ -19617,7 +19617,7 @@ function mappaRipristinaSegno(segno){
   var pezzi=String(segno||'').split(':');
   var reg = (pezzi[0]==='mie' || !mappaGenerateQui()) ? 'mie' : 'generata';
   var resto = pezzi.slice(1).join(':');
-  if(reg==='mie'){ if(resto) MAPPA.mia.file=resto; }
+  if(reg==='mie'){ if(resto){MAPPA.mia.file=resto;MAPPA.mia.fileVersione='';} }
   else if(resto) MAPPA.ambito=resto;
   if(reg===MAPPA.registro){
     /* Stesso registro: resta l'ambito della generata, che è l'unica cosa che
@@ -19993,7 +19993,7 @@ function mappaApriMia(file){
     var m=r.mappa;
     if(r.avviso) toast(r.avviso,true);
     MAPPA.pila=MappaModifica.pila(20); // La cronologia appartiene al documento appena aperto.
-    MAPPA.mia={ file:m.file||file, titolo:m.titolo||'', corso:p,
+    MAPPA.mia={ file:m.file||file, fileVersione:r.fileVersione, titolo:m.titolo||'', corso:p,
                 doc:m, baseImpronta:r.impronta, grafo:{ titolo:m.titolo, nodi:m.nodi||[], archi:m.archi||[] },
                 sporca:false, vistaSporca:false, timer:null, seq:MAPPA.mia.seq||0, rev:0 };
     // la vista è la sua: leve, zoom e rami chiusi tornano com'erano
@@ -20060,8 +20060,11 @@ function mappaSalva(silenzioso){
     if(!r || r.error || !r.file || !r.mappa) throw Error(r?.error || 'Il salvataggio non è stato confermato.');
     if(inCopia) toast('La mappa è cambiata in un altro editor. Le tue modifiche sono in «'+r.file+'».',true);
     if(mia!==MAPPA.mia || mia.file!==file || seq!==mia.seq) return;
+    const segnoPrima=mia.fileVersione || file;
     MAPPA.mia.file=r.file||file;
-    if(inCopia){ mia.titolo=r.mappa.titolo; mappaSegna(); }
+    mia.fileVersione=r.fileVersione;
+    if(inCopia)mia.titolo=r.mappa.titolo;
+    if(inCopia || segnoPrima!==(mia.fileVersione || mia.file))mappaSegna();
     MAPPA.mia.doc=r.mappa||doc;
     mia.baseImpronta=r.impronta;
     if(r.mappa && rev===(MAPPA.mia.rev||0)){
@@ -20070,7 +20073,6 @@ function mappaSalva(silenzioso){
     }
     mappaSegnoSporco();
     if(r.protetta){
-      mappaSegna();
       toast('Mappa salvata. '+(r.avviso || 'Per modificare la tipografia serve questa versione di ZAINO.'), true);
     } else if(r.avviso) toast(r.avviso,true);
     else if(!silenzioso && !inCopia) toast('Mappa salvata', true);
@@ -20136,7 +20138,7 @@ function mappaRegistro(reg){
       mappaSincronizzaComandi(); mappaAmbiti();
       // si riapre quella su cui stavi lavorando, se c'è ancora; altrimenti la
       // più recente; altrimenti resta lo stato vuoto, che spiega come si comincia
-      var voluta=MAPPA.mia.file && MAPPA.elenco.some(function(m){ return m.file===MAPPA.mia.file && !m.errore; })
+      var voluta=MAPPA.mia.file && MAPPA.elenco.some(function(m){ return (m.file===MAPPA.mia.file || m.fileVersione===MAPPA.mia.file) && !m.errore; })
         ? MAPPA.mia.file
         : (MAPPA.elenco.filter(function(m){ return !m.errore; })[0]||{}).file;
       MAPPA.mia.file=''; MAPPA.mia.grafo=null;
@@ -20375,7 +20377,7 @@ function mappaApri(){
     mappaSincronizzaComandi();
     mappaCaricaElenco().then(function(){
       mappaAmbiti();
-      var voluta = f && MAPPA.elenco.some(function(m){ return m.file===f && !m.errore; })
+      var voluta = f && MAPPA.elenco.some(function(m){ return (m.file===f || m.fileVersione===f) && !m.errore; })
         ? f : (MAPPA.elenco.filter(function(m){ return !m.errore; })[0]||{}).file;
       if(voluta) return mappaApriMia(voluta);
       mappaRidisegna();
@@ -21114,6 +21116,7 @@ function mappaRinominaMappa(){
         if(corrente()){
           mia.titolo=r.mappa?.titolo || t;
           mia.file=r.file;
+          mia.fileVersione=r.fileVersione;
           mia.baseImpronta=r.impronta;
           if(r.mappa) mia.doc=rev===mia.rev ? r.mappa : Object.assign({},mia.doc,{titolo:mia.titolo,file:r.file,aggiornato:r.mappa.aggiornato});
           if(mia.grafo) mia.grafo.titolo=mia.titolo;
