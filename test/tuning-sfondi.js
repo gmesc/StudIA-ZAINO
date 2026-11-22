@@ -37,23 +37,24 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),Arch
 // La raccolta sta nel VAULT, in TUNING/ (18 novembre 2026): il canale scrive lì, e non più nel profilo.
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-tuning-')),profilo=path.join(dir,'dati'),vault=path.join(dir,'vault'),archivio=path.join(vault,'TUNING'),ctx={appDir:path.resolve(__dirname,'..'),userData:profilo,temporanei:dir,vault};
 const con=(c,f)=>Disco.esegui(Sicurezza.privilegi(c,{},ctx),f),raw=JSON.stringify(R.cambia(stato,{tipo:'salva',id:'personale',pacchetto:p}));
+(async()=>{
 try{
  fs.mkdirSync(profilo);fs.mkdirSync(vault);
  const raccolta=require('../lib/sfondi-archivio');
  const lista=()=>con('sfondi:elenco',()=>raccolta.elenco(vault));
  const importa=immagine=>con('sfondi:salva',()=>raccolta.salva(vault,immagine));
  assert.deepEqual(lista(),[]);
- const nome=importa(fondo);
- assert.equal(importa(fondo),nome);
+ const nome=await importa(fondo);
+ assert.equal(await importa(fondo),nome);
  assert.deepEqual(lista(),[nome]);
  assert.deepEqual(fs.readFileSync(path.join(vault,'SFONDI',nome)),require('./fixtures/presentazioni').png);
  assert.equal(con('sfondi:leggi',()=>raccolta.leggi(vault,nome)),png);
  assert.throws(()=>raccolta.leggi(vault,'../altra.png'));
- assert.throws(()=>con('sfondi:leggi',()=>raccolta.salva(vault,{...fondo,nome:'Altra'})));
+ await assert.rejects(()=>con('sfondi:leggi',()=>raccolta.salva(vault,{...fondo,nome:'Altra'})),/negato/);
  const omonimo=path.join(vault,'SFONDI','Reticolo.png');
  fs.writeFileSync(omonimo,'contenuto illeggibile');
  assert.throws(()=>raccolta.leggi(vault,'Reticolo.png'),/formato immagine/);
- assert.equal(importa({...fondo,nome:'Reticolo'}),'Reticolo (2).png');
+ assert.equal(await importa({...fondo,nome:'Reticolo'}),'Reticolo (2).png');
  assert.equal(fs.readFileSync(omonimo,'utf8'),'contenuto illeggibile');
  const altroVault=fs.mkdtempSync(path.join(dir,'altro-'));
  assert.deepEqual(raccolta.elenco(altroVault),[]);
@@ -71,7 +72,6 @@ const browser={ZainoSquigTratti:require('../App/assets/squig/tratti'),ZainoStili
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../App/assets/interfaccia/stili-raccolta.js'),'utf8'),browser);
 assert.equal(JSON.stringify(browser.ZainoRaccolta.leggi()),prima);assert.equal(scritture,1);browser.ZainoRaccolta.leggi();assert.equal(scritture,1);errore=true;assert.throws(()=>browser.ZainoRaccolta.cambia({tipo:'salva',id:'sfondo',pacchetto:p}),/Disco pieno/);assert.equal(salvato,prima);salvato='{rotto';assert.throws(()=>browser.ZainoRaccolta.leggi(),/non è leggibile/);assert.equal(scritture,1);
 console.log('✓ Sfondi comuni senza duplicazione, copia/incolla, export HTML, archivio con permessi e migrazione senza perdita.');
-(async()=>{
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-sfondo-portabile-')),v=path.join(root,'vault'),copia=path.join(root,'trasferito'),X=require('../lib/presentazioni-export'),P=require('../lib/presentazioni');
  try{
   require('../lib/zaini').crea(v,'Sfondi');let doc=await P.crea(v,'sfondi','Sfondo incorporato'),sid=doc.stacks[0].slides[0].id;
