@@ -38,8 +38,6 @@ function processo(tipo,vault,file) {
     return disco.esegui(regole,fn);
   }
   const apri = f => comando('mappe:apri',()=>api.apri(vault,corso,f));
-  const aperta = crea ? {mappa:{titolo:'Luce',nodi:[{id:'n1',testo:''}]}} : apri(file);
-  assert(aperta.mappa,aperta.error);
   const dir = M.dir(vault,corso), origine = path.join(dir,file);
   function sosta(pronto,via) {
     fs.writeFileSync(path.join(vault,pronto),'');
@@ -49,6 +47,25 @@ function processo(tipo,vault,file) {
       Atomics.wait(attesa,0,0,5);
     }
   }
+  if(tipo==='migrazione'){
+    process.on('message',azione=>{
+      if(azione==='chiudi')return process.disconnect();
+      const leggi=fs.readFileSync;
+      fs.readFileSync=(p,...args)=>{
+        const bytes=leggi(p,...args);
+        if(p===origine){fs.readFileSync=leggi;sosta('v2-letta','continua');}
+        return bytes;
+      };
+      try{
+        const r=azione==='vault' ? {errori:require('../lib/migrazione-mappe').proteggiVault(vault)} : apri(file);
+        process.send(r);
+      }finally{fs.readFileSync=leggi;}
+    });
+    process.send('aperta');
+    return;
+  }
+  const aperta = crea ? {mappa:{titolo:'Luce',nodi:[{id:'n1',testo:''}]}} : apri(file);
+  assert(aperta.mappa,aperta.error);
   if(tipo==='crea-storica'){
     const rename=fs.renameSync;
     fs.renameSync=(da,a)=>{if(a===origine)sosta('base-letta','continua');return rename(da,a);};
@@ -122,6 +139,68 @@ function assegnaGruppo(vault,file) {
 }
 function membri(vault,id=corso) { return gruppi.leggi(vault,id,'mappe').stato.gruppi[0].files; }
 
+async function migrazioneConcorrente(vault,ingresso,omonima) {
+  const file='Luce.json', dir=M.dir(vault,corso), p=path.join(dir,file);
+  editorStorico().salva(vault,corso,file,{titolo:'Luce',nodi:[{id:'n1',testo:'Prima della v2'}]});
+  assegnaGruppo(vault,file);
+  const v2={formato:2,titolo:'Luce',nodi:[{id:'n1',testo:'Testo della v2 già letta'}],vista:{aspetto:{pesoNodo:800}},
+    creato:'2026-01-01',aggiornato:'2026-01-02',campoConservato:'deve restare nei byte originali'};
+  const bytes=Buffer.from(JSON.stringify(v2,null,1)+'\n');
+  const protetto=omonima?'Luce 2..v2.json':'Luce..v2.json';
+  const altra=omonima==='identica' ? bytes : Buffer.from('{"formato":2,"titolo":"Altra mappa"}');
+  const figli=[];
+  async function avvia(tipo,nome=file){
+    const p=fork(__filename,[tipo,vault,nome],{stdio:['ignore','ignore','inherit','ipc']});
+    figli.push({p,uscita:once(p,'exit')});
+    assert.equal(await messaggio(p),'aperta');return p;
+  }
+  try{
+    const storica=await avvia('storico');
+    fs.writeFileSync(p,bytes);
+    if(omonima)fs.writeFileSync(path.join(dir,'Luce..v2.json'),altra);
+    const moderna=await avvia('migrazione');
+    const esito=richiesta(moderna,ingresso);
+    const scadenza=Date.now()+12000;
+    while(!fs.existsSync(path.join(vault,'v2-letta'))){
+      assert(Date.now()<scadenza,'La nuova app non ha letto la v2.');
+      await new Promise(r=>setTimeout(r,5));
+    }
+    const salvata=await richiesta(storica,'salva');
+    assert.equal(salvata.file,file,salvata.error);
+    fs.writeFileSync(path.join(vault,'continua'),'');
+    const r=await esito;
+    for(const {p} of figli)p.send('chiudi');
+    await Promise.all(figli.map(f=>f.uscita));
+    assert(M.elenco(vault,corso).mappe.some(m=>m.file===protetto),'La v2 già letta è sparita dopo il salvataggio della 1.5.');
+    if(ingresso==='vault')assert.deepEqual(r.errori,[]);
+    else {
+      assert.equal(r.mappa?.file,protetto,r.error);
+      assert.equal(r.impronta,impronta(path.join(dir,protetto)));
+      assert(r.avviso?.includes(file),'Il nome che conserva il salvataggio della 1.5 va segnalato.');
+    }
+    const leggeNuova=await avvia('v1-dopo',protetto), legge15=await avvia('storico');
+    const a=await richiesta(leggeNuova,{apri:protetto}), b=await richiesta(legge15,{apri:file});
+    assert.equal(a.mappa.formato,2);
+    assert.equal(a.mappa.nodi[0].testo,v2.nodi[0].testo);
+    assert.equal(a.mappa.vista.aspetto.pesoNodo,800);
+    assert.deepEqual(fs.readFileSync(path.join(dir,protetto)),bytes);
+    assert.equal(b.mappa.formato,1);
+    assert.equal(b.mappa.nodi[0].testo,'Lezione dalla 1.5');
+    assert.equal(impronta(p),salvata.byte);
+    assert.deepEqual(membri(vault),[file,protetto]);
+    assert.deepEqual(require('../lib/migrazione-mappe').proteggiVault(vault),[]);
+    const attesi=omonima?[file,'Luce..v2.json',protetto]:[file,protetto];
+    assert.deepEqual(new Set(M.elenco(vault,corso).mappe.map(m=>m.file)),new Set(attesi));
+    if(omonima)assert.deepEqual(fs.readFileSync(path.join(dir,'Luce..v2.json')),altra);
+    console.log('✓ Migrazione '+ingresso+', processi '+moderna.pid+' e '+storica.pid+', riaperture '+leggeNuova.pid+' e '+legge15.pid+
+      '. V2 '+protetto+' '+a.impronta+', v1 '+file+' '+salvata.byte+'.');
+  }finally{
+    fs.writeFileSync(path.join(vault,'continua'),'');
+    for(const {p} of figli)if(p.connected)p.send('chiudi');
+    await Promise.all(figli.map(f=>f.uscita));
+  }
+}
+
 async function riapriPacchetto(vault,attesi,appunti) {
   const pk=require('../lib/pacchetto'), esegui=require('node:child_process').execFileSync;
   const zaino=Z.cartella(vault,corso), radice=path.dirname(zaino);
@@ -142,6 +221,37 @@ async function riapriPacchetto(vault,attesi,appunti) {
   assert.deepEqual(new Set(membri(estratto)),new Set(attesi));
   assert.deepEqual(fs.readdirSync(dir).filter(f=>f.startsWith('.')),attesi.filter(f=>f.startsWith('.')));
   assert(editorStorico().apri(estratto,corso,attesi[0]).mappa);
+}
+
+async function ripresaMigrazione(vault,ostacolo) {
+  const dir=M.dir(vault,corso), file='Ottica.json';
+  fs.mkdirSync(dir,{recursive:true});
+  const bytes=Buffer.from('{"formato":2,"titolo":"Ottica","vista":{"aspetto":{"pesoNodo":800}}}');
+  fs.writeFileSync(path.join(dir,file),bytes);
+  assegnaGruppo(vault,file);
+  const temporaneo=path.join(dir,gruppi.FILE+'.tmp-'+process.pid);
+  const attesa=Promise.withResolvers();
+  let operazione;
+  if(ostacolo==='lucchetto')operazione=require('../lib/mappe-scrittura').esegui(dir,()=>attesa.promise);
+  else fs.writeFileSync(temporaneo,'Gruppi in corso');
+  let protetto;
+  try{
+    const aperta=M.apri(vault,corso,file);
+    assert(aperta.avviso,aperta.error);
+    protetto=aperta.mappa.file;
+    assert(protetto.endsWith('..v2.json') && protetto!==file);
+    assert.deepEqual(fs.readFileSync(path.join(dir,protetto)),bytes);
+    assert.equal(M.apri(vault,corso,file).mappa.file,protetto,'Un ritentativo deve riusare la copia già conservata.');
+    assert.deepEqual(new Set(M.elenco(vault,corso).mappe.map(m=>m.file)),new Set([file,protetto]));
+    assert(require('../lib/migrazione-mappe').proteggiVault(vault).some(e=>e.includes(protetto)));
+  }finally{
+    if(operazione){attesa.resolve();await operazione;}
+    else fs.unlinkSync(temporaneo);
+  }
+  assert.deepEqual(require('../lib/migrazione-mappe').proteggiVault(vault),[]);
+  assert.deepEqual(membri(vault),[protetto]);
+  assert.deepEqual(M.elenco(vault,corso).mappe.map(m=>m.file),[protetto]);
+  assert.deepEqual(fs.readFileSync(path.join(dir,protetto)),bytes);
 }
 
 async function salvataggiV1(vault,ordine) {
@@ -388,7 +498,13 @@ async function spostamentoStorico(vault) {
 }
 async function prove() {
   let rossi=0;
-  for (const [nome,fn] of [['salvataggio v1 durante la scrittura',v=>salvataggiV1(v,'durante')],
+  for (const [nome,fn] of [
+    ...['apri','vault'].flatMap(ingresso=>[false,true].map(omonima=>[
+      'Migrazione v2 da '+ingresso+(omonima?' con omonima protetta':' con destinazione libera'), v=>migrazioneConcorrente(v,ingresso,omonima)])),
+    ['una v2 omonima preesistente con gli stessi byte resta una mappa distinta',v=>migrazioneConcorrente(v,'apri','identica')],
+    ['ripresa dopo un errore di scrittura dei gruppi',v=>ripresaMigrazione(v,'gruppi')],
+    ['ripresa dopo un lucchetto occupato',v=>ripresaMigrazione(v,'lucchetto')],
+    ['salvataggio v1 durante la scrittura',v=>salvataggiV1(v,'durante')],
     ['salvataggio v1 mentre viene ritirata la base',v=>salvataggiV1(v,'ritiro')],
     ['la 1.5 rioccupa il nome prima della pubblicazione v1',v=>salvataggiV1(v,'pubblicazione')],
     ['salvataggio v1 dopo la conferma',v=>salvataggiV1(v,'dopo')],
