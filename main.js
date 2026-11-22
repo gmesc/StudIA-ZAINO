@@ -1038,10 +1038,11 @@ ipcMain.handle('stampa:mostra', async (e, { percorso } = {}) => {
 });
 
 ipcMain.handle('course:export', async (e, { corso, appunti } = {}) => {
+  pacchetto.esigiEsportabile(corso);
   const v = vaultDir(); if (!v) return { error: 'nessuna cartella StudIA impostata' };
-  if (!corso) return { error: 'nessun corso scelto' };
   const radice = corsiLib.radice(v);
-  if (!fs.existsSync(corsiLib.fileCorso(v, corso))) return { error: 'corso inesistente' };
+  const dirCorso = disco.percorso(v,path.join(radice,corso));
+  if (!fs.existsSync(disco.percorso(v,path.join(dirCorso,corsiLib.FILE_CORSO))) && !fs.existsSync(disco.percorso(v,path.join(dirCorso,'_progetto.md')))) return { error: 'corso inesistente' };
 
   const r = await dialog.showSaveDialog(win, {
     title: 'Esporta il corso',
@@ -1050,57 +1051,21 @@ ipcMain.handle('course:export', async (e, { corso, appunti } = {}) => {
   });
   if (r.canceled || !r.filePath) return { annullato: true };
 
-  const salta = [corsiLib.LAVORAZIONE].concat(appunti ? [] : ['APPUNTI']);
+  const salta = [corsiLib.LAVORAZIONE, 'PRESENTAZIONI'].concat(appunti ? [] : ['APPUNTI']);
   const totale = contaFileRicorsivo(path.join(radice, corso), salta) || 1;
-  const archivi = () => appunti ? require('./lib/presentazioni').archivi(path.join(radice, corso)) : {correnti:[],separati:[],incompleti:[]};
-  const {correnti:presentazioniCorrenti,separati:presentazioniSeparate,incompleti:presentazioniIncomplete} = archivi();
-  const cartella = await fs.promises.mkdtemp(path.join(path.dirname(r.filePath), '.pacchetto-'));
-  const temporaneo = path.join(cartella, 'corso.zip');
-  const { cmd, args } = pacchetto.comandoEsporta(corso, temporaneo, { appunti: !!appunti, presentazioniCorrenti, presentazioniSeparate, presentazioniIncomplete });
-
   try {
-    const esito = await new Promise((resolve) => {
-      const p = spawn(cmd, args, { cwd: radice });
-      let fatti = 0, ultimo = 0;
-      const avanza = (buf) => {
-        for (const ln of String(buf).split('\n')) {
-          if (!/^\s*(adding|updating):/.test(ln)) continue;
-          fatti++;
-          const ora = Date.now();
-          if (ora - ultimo > 200) {                          // niente raffiche di messaggi al renderer
-            ultimo = ora;
-            if (win && !win.isDestroyed()) {
-              win.webContents.send('course:export:progress', {
-                fatti, totale, percento: Math.min(99, Math.round(fatti / totale * 100))
-              });
-            }
-          }
-        }
-      };
-      p.stdout.on('data', avanza);
-      let err = '';
-      p.stderr.on('data', (d) => { err += String(d); });
-      p.on('error', (e2) => resolve({ error: 'zip non disponibile: ' + e2.message }));
-      p.on('close', code => {
-        if (code !== 0 && code !== 12) return resolve({ error: 'esportazione non riuscita' + (err ? ': ' + err.trim() : ' (codice ' + code + ')') });
-        resolve({ file_count: fatti });
+    const {size,file_count} = await require('./lib/pacchetto-scrittura').scrivi(radice, corso, r.filePath, !!appunti, fatti => {
+      if (win && !win.isDestroyed()) win.webContents.send('course:export:progress', {
+        fatti, totale, percento: Math.min(99, Math.round(fatti / totale * 100))
       });
     });
-    if (esito.error) return esito;
-    const verifica = await leggiPacchetto(temporaneo, voci => {
-      const {correnti,separati}=archivi();
-      return pacchetto.presentazioniCondivisibili(corso,voci,correnti,separati);
-    });
-    if (!verifica.ok) return { error: verifica.motivo };
-    const size = (await fs.promises.stat(temporaneo)).size;
-    await fs.promises.rename(temporaneo, r.filePath);
     if (win && !win.isDestroyed()) win.webContents.send('course:export:progress', { fatti: totale, totale, percento: 100 });
-    return { file: r.filePath, size, ...esito };
-  } finally { await fs.promises.rm(cartella, { recursive: true, force: true }); }
+    return { file:r.filePath, size, file_count };
+  } catch (err) { return {error:err.message}; }
 });
 
 /** Elenca il contenuto di un pacchetto senza estrarlo. */
-function leggiPacchetto(zip, controlla) {
+function leggiPacchetto(zip) {
   return new Promise((resolve) => {
     const { cmd, args } = pacchetto.comandoElenca(zip);
     const p = spawn(cmd, args);
@@ -1112,7 +1077,6 @@ function leggiPacchetto(zip, controlla) {
       if (code!==0 || !out.trim()) return resolve({ ok: false, motivo: err.trim() || 'zip illeggibile' });
       const voci = out.split('\n');
       try {
-        if (controlla && !controlla(voci)) return resolve({ ok: false, motivo: 'Le presentazioni sono cambiate durante l’esportazione. Riprova.' });
         resolve(pacchetto.esamina(voci));
       } catch (e) { resolve({ ok: false, motivo: e.message }); }
     });

@@ -307,6 +307,7 @@ const F=require('./fixtures/presentazioni');
   const rinomina=require('../lib/zaini').rinomina(v,'scienze','Scienze naturali');assert(!rinomina.error);assert.equal(P.leggi(v,'scienze-naturali',d.id).zainoId,d.zainoId,'la rinomina dello zaino conserva documenti e identità');
   await require('./presentazioni-processi').prova();
   await require('./presentazioni-cestino').prova();
+  await require('./pacchetto-presentazioni')();
   console.log('✓ PRESENTA: modello, storia, pile, animazioni, matematica, risorse, revisioni, salvataggi da processi distinti, recupero, privacy, sessioni, export e IPC');
  }finally{fs.rmSync(v,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});
