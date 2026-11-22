@@ -17,7 +17,7 @@ function editorStorico() {
   return {
     apri(v,id,file) { return {mappa:JSON.parse(fs.readFileSync(path.join(M.dir(v,id),file),'utf8'))}; },
     salva(v,id,file,mappa) {
-      const doc = {...mappa}; delete doc.file;
+      const doc = {...mappa,formato:1}; delete doc.file;
       const dir=M.dir(v,id);
       fs.mkdirSync(dir,{recursive:true});
       file=file || doc.titolo+'.json';
