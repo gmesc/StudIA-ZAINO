@@ -51,8 +51,15 @@
    // Senza il titoletto «Stile e sfondo» (18 novembre 2026): i campi escono dal riquadro che si apre e chiude.
    const dettagli=aspetto.querySelector(':scope>details');dettagli?.replaceWith(...[...dettagli.children].filter(e=>e.tagName!=='SUMMARY'));
    const griglia=aspetto.querySelector('.mappa-aspetto-campi');
-   griglia.querySelector('[data-aspetto=pesoNodo]').closest('label').after(misuraTesto('fsNodo','Testo dei nodi',9,20),misuraTesto('fsRel','Testo dei legami',8,18));
-   griglia.querySelector('[data-aspetto=legame]').closest('label').before(tendina('linee','Stile delle linee',[['curva','Curve'],['dritto','Dritte'],['orto','A squadra']]));sincronizzaLeve();
+   function aggiungi(gruppo,campo,titolo,prima=false){
+    campo.firstChild.textContent=titolo;
+    const riga=griglia.querySelector('[data-gruppo="'+gruppo+'"] .mappa-aspetto-riga');
+    if(prima)riga.prepend(campo);else riga.append(campo);
+   }
+   aggiungi('nodi',misuraTesto('fsNodo','Dimensione del testo dei nodi',9,20),'Dimensione');
+   aggiungi('testo-link',misuraTesto('fsRel','Dimensione del testo dei link',8,18),'Dimensione');
+   aggiungi('link',tendina('linee','Stile dei link',[['curva','Curve'],['dritto','Dritte'],['orto','A squadra']]),'Stile',true);
+   sincronizzaLeve();
    window.apriSfondiDemo=()=>ponte.sfondoAmbiente(window).catch(e=>toast(e.message));
    adatta();let drag=null;svg.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,vb:[...vb]};svg.setPointerCapture(e.pointerId);});svg.addEventListener('pointermove',e=>{if(!drag)return;const r=svg.getBoundingClientRect(),scale=Math.max(vb[2]/r.width,vb[3]/r.height);vb=[drag.vb[0]-(e.clientX-drag.x)*scale,drag.vb[1]-(e.clientY-drag.y)*scale,vb[2],vb[3]];svg.setAttribute('viewBox',vb.join(' '));for(const r of svg.querySelectorAll('.msfondo>rect'))['x','y','width','height'].forEach((k,i)=>r.setAttribute(k,vb[i]));});svg.addEventListener('pointerup',()=>drag=null);svg.addEventListener('wheel',e=>{e.preventDefault();const s=e.deltaY>0?1.1:1/1.1;vb=[vb[0]+vb[2]*(1-s)/2,vb[1]+vb[3]*(1-s)/2,vb[2]*s,vb[3]*s];svg.setAttribute('viewBox',vb.join(' '));for(const r of svg.querySelectorAll('.msfondo>rect'))['x','y','width','height'].forEach((k,i)=>r.setAttribute(k,vb[i]));},{passive:false});
    window.ZainoTuningAmbiente={sfondo:s=>{ZainoSfondi.esigi(s);mappaAnnullabile();MAPPA.vista.aspetto={...MAPPA.vista.aspetto,sfondo:'personale',sfondoPersonale:M.copia(s)};mappaSincronizzaComandi();adatta();cambiata();},leggi:async()=>conMetadati(S.mappa(MAPPA.vista)),get demo(){return grafo;}};

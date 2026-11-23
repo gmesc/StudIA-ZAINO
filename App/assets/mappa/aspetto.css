@@ -21,3 +21,17 @@
 .mvideo-lettore video{display:block;width:100%;height:100%;object-fit:contain}
 .mvideo-chiudi{position:absolute;right:4px;top:4px;z-index:1;display:flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 .mvideo-chiudi:hover{background:var(--hover)}.mvideo-chiudi:focus-visible{outline:2px solid var(--focus)}.mvideo-chiudi .ui-icon{width:16px;height:16px}
+
+.mappa-sezione{position:relative;display:flex;align-items:flex-start;flex-wrap:wrap;gap:12px 20px;min-width:0}
+.mappa-sezione>h3,.mappa-gruppo>legend{margin:0;padding:0;font-size:14px;font-weight:700;line-height:20px}
+.mappa-sezione>h3{position:absolute;inset:0 auto auto 0}
+.mappa-gruppo{margin:0;padding:0;border:0;min-width:0;max-width:100%}
+.mappa-gruppo>legend{margin-bottom:3px;color:var(--muted)}
+.mappa-gruppo[data-gruppo=carta]>legend{visibility:hidden}
+.mappa-sezione[data-sezione=font]>h3{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.mappa-sezione[data-sezione=font] legend{min-height:var(--ctl-h);align-content:center}
+.mappa-gruppo[data-gruppo=comune]>legend{color:var(--ink)}
+.mappa-gruppo[data-gruppo=comune]>legend>label{display:inline-flex;margin-inline-start:8px;vertical-align:middle}
+.mappa-gruppo[data-gruppo=riquadri]>legend{padding-inline-start:7ch}
+.mappa-aspetto-riga label{line-height:16px;gap:3px}
+.mappa-gruppo+.mappa-gruppo{border-inline-start:1px solid var(--line);padding-inline-start:12px}

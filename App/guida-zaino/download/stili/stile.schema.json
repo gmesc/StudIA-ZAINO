@@ -120,6 +120,21 @@
                 "required": [
                   "allineamentoNodo"
                 ]
+              },
+              {
+                "required": [
+                  "pesoLink"
+                ]
+              },
+              {
+                "required": [
+                  "spessoreLink"
+                ]
+              },
+              {
+                "required": [
+                  "testoLink"
+                ]
               }
             ]
           }
@@ -325,6 +340,26 @@
             "center",
             "right"
           ]
+        },
+        "pesoLink": {
+          "enum": [
+            300,
+            400,
+            500,
+            600,
+            700,
+            800,
+            900
+          ]
+        },
+        "spessoreLink": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 4
+        },
+        "testoLink": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
         }
       },
       "minProperties": 1

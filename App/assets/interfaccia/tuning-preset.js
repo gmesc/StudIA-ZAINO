@@ -72,10 +72,10 @@
    input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(t==='checkbox'?input.checked:t==='number'?(input.value===''?undefined:Number(input.value)):input.value);};
    if(unita)conUnita(label,input,unita);else label.append(input);return label;
   }
-  function campoColore(nomeCampo,v,fn,{nessuno=true,base}={}){
+  function campoColore(nomeCampo,v,fn,{nessuno=true,base,etichetta=nomeCampo}={}){
    const label=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nomeCampo);bt.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(bt,v||base||'none');
    bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome:nomeCampo,valore:bt.value,nessuno:nessuno?'Nessuno':undefined,valido:()=>d.open,onSelect:x=>{ZainoPalette.campione(bt,x);fn(x==='none'?undefined:x);}});
-   label.append(E('span',nomeCampo),bt);return label;
+   label.append(E('span',etichetta),bt);return label;
   }
   let aperto=null;
   function popup(classe,contenuto,x,y){aperto?.remove();const p=E('div',undefined,'popmenu presenta-menu '+classe);p.popover='auto';p.append(contenuto);d.append(p);p.showPopover();const r=p.getBoundingClientRect();p.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';p.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';p.addEventListener('toggle',e=>{if(e.newState==='closed')p.remove();});aperto=p;return p;}
@@ -85,19 +85,27 @@
      della community (ZainoTuning.identitaStile), così i cinque editor hanno le stesse parti negli stessi posti. */
   const nome=E('input');nome.value=voce.nome;nome.maxLength=40;nome.setAttribute('aria-label',NOMI_CAMPO[tipo]);
   const identita=window.ZainoTuning.identitaStile([['Nome',nome]],()=>{modificato=true;});
+  function gruppo(titolo,...controlli){
+   const g=E('fieldset',undefined,'tuning-gruppo');g.append(E('legend',titolo),riga(...controlli));return g;
+  }
+  campi.classList.add('tuning-gruppi');
   if(tipo==='tabella'){
    const distanza=campo('Distanza',valore.borderGap,x=>cambia('borderGap',x),{tipo:'number',min:1,max:20,step:1,unita:'px'});
    // «Sinistra» e «In alto» sono quelli di una tabella senza stile: scriverli non cambierebbe niente, quindi non si scrivono.
    const allineamento=typo.sceltaAllineamento('Allineamento',valore.align||'left',false,x=>cambia('align',x==='left'?undefined:x));
    const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));
    // Tutto su DUE righe (richiesta dell'utente del 18 novembre 2026): i bordi e la posizione del testo, poi i colori.
+   const bordi=typo.sceltaBordi(valore.borderMode||'rows',v=>cambia('borderMode',v));
+   bordi.firstElementChild.textContent='Applica a';
    campi.append(
-    riga(typo.sceltaBordi(valore.borderMode||'rows',v=>cambia('borderMode',v)),
+    gruppo('Bordi',bordi,
      campo('Tratto',valore.borderStyle||'solid',x=>cambia('borderStyle',x),{opzioni:[['solid','Continuo'],['dashed','Tratteggiato'],['dotted','Puntinato']]}),
-     campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza,allineamento,posizione),
-    riga(campoColore('Colore del bordo',valore.borderColor,x=>cambia('borderColor',x),{nessuno:false,base:'#999999'}),campoColore('Sfondo',valore.background,x=>cambia('background',x)),
-     campoColore('Fondo dell’intestazione',valore.headerBackground,x=>cambia('headerBackground',x)),campoColore('Testo dell’intestazione',valore.headerColor,x=>cambia('headerColor',x)),
-     campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox'})));
+     campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza,
+     campoColore('Colore del bordo',valore.borderColor,x=>cambia('borderColor',x),{nessuno:false,base:'#999999',etichetta:'Colore'})),
+    gruppo('Celle',allineamento,posizione,campoColore('Sfondo delle celle',valore.background,x=>cambia('background',x),{etichetta:'Sfondo'}),
+     campo('Testo come codice',valore.code,x=>cambia('code',x),{tipo:'checkbox',etichetta:'Codice'})),
+    gruppo('Intestazione',campoColore('Fondo dell’intestazione',valore.headerBackground,x=>cambia('headerBackground',x),{etichetta:'Sfondo'}),
+     campoColore('Testo dell’intestazione',valore.headerColor,x=>cambia('headerColor',x),{etichetta:'Testo'})));
    // La distanza fra i tratti vale solo per un tratto tratteggiato o puntinato (come nel dialogo delle tabelle).
    ritocca=()=>{const i=distanza.querySelector('input');i.disabled=!['dashed','dotted'].includes(valore.borderStyle)||valore.borderMode==='none';};
   }
@@ -126,17 +134,13 @@
     }
     const campoZona=d.querySelector('[aria-label="'+NOMI[k]+' · '+n+'"]');campoZona.value=x??'';
     valore[k]={...valore[k],[l]:x};if(x===undefined)delete valore[k][l];modificato=true;aggiorna();},{tipo:'number',min:0,max:100,step:.5,unita:'%',etichetta:maiuscola(n)}));
-   const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox'});
+   const immagini=zona('immagini'),propria=campo('Zona per le immagini',!!valore.immagini,x=>{if(x)valore.immagini={...ultima.immagini};else{ultima.immagini=valore.immagini||ultima.immagini;valore.immagini=null;}modificato=true;aggiorna();ritocca();},{tipo:'checkbox',etichetta:'Attive'});
    const spazio=campo('Spazio fra gli oggetti',ZainoPreset.spazioInPixel(bozza),px=>{
     if(px!==undefined&&px===ZainoPreset.spazioInPixel({...voce,valore}))return;
     voce.spazioPx=px;valore.spazio=px===undefined?undefined:ZainoPreset.percentualeDaPixel(px);modificato=true;aggiorna();
-   },{tipo:'number',min:0,max:720,step:'any',unita:'px'});
-   /* Tre righe, una per zona, perché stiano nell'area delle impostazioni (18 novembre 2026). Ogni riga comincia col
-      TITOLETTO della sua zona, e i quattro numeri si chiamano solo X, Y, Larghezza, Altezza (il nome accessibile resta
-      «Titolo · X»…); in fondo la casella della zona delle immagini e lo spazio fra gli oggetti. I numeri restano
-      incolonnati con quelli delle altre zone (colonne uguali: .squig-riga). */
-   const titoletto=t=>{const e=E('strong',t,'note-tabella-titoletto tuning-titoletto-riga');e.setAttribute('role','heading');e.setAttribute('aria-level','3');return e;};
-   campi.append(riga(titoletto('Titolo'),...zona('titolo')),riga(titoletto('Immagini'),...immagini,propria),riga(titoletto('Testi'),...zona('testi'),spazio));
+   },{tipo:'number',min:0,max:720,step:'any',unita:'px',etichetta:'Spazio'});
+   campi.append(gruppo('Titolo',...zona('titolo')),gruppo('Immagini',...immagini,propria),
+    gruppo('Testi',...zona('testi')),gruppo('Oggetti',spazio));
    ritocca=()=>{for(const l of immagini)l.querySelector('input').disabled=!valore.immagini;};
   }
   d.append(bar,identita,output,corpo);

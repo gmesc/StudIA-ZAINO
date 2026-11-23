@@ -44,12 +44,22 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia)');A.equal(await scarta(true),1,'una copia mai salvata chiede conferma');A(await c.val('!settingsModal.hidden&&document.querySelector(".tuning-tipi [data-tipo=mappa]").getAttribute("aria-pressed")==="true"'),'D6 Esc conserva Mappe');A.equal(await c.val('ZainoRaccolta.elenco(null,true).length'),quanti,'scartata, la copia non entra nella raccolta');
   await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await input('[data-aspetto=pesoNodo]',800);await input('[data-aspetto=interlineaNodo]',1.5);await input('[data-aspetto=allineamentoNodo]','right');
   A(await c.val(W+`.document.querySelector('[data-id="foresta"] text[font-weight="800"][text-anchor="end"]')!==null`));
+  const stileDemo=()=>c.val(W+'.MAPPA.vista.aspetto');
+  A.equal((await stileDemo()).testoLink,undefined,'i colori delle relazioni dello stile esistente restano invariati');
+  await input('[data-aspetto=pesoLink]',600);await input('[data-aspetto=spessoreLink]',3);
+  const primaColore=await stileDemo();
+  const scelto=await c.val(`(()=>{const w=${W},d=w.document;d.querySelector('[data-aspetto=testo]').click();
+   const voce=d.querySelector('.zaino-palette button[aria-label="red-600"]');voce.click();return voce.dataset.colore;})()`);
+  const dopoColore=await stileDemo();
+  A.equal(dopoColore.testo,scelto);A.equal(dopoColore.testoLink,scelto);A.equal(dopoColore.legame,primaColore.legame);
+  A(await c.val(`[...${W}.document.querySelectorAll('#mappaSvg text')].some(t=>t.textContent==='comprende'&&t.getAttribute('fill')===${q(scelto)}&&t.getAttribute('font-weight')==='600')`));
   await foto('tuning-mappa');await salva();
   const mia=await c.val(dalNome(lavagna.nome+' (copia)')+'?.id');A(mia,'la copia salvata è nella raccolta');A.equal(await c.val(riga(mia)+'.pacchetto.versione'),2);A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna,'il preinstallato resta com’era');
   await menu(mia);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Rinomina','Elimina'],'uno stile dell’utente: Modifica ed Elimina');await c.val('document.querySelector(".tuning-menu:popover-open")?.hidePopover()');
   // Aperto da fuori (ZainoTuning.apri, «Personalizza in TUNING»), un preinstallato dà la sua copia, col primo nome libero.
   await c.val('ZainoTuning.apri("mappa","mappa-lavagna")');await pronto();A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia) 2');A.equal(await scarta(),1);
   await apri(mia);
+  const riaperto=await stileDemo();A.equal(riaperto.testoLink,scelto);A.equal(riaperto.pesoLink,600);A.equal(riaperto.spessoreLink,3);
   /* L'errore del demo è un TESTO d'errore: --err-ink, come figure.css, tabelle.css e la chat, chiaro e
      scuro, e diverso dal testo normale. Prima usava --accent, mai definito, e usciva nel colore del testo. */
   for(const tema of ['chiaro','scuro']){

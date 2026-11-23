@@ -10,6 +10,9 @@
  function normalizza(v){v=v&&typeof v==='object'?v:{};const d={...DEFAULT};d.tratto=['squig','drawably'].includes(v.tratto)?v.tratto:'regolare';d.preset=v.preset==='personale'||Object.hasOwn(PRESET,v.preset)?v.preset:'originale';d.fusione=v.fusione==='multiply'?'multiply':'normal';d.font=Object.hasOwn(M.CARATTERI,v.font)?v.font:'zaino';d.sfondo=Object.hasOwn(SFONDI,v.sfondo)?v.sfondo:DEFAULT.sfondo;for(const k of ['carta','segno','nodo','testo','bordo','legame'])d[k]=['nodo','bordo'].includes(k)&&v[k]==='none'?'none':colore(v[k],DEFAULT[k]);d.bordo=v.bordiColorati===1?d.bordo:DEFAULT.bordo;d.bordiColorati=1;d.freccia=num(v.freccia,3,20,7);d.passo=num(v.passo,12,64,24);d.raggio=num(v.raggio,0,24,0);d.spessore=num(v.spessore,.5,4,1);if([300,400,500,600,700,800,900].includes(Number(v.pesoNodo)))d.pesoNodo=Number(v.pesoNodo);
   if([1,1.15,1.25,1.5,2].includes(Number(v.interlineaNodo)))d.interlineaNodo=Number(v.interlineaNodo);
   if(['left','center','right'].includes(v.allineamentoNodo))d.allineamentoNodo=v.allineamentoNodo;
+  if([300,400,500,600,700,800,900].includes(Number(v.pesoLink)))d.pesoLink=Number(v.pesoLink);
+  if(v.spessoreLink!=null && v.spessoreLink!=='' && Number.isFinite(+v.spessoreLink))d.spessoreLink=num(v.spessoreLink,.5,4,1);
+  if(colore(v.testoLink,''))d.testoLink=colore(v.testoLink,'');
   if(v.sfondoPersonale)d.sfondoPersonale={...F.esigi(v.sfondoPersonale)};if(d.sfondo==='personale'&&!d.sfondoPersonale)d.sfondo='pieno';return d;}
  function applica(v,id){const p=PRESET[id];if(!p)throw Error('Stile della mappa non disponibile.');const out={...v,aspetto:{...p.aspetto}};for(const k of ['fsNodo','fsRel','linee'])if(p[k]!==undefined)out[k]=p[k];return out;}
  function tema(a,t){a=normalizza(a);return {...t,...(a.carta?{bg:a.carta}:{}),...(a.nodo&&a.nodo!=='none'?{panel:a.nodo}:{}),...(a.testo?{ink:a.testo}:{}),...(a.bordo&&a.bordo!=='none'?{line:a.bordo}:{}),...(a.legame?{muted:a.legame}:{})};}

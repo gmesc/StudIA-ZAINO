@@ -81,7 +81,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      const angolo=await c.val(`(()=>{const d=${W}.document,a=d.querySelector('.tuning-angolo'),t=d.querySelector('.mtela'),ra=a.getBoundingClientRect(),rt=t.getBoundingClientRect();return {dentro:t.contains(a),dx:ra.x-rt.x,dy:ra.y-rt.y,bottoni:[...a.querySelectorAll('button')].map(b=>[b.getAttribute('aria-label'),b.textContent.trim(),!!b.querySelector('svg')]),barra:!!d.querySelector('.mtoolbar'),titoletto:!!d.querySelector('#mAspetto summary'),leve:[...d.querySelectorAll('.tuning-impostazioni [data-vista]')].map(e=>e.closest('label').firstChild.textContent)};})()`);
      A(angolo.dentro&&angolo.dx>=0&&angolo.dx<=12&&angolo.dy>=0&&angolo.dy<=12,'Adatta, Annulla e Ripeti nell’angolo in alto a sinistra della mappa: '+q(angolo));
      A.deepEqual(angolo.bottoni,[['Adatta alla finestra','',true],['Annulla','',true],['Ripeti','',true]],'di sola icona');
-     A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Testo dei nodi','Testo dei legami','Stile delle linee']);
+     A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Dimensione','Dimensione','Stile']);
      if(larga===1440){
       const geometria=await c.val(`(()=>{
        const w=${W},form=w.document.querySelector('.mappa-aspetto-campi');
@@ -121,7 +121,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.equal(await c.val(W+'.document.querySelector(".presenta-anteprima").dataset.ritaglio'),'slide');
      // Le sezioni affiancate: quella dell'oggetto cliccato (all'apertura il titolo), Sfondo e Righelli, coi titoletti; lo sfondo si carica dalla sua sezione.
      const sez=await c.val(`[...${W}.document.querySelectorAll('.presenta-sezione-affiancata')].map(x=>[x.firstElementChild.textContent,x.getBoundingClientRect().y])`);
-     A.deepEqual(sez.map(x=>x[0]),['Titolo','Sfondo','Righelli'],'sezioni affiancate, '+dove);A(sez[1][1]>sez[0][1]&&sez[2][1]>sez[1][1],'una riga per gruppo: '+q(sez));
+     A.deepEqual(sez.map(x=>x[0]),['Titolo','Sfondo','Righelli'],'sezioni affiancate, '+dove);A(new Set(sez.map(x=>Math.round(x[1]))).size<3,'sezioni affiancate: '+q(sez));
      A.equal(await c.val(`!!${W}.document.querySelector('.presenta-sezione-affiancata[data-voce=sfondo] [aria-label="Sfondi del vault…"]')`),true,'«Carica sfondo…» nella sezione Sfondo');
      // I righelli esterni: in basso e a sinistra della slide, fuori da essa, col quadratino in basso a sinistra.
      const g=await c.val(`(()=>{const d=${W}.document,r=e=>d.querySelector(e).getBoundingClientRect(),f=r('.presenta-anteprima'),x=r('.zaino-righello[data-asse=x]'),y=r('.zaino-righello[data-asse=y]'),a=r('.zaino-righelli-angolo'),l=r('.presenta-lavoro');return {f:{x:f.x,y:f.y,r:f.right,b:f.bottom},x:{x:x.x,y:x.y,r:x.right,b:x.bottom},y:{x:y.x,y:y.y,r:y.right,b:y.bottom},a:{x:a.x,y:a.y,r:a.right,b:a.bottom},l:{x:l.x,y:l.y,r:l.right,b:l.bottom}};})()`);
@@ -155,15 +155,16 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      }
     }
     if(tipo==='tabella'||tipo==='disposizione'){
-     const righe=await c.val(F+'.querySelectorAll(".tuning-impostazioni>.squig-riga").length'),colonne=await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...new Set([...r.children].map(e=>Math.round(e.getBoundingClientRect().x)))])`);
-     A.equal(righe,tipo==='tabella'?2:3,'righe dei campi, '+dove);if(larga===1440){A(colonne.every(xs=>xs[0]>0),'le righe sono centrate: '+q(colonne));A(m.scorre<=1,'i campi ci stanno interi, '+dove+': sforano di '+m.scorre+' px');}
+     const gruppi=await c.val(`[...${F}.querySelectorAll('.tuning-gruppo>legend')].map(e=>e.textContent)`);
+     A.deepEqual(gruppi,tipo==='tabella'?['Bordi','Celle','Intestazione']:['Titolo','Immagini','Testi','Oggetti']);
+     if(larga===1440)A(m.scorre<=1,'tutti i gruppi visibili, '+dove);
      if(tipo==='disposizione'){
-      A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...r.children].map(e=>e.matches('strong')?'#'+e.textContent:e.querySelector('span')?.textContent))`),[['#Titolo','X','Y','Larghezza','Altezza'],['#Immagini','X','Y','Larghezza','Altezza','Zona per le immagini'],['#Testi','X','Y','Larghezza','Altezza','Spazio fra gli oggetti']],'un titoletto per zona e i campi senza il nome della zona');
+      A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-gruppo:first-child label>span:first-child')].map(e=>e.textContent)`),['X','Y','Larghezza','Altezza']);
       A.equal(await c.val(`${F}.querySelector('[aria-label="Immagini · larghezza"]')?.type`),'number','il nome accessibile resta completo');
       const s=await c.val(`(()=>{const a=${F}.querySelector('.squig-anteprima').getBoundingClientRect(),m=${F}.querySelector('.presenta-schema-modello').getBoundingClientRect();return {a:a.height,m:m.height};})()`);A(s.m>=s.a-34,'l’anteprima del layout prende tutta l’altezza: '+q(s));
      }
      if(tipo==='tabella'){const s=await c.val(`(()=>{const a=${F}.querySelector('.squig-anteprima').getBoundingClientRect(),t=${F}.querySelector('.squig-anteprima table').getBoundingClientRect();return {a:a.width,t:t.width,h:t.height};})()`);A(s.t>=s.a*.6,'l’anteprima della tabella è grande: '+q(s));}
-     if(tipo==='tabella')A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...r.children].map(e=>e.querySelector('select[data-menu-allineamento]')?.getAttribute('aria-label')||e.querySelector('span')?.textContent))`),[['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella'],['Colore del bordo','Sfondo','Fondo dell’intestazione','Testo dell’intestazione','Testo come codice']]);
+     if(tipo==='tabella')A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-gruppo')].map(g=>[...g.querySelectorAll('input,button[aria-haspopup],select')].map(e=>e.getAttribute('aria-label')))`),[['Bordi','Tratto','Spessore','Distanza','Colore del bordo'],['Allineamento','Posizione nella cella','Sfondo delle celle','Testo come codice'],['Fondo dell’intestazione','Testo dell’intestazione']]);
     }
     await scarta();
    }
@@ -174,7 +175,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
   const squig=await c.val('ZainoRaccolta.elenco("mappa",true).find(r=>r.pacchetto.licenza)');A.equal(squig.pacchetto.licenza,'MIT');
   await apri('mappa',squig.id);await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');
   const copia=await c.val('ZainoRaccolta.elenco("mappa",true).find(r=>r.pacchetto.nome==='+q(squig.pacchetto.nome+' (copia)')+').pacchetto');A.equal(copia.licenza,'MIT','la licenza resta');A.equal(copia.autore,squig.pacchetto.autore,'e l’autore pure');
-  console.log('✓ TUNING, impaginazione: impostazioni in basso alte come quelle delle mappe in tutti e cinque gli editor (due larghezze), anteprima da bordo a bordo, «Nome e autore» chiuso e senza licenza (che resta nel file), comandi della mappa nell’angolo e campi del testo in basso, miniature fino alle impostazioni e impostazioni da bordo a bordo, sezioni affiancate e righelli esterni nella slide, navbar sola e al centro con Indietro e Avanti in tondo, tabelle su due righe e layout su tre coi titoletti, sfondo dalle impostazioni.');
+  console.log('✓ TUNING, impaginazione: impostazioni in basso alte come quelle delle mappe in tutti e cinque gli editor (due larghezze), anteprima da bordo a bordo, «Nome e autore» chiuso e senza licenza (che resta nel file), comandi della mappa nell’angolo e campi del testo in basso, miniature fino alle impostazioni e impostazioni da bordo a bordo, sezioni affiancate e righelli esterni nella slide, navbar sola e al centro con Indietro e Avanti in tondo, controlli di tabelle e layout raggruppati per funzione, sfondo dalle impostazioni.');
  }finally{await c.impostazioniRimetti(impostazioni).catch(()=>{});await c.val('document.querySelector(".tuning-finestra")?.remove();vault.stili.raccoltaSalva('+q(raccoltaPrima)+')');await c.invia('Emulation.clearDeviceMetricsOverride');const t=await c.val('performance.timeOrigin');await c.invia('Page.reload');await wait('performance.timeOrigin!=='+t+'&&!!window.ZainoTuning');c.ws().off('message',dialoghi);}
  process.exit(0);
 })().catch(e=>{console.error(e);process.exit(1);});

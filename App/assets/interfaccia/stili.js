@@ -31,6 +31,6 @@
   Object.assign(style,{fontSize:18,align:'left'},Object.fromEntries(testoNav.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])),{navbar:M.graficaNavbar(s.grafica)});
   return {...b,style,variant:s.variant||'steps',orientation:s.orientation||'horizontal',activeZoom:s.activeZoom??1};
  }
- function versione(tipo,stile){return tipo==='mappa'&&['pesoNodo','interlineaNodo','allineamentoNodo'].some(k=>Object.hasOwn(stile||{},k))?2:1;}
+ function versione(tipo,stile){return tipo==='mappa'&&['pesoNodo','interlineaNodo','allineamentoNodo','pesoLink','spessoreLink','testoLink'].some(k=>Object.hasOwn(stile||{},k))?2:1;}
  return {versione,mappa,vista,slide,slideCompleta,navbar,bloccoNavbar};
 });

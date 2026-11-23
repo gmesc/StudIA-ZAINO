@@ -367,14 +367,14 @@
        davvero scritto non si potevano né etichettare né eliminare. */
     (res.extra || []).forEach(function (a) {
       if (!a.e) {
-        out.push('<path d="' + a.d + '" fill="none" stroke="' + tema.line + '" stroke-width="1" stroke-dasharray="2 4" opacity="0.85"/>');
+        out.push('<path d="' + a.d + '" fill="none" stroke="' + tema.line + '" stroke-width="' + (stile?.spessoreLink??1) + '" stroke-dasharray="2 4" opacity="0.85"/>');
         return;
       }
       out.push('<g class="marco" data-da="' + esc(a.e.da) + '" data-a="' + esc(a.e.a) + '">' +
         '<path d="' + a.d + '" fill="none" stroke="#ffffff" stroke-opacity="0" stroke-width="12" ' +
           'stroke-linecap="round" stroke-linejoin="round" pointer-events="stroke"/>' +
         '<path d="' + a.d + '" fill="none" stroke="' + (a.e.rel ? R.coloreDi(a.e.rel) : tema.line) +
-          '" stroke-width="1" stroke-dasharray="2 4" opacity="0.85"/>' +
+          '" stroke-width="' + (stile?.spessoreLink??1) + '" stroke-dasharray="2 4" opacity="0.85"/>' +
         '</g>');
     });
 
@@ -383,7 +383,7 @@
       var filo = a.e && a.e._filo;
       var col = filo ? tema.muted : (a.e.rel ? R.coloreDi(a.e.rel) : tema.line);
       if(stile?.legame)col=stile.legame;
-      var sw = stile?stile.spessore:(filo ? 1.6 : (a.e.cross ? 1.2 : 1.4));
+      var sw = stile?(stile.spessoreLink??stile.spessore):(filo ? 1.6 : (a.e.cross ? 1.2 : 1.4));
       var tratteggio = a.e.cross ? ' stroke-dasharray="5 4"' : '';
       /* `data-da`/`data-a` accanto a `data-arco`: l'indice cambia a ogni
          ridisegno — basta un ramo chiuso — e un menu contestuale che agisse
@@ -436,7 +436,7 @@
         if (!a || !a.e || !a.e.rel || a.e._filo || !a.meta) return;
         var s = opt.etichette === 'brevi' ? String(a.e.rel).split(/\s+/)[0] : a.e.rel;
         out.push(testoConAlone(a.meta.x, a.meta.y, s,
-          { fs: fsRel, font: font, colore: R.coloreDi(a.e.rel), alone: tema.panel }));
+          { fs: fsRel, font: font, peso:stile?.pesoLink, colore: stile?.testoLink||R.coloreDi(a.e.rel), alone: tema.panel }));
       });
     }
 

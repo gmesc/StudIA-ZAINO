@@ -121,3 +121,9 @@
 .tuning-preset-corpo>.squig-anteprima{position:relative}
 .tuning-righelli-layout{position:absolute;inset:0;pointer-events:none}
 .tuning-righelli-layout :is(canvas,button,.zaino-guida,.zaino-righelli-velo){pointer-events:auto}
+
+.tuning-finestra .tuning-preset-corpo>.tuning-gruppi{display:flex;flex-flow:row wrap;align-content:start;align-items:flex-start;justify-content:flex-start;gap:12px 20px}
+.tuning-gruppo{margin:0;padding:0;min-width:0;max-width:100%;border:0}
+.tuning-gruppo+.tuning-gruppo{padding-inline-start:14px;border-inline-start:1px solid var(--line)}
+.tuning-gruppo legend{font-size:14px;font-weight:700;line-height:20px;padding:0;margin-bottom:5px}
+.tuning-finestra .tuning-preset-corpo .tuning-gruppo>.squig-riga{justify-content:flex-start;align-items:end}
