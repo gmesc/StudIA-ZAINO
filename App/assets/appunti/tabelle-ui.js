@@ -56,6 +56,15 @@
   const VALIGN={top:'flex-start',middle:'center',bottom:'flex-end'};
   const idNota=()=>o.fontBase(),fontNota=()=>M.CARATTERI[idNota()].css;
   function adatta(area){area.style.height='auto';area.style.height=area.scrollHeight+'px';}
+  function aggiornaBordi(){
+   for(const area of griglia.querySelectorAll('textarea')){
+    const i=Number(area.dataset.riga),j=Number(area.dataset.colonna),bordo=area.nextElementSibling;
+    bordo.style.cssText=T.bordi(tab.style,i,j);
+    // La griglia dell'editor non ha border-collapse. Ogni lato condiviso si disegna una volta.
+    if(i>0)bordo.style.borderTopWidth='0';
+    if(j>0)bordo.style.borderLeftWidth='0';
+   }
+  }
   function aggiornaCelle(){const st=tab.style;
    for(const area of griglia.querySelectorAll('textarea')){const i=+area.dataset.riga,j=+area.dataset.colonna,box=area.parentElement,x=tab.cells?.[i]?.[j]||{},testa=!i&&tab.header;
     const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||o.fondo||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||o.colore||'var(--ink)';
@@ -143,13 +152,14 @@
     area.ondblclick=e=>{if(SC.scrive({scelta,modifica},i,j))return;e.preventDefault();apri();};
     area.onkeydown=e=>{if((e.key==='Enter'||e.key==='F2')&&!SC.scrive({scelta,modifica},i,j)){e.preventDefault();apri();}};
     area.onblur=()=>{if(SC.scrive({scelta,modifica},i,j)){modifica=null;aggiornaCelle();}};
-    box.onclick=e=>{if(e.target===box&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey)area.focus();};box.ondblclick=e=>{if(e.target===box)apri();};box.append(area);griglia.append(box);});});
-   aggiornaCelle();attivo=griglia.querySelector('textarea[data-riga="'+r+'"][data-colonna="'+c+'"]');}
+    box.onclick=e=>{if(e.target===box&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey)area.focus();};box.ondblclick=e=>{if(e.target===box)apri();};const bordo=E('span',null,'note-tabella-bordo');bordo.setAttribute('aria-hidden','true');
+    box.append(area,bordo);griglia.append(box);});});
+   aggiornaBordi();aggiornaCelle();attivo=griglia.querySelector('textarea[data-riga="'+r+'"][data-colonna="'+c+'"]');}
   let ridisegnaTratto=null;
   /* ⚠️ Un testo più grande (dimensione o interlinea) può non stare più in una riga alta a mano: la riga
      si alza al suo minimo (AppuntiTabelle.alzaAltezze) e il dialogo dice quale (prova a mano del 18
      novembre: prima l'anteprima restava com'era e il testo toccava il filo della griglia). */
-  function cambia(k,v){tab.style[k]=v;
+  function cambia(k,v){tab.style[k]=v;if(k.startsWith('border'))aggiornaBordi();
    if((k==='size'||k==='lineHeight')&&tab.heights){try{const {tabella,alzate}=T.alzaAltezze(tab);if(alzate.length){tab=tabella;const n=alzate.length>1;errore.textContent=(n?'Righe ':'Riga ')+alzate.map(i=>i+1).join(', ')+(n?' alzate':' alzata')+' a '+virgola(A.minimo(T.altezzaMinima(tab)))+' '+A.unita+': col testo più grande non ci stava'+(n?'no':'')+'.';}}catch(e){errore.textContent=e.message;}}
    aggiornaCelle();ridisegnaTratto?.();}
   /* ---- I campi con l'unità DENTRO: quelli di ZainoCampi (interfaccia/campi.js), comuni con Squig e Drawably,
@@ -294,7 +304,7 @@
      novembre: stava nella bolla del tratto). Col tratto continuo è spenta: più chiara del 40%, e non
      si clicca. Vuota («auto»): la distanza decisa dal browser. */
   function distanza(){const lab=E('label',null,'presenta-campo note-tabella-misura note-tabella-distanza'),input=E('input');input.type='number';input.min=1;input.max=20;input.step=1;input.placeholder='auto';input.setAttribute('aria-label','Distanza fra i tratti in pixel');input.value=tab.style.borderGap??'';
-   input.oninput=()=>{const ok=input.value===''||input.checkValidity();input.setAttribute('aria-invalid',String(!ok));if(!ok){errore.textContent='La distanza fra i tratti va da 1 a 20 px.';return;}errore.textContent='';if(input.value==='')delete tab.style.borderGap;else tab.style.borderGap=+input.value;ridisegnaTratto?.();};
+   input.oninput=()=>{const ok=input.value===''||input.checkValidity();input.setAttribute('aria-invalid',String(!ok));if(!ok){errore.textContent='La distanza fra i tratti va da 1 a 20 px.';return;}errore.textContent='';if(input.value==='')delete tab.style.borderGap;else tab.style.borderGap=+input.value;aggiornaBordi();ridisegnaTratto?.();};
    lab.append(E('span','Distanza'));conUnita(lab,input,'px');
    const stato=()=>{const spento=(tab.style.borderStyle||'solid')==='solid';input.disabled=spento;lab.classList.toggle('disattivo',spento);lab.setAttribute('aria-disabled',String(spento));lab.title=spento?'Il tratto continuo non ha distanza':'Vuota: la distanza decisa dal browser';};stato();return {lab,stato};}
   function mostra(){opzioni.replaceChildren();ridisegnaTratto=null;for(const b of sezioni.children)b.setAttribute('aria-selected',String(b.dataset.sezione===sezione));

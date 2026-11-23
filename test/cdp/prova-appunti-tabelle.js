@@ -51,11 +51,14 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca('.note-tabella-menu-tratto [aria-label="Tratto · Tratteggiato"]');
   await wait(`!document.querySelector('.note-tabella-distanza input').disabled&&!document.querySelector('.note-tabella-distanza').classList.contains('disattivo')`);
   A.equal(await c.val(`!!document.querySelector('.note-tabella-menu-tratto:popover-open')&&document.querySelector('.note-tabella-menu-tratto [aria-checked=true]').textContent`),'Tratteggiato','il menu resta aperto sul tratto scelto, e la distanza si accende');
+  const bordoInterno=".note-tabella-cella textarea[data-riga='1'][data-colonna='1'] + .note-tabella-bordo";
+  A.deepEqual(await c.val(`(()=>{const b=getComputedStyle(document.querySelector(${q(bordoInterno)}));return [b.borderBottomStyle,b.borderBottomWidth,b.borderTopWidth,b.borderLeftWidth];})()`),['dashed','2px','0px','0px'],'la griglia editabile mostra il tratto sui lati condivisi una sola volta');
   fs.writeFileSync('/private/tmp/zaino-tabella-tratto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await wait(`!document.querySelector('.note-tabella-menu-tratto')&&!!document.querySelector('.note-tabella-dialog[open]')`);
   await c.val(`(()=>{const i=document.querySelector('[aria-label="Distanza fra i tratti in pixel"]');i.value='5';i.dispatchEvent(new Event('input'));})()`);
   A.match(await c.val(`getComputedStyle(document.querySelector('.note-tabella-dialog [aria-label="Tratto"] .note-tabella-linea')).backgroundImage`),/repeating-linear-gradient.*6px.*11px/,'il bottone mostra il tratto di 6 px a passo 11');
+  A.match(await c.val(`getComputedStyle(document.querySelector(${q(bordoInterno)})).backgroundImage`),/repeating-linear-gradient.*6px.*11px/,'la distanza si aggiorna anche nella griglia editabile');
   // L'unità dentro il campo, subito dopo il numero; le frecce a vista, che cambiano il valore.
   const unita=await c.val(`(()=>{const v=document.querySelector('.note-tabella-spessore'),i=v.querySelector('input'),u=v.querySelector('.note-tabella-unita').getBoundingClientRect(),r=i.getBoundingClientRect(),c=document.createElement('canvas').getContext('2d'),st=getComputedStyle(i);c.font=st.font;const fine=r.left+parseFloat(st.paddingLeft)+parseFloat(st.borderLeftWidth)+c.measureText(i.value).width;return {scarto:u.left-fine,dentro:u.right<r.right-14,fil:i.parentElement===v,frecce:getComputedStyle(i,'::-webkit-inner-spin-button').appearance};})()`);
   A(unita.scarto>=0&&unita.scarto<8&&unita.dentro&&unita.fil&&unita.frecce==='auto','«px» subito dopo il numero, dentro il campo, e le freccine native di «Dimensione»: '+q(unita));

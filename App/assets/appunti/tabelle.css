@@ -103,7 +103,8 @@
 .note-tabella-dialog{--tab-pallino:32px;--tab-mini:calc(24px * .65);--tab-margine:calc(var(--tab-pallino) + var(--tab-mini) + 4px)}
 .note-tabella-celle{gap:0;align-items:stretch;user-select:none}
 /* La cella è il riquadro (bordo, fondo, posizione verticale); la casella dentro cresce col testo. */
-.note-tabella-cella{display:flex;flex-direction:column;justify-content:flex-start;margin:0 -1px -1px 0;border:1px solid var(--line);background:var(--bg);position:relative;cursor:text;min-width:0}
+.note-tabella-cella{display:flex;flex-direction:column;justify-content:flex-start;margin:0 -1px -1px 0;border:1px solid transparent;background:var(--bg);position:relative;cursor:text;min-width:0}
+.note-tabella-bordo{position:absolute;inset:-1px 0 0 -1px;pointer-events:none}
 .note-tabella-celle .note-tabella-cella textarea{user-select:text;border:0;min-height:0;margin:0;resize:none;overflow:hidden;outline:none;background:transparent}
 /* La cella scelta: il contorno è un riquadro disegnato dal ::after, coi soli lati che sono bordo della zona scelta
    (--sel-a/d/b/s: 2px o 0; --sel-ea/ed/eb/es: -1px, o -2px dove il lato sta dentro e il tratto deve saldarsi con quello
