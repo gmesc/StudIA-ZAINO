@@ -3,6 +3,8 @@
  'use strict';
  const T=AppuntiTabelle,E=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;};
  function bottone(t,fn){const b=E('button',t,'tbtn');b.type='button';b.onclick=fn;return b;}
+ // WebKit su macOS include questi pulsanti-campo nel giro di Tab con un indice esplicito.
+ function bottoneCampo(apri){const b=bottone('',apri);b.tabIndex=0;return b;}
  function apri(s,box){
   s=s||noteStatoAttivo();if(!s.mde||!s.cur){toast('Apri un appunto per inserire una tabella.',false);return;}
   mdbChiudi(true,s);
@@ -166,7 +168,7 @@
    const pieni=asse==='riga'?tab.rows[i].some(Boolean):tab.rows.some(row=>row[i]);if(pieni&&!confirm('Eliminare la '+asse+' '+(i+1)+' e il suo contenuto?'))return;
    if(!cambiaTabella(t=>asse==='riga'?T.eliminaRiga(t,i):T.eliminaColonna(t,i)))return;disegna();scegli(asse,Math.max(0,i-1));}
   function sposta(asse,da,a){if(da===a)return;if(!cambiaTabella(t=>asse==='riga'?T.spostaRiga(t,da,a):T.spostaColonna(t,da,a)))return;disegna();scegli(asse,a);griglia.querySelector('.note-tabella-pallino[data-asse="'+asse+'"][data-i="'+a+'"]')?.focus();}
-  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&o.valido(),onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const o of ZainoMenu.opzioni(scelte.map(x=>x[0]),tab.style[key]??base,v=>scelte.find(x=>x[0]===v)?.[1]??String(v).replace('.',','))){const voce=new Option(o.testo,o.valore);voce.disabled=!!o.spenta;input.append(voce);}else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome));if(unita)conUnita(lab,input,unita);else lab.append(input);return lab;}
+  function campo(nome,key,{tipo='number',base,min,max,step,scelte,classe='',unita,aria=nome}={}){if(tipo==='color'){const lab=E('label',null,'presenta-campo'),b=bottoneCampo(()=>ZainoPalette.apri({ancora:b,nome:aria,valore:b.value,valido:()=>dialog.open&&o.valido(),onSelect:v=>{cambia(key,v);ZainoPalette.campione(b,v);}}));b.classList.add('zaino-colore');b.setAttribute('aria-label',aria);b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,tab.style[key]??base);lab.append(E('span',nome),b);return lab;}const lab=E('label',null,'presenta-campo '+classe),input=E(scelte?'select':'input');input.setAttribute('aria-label',aria);if(scelte)for(const o of ZainoMenu.opzioni(scelte.map(x=>x[0]),tab.style[key]??base,v=>scelte.find(x=>x[0]===v)?.[1]??String(v).replace('.',','))){const voce=new Option(o.testo,o.valore);voce.disabled=!!o.spenta;input.append(voce);}else{input.type=tipo;if(min!=null)input.min=min;if(max!=null)input.max=max;if(step)input.step=step;}input.value=tab.style[key]??base;input.onchange=()=>{const v=tipo==='number'&&!scelte?+input.value:scelte&&typeof base==='number'?+input.value:input.value;if(tipo==='number'&&!scelte&&!input.checkValidity()){input.reportValidity();return;}cambia(key,v);};lab.append(E('span',nome));if(unita)conUnita(lab,input,unita);else lab.append(input);return lab;}
   /* ⚠️ Un peso che il font nuovo non disegna si toglie DICENDOLO (prima spariva in silenzio): la
      tabella torna al nero o al regolare, secondo che fosse in grassetto, e il dialogo lo scrive. */
   function cambiaFont(id){const peso=tab.style.weight;if(peso==null||PresentaTesto.pesi(id).includes(peso))return;delete tab.style.weight;
@@ -211,7 +213,7 @@
   /* Il campione mostra il colore che la cella HA (suo o ereditato dalla tabella); nella
      tavolozza il primo campione è «Senza colore», che toglie quello della cella. */
   // Il campione mostra il colore della prima cella della scelta (con tutta la tabella, la prima del corpo).
-  function coloreCella(nome,key){const [i0,j0]=SC.tutta(scelta)&&tab.header&&tab.rows.length>1?[1,0]:posizioni()[0];const lab=E('label',null,'presenta-campo'),b=bottone('',()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:key==='background'?'Senza colore':undefined,valido:()=>dialog.open&&o.valido(),onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
+  function coloreCella(nome,key){const [i0,j0]=SC.tutta(scelta)&&tab.header&&tab.rows.length>1?[1,0]:posizioni()[0];const lab=E('label',null,'presenta-campo'),b=bottoneCampo(()=>ZainoPalette.apri({ancora:b,nome:nome+' della cella',valore:b.value,nessuno:key==='background'?'Senza colore':undefined,valido:()=>dialog.open&&o.valido(),onSelect:v=>{try{coloraAttiva(key,T.coloreScelto(v));}catch(e){errore.textContent=e.message;}}}));
    b.classList.add('zaino-colore');b.setAttribute('aria-label',nome+' della cella');b.setAttribute('aria-haspopup','dialog');ZainoPalette.campione(b,T.coloriVisti(tab,i0,j0)[key]||'none');
    if(b.value==='none')b.querySelector('span').textContent='Senza colore';lab.append(E('span',nome),b);return lab;}
   // Un blocco di comandi su una riga, senza titoletto (come la scheda Testo).
@@ -277,7 +279,7 @@
      tratti e puntini, che il continuo non ha (vuota: quella del browser). Il menu resta aperto:
      si sceglie il tratto, poi la distanza, e le anteprime cambiano mentre si scrive. */
   const TRATTI=[['solid','Continuo'],['dashed','Tratteggiato'],['dotted','Puntinato']];
-  function sceltaTratto(){const lab=E('div',null,'presenta-campo presenta-carattere note-tabella-tratto'),bt=bottone('',()=>{
+  function sceltaTratto(){const lab=E('div',null,'presenta-campo presenta-carattere note-tabella-tratto'),bt=bottoneCampo(()=>{
     const lista=E('div',null,'note-tabella-tratti');lista.setAttribute('role','menu');lista.setAttribute('aria-label','Tratto');
     const voci=TRATTI.map(([v,nome])=>{const b=bottone('',()=>{cambia('borderStyle',v);disegnaMenu();});b.setAttribute('role','menuitemradio');b.setAttribute('aria-label','Tratto · '+nome);b.dataset.tratto=v;b.append(E('span',null,'note-tabella-linea'),E('span',nome));return b;});
     function disegnaMenu(){const st=tab.style.borderStyle||'solid';for(const b of voci){b.setAttribute('aria-checked',String(b.dataset.tratto===st));b.firstChild.style.cssText=T.linea({...tab.style,borderStyle:b.dataset.tratto});}ridisegnaTratto?.();}

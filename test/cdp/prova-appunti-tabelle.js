@@ -27,6 +27,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca(font);
   await c.clicca('.note-tabella-dialog [aria-label="Atkinson Hyperlegible Next"]');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();(()=>{const s=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]');s.value='grid';s.dispatchEvent(new Event('change'));const w=document.querySelector('.note-tabella-dialog [aria-label="Spessore"]');w.value=2;w.dispatchEvent(new Event('change'));})()`);
+  // WebKit su macOS può saltare i pulsanti senza tabindex esplicito.
+  const campiNelTab=()=>c.val(`[...document.querySelectorAll('.note-tabella-opzioni button[aria-haspopup][tabindex="0"]')].map(b=>b.getAttribute('aria-label'))`);
+  A.deepEqual(await campiNelTab(),['Tratto','Colore dei bordi']);
+  await c.val("document.querySelector('.note-tabella-dialog [data-sezione=colore]').click()");
+  A.deepEqual(await campiNelTab(),['Testo della cella','Sfondo della cella']);
+  await c.val("document.querySelector('.note-tabella-dialog [data-sezione=bordi]').click()");
   /* Il tratto: un menu a bolla con le anteprime (era una tendina di parole). ⚠️ La distanza fra i
      tratti sta sulla riga, PRIMA dello spessore, non più nella bolla; col tratto continuo è spenta:
      più chiara del 40% e non si clicca. «Colore» e non «Colore dei bordi»; tratto, distanza e
