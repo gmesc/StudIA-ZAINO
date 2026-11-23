@@ -17,6 +17,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca('.note-tabella-presets [aria-label="Leggibile"]');
   A.equal(await c.val('document.querySelectorAll(".note-tabella-dialog").length'),1,'il campione di stile non apre un secondo editor');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click();document.querySelector('.note-tabella-dialog [aria-label="Font"]').click()`);await wait(`!!document.querySelector('.note-tabella-dialog .presenta-lista-caratteri')`);
   A.equal(await c.val(`document.querySelectorAll('.note-tabella-dialog .presenta-font-opzione').length`),await c.val('Object.keys(PresentaModello.CARATTERI).length'));
+  for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  const font='.note-tabella-dialog[open] button[aria-label="Font"]';
+  await wait(`document.activeElement===document.querySelector(${q(font)})&&!document.querySelector('.presenta-menu-caratteri:popover-open')`);
+  const anello=await c.val(`(()=>{const b=document.activeElement,s=getComputedStyle(b);return [b.matches(':focus-visible'),s.outlineStyle,s.outlineWidth,s.outlineOffset];})()`);
+  A.deepEqual(anello,[true,'solid','2px','-2px'],'Esc riporta il focus dentro i bordi del campo Font');
+  await c.clicca(font);
   await c.clicca('.note-tabella-dialog [aria-label="Atkinson Hyperlegible Next"]');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();(()=>{const s=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]');s.value='grid';s.dispatchEvent(new Event('change'));const w=document.querySelector('.note-tabella-dialog [aria-label="Spessore"]');w.value=2;w.dispatchEvent(new Event('change'));})()`);
   /* Il tratto: un menu a bolla con le anteprime (era una tendina di parole). ⚠️ La distanza fra i
