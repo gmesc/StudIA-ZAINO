@@ -83,11 +83,11 @@
  :root :is(select,.tendina>.tlab,button>.ui-documento,.presenta-carattere-nome,.tipo-scelta:is(.tipo-font,.tipo-peso)>.tbtn>span){text-overflow:"..."}
 }
 :root .tipo-interlinea{width:74px;min-width:74px;max-width:74px;flex-shrink:0;font-variant-numeric:tabular-nums}
-:root :is(.tipo-interlinea,.tipo-allineamento)>.tbtn{justify-content:center;padding-inline:2px;background-image:none}
+:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi)>.tbtn{justify-content:center;padding-inline:2px;background-image:none}
 :root .tipo-scelta.tipo-interlinea>.tbtn{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0;padding-inline:6px 0;font-variant-numeric:tabular-nums}
 .tipo-interlinea>.tbtn>span{text-align:center}
-:root .tipo-allineamento,:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
-:root:root :is(.tipo-interlinea,.tipo-allineamento)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
+:root :is(.tipo-allineamento,.tipo-bordi),:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
+:root:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
 :root .tipo-scelta>select{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;min-width:0;height:100%;opacity:0;cursor:pointer}
 .tipo-scelta[hidden]{display:none}
 .tipo-scelta .ui-icon{width:24px;height:24px;flex:none}
@@ -95,3 +95,10 @@
 :root .tipo-scelta:has(select:hover:not(:disabled))>.tbtn{background-color:var(--comando-hover);color:var(--comando-ink)}
 .tipo-scelta .tbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tipo-scelta:has(select:disabled){opacity:.5}
+
+/* Bordi mostra la stessa icona sul campo e nella bolla. La linea interna indica la scelta anche senza colore. */
+.menu-bolla>.menu-bolla-bordi{flex-direction:row;gap:var(--spazio-campi);padding:4px}
+:root .menu-bolla>.menu-bolla-bordi>.tbtn{display:grid;place-items:center;box-sizing:border-box;width:var(--tb-h);height:var(--tb-h);min-width:0;padding:0!important}
+:root .menu-bolla>.menu-bolla-bordi>.tbtn::before{display:none!important}
+.menu-bolla-bordi>.tbtn[aria-checked=true]{box-shadow:inset 0 -2px currentColor}
+.menu-bolla-bordi .ui-icon{width:24px;height:24px}

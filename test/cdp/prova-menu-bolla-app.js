@@ -80,7 +80,7 @@ const OCCHI=`(()=>{
   const attivo=document.activeElement;
   return {nativo:s?s.matches(':open'):null,classi:b.className,popover:b.getAttribute('popover'),dove:dico(b.parentElement),ruolo:l.getAttribute('role'),etichetta:l.getAttribute('aria-label'),espanso:s?s.getAttribute('aria-expanded'):null,
    soloScelta:v0===scelta,titoli:[...b.querySelectorAll('.ctx-head')].map(e=>{const k=getComputedStyle(e);return {t:e.textContent,'font-size':k.fontSize,'font-weight':k.fontWeight,'text-transform':k.textTransform,'letter-spacing':k.letterSpacing,'padding-left':k.paddingLeft,colore:k.color,h:n2(e.getBoundingClientRect().height)};}),
-   voci:voci.map(v=>({t:v.textContent,v:v.dataset.valore,scelta:v.getAttribute('aria-checked')==='true',spenta:v.getAttribute('aria-disabled')==='true',h:n2(v.getBoundingClientRect().height)})),
+   iconeBordi:l.classList.contains('menu-bolla-bordi'),voci:voci.map(v=>({t:v.getAttribute('aria-label')||v.textContent,iconaSola:!!v.querySelector('svg')&&!v.textContent.trim(),larghezza:n2(v.getBoundingClientRect().width),v:v.dataset.valore,scelta:v.getAttribute('aria-checked')==='true',spenta:v.getAttribute('aria-disabled')==='true',h:n2(v.getBoundingClientRect().height)})),
    gruppi:[...b.querySelectorAll('.ctx-head')].map(e=>e.textContent),rect:R(r),campo:s?R(s.getBoundingClientRect()):null,finestra:{w:innerWidth,h:innerHeight},
    scorre:b.scrollHeight>b.clientHeight+1,coperte,anello:!!(attivo&&b.contains(attivo)&&attivo.matches(':focus-visible')),fuoco:attivo&&attivo.getAttribute('role')==='menuitemradio'?voci.indexOf(attivo):dico(attivo),animazioni:b.getAnimations({subtree:true}).length,
    vestito:{'voce: altezza':n2(v0.getBoundingClientRect().height)+'px','voce: font-size':cv.fontSize,'voce: padding-left':cv.paddingLeft,'voce: font-weight':cv.fontWeight,'voce: text-transform':cv.textTransform,'voce: letter-spacing':cv.letterSpacing,
@@ -164,7 +164,9 @@ function confronta(esito,temaOra,campo,bolla){
  if(bolla.fuoco!==vuole&&!(scelte.length&&bolla.fuoco===scelte[0]))D('funzione','fuoco all’apertura','voce '+vuole,bolla.fuoco);
  /* Il vestito, contro il riferimento nello stesso tema. */
  const rif=RIF[temaOra];
- if(rif){
+ if(bolla.iconeBordi){
+  if(!bolla.voci.every(v=>v.iconaSola&&v.h===v.larghezza))D('vestito','voci Bordi','pulsanti quadrati di sola icona','forma o contenuto diversi');
+ }else if(rif){
   /* L'altezza della voce è la scala dei comandi (--tb-h): la si tiene distinta dal resto del vestito. */
   for(const [che,v] of Object.entries(rif.vestito))if(bolla.vestito[che]!==v)D(che==='voce: altezza'?'scala':'vestito',che,v,bolla.vestito[che]);
   for(const [che,v] of Object.entries(rif.contorno)){

@@ -62,8 +62,6 @@
 /* ⚠️ Nessuna larghezza imposta ai <select>: «Peso» stava largo 168 px in una casella di 112, sotto
    «Dimensione», col chevron coperto (settima prova a mano). Ognuno ha la larghezza del suo campo. */
 .note-tabella-dialog .note-tabella-opzioni select{text-transform:none;letter-spacing:normal;font-size:14px}
-/* Il campo Bordi riserva lo spazio della voce più lunga anche quando è selezionata la più corta. */
-.note-tabella-dialog .note-tabella-opzioni .note-tabella-modo-bordi>select{field-sizing:fixed;inline-size:max-content}
 /* «Colonne uguali» e la sua spiegazione su una riga sola, all'altezza dei campi. */
 .note-tabella-uguali{display:flex;align-items:center;gap:var(--spazio-campi);min-height:var(--tb-h)}
 .note-tabella-uguali .note-tabella-nota{align-self:auto}

@@ -15,7 +15,7 @@ const TASTI={ArrowDown:40,ArrowUp:38,Home:36,End:35,Escape:27,Enter:13,Tab:9};
 async function tasto(key){const lettera=key.length===1,p={key,code:lettera?'Key'+key.toUpperCase():key,windowsVirtualKeyCode:lettera?key.toUpperCase().charCodeAt(0):TASTI[key]};
  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',...p,...(key==='Enter'?{text:'\r'}:{})});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',...p});}
 const sezione=s=>c.val(`document.querySelector(${q(D+' [data-sezione="'+s+'"]')}).click()`);
-const voci=()=>c.val(`[...document.querySelectorAll(${q(BOLLA+' [role=menuitemradio]')})].map(b=>b.textContent+(b.getAttribute('aria-checked')==='true'?' ✓':'')+(b.getAttribute('aria-disabled')==='true'?' (spenta)':''))`);
+const voci=()=>c.val(`[...document.querySelectorAll(${q(BOLLA+' [role=menuitemradio]')})].map(b=>(b.getAttribute('aria-label')||b.textContent)+(b.getAttribute('aria-checked')==='true'?' ✓':'')+(b.getAttribute('aria-disabled')==='true'?' (spenta)':''))`);
 const fuoco=()=>c.val(`(()=>{const e=document.activeElement;return e?.getAttribute('role')==='menuitemradio'?e.textContent:e?.tagName+(e?.getAttribute('aria-label')?':'+e.getAttribute('aria-label'):'');})()`);
 const aperta=()=>c.val(`!!document.querySelector(${q(BOLLA)})`);
 /* ⚠️ Se la bolla non arriva, il rosso dice anche se si è aperto l'elenco NATIVO (`:open` sul select):
@@ -94,6 +94,7 @@ async function chiusa(){await wait(`!document.querySelector(${q(D+' .menu-bolla'
 
   // ---- Le altre tendine del dialogo, e i casi di contorno --------------------------------------
   await sezione('bordi');await apri('Bordi');A.deepEqual(await voci(),['Righe ✓','Griglia','Nessuno']);
+  A(await c.val(`[...document.querySelectorAll(${q(BOLLA+' [role=menuitemradio]')})].every(b=>b.querySelector('svg')&&!b.textContent.trim()&&b.title===b.getAttribute('aria-label'))`),'Bordi mostra solo le icone con il nome accessibile');
   await c.clicca(BOLLA+' [data-valore="grid"]');await chiusa();A.equal(await c.val(`document.querySelector(${q(sel('Bordi'))}).value`),'grid');
   // Il valore scritto da codice (come fanno le altre prove) continua a valere, e la bolla lo segue.
   await c.val(`(()=>{const s=document.querySelector(${q(sel('Bordi'))});s.value='none';s.dispatchEvent(new Event('change',{bubbles:true}));})()`);await apri('Bordi');

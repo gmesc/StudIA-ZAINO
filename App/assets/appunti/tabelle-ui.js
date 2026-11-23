@@ -312,7 +312,7 @@
    if(sezione==='testo')testo();
    // «Colore» e non «Colore dei bordi» (prova a mano del 18 novembre): il nome accessibile resta intero.
    if(sezione==='bordi'){const box=E('div',null,'presenta-tipografia'),tratto=sceltaTratto(),d=distanza(),bottoneTratto=ridisegnaTratto;ridisegnaTratto=()=>{bottoneTratto?.();d.stato();};
-    box.append(campo('Bordi','borderMode',{base:'rows',classe:'note-tabella-modo-bordi',scelte:[['rows','Righe'],['grid','Griglia'],['none','Nessuno']]}),tratto,d.lab,campo('Spessore','borderWidth',{base:1,min:0,max:6,step:.5,unita:'px',classe:'note-tabella-misura note-tabella-spessore'}),campo('Colore','borderColor',{tipo:'color',base:'#999999',aria:'Colore dei bordi'}));opzioni.append(box);}
+    box.append(typo.sceltaBordi(tab.style.borderMode||'rows',v=>cambia('borderMode',v)),tratto,d.lab,campo('Spessore','borderWidth',{base:1,min:0,max:6,step:.5,unita:'px',classe:'note-tabella-misura note-tabella-spessore'}),campo('Colore','borderColor',{tipo:'color',base:'#999999',aria:'Colore dei bordi'}));opzioni.append(box);}
    if(sezione==='colore')colore();
   }
   /* ---- Il menu «Stile» (18 novembre 2026, scelta dell'utente: «Menu con stili TUNING») --------------------------------

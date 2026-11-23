@@ -135,7 +135,8 @@
      le superfici, 17 novembre 2026). 40 è la scala che l'utente ha guardato e approvato, ed è quella
      dei menu a bolla che l'app aveva già (font, tratto, stile del paragrafo). */
   const bolla=E('div',null,'popmenu presenta-menu menu-bolla tbar-ctl'),lista=E('div',null,'menu-bolla-voci');bolla.popover='auto';lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome(s));
-  const asse=s.dataset.menuAllineamento;
+  const asse=s.dataset.menuAllineamento,bordi=s.parentElement.classList.contains('tipo-bordi');
+  if(bordi){lista.classList.add('menu-bolla-bordi');lista.setAttribute('aria-orientation','horizontal');}
   if(asse){bolla.classList.add('presenta-menu-allineamento');lista.className='tbar';lista.setAttribute('role','group');}
   let gruppo='';
   const bottoni=voci.map((voce,k)=>{
@@ -151,7 +152,8 @@
     b.innerHTML=window.ZainoTipografia.iconaAllineamento(voce.valore,asse==='verticale');
    }else{
     b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(k===scelta));
-    const testo=E('span',voce.testo);if(voce.stile)testo.style.cssText=voce.stile;b.append(testo);
+    if(bordi){b.innerHTML=window.ZainoTipografia.iconaBordi(voce.valore);b.title=voce.testo;b.setAttribute('aria-label',voce.testo);}
+    else{const testo=E('span',voce.testo);if(voce.stile)testo.style.cssText=voce.stile;b.append(testo);}
    }
    b.onclick=()=>scegli(s,voce);lista.append(b);return b;});
   bolla.append(lista);
@@ -207,7 +209,8 @@
   if(!aperta||!(s instanceof Element)||!aperta.bolla.contains(s))return;
   e.stopPropagation();const {voci,bottoni,fuoco}=aperta,qui=bottoni.indexOf(document.activeElement);
   if(e.key==='Tab'){e.preventDefault();chiudi();return;}
-  const tasto=aperta.bolla.classList.contains('presenta-menu-allineamento')?({ArrowLeft:'ArrowUp',ArrowRight:'ArrowDown'}[e.key]||e.key):e.key;
+  const orizzontale=aperta.per.dataset.menuAllineamento||aperta.per.parentElement?.classList.contains('tipo-bordi');
+  const tasto=orizzontale?({ArrowLeft:'ArrowUp',ArrowRight:'ArrowDown'}[e.key]||e.key):e.key;
   const k=passo(voci,qui,tasto);if(k!=null){e.preventDefault();fuoco(k);return;}
   if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const r=digita(voci,qui,aperta.battuto,e.key,e.timeStamp);aperta.battuto=r.stato;e.preventDefault();fuoco(r.i);}
  },true);

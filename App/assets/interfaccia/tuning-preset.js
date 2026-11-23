@@ -92,7 +92,7 @@
    const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));
    // Tutto su DUE righe (richiesta dell'utente del 18 novembre 2026): i bordi e la posizione del testo, poi i colori.
    campi.append(
-    riga(campo('Bordi',valore.borderMode||'rows',x=>cambia('borderMode',x),{opzioni:[['rows','Fra le righe'],['grid','Griglia'],['none','Nessuno']]}),
+    riga(typo.sceltaBordi(valore.borderMode||'rows',v=>cambia('borderMode',v)),
      campo('Tratto',valore.borderStyle||'solid',x=>cambia('borderStyle',x),{opzioni:[['solid','Continuo'],['dashed','Tratteggiato'],['dotted','Puntinato']]}),
      campo('Spessore',valore.borderWidth??1,x=>cambia('borderWidth',x),{tipo:'number',min:0,max:6,step:.5,unita:'px'}),distanza,allineamento,posizione),
     riga(campoColore('Colore del bordo',valore.borderColor,x=>cambia('borderColor',x),{nessuno:false,base:'#999999'}),campoColore('Sfondo',valore.background,x=>cambia('background',x)),
