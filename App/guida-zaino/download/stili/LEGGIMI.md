@@ -38,7 +38,7 @@ Trovi anche **Drawably** nelle categorie Mappe e Slide. Per inserire i suoi elem
 
 Il **bordo del nodo** indica il colore assegnato al nodo o al suo gruppo di parentela. Le vecchie barre colorate sono sostituite dai bordi. Un nodo senza colore usa **Bordi dei nodi neutri** nello stile: mappe e stili precedenti partono da **gray-400 (`#9ca3af`)**. Cambiare lo stile non cancella i colori che hai assegnato ai nodi. Scegliere Senza bordo per i neutri mantiene visibili i bordi dei nodi colorati e la selezione.
 
-In **Stile e sfondo** puoi scegliere il tratto **Regolare**, **Squig · a mano** o **Drawably · a mano**. **Angoli dei nodi** regola il raggio; nei nodi con immagine gli angoli superiori restano retti e quelli inferiori seguono il valore scelto. **Spessore dei tratti** cambia anche la resa delle punte; **Dimensione delle frecce** permette di regolarle separatamente. Queste opzioni sono disponibili sia nella demo TUNING sia nella mappa.
+In **Stile e sfondo** puoi scegliere il tratto **Regolare**, **Squig** o **Drawably**. **Smusso angoli** regola il raggio; nei nodi con immagine gli angoli superiori restano retti e quelli inferiori seguono il valore scelto. **Bordi** cambia anche la resa delle punte; **Frecce** permette di regolarle separatamente. Queste opzioni sono disponibili sia nella demo TUNING sia nella mappa.
 
 **Fusione dei contenuti → Moltiplica (Multiply)** fonde nodi, immagini, testi e collegamenti con lo sfondo. Per osservarne l’effetto usa uno sfondo con texture o una tinta e un’immagine con zone bianche. Dopo aver modificato una demo, premi la spunta **Salva stile** per conservarne l’aspetto.
 

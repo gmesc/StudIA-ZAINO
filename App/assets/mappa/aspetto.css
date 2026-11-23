@@ -5,12 +5,14 @@
 .mappa-preset-voce.tbtn{display:flex;flex-direction:column;height:auto;padding:8px;gap:4px;min-width:0;white-space:normal}
 .mappa-preset-campione{width:100%;display:block;border:1px solid var(--line)}
 .mappa-preset-campione img{display:block;width:100%;height:40px}
-.mappa-aspetto-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spazio-campi)}
-.mappa-aspetto-campi label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;min-width:0}
-.mappa-aspetto-campi select{width:100%;font-size:14px;min-height:32px}
-.mappa-aspetto-range{display:flex;align-items:center;gap:var(--spazio-campi);min-height:32px}
-.mappa-aspetto-range input{flex:1;min-width:0;width:80px}
-.mappa-aspetto-range output{min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+.mappa-aspetto-campi{display:grid;gap:8px;--tb-h:var(--ctl-h,40px)}
+.mappa-aspetto-riga{display:flex;flex-wrap:wrap;align-items:end;gap:var(--spazio-campi)}
+.mappa-aspetto-campi label{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:12px;font-weight:600;min-width:0;max-width:100%}
+#mAspetto .mappa-aspetto-campi label>select,#mAspetto .mappa-aspetto-campi .zaino-colore{
+ box-sizing:border-box;height:var(--tb-h);font:400 var(--menu-field-fs)/1 var(--font-text),sans-serif;
+ text-transform:none;letter-spacing:normal;color:var(--ink);border:1px solid var(--line);background-color:var(--campo-fondo,var(--panel))}
+#mAspetto .tipo-scelta>.tbtn{height:var(--tb-h)}
+.mappa-aspetto-campi .tipo-scelta{align-self:start}
 
 /* La fusione dei contenuti resta dentro la tela della mappa. */
 .mtela{isolation:isolate}
@@ -19,5 +21,3 @@
 .mvideo-lettore video{display:block;width:100%;height:100%;object-fit:contain}
 .mvideo-chiudi{position:absolute;right:4px;top:4px;z-index:1;display:flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--panel);color:var(--ink);border:1px solid var(--line);cursor:pointer}
 .mvideo-chiudi:hover{background:var(--hover)}.mvideo-chiudi:focus-visible{outline:2px solid var(--focus)}.mvideo-chiudi .ui-icon{width:16px;height:16px}
-
-.mappa-aspetto-campi label:has(.tipo-scelta){justify-content:end}.mappa-aspetto-campi .tipo-scelta{align-self:start}

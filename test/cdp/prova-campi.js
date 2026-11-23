@@ -25,6 +25,15 @@ const ESAME=scena=>`(()=>{
  const campi=[...document.querySelectorAll('select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),textarea,.presenta-carattere>.tbtn,.presenta-allineamento>.tbtn,.presenta-campo-breve>.tbtn,.zaino-colore')]
   .filter(e=>!e.matches(fuori)&&e.getClientRects().length&&e.getBoundingClientRect().width>8&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&getComputedStyle(e).borderTopStyle!=='none');
  for(const e of campi){const rif=e.tagName==='SELECT'?rifSel:e.matches('input,textarea')?rifIn:campo,f=fondo(e);if(f!==rif)err.push(${q(scena)}+': '+(e.getAttribute('aria-label')||e.id||e.tagName)+' '+f+' invece di '+rif);}
+ for(const select of campi.filter(e=>e.tagName==='SELECT' && !e.multiple && e.options.length>1)){
+  const campo=select.closest('.tipo-scelta')||select,prima=campo.getBoundingClientRect().width,indice=select.selectedIndex;
+  try{
+   for(const op of select.options){
+    select.selectedIndex=op.index;window.ZainoTipografia?.aggiornaScelta(select);
+    if(Math.abs(campo.getBoundingClientRect().width-prima)>.5){err.push(${q(scena)}+': larghezza variabile per '+(select.id||select.getAttribute('aria-label')));break;}
+   }
+  }finally{select.selectedIndex=indice;window.ZainoTipografia?.aggiornaScelta(select);}
+ }
  return {err,n:campi.length};})()`;
 (async()=>{
  await c.collega();await wait(`typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'&&typeof askText==='function'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();

@@ -16,8 +16,10 @@
  }
  galleria();window.addEventListener('zaino-stili-cambiati',()=>{galleria();sincronizza();});
  const form=E('div',null,'mappa-aspetto-campi');
- function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',interlineaNodo:'interlinea',allineamentoNodo:'allineamento'})[k];const lab=E('label',tipo==='interlinea'||tipo==='allineamento'?null:nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);form.append(lab);campi[k]=s;}
- select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig · a mano'],['drawably','Drawably · a mano']]);select('font','Font dei nodi',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));select('pesoNodo','Peso del testo dei nodi',[['','Dallo stile del nodo'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
+ const testo=E('div',null,'mappa-aspetto-riga'), linee=E('div',null,'mappa-aspetto-riga'), sfondo=E('div',null,'mappa-aspetto-riga');
+ form.append(testo,linee,sfondo);
+ function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',interlineaNodo:'interlinea',allineamentoNodo:'allineamento'})[k];const lab=E('label',tipo==='interlinea'||tipo==='allineamento'?null:nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);campi[k]=s;}
+ select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig'],['drawably','Drawably']]);select('font','Font dei nodi',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));select('pesoNodo','Peso testo dei nodi',[['','Dallo stile del nodo'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
  select('interlineaNodo','Interlinea dei nodi',[[1.25,'1,25'],...[1,1.15,1.5,2].map(n=>[n,String(n).replace('.',',')])]);
  select('allineamentoNodo','Allineamento dei nodi',[['center','Centro'],['left','Sinistra'],['right','Destra']]);
  select('sfondo','Sfondo',Object.entries(A.SFONDI));select('fusione','Fusione dei contenuti',[['normal','Normale'],['multiply','Moltiplica (Multiply)']]);campi.fusione.title='Applica la fusione a nodi, immagini, testi e collegamenti sopra lo sfondo della mappa.';
@@ -33,8 +35,17 @@
    cambia(v=>({...v,aspetto:A.normalizza({...v.aspetto,sfondo:'personale',sfondoPersonale:sfondo})}));
   }});
  };
- for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Testo'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);form.append(lab);campi[k]=i;}
- for(const [k,n,min,max,step]of [['raggio','Angoli dei nodi',0,24,1],['spessore','Spessore dei tratti',.5,4,.5],['freccia','Dimensione delle frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){const lab=E('label',n),riga=E('span',null,'mappa-aspetto-range'),i=E('input'),o=E('output');i.type='number';i.min=min;i.max=max;i.step=step;i.setAttribute('aria-label',n);i.dataset.aspetto=k;o.textContent='px';i.onchange=()=>{if(i.value&&i.reportValidity())valore(k,+i.value);};riga.append(i,o);lab.append(riga);form.append(lab);campi[k]=i;}
+ for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Testo'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
+ for(const [k,n,min,max,step]of [['raggio','Smusso angoli',0,24,1],['spessore','Bordi',.5,4,.5],['freccia','Frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){
+  const i=E('input'),lab=ZainoCampi.numeroPx(i,n,min,max,step);
+  i.dataset.aspetto=k;i.onchange=()=>{if(i.value&&i.reportValidity())valore(k,+i.value);};
+  campi[k]=i;
+ }
+ for(const [riga,chiavi] of [[testo,['font','pesoNodo','interlineaNodo','allineamentoNodo','testo']],
+   [linee,['tratto','raggio','spessore','freccia','legame','bordo','nodo']],
+   [sfondo,['sfondo','passo','carta','segno','fusione']]]){
+  for(const k of chiavi)riga.append(campi[k].closest('label'));
+ }
  campi.freccia.title='Dimensione base con tratto da 1 px. La punta cresce insieme allo spessore dei tratti.';
  const community=E('button','Stili della community…','tbtn');community.type='button';
  community.onclick=()=>{const file=MAPPA.mia.file,z=corsoAttivo();
@@ -42,6 +53,6 @@
    valido:()=>mappaMie()&&!!MAPPA.mia.grafo&&MAPPA.mia.file===file&&corsoAttivo()===z,applica:p=>cambia(v=>ZainoStili.vista(v,p.stile))});};
  const tuning=E('button','Gestisci in TUNING','tbtn');tuning.type='button';tuning.onclick=()=>{closePops();ZainoTuning.apri('mappa');};
  dettagli.append(titolo,griglia,form,community,tuning);host.append(dettagli);
- function sincronizza(){const v=A.normalizza(MAPPA.vista.aspetto),t=A.tema(v,mappaTema()),fallback={carta:t.bg,segno:'#d4d7dc',nodo:t.panel,testo:t.ink,bordo:t.line,legame:t.muted},attiva=mappaMie()&&!!MAPPA.mia.grafo;community.disabled=!attiva;campi.sfondo.querySelector('[value=personale]').disabled=!v.sfondoPersonale;for(const b of preset){b.disabled=!attiva;b.setAttribute('aria-pressed',String(v.preset===b.dataset.preset));}for(const [k,c]of Object.entries(campi)){const valore=v[k]===''?(fallback[k]||''):v[k];if(c.tagName==='BUTTON')ZainoPalette.campione(c,valore);else c.value=valore??(k==='allineamentoNodo'?'center':k==='interlineaNodo'?1.25:'');c.disabled=!attiva||(k==='carta'&&v.sfondo.startsWith('carta-'))||(['segno','passo'].includes(k)&&!['punti','linee'].includes(v.sfondo));if(c.tagName==='SELECT')ZainoTipografia.aggiornaScelta(c);if(c.type==='range')c.nextElementSibling.textContent=c.value+' px';} }
+ function sincronizza(){const v=A.normalizza(MAPPA.vista.aspetto),t=A.tema(v,mappaTema()),fallback={carta:t.bg,segno:'#d4d7dc',nodo:t.panel,testo:t.ink,bordo:t.line,legame:t.muted},attiva=mappaMie()&&!!MAPPA.mia.grafo;community.disabled=!attiva;campi.sfondo.querySelector('[value=personale]').disabled=!v.sfondoPersonale;for(const b of preset){b.disabled=!attiva;b.setAttribute('aria-pressed',String(v.preset===b.dataset.preset));}for(const [k,c]of Object.entries(campi)){const valore=v[k]===''?(fallback[k]||''):v[k];if(c.tagName==='BUTTON')ZainoPalette.campione(c,valore);else c.value=valore??(k==='allineamentoNodo'?'center':k==='interlineaNodo'?1.25:'');c.disabled=!attiva||(k==='carta'&&v.sfondo.startsWith('carta-'))||(['segno','passo'].includes(k)&&!['punti','linee'].includes(v.sfondo));if(c.tagName==='SELECT')ZainoTipografia.aggiornaScelta(c);} }
  window.MappaAspettoUI={sincronizza};sincronizza();
 }());

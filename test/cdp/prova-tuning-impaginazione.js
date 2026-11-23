@@ -83,6 +83,33 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.deepEqual(angolo.bottoni,[['Adatta alla finestra','',true],['Annulla','',true],['Ripeti','',true]],'di sola icona');
      A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Testo dei nodi','Testo dei legami','Stile delle linee']);
      if(larga===1440){
+      const geometria=await c.val(`(()=>{
+       const w=${W},form=w.document.querySelector('.mappa-aspetto-campi');
+       return [...form.querySelectorAll('select,input[type=number]')].map(input=>{
+        const box=input.closest('.campo-pixel,.tipo-scelta')||input,prima=box.getBoundingClientRect();
+        const valori=input.options?[...input.options].map(o=>o.value):[input.min,input.max];
+        const iniziale=input.value;
+        const stabile=valori.every(v=>{
+         input.value=v;w.ZainoTipografia.aggiornaScelta(input);
+         return box.getBoundingClientRect().width===prima.width;
+        });
+        input.value=iniziale;w.ZainoTipografia.aggiornaScelta(input);
+        return {nome:input.getAttribute('aria-label'),altezza:prima.height,stabile};
+       });
+      })()`);
+      for(const misura of geometria){A.equal(misura.altezza,40,misura.nome);A(misura.stabile,misura.nome+' mantiene la larghezza');}
+      A.deepEqual(await c.val(`[...${W}.document.querySelector('[data-aspetto=tratto]').options].map(o=>o.text)`),['Regolare','Squig','Drawably']);
+      const punta=await c.val(`(()=>{
+       const f=document.querySelector('.tuning-finestra iframe'),i=f.contentDocument.querySelector('[data-aspetto=spessore]');
+       const r=i.getBoundingClientRect(),o=f.getBoundingClientRect();
+       return {x:o.left+r.right-14,y:o.top+r.top+r.height/2-4,prima:Number(i.value)};
+      })()`);
+      await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:punta.x,y:punta.y});
+      for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:punta.x,y:punta.y,button:'left',clickCount:1});
+      await c.pausa(100);
+      A.equal(await c.val(W+'.MAPPA.vista.aspetto.spessore'),punta.prima+.5,'la freccia aumenta Bordi di mezzo pixel');
+      await premiDentro('.tuning-angolo [aria-label=Annulla]');
+      A.equal(await c.val(W+'.MAPPA.vista.aspetto.spessore'),punta.prima);
       // Il cursore cambia la mappa; Annulla, dall'angolo, la rimette com'era e il cursore lo segue.
       const prima=await c.val(W+'.MAPPA.vista.fsNodo');await c.val(`(()=>{const i=${W}.document.querySelector('[data-vista=fsNodo]');i.value=18;i.dispatchEvent(new Event('change',{bubbles:true}));})()`);A.equal(await c.val(W+'.MAPPA.vista.fsNodo'),18);
       await premiDentro('.tuning-angolo [aria-label=Annulla]');A.equal(await c.val(W+'.MAPPA.vista.fsNodo'),prima,'Annulla dall’angolo');A.equal(await c.val(W+'.document.querySelector("[data-vista=fsNodo]").value'),String(prima),'il cursore segue Annulla');

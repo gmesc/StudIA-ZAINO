@@ -48,6 +48,17 @@
      quell'istante cadeva sul bottone accanto (il «G» del dialogo delle tabelle, rosso a corse alterne in prova-presenta-editor). */
   const fai=()=>{if(!input.isConnected){requestAnimationFrame(fai);return;}taglia(input,unita);posa();};
   input.addEventListener('input',posa);lab.classList.add('note-tabella-valore');lab.append(input,sopra);queueMicrotask(fai);return lab;}
+ /* Campo in pixel a cifre tabulari: la colonna riservata al valore comprende anche il passo frazionario. */
+ function numeroPx(input,nome,min,max,step){
+  Object.assign(input,{type:'number',min,max,step});
+  input.setAttribute('aria-label',nome);
+  input.setAttribute('aria-description','Unità di misura: pixel');
+  const lab=E('label',nome),campo=E('span',null,'campo-pixel'),unita=E('span','px');
+  unita.setAttribute('aria-hidden','true');
+  const cifre=Math.max(...testiNumero(input).map(t=>t.length));
+  campo.style.setProperty('--larghezza-valore',cifre+'ch');
+  campo.append(input,unita);lab.append(campo);return lab;
+ }
  /* Un bottone che apre un menu largo quanto la voce più lunga del menu, ognuna nel suo font se ne ha uno
     ([testo, font css]), più il suo margine (dove sta anche il chevron). I font si caricano PRIMA di misurare:
     misurati col font di riserva sarebbero un'altra larghezza. */
@@ -74,5 +85,5 @@
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',misuraColori,{once:true});else misuraColori();
  document.fonts?.ready.then(misuraColori);
- return Object.assign(api,{taglia,conUnita,adattaMenu,misuraColori});
+ return Object.assign(api,{taglia,conUnita,numeroPx,adattaMenu,misuraColori});
 }));

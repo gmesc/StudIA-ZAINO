@@ -32,13 +32,16 @@
  * 18 novembre 2026). `:root:root` porta questa a (0,4,1). */
 :root:root select:not([multiple]):is(:not([size]),[size="1"]){padding-inline-end:var(--menu-chevron-spazio)!important}
 .tendina>.tlab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* La scelta dimensiona il campo chiuso fino al limite della sua superficie.
+/* La voce più larga dimensiona il campo chiuso fino al limite della sua superficie.
  * I select invisibili dei controlli con un’etichetta propria coprono tutto il pulsante. */
 :root select:where(:not([multiple],[data-menu-nativo],.tendina>select,.tipo-scelta>select)):is(:not([size]),[size="1"]){
- field-sizing:content;inline-size:fit-content;max-inline-size:min(100%,var(--menu-larghezza-max));box-sizing:border-box}
+ field-sizing:fixed;inline-size:max-content;max-inline-size:min(100%,var(--menu-larghezza-max));box-sizing:border-box}
 :root :is(.tendina,button.tbtn:has(>.menu-chevron)){column-gap:var(--menu-gap)}
 :root :where(.tendina,button:has(>.ui-documento),button.apre-menu){max-inline-size:min(100%,var(--menu-larghezza-max))}
 :root :is(.tendina>.tlab,button>.ui-documento){max-inline-size:calc(var(--menu-larghezza-max) - var(--menu-chevron-spazio) - var(--menu-pad-x));white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root :is(.tendina.viva:not(.tendina-icona),#zainoScegli,button:has(>.ui-documento)){
+ inline-size:16ch;justify-content:flex-start}
+:root :is(.tendina.viva:not(.tendina-icona),#zainoScegli,button:has(>.ui-documento))>:is(.tlab,.ui-documento){flex:1;text-align:start}
 .tendina::after{flex:none}
 
 /* La famiglia scelta si riconosce dal disegno, non da una dimensione ridotta.
@@ -102,3 +105,15 @@
 :root .menu-bolla>.menu-bolla-bordi>.tbtn::before{display:none!important}
 .menu-bolla-bordi>.tbtn[aria-checked=true]{box-shadow:inset 0 -2px currentColor}
 .menu-bolla-bordi .ui-icon{width:24px;height:24px}
+
+/* Misura in pixel con unità e frecce native. Il valore può cambiare senza spostare l’unità. */
+.campo-pixel{--frecce-numero:18px;--lato-numero:6px;position:relative;display:inline-flex;
+ width:calc(var(--larghezza-valore) + 2ch + .5em + var(--frecce-numero) + 2 * var(--lato-numero) + 2px);
+ font:400 var(--menu-field-fs)/1 var(--font-text),sans-serif;font-variant-numeric:tabular-nums}
+:root .campo-pixel>input{appearance:auto;box-sizing:border-box;width:100%;height:var(--ctl-h,40px);
+ margin:0;padding:0 var(--lato-numero);border:1px solid var(--line);border-radius:0;
+ background:var(--campo-fondo,var(--panel));color:var(--ink);font:inherit;font-variant-numeric:inherit;text-align:start}
+.campo-pixel>input::-webkit-inner-spin-button{opacity:1;width:var(--frecce-numero);margin:0}
+.campo-pixel>span{position:absolute;inset-block:0;inset-inline-start:calc(1px + var(--lato-numero) + var(--larghezza-valore) + .25em);
+ display:flex;align-items:center;pointer-events:none;color:var(--muted)}
+.campo-pixel:has(input:disabled)>span{opacity:.5}
