@@ -120,7 +120,7 @@
    controllo dell'app spostato in questa scheda: usciva tondo a 5px. */
 .zchat-settings .set-sec-h:not(:first-child) { margin-top:22px; }
 .zchat-settings .set-note { line-height:1.6; }
-.zchat-profile-actions { display:flex; align-items:end; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.zchat-profile-actions { display:flex; align-items:end; flex-wrap:wrap; gap:var(--spazio-campi); margin:12px 0; }
 .zchat-profile-actions>label { display:flex; flex-direction:column; gap:6px; font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--muted); min-width:min(230px,100%)!important; }
 .zchat-profile-actions select { width:100%; }
 .zchat-profile-actions>button { flex:none; margin-bottom:0; }
@@ -143,7 +143,7 @@
 .zchat-rename p { color:var(--muted); font-size:13px; line-height:1.5; }
 .zchat-rename label { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.12em; font-weight:700; color:var(--muted); margin-bottom:6px; }
 .zchat-rename input { width:100%; box-sizing:border-box; color:var(--ink); border:1px solid var(--line); padding:0 .6rem; font:14px/1.5 var(--font-text),var(--emoji-font),sans-serif; }
-.zchat-rename-actions { display:flex; justify-content:end; flex-wrap:wrap; gap:8px; margin-top:18px; }
+.zchat-rename-actions { display:flex; justify-content:end; flex-wrap:wrap; gap:var(--spazio-campi); margin-top:18px; }
 
 .zchat-sr { position:absolute!important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .zchat-window button:disabled,.zchat-settings button:disabled { opacity:.5; cursor:default; }
@@ -275,7 +275,7 @@
 /* Studio: una vista per attività e un solo scorrimento per split. */
 .zstudio-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.7rem; }
 .zstudio-heading h2 { margin:.35rem 0; }
-.zstudio-filters { display:flex; align-items:end; flex-wrap:wrap; gap:.7rem; }
+.zstudio-filters { display:flex; align-items:end; flex-wrap:wrap; gap:var(--spazio-campi); }
 .zstudio-filters label:first-child { flex:2 1 12rem; }
 .zstudio-filters label:last-child { flex:1 1 7rem; }
 .zstudio-filters label { margin:.5rem 0; }
@@ -285,7 +285,7 @@
 .zstudio-view>summary,#zragSearch>summary { list-style:none; }
 .zstudio-view>summary::-webkit-details-marker,#zragSearch>summary::-webkit-details-marker { display:none; }
 .zstudio-view,.zstudio #zragSearch { margin-top:0; }
-.zstudy-aids { display:flex; flex-wrap:wrap; align-items:flex-start; gap:.25rem 1.3rem; }
+.zstudy-aids { display:flex; flex-wrap:wrap; align-items:flex-start; gap:var(--spazio-campi); }
 .zstudy-aids details { margin-top:.3rem; }
 .zstudy-aids details[open] { flex-basis:100%; }
 #zstudyQuestion h3 { margin:.3rem 0 .65rem; }
@@ -308,9 +308,9 @@
 #zstudyFeedbackTitle:focus { outline:2px solid var(--focus); outline-offset:-2px; }
 
 /* In modifica le spunte affiancano il testo; fuori da modifica resta solo la matita. */
-.zstudy-editbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin-block:.5rem; }
+.zstudy-editbar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--spazio-campi); margin-block:.5rem; }
 .zstudy-editbar[hidden] { display:none; }
-.zstudio .zstudy-selection { display:inline-flex; flex-direction:row; flex:none; align-items:center; justify-content:center; gap:.5rem; min-width:28px; min-height:28px; margin:0; cursor:pointer; color:var(--teal-strong); }
+.zstudio .zstudy-selection { display:inline-flex; flex-direction:row; flex:none; align-items:center; justify-content:center; gap:var(--spazio-campi); min-width:28px; min-height:28px; margin:0; cursor:pointer; color:var(--teal-strong); }
 .zstudio .zstudy-selection input { width:1em; height:1em; padding:0; margin:0; accent-color:var(--teal-strong); }
 .zstudy-card-group>ul { margin-inline-start:calc(var(--tb-pad-x) + 1.4em); }
 .zstudy-card-group>summary>.zstudy-selection { margin-inline-start:auto; }

@@ -25,7 +25,7 @@
 #tuningPane button:disabled{opacity:.45;cursor:default}
 #tuningPane button:not(:disabled):active{background:var(--hover)}
 .tuning-tipi .tbtn[aria-pressed=true]{background:var(--teal-strong);color:var(--panel)}
-.tuning-filtri{display:flex;align-items:end;flex-wrap:wrap;gap:16px;padding:0 24px 8px}
+.tuning-filtri{display:flex;align-items:end;flex-wrap:wrap;gap:var(--spazio-campi);padding:0 24px 8px}
 #tuningPane label{display:grid;gap:4px;font-size:12px;line-height:1.4;min-width:0}
 #tuningPane :is(input,select){box-sizing:border-box;min-width:0;width:100%;height:var(--ctl-h);font:inherit;color:var(--ink);border:1px solid var(--line);padding:4px 8px}
 #tuningPane input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal-strong)}
@@ -46,7 +46,7 @@
 #tuningPane [hidden]{display:none!important}
 @media(max-width:850px){
  .tuning-testa{padding:16px;align-items:start;flex-direction:column}
- .tuning-filtri{padding:0 16px 8px;gap:8px}
+ .tuning-filtri{padding:0 16px 8px;gap:var(--spazio-campi)}
  .tuning-gallery{padding:16px}
 }
 /* La galleria gestisce la raccolta. I comandi d’aspetto vivono nella finestra demo. */
@@ -66,7 +66,7 @@
 .tuning-finestra>output:empty{display:none}
 .tuning-identita{flex:none;border-bottom:1px solid var(--line);padding:8px 16px;font-size:13px}
 .tuning-identita summary{cursor:pointer}
-.tuning-identita label{display:inline-grid;gap:4px;margin:8px 16px 8px 0}
+.tuning-identita label{display:inline-grid;gap:4px;margin:var(--spazio-campi) var(--spazio-campi) var(--spazio-campi) 0}
 .tuning-identita input{color:var(--ink);border:1px solid var(--line);padding:4px 8px;font:inherit;max-width:220px}
 .tuning-finestra :is(button,input,summary):focus-visible,.tuning-menu button:focus-visible{outline:2px solid var(--teal-strong);outline-offset:2px}
 .tuning-menu:popover-open{display:block}
@@ -81,7 +81,7 @@
 
 .tuning-sfondo{margin:auto;inset:0;width:min(660px,calc(100vw - 32px));max-height:calc(100vh - 32px);box-sizing:border-box;overflow:auto;padding:24px;border:1px solid var(--line);background:var(--panel);color:var(--ink);isolation:isolate}
 .tuning-sfondo h2{font-size:20px;margin:0 0 16px}.tuning-sfondo p{font-size:13px;line-height:1.5;max-width:65ch}
-.tuning-sfondo-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.tuning-sfondo-campi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--spazio-campi);margin:16px 0}
 .tuning-sfondo label{display:grid;gap:4px;font-size:13px}.tuning-sfondo :is(input,select){min-width:0;width:100%;box-sizing:border-box;padding:8px;color:var(--ink);border:1px solid var(--line);font:inherit}
 .tuning-sfondo-preview{aspect-ratio:16/9;background-color:var(--bg);border:1px solid var(--line);display:grid;place-items:center;background-position:center;background-repeat:no-repeat}
 .tuning-sfondo-preview span{padding:8px 16px;background:var(--panel);color:var(--ink)}
@@ -101,7 +101,9 @@
 /* Le tre righe del layout, tutte di numeri (65 px l'una), ci stanno intere nell'area solo con 6 px fra le righe e 12 in
    alto: con 12 e 16, come nelle mappe, sforavano di 8 px (misurato il 18 novembre 2026). */
 .tuning-finestra .tuning-preset-corpo>.squig-campi{display:flex;flex-direction:column;gap:6px;padding-top:12px}
-.tuning-finestra .tuning-preset-corpo .squig-riga{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,max-content));justify-content:center;gap:8px 12px;align-items:end}
+.tuning-finestra .tuning-preset-corpo .squig-riga{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,max-content));justify-content:center;gap:var(--spazio-campi);align-items:end}
+/* Le righe dei parametri compatti seguono la misura dei campi; le zone del layout condividono le colonne. */
+.tuning-finestra .tuning-preset-corpo .squig-riga:not(:has(>.tuning-titoletto-riga)){display:flex;flex-wrap:wrap}
 /* Ogni campo è largo quanto il suo contenuto, dall'inizio della colonna: i bottoni d'icona (allineamento, posizione) non si allargano. */
 .tuning-finestra .tuning-preset-corpo .squig-riga>*{justify-self:start;max-width:100%}
 /* Lo schema dei riquadri di una disposizione, più grande che nella scheda «Disposizione»: 16:9 come la slide. */

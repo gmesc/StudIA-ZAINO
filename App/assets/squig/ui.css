@@ -3,7 +3,7 @@
 .squig-aiuto,.squig-dialog small{font-size:13px;color:var(--muted)}
 .squig-corpo{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;min-height:0;flex:1}
 .squig-elenco,.squig-proprieta{overflow:auto;min-width:0;padding:2px 6px 8px 2px}
-.squig-filtri{display:flex;gap:8px;margin-bottom:12px}.squig-filtri label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}.squig-filtri label:first-child{flex:1}.squig-filtri input{min-width:0;width:100%;box-sizing:border-box}
+.squig-filtri{display:flex;gap:var(--spazio-campi);margin-bottom:12px}.squig-filtri label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}.squig-filtri label:first-child{flex:1}.squig-filtri input{min-width:0;width:100%;box-sizing:border-box}
 /* La galleria è UNA colonna, un componente per riga (richiesta dell'utente, 17 novembre 2026), e ogni riga è COMPATTA:
    l'anteprima a sinistra (168×88) e il nome a destra. Prima: tre colonne di schede alte 128 px con la miniatura di
    78 — e un nome che andava a capo («Floating action button» a 900 px) non ci stava: 137 px in 126, tagliato. Poi, in
@@ -24,9 +24,9 @@
 /* L'anteprima prende lo spazio che le opzioni, compattate su righe, non usano più: 200 px al minimo, poi cresce. */
 .squig-proprieta>.squig-anteprima{flex:1 1 200px;min-height:200px}
 .squig-anteprima{height:auto;padding:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:6px;margin:12px 0}
-.squig-campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.squig-campi{display:grid;grid-template-columns:1fr 1fr;gap:var(--spazio-campi)}
 /* Le opzioni brevi stanno su una riga sola (Larghezza e Altezza; Tratto e testo, Contorno, Carta; Spessore, Irregolarità, Ridisegna); a finestra stretta vanno a capo. */
-.squig-riga{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.squig-riga>*{flex:1 1 96px;min-width:0}
+.squig-riga{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:var(--spazio-campi);align-items:flex-end}.squig-riga>*{flex:0 1 auto;max-width:100%;min-width:0}
 .squig-riga>.squig-ridisegna{flex:0 0 auto}.squig-campi>.squig-campo-largo{grid-column:1/-1}
 /* I bottoni colore hanno l'altezza dei campi accanto (--ctl-h), così le righe con una tendina restano allineate. */
 .squig-campi .zaino-colore.tbtn{height:var(--ctl-h)}

@@ -22,4 +22,4 @@
 .zaino-righelli-velo{position:absolute;inset:0;z-index:5}
 .zaino-righelli-velo[data-gesto=x]{cursor:ew-resize}.zaino-righelli-velo[data-gesto=y]{cursor:ns-resize}.zaino-righelli-velo[data-gesto=origine]{cursor:move}
 .zaino-guida-valore{position:absolute;z-index:6;pointer-events:none;padding:2px 6px;border-radius:4px;background:var(--ink);color:var(--panel);font-size:11px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.zaino-righelli-menu{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.zaino-righelli-menu{display:flex;flex-direction:column;gap:var(--spazio-campi);padding:10px 12px}

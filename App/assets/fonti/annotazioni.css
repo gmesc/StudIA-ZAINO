@@ -19,13 +19,13 @@
 .pdf-segni-bubble-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .pdf-segni-bubble-head strong{font-size:var(--tbig-fs,14px)}
 .pdf-segni-bubble-head>.tbtn,.pdf-segni-bubble-azioni>.tbtn{min-width:var(--tb-min);width:var(--tb-min);padding:0}
-.pdf-segni-campi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pdf-segni-campi{display:grid;grid-template-columns:1fr 1fr;gap:var(--spazio-campi)}
 .pdf-segni-campo{min-width:0;display:flex;flex-direction:column;gap:4px}
 .pdf-segni-campo>span{font-size:var(--tb-fs,12px);font-weight:600}
 .pdf-segni-campo>.tbtn{height:var(--tb-h);padding:0 4px;gap:4px;border:1px solid var(--line);width:100%;justify-content:space-between;text-transform:none;letter-spacing:normal;font-size:var(--tb-fs,12px)}
 .pdf-segni-colore span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pdf-segni-bubble>small{display:block;font-size:var(--tb-fs,12px);color:var(--muted);margin-top:8px}
-.pdf-segni-bubble-azioni{display:flex;justify-content:flex-end;margin-top:4px;gap:8px}
+.pdf-segni-bubble-azioni{display:flex;justify-content:flex-end;margin-top:4px;gap:var(--spazio-campi)}
 .pdf-segni-opzioni:popover-open{display:flex;flex-direction:column;gap:4px}
 .pdf-segni-opzioni>.tbtn{gap:8px;justify-content:flex-start;text-transform:none;letter-spacing:normal;font-size:var(--tb-fs,12px)}
 .pdf-segni-opzioni.pdf-segni-forme:popover-open{flex-direction:row;gap:4px}

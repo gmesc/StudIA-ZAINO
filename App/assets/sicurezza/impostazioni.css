@@ -1,6 +1,6 @@
 .sicurezza-section + .sicurezza-section { margin-top:1.5rem; }
 .sicurezza-section > .set-sec-h { padding:.5em var(--tb-pad-x); color:var(--teal-strong); }
-.sicurezza-azioni { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin:.5rem 0 1rem; }
+.sicurezza-azioni { display:flex; flex-wrap:wrap; align-items:center; gap:var(--spazio-campi); margin:.5rem 0 1rem; }
 .sicurezza-azioni label { display:flex; align-items:center; gap:.4rem; cursor:pointer; }
 .sicurezza-azioni input { accent-color:var(--teal-strong); }
 #sicurezzaSettings .tbtn[aria-disabled="true"] { opacity:.55; }

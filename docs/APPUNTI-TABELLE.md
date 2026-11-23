@@ -114,6 +114,8 @@ Stile riusa i temi **Essenziale, Leggibile e Lavagna** del catalogo di PRESENTA,
 
 G/C/S impostano lo stile dell’intera tabella; **Grassetto nella cella**, **Corsivo nella cella** e **Codice nella cella** inseriscono invece i delimitatori Markdown intorno alla selezione della cella attiva (oppure al cursore, senza selezione). Codice usa il carattere monospaziato. I pulsanti di formato sono quadrati e il separatore coincide con il bordo del pulsante successivo, anche in PRESENTA.
 
+In tutta l’app i campi che regolano la stessa funzione usano `--spazio-campi` (4 px) tra controlli adiacenti e tra le righe quando il gruppo va a capo. I pulsanti di formattazione con divisore restano a filo.
+
 Il contratto condiviso `interfaccia/tendine.css` allinea tendine e bottoni che aprono menu con un rientro di 4 px, compresi i select nativi di macOS. Nei campi tipografici il nome del font usa 14 px come Peso e Dimensione: viene troncato con ellissi senza rimpicciolire il testo. Font e Peso conservano il nome completo nel tooltip. I controlli dei bubble mantengono la propria scala compatta.
 
 Bordi offre righe/griglia/nessuno, tratto continuo/tratteggiato/puntinato, spessore e colore. Colore regola testo, fondo e intestazione. I dati passano nel Markdown e negli export; Word usa il proprio motore di impaginazione e deve avere disponibile il font scelto. I pesi intermedi delle famiglie variabili sono resi nel DOCX mediante normale/grassetto, come nelle formattazioni Word standard.

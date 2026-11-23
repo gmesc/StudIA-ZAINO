@@ -27,10 +27,10 @@
    (--comando-selezionato-bg, --comando-ink: comandi.css), con un peso che vince. */
 :root .note-tabella-dialog .note-tabella-sezioni>.tbtn[role=tab][aria-selected=true]{background:var(--comando-selezionato-bg);color:var(--comando-ink)}
 .note-tabella-opzioni{flex:none;max-height:35vh;overflow:auto}
-.note-tabella-opzioni .presenta-tipografia{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
+.note-tabella-opzioni .presenta-tipografia{display:flex;flex-wrap:wrap;align-items:end;gap:var(--spazio-campi)}
 .note-tabella-opzioni .presenta-formati{padding:0;border:0;min-height:var(--tb-h)}
 .note-tabella-opzioni input[type=color]{width:100%;height:var(--tb-h);padding:4px}
-.note-tabella-opzioni .presenta-campo{min-width:64px}
+.note-tabella-opzioni .presenta-campo{min-width:0}
 .note-tabella-intestazione{display:flex;align-items:center;gap:8px}
 .note-tabella-formati-cella{padding:8px 0 0;margin:0;border:0}
 .note-tabella-celle{margin:0;flex:1;min-height:80px;max-height:54vh;padding:4px}
@@ -62,12 +62,10 @@
 /* ⚠️ Nessuna larghezza imposta ai <select>: «Peso» stava largo 168 px in una casella di 112, sotto
    «Dimensione», col chevron coperto (settima prova a mano). Ognuno ha la larghezza del suo campo. */
 .note-tabella-dialog .note-tabella-opzioni select{text-transform:none;letter-spacing:normal;font-size:14px}
-/* Tra Bordi e Tratto restano 4 dei 6 px della riga. L'etichetta segue la larghezza del controllo. */
-.note-tabella-opzioni .presenta-tipografia>.note-tabella-modo-bordi{min-inline-size:0;margin-inline-end:-2px}
 /* Il campo Bordi riserva lo spazio della voce più lunga anche quando è selezionata la più corta. */
 .note-tabella-dialog .note-tabella-opzioni .note-tabella-modo-bordi>select{field-sizing:fixed;inline-size:max-content}
 /* «Colonne uguali» e la sua spiegazione su una riga sola, all'altezza dei campi. */
-.note-tabella-uguali{display:flex;align-items:center;gap:12px;min-height:var(--tb-h)}
+.note-tabella-uguali{display:flex;align-items:center;gap:var(--spazio-campi);min-height:var(--tb-h)}
 .note-tabella-uguali .note-tabella-nota{align-self:auto}
 /* «Senza colore»: un riquadro bianco con una diagonale rossa, nel campione della cella e come
    primo campione della tavolozza (che il dialogo apre al suo interno). */
@@ -90,13 +88,13 @@
 .note-tabella-cella-attiva{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:0;padding:0;border:0}
 .note-tabella-cella-attiva+.note-tabella-cella-attiva{padding-top:10px;border-top:1px solid var(--line)}
 .note-tabella-cella-attiva>strong{font-size:12px;font-weight:700}
-.note-tabella-cella-attiva>.presenta-tipografia{align-items:end;gap:12px}
+.note-tabella-cella-attiva>.presenta-tipografia{align-items:end}
 /* «Applica a»: lo stesso blocco ovunque. Il titoletto come quello di un campo; i bottoni come
    tutti i bottoni a parola di ZAINO, SENZA bordo (solo il fondo al passaggio), e il primo arretra
    del suo rientro perché il suo testo stia sotto il titoletto. */
 .note-tabella-applica{display:flex;flex-direction:column;gap:2px}
 .note-tabella-titoletto{font-size:12px;font-weight:600}
-.note-tabella-applica-bottoni{display:flex;flex-wrap:wrap;gap:4px}
+.note-tabella-applica-bottoni{display:flex;flex-wrap:wrap;gap:var(--spazio-campi)}
 .note-tabella-dialog .note-tabella-applica-bottoni>.tbtn{margin:0}
 .note-tabella-dialog .note-tabella-applica-bottoni>.tbtn::before{content:none}
 .note-tabella-nota{margin:0}
@@ -165,9 +163,6 @@
 .note-tabella-dialog input[aria-invalid=true]{border-color:var(--err-ink,#b91c1c)}
 /* Distanza spenta (tratto continuo): più chiara del 40%, e non si clicca. */
 .note-tabella-misura.disattivo{opacity:.6;pointer-events:none}
-/* Comandi vicini: 6 px fra un campo e l'altro, MAI uno sopra l'altro (settima prova a mano: i margini
-   negativi per accostarli coprivano il chevron di «Peso» e il bordo di «Interlinea»). */
-.note-tabella-opzioni .note-tabella-cella-attiva>.presenta-tipografia,.note-tabella-opzioni .presenta-tipografia{gap:6px}
 /* ⚠️ Le righe della griglia alte quanto dicono: nel dialogo a misura fissa la griglia è più alta del
    suo contenuto, e senza `align-content:start` lo spazio in più si spartiva fra le righe — ogni riga
    si allungava, e un'altezza scritta (8,5 mm, 12 mm) non si vedeva. */

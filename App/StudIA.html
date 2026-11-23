@@ -402,7 +402,7 @@
   #zainoPop{ padding:.7rem; width:min(340px,92vw); }
   #zainoPop .zp-lab{ display:block; font-size:10px; text-transform:uppercase; letter-spacing:.12em;
     color:var(--muted); margin-bottom:.35rem; }
-  #zainoPop .zp-riga{ display:flex; gap:.35rem; align-items:center; }
+  #zainoPop .zp-riga{ display:flex; gap:var(--spazio-campi); align-items:center; }
   #zainoPop input{ flex:1; min-width:0; height:var(--tb-h); box-sizing:border-box;
     border:1px solid var(--line); background:var(--bg); color:var(--ink);
     padding:0 .5rem; font-size:13px; font-family:var(--font-text),var(--emoji-font),sans-serif; }
@@ -2144,7 +2144,7 @@
   /* La riga dei colori serve al menu della mappa E a quello sulla selezione:
      una tavolozza sola, scritta una volta. Restare sotto `.mapmenu` avrebbe
      voluto dire copiarla, e due righe di colori divergono al primo ritocco. */
-  .ctxmenu .ctx-colori{ display:flex; align-items:center; gap:.35rem; padding:.35rem .6rem .1rem; }
+  .ctxmenu .ctx-colori{ display:flex; align-items:center; gap:var(--spazio-campi); padding:.35rem .6rem .1rem; }
   .ctxmenu .ctx-col{ width:18px; height:18px; border:1px solid var(--line); cursor:pointer; padding:0; }
   .ctxmenu .ctx-col:hover{ box-shadow:var(--sh-3d); }
   .ctxmenu .ctx-col.nessuno{ background:var(--panel); position:relative; }
@@ -2152,7 +2152,7 @@
      Stessa famiglia dei bottoni di quel menu, ma con l'etichetta accanto: qui
      un campione da solo direbbe «giallo», non «in che modo». Il campione porta
      il tratto che rappresenta, così si sceglie guardando invece che provando. */
-  .ctxmenu .ctx-tratti{ display:flex; align-items:center; gap:.35rem; padding:.25rem .6rem .35rem; }
+  .ctxmenu .ctx-tratti{ display:flex; align-items:center; gap:var(--spazio-campi); padding:.25rem .6rem .35rem; }
   .ctxmenu .ctx-tratto{ display:flex; align-items:center; gap:.3rem; flex:1 1 0; justify-content:center;
     padding:.25rem .35rem; border:1px solid var(--line); background:var(--panel); color:var(--ink);
     font:inherit; font-size:11px; cursor:pointer; }
@@ -2198,7 +2198,7 @@
   .mvuota[hidden]{ display:none!important; }
 
   #mappaPop{ width:min(330px,92vw); padding:.7rem .8rem; }
-  #mappaPop .mriga{ display:flex; align-items:center; gap:.5rem; margin-bottom:.5rem; }
+  #mappaPop .mriga{ display:flex; align-items:center; gap:var(--spazio-campi); margin-bottom:.5rem; }
   #mappaPop .mriga > label{ flex:0 0 8.6rem; font-size:11px; color:var(--muted);
     text-transform:uppercase; letter-spacing:.08em; }
   #mappaPop input[type=range]{ flex:1; min-width:0; }
@@ -2487,11 +2487,11 @@
   .set-tab[aria-selected="true"]{ color:var(--ink); background:color-mix(in srgb, var(--teal) 12%, var(--panel));
     box-shadow:inset 0 -3px 0 var(--teal-strong); }
   .set-pane[hidden]{ display:none; }
-  .setgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.7rem; }
+  .setgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--spazio-campi); }
   .setgrid label{ display:flex; flex-direction:column; gap:.25rem; font-size:11px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); }
   .setgrid select{ width:100%; text-transform:none; letter-spacing:0; font-weight:400; height:var(--ctl-h); }
-  .chipset{ display:flex; flex-wrap:wrap; gap:.4rem; }
+  .chipset{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); }
   .chipset label{ display:inline-flex; align-items:center; gap:.35rem; border:1px solid var(--line);
     padding:.35rem .6rem; font-size:12px; cursor:pointer; background:var(--panel); }
   .chipset label:hover{ background:var(--hover); }
@@ -2521,13 +2521,13 @@
   .pa-body code{ font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:12px;
     background:var(--hover); padding:.1rem .3rem; }
   /* la riga d'esito: si legge dal colore prima che dal testo */
-  .pa-riga{ display:flex; gap:.6rem; align-items:flex-start; border:1px solid var(--line); border-left-width:3px;
+  .pa-riga{ display:flex; gap:var(--spazio-campi); align-items:flex-start; border:1px solid var(--line); border-left-width:3px;
     padding:.65rem .8rem; margin:0 0 .8rem; font-size:13px; line-height:1.55; }
   .pa-riga.ok{ border-left-color:var(--teal-strong); background:color-mix(in srgb, var(--teal) 8%, var(--panel)); }
   .pa-riga.warn{ border-left-color:var(--yellow-strong); background:color-mix(in srgb, var(--yellow) 14%, var(--panel)); }
   .pa-riga.info{ border-left-color:var(--blue-strong); background:color-mix(in srgb, var(--blue) 8%, var(--panel)); }
   .pa-riga .pa-ico{ flex:0 0 auto; font-family:var(--emoji-font),sans-serif; }
-  .pa-cmd{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .pa-cmd{ display:flex; gap:var(--spazio-campi); align-items:center; flex-wrap:wrap; }
   .pa-key{ display:flex; flex-direction:column; gap:.3rem; font-size:11px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); margin:.9rem 0 0; }
   /* Il campo non ha una famiglia sua: fra i token non c'è un monospaziato, e la dichiarazione che
@@ -2549,7 +2549,7 @@
   .wz-body input[type=text], .wz-body input[type=number], .wz-body select, .wz-body textarea{ border:1px solid var(--line); color:var(--ink);
     padding:.55rem .6rem; font-size:14px; font-family:var(--font-text),var(--emoji-font),sans-serif; text-transform:none; letter-spacing:0; font-weight:400; }
   /* le leve di forma del passo «Opzioni»: menu corti, in griglia, tutti alla stessa altezza */
-  .wz-leve{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:.5rem .8rem; margin:.2rem 0 1rem; }
+  .wz-leve{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:var(--spazio-campi); margin:.2rem 0 1rem; }
   .wz-leve label.f{ margin-bottom:0; }
   /* Il piede del wizard è una barra girata, come quello del modale Video. Delle
      quattro regole di `.wz-btn` (normale, hover, spento, «primary») non resta
@@ -2570,7 +2570,7 @@
   .wz-rip{ border:1px solid var(--line); background:var(--panel); cursor:pointer; font-size:10px; font-weight:700;
     padding:.15rem .4rem; color:var(--ink); font-family:inherit; }
   .wz-rip:hover{ background:var(--hover); }
-  .wz-chips{ display:flex; flex-wrap:wrap; gap:.4rem; }
+  .wz-chips{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); }
   .wz-chips label{ display:inline-flex; align-items:center; gap:.35rem; border:1px solid var(--line); padding:.35rem .6rem; font-size:12px; cursor:pointer; }
   .wz-chips label:hover{ background:var(--hover); }
   /* editor dell'indice (step 3) */
@@ -2634,7 +2634,7 @@
   .riq-riga:last-child{ border-bottom:0; }
   .riq-campione{ margin:0; }
   .riq-campione .uc-body{ font-size:13px; color:var(--muted); }
-  .riq-campi{ display:flex; align-items:center; gap:.4rem; }
+  .riq-campi{ display:flex; align-items:center; gap:var(--spazio-campi); }
   .riq-et{ width:9rem; height:var(--tb-h); box-sizing:border-box; border:1px solid var(--line);
     background:var(--bg); color:var(--ink); padding:0 .5rem; font-size:13px;
     font-family:var(--font-text),var(--emoji-font),sans-serif; }
@@ -2741,7 +2741,7 @@
   /* la testata dei crediti: chi siamo, e i due bottoni che servono davvero */
   .cred-top{ padding:.9rem 1.1rem; border-bottom:1px solid var(--line); font-size:12px; line-height:1.6; }
   .cred-top b{ font-size:13px; }
-  .cred-azioni{ display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.6rem; }
+  .cred-azioni{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); align-items:center; margin-top:.6rem; }
   .cred-cerca{ flex:1 1 220px; min-width:180px; }
   /* gli obblighi: la parte che si legge prima di ridistribuire */
   .cred-obb{ margin:0; padding:.2rem 0 .6rem; list-style:none; }
@@ -2814,8 +2814,9 @@
      attaccati, e la barretta `.tbsep` dove cambia il mestiere. Il `gap` di
      mezzo rem che c'era prima staccava ogni bottone dal vicino, che è
      esattamente ciò che il token ha smesso di fare nelle barre degli split. */
+  .setrow:has(> :is(input,select,label,.tendina)){gap:var(--spazio-campi)}
   .setrow{ display:flex; flex-wrap:wrap; gap:0 0; row-gap:var(--tb-bar-rowgap); align-items:center; }
-  .setrow > label, .setrow > select, .setrow > .set-note{ margin-left:.5rem; }
+  .setrow > .set-note{ margin-left:.5rem; }
   /* ⚠️ Un bottone di barra è NUDO, e nelle barre funziona perché la barra è una
      superficie: fondo `--panel` sopra il `--bg` della pagina, una linea sotto.
      Dentro le impostazioni la superficie è già `--panel`, quindi un bottone
@@ -2826,7 +2827,7 @@
   .setrow:not(:empty), .set-dash{ width:fit-content; max-width:100%;
     background:var(--hover); border:1px solid var(--line-weak); }
   .set-sec-h{ font-size:11px; text-transform:uppercase; letter-spacing:.16em; color:var(--muted); font-weight:700; margin:.1rem 0 .8rem; }
-  .keyrow{ display:flex; align-items:center; gap:.6rem; padding:.55rem 0; border-bottom:1px solid var(--line-weak); }
+  .keyrow{ display:flex; align-items:center; gap:var(--spazio-campi); padding:.55rem 0; border-bottom:1px solid var(--line-weak); }
   .keyrow:last-child{ border-bottom:0; }
   .keyrow .kr-dot{ width:9px; height:9px; border-radius:50%; background:var(--line); flex:0 0 auto; }
   .keyrow.set .kr-dot{ background:var(--teal-strong); }
@@ -2838,7 +2839,7 @@
      due bottoni di una riga di chiave. Adesso sono `.tbtn` (+ `.acc` quello che
      salva) e le classi `kr-*` restano solo come appiglio per il JS. */
   .set-note{ font-size:11px; color:var(--muted); margin-top:.9rem; line-height:1.55; }
-  .vaultrow{ display:flex; align-items:center; gap:.7rem; }
+  .vaultrow{ display:flex; align-items:center; gap:var(--spazio-campi); }
   .vaultrow .vr-path{ flex:1; min-width:0; font-size:12px; color:var(--ink); background:var(--hover); border:1px solid var(--line);
     padding:.5rem .6rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl; text-align:left; }
   .vaultrow .tbtn{ flex:0 0 auto; }
@@ -2991,7 +2992,7 @@
   #composer .nome, #composer th, .wz-body code, .wz-body button, .wz-body label.f{ hyphens:none; -webkit-hyphens:none; }
   #composer{ position:fixed; inset:0; z-index:240; background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
   #composer[hidden]{ display:none!important; }
-  .cmp-top{ display:flex; flex-wrap:wrap; gap:.5rem .7rem; align-items:center; padding:.5rem 1.1rem;
+  .cmp-top{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); align-items:center; padding:.5rem 1.1rem;
     border-bottom:1px solid var(--line); background:var(--bg); flex:0 0 auto; }
   .cmp-top .tbtn{ white-space:nowrap; }
   .cmp-brand{ display:flex; align-items:baseline; gap:.5rem; margin-right:auto; min-width:0; }
