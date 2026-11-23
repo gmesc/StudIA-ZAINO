@@ -13,7 +13,7 @@
   })}));
   if(p.tipo==='slide')d=M.applica(d,{tipo:'stilePresentazione',slideId:d.stacks[0].slides[0].id,tema:{...p.stile,nome:p.nome},community:true,tutte:true});
   else for(const pos of M.posizioni(d))pos.slide.blocks=pos.slide.blocks.map(b=>b.type==='navbar'?S.bloccoNavbar(b,p.stile):b);
-  return M.esigi(d);
+  d.schemaVersion=M.versione(d);return M.esigi(d);
  }
  /* La navbar della demo sta AL CENTRO della slide (richiesta dell'utente del 18 novembre 2026: «metti la navbar al
     centro dello schermo con lo sfondo visibile a schermo intero»), larga se orizzontale e alta se verticale. Il

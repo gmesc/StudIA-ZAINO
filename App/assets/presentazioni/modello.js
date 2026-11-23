@@ -6,7 +6,7 @@
 
  // La versione minima dipende dai campi realmente salvati. Un lettore più
  // vecchio riconosce una versione futura prima di normalizzare i dati.
- const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -29,6 +29,7 @@
  const GRAFICA_NAVBAR=Object.freeze({tratto:'regolare',markerSize:32,gap:8,line:{width:4,color:null,opacity:.25},separator:{width:1,color:null,opacity:.25,enabled:false},border:{width:1,color:null,opacity:1},background:{color:null,opacity:0},activeBackground:{color:null,opacity:.15},activeTextColor:null,activeGraphicColor:null,activeBorderOpacity:1,activeLineOpacity:1});
  function graficaNavbar(v={}){
   const g=Object.fromEntries(Object.entries(GRAFICA_NAVBAR).map(([k,base])=>[k,base&&typeof base==='object'?{...base,...v[k]}:v[k]??base]));
+  if(v.stepExtra>0)g.stepExtra=v.stepExtra;
   // Le navbar precedenti concatenavano tre opacità: si conserva la resa, poi ogni parte è indipendente.
   const opacita=v.activeGraphicOpacity??1;g.activeBorderOpacity=v.activeBorderOpacity??g.border.opacity*opacita;g.activeLineOpacity=v.activeLineOpacity??opacita;g.activeBackground.opacity*=opacita;
   g.separator.enabled=v.separator?.enabled??(v.separator?.width??0)>0;if(!g.separator.width)g.separator.width=1;
@@ -36,10 +37,11 @@
  }
  function graficaNavbarValida(v){
   const colore=c=>c===null||typeof c==='string'&&/^#[a-fA-F0-9]{6}$/.test(c),numero=(n,max)=>Number.isFinite(n)&&n>=0&&n<=max;
-  return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,n])=>k==='tratto'?['regolare','squig'].includes(n):['activeTextColor','activeGraphicColor'].includes(k)?colore(n):['activeGraphicOpacity','activeBorderOpacity','activeLineOpacity'].includes(k)?numero(n,1):k==='markerSize'?numero(n,80)&&n>=12:k==='gap'?numero(n,32):['line','separator','border','background','activeBackground'].includes(k)&&!!n&&typeof n==='object'&&!Array.isArray(n)&&Object.entries(n).every(([p,x])=>p==='color'?colore(x):p==='opacity'?numero(x,1):p==='enabled'?k==='separator'&&typeof x==='boolean':p==='width'&&['line','separator','border'].includes(k)&&numero(x,16)));
+  return !!v&&typeof v==='object'&&!Array.isArray(v)&&Object.entries(v).every(([k,n])=>k==='tratto'?['regolare','squig'].includes(n):['activeTextColor','activeGraphicColor'].includes(k)?colore(n):['activeGraphicOpacity','activeBorderOpacity','activeLineOpacity'].includes(k)?numero(n,1):k==='markerSize'?numero(n,80)&&n>=12:k==='gap'?numero(n,32):k==='stepExtra'?Number.isInteger(n)&&n>=1&&n<=960:['line','separator','border','background','activeBackground'].includes(k)&&!!n&&typeof n==='object'&&!Array.isArray(n)&&Object.entries(n).every(([p,x])=>p==='color'?colore(x):p==='opacity'?numero(x,1):p==='enabled'?k==='separator'&&typeof x==='boolean':p==='width'&&['line','separator','border'].includes(k)&&numero(x,16)));
  }
  function graficaNavbarCSS(v={},coloreTesto){
   if(!graficaNavbarValida(v))throw Error('Grafica della navbar non valida.');const g=graficaNavbar(v),out=['--nav-marker:'+g.markerSize+'px','--nav-gap:'+g.gap+'px','--nav-active-border-opacity:'+g.activeBorderOpacity,'--nav-active-line-opacity:'+g.activeLineOpacity,'--nav-active-text:'+(g.activeTextColor||'inherit'),'--nav-active-graphic:'+(g.activeGraphicColor||'currentColor')];
+  if(g.stepExtra)out.push('--nav-extra:'+g.stepExtra+'px');
   for(const k of ['line','separator','border','background','activeBackground']){const n=g[k],nome=k==='activeBackground'?'active-bg':k==='background'?'bg':k;out.push('--nav-'+nome+'-color:'+(n.color||(k==='activeBackground'?'var(--nav-active-graphic,currentColor)':k==='separator'&&coloreTesto?coloreTesto:'currentColor')),'--nav-'+nome+'-opacity:'+n.opacity);if(n.width!==undefined)out.push('--nav-'+nome+'-width:'+(k==='separator'&&!n.enabled?0:n.width)+'px');}
   return out.join(';');
  }
@@ -57,7 +59,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -69,10 +71,11 @@
   let minima=VERSIONE;
   const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
   for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
-   if(slide.notes?.lineHeight!==undefined)return VERSIONE_INTERLINEA;
+   if(slide.notes?.lineHeight!==undefined)minima=VERSIONE_INTERLINEA;
    if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
-    if(blocco.drawing?.drawably?.proprieta?.interlinea!==undefined||blocco.drawing?.squig?.proprieta?.interlinea!==undefined)return VERSIONE_INTERLINEA;
+    if(blocco.style?.navbar?.stepExtra!==undefined)return VERSIONE_ESTENSIONE_NAVBAR;
+    if(blocco.drawing?.drawably?.proprieta?.interlinea!==undefined||blocco.drawing?.squig?.proprieta?.interlinea!==undefined)minima=VERSIONE_INTERLINEA;
     if(metadatiNuovi(blocco)||(Array.isArray(blocco.items)&&blocco.items.some(metadatiNuovi)))minima=Math.max(minima,VERSIONE_ENFASI_E_TITOLI);
     if(blocco.tabella!==undefined||senzaColore(blocco))minima=Math.max(minima,VERSIONE_TABELLE);
    }

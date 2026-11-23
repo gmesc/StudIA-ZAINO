@@ -74,10 +74,10 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.equal(await c.val(riga(mia)+'.pacchetto.stile.pesoNodo'),800);
   await click('.tuning-tipi [data-tipo=navbar]');const steps=await c.val(riga('navbar-steps')+'.pacchetto');await clona('navbar-steps');await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===3');
   // La navbar si prova su un giro: una slide principale e due di approfondimento (18 novembre 2026).
-  A.equal(await c.val(W+'.ZainoPresenta.documento.stacks.length'),1);await input('[aria-label="Diametro dei cerchi"]',48);await foto('tuning-navbar');await salva();
+  A.equal(await c.val(W+'.ZainoPresenta.documento.stacks.length'),1);await input('[aria-label="Diametro dei cerchi"]',48);await input('[aria-label="Estensione dello step"]',80);await foto('tuning-navbar');await salva();
   const nav=await c.val(dalNome(steps.nome+' (copia)')+'?.id');A.equal(await c.val(riga(nav)+'.pacchetto.stile.grafica.markerSize'),48);A.deepEqual(await c.val(riga('navbar-steps')+'.pacchetto'),steps);
   // Riaperto: un cambio annullato con Annulla è ancora un cambio per la guardia; scartarlo lascia la raccolta com'era.
-  await apri(nav);await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===3');await input('[aria-label="Diametro dei cerchi"]',30);
+  await apri(nav);await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===3');A.equal(await c.val(W+'.document.querySelector(\'[aria-label="Estensione dello step"]\').value'),'80');await input('[aria-label="Diametro dei cerchi"]',30);
   await cronologia('z');await wait(W+'.document.querySelector(\'[aria-label="Diametro dei cerchi"]\').value==="48"');await rifiutaChiusura();
   await cronologia('y');await wait(W+'.document.querySelector(\'[aria-label="Diametro dei cerchi"]\').value==="30"');A.equal(await scarta(),1);A.equal(await c.val(riga(nav)+'.pacchetto.stile.grafica.markerSize'),48);
   await click('.tuning-tipi [data-tipo=slide]');const leggibile=await c.val(riga('slide-leggibile')+'.pacchetto');await clona('slide-leggibile');await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===9');await input('[aria-label="Dimensione testo"]',68);await foto('tuning-slide');for(const width of [700,390,1400]){await c.invia('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});await c.pausa(80);A(await c.val('document.querySelector(".tuning-finestra").scrollWidth<=innerWidth+1'));}await salva();

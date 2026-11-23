@@ -100,45 +100,68 @@
     },
     {
       "if": {
-        "properties": {
-          "tipo": {
-            "const": "mappa"
-          },
-          "stile": {
-            "anyOf": [
-              {
-                "required": [
-                  "pesoNodo"
-                ]
+        "anyOf": [
+          {
+            "properties": {
+              "tipo": {
+                "const": "mappa"
               },
-              {
-                "required": [
-                  "interlineaNodo"
-                ]
-              },
-              {
-                "required": [
-                  "allineamentoNodo"
-                ]
-              },
-              {
-                "required": [
-                  "pesoLink"
-                ]
-              },
-              {
-                "required": [
-                  "spessoreLink"
-                ]
-              },
-              {
-                "required": [
-                  "testoLink"
+              "stile": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "pesoNodo"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "interlineaNodo"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "allineamentoNodo"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "pesoLink"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "spessoreLink"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "testoLink"
+                    ]
+                  }
                 ]
               }
-            ]
+            }
+          },
+          {
+            "properties": {
+              "tipo": {
+                "const": "navbar"
+              },
+              "stile": {
+                "required": [
+                  "grafica"
+                ],
+                "properties": {
+                  "grafica": {
+                    "required": [
+                      "stepExtra"
+                    ]
+                  }
+                }
+              }
+            }
           }
-        }
+        ]
       },
       "then": {
         "properties": {
@@ -707,6 +730,11 @@
                 "regolare",
                 "squig"
               ]
+            },
+            "stepExtra": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 960
             }
           }
         },

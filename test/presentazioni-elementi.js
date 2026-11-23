@@ -39,6 +39,11 @@ const html=R.compila(d).html;assert(html.includes('1b/2'));assert(html.includes(
 assert.equal((html.match(/data-type="page-number" hidden/g)||[]).length,1);
 assert(M.sistema(s()).find(b=>b.id===numero.id).box.x===60,'Sistematica non sposta gli oggetti comuni');
 const nav=s().blocks.find(b=>b.type==='navbar');for(const variant of Object.keys(M.NAVBAR)){op({tipo:'blocco',blockId:nav.id,block:{...s().blocks.find(b=>b.id===nav.id),variant}});assert(R.compila(d).html.includes('data-variante="'+variant+'"'));}
+// L'estensione entra nel formato solo quando serve e viaggia anche nell'HTML.
+const estesa=M.applica(d,{tipo:'blocco',slideId:s().id,blockId:nav.id,block:{...nav,style:{...nav.style,navbar:{stepExtra:80}}}});
+assert.equal(estesa.schemaVersion,5);assert(V.validatePresentazione(estesa).ok);
+assert(R.compila(estesa).html.includes('--nav-extra:80px'));assert(!R.compila(d).html.includes('--nav-extra:'));
+assert(!M.graficaNavbarValida({stepExtra:-1}));assert(!M.graficaNavbarValida({stepExtra:961}));
 const gerarchia=M.copia(d);
 gerarchia.stacks[0].slides[1].title='Partenza · Osserva <qui>';
 gerarchia.stacks[0].slides[2].title='Alberi · radici';

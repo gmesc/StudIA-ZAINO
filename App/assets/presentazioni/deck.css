@@ -84,6 +84,7 @@ body{background:var(--bg);color:var(--ink)}
  display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.35em;align-items:baseline}
 .presenta-navbar[data-variante=progress] .presenta-step-numero,.presenta-step-madre{font-size:.76em}
 .presenta-step-dettaglio{grid-column:1/-1}
+.presenta-navbar[data-variante=progress] .presenta-step-titolo{max-width:100%}
 
 /* Colori indipendenti per testo attivo e segni, condivisi con miniature ed export. */
 .presenta-navbar{display:flex;gap:var(--nav-gap,8px);overflow:auto;max-width:100%;height:100%;max-height:100%;box-sizing:border-box;padding:6px;scrollbar-width:thin}
@@ -94,6 +95,15 @@ body{background:var(--bg);color:var(--ink)}
 .presenta-navbar button+button::before{content:"";position:absolute;left:calc(-.5 * var(--nav-gap,8px));top:10%;height:80%;border-left:var(--nav-separator-width,0px) solid var(--nav-separator-color,currentColor);opacity:var(--nav-separator-opacity,.25);pointer-events:none}
 .presenta-navbar[data-orientamento=vertical] button{flex:0 0 auto;max-width:none;width:100%;min-height:48px}
 .presenta-navbar[data-orientamento=vertical] button+button::before{left:0;top:calc(-.5 * var(--nav-gap,8px));width:100%;height:0;border-left:0;border-top:var(--nav-separator-width,0px) solid var(--nav-separator-color,currentColor)}
+/* Ogni step guadagna i pixel richiesti anche quando più step si dividono lo spazio disponibile. */
+.presenta-navbar-estesa[data-orientamento=horizontal] button{
+ --misura-auto:clamp(72px,calc((100% + var(--nav-gap)) / var(--nav-passi) - var(--nav-gap)),200px);
+ box-sizing:border-box;flex:0 0 calc(var(--misura-auto) + var(--nav-extra));max-width:none}
+.presenta-navbar-estesa[data-orientamento=vertical] button{
+ box-sizing:border-box;min-height:calc(48px + var(--nav-extra));
+ padding-block:calc(4px + var(--nav-extra)/2)}
+.presenta-navbar-estesa[data-orientamento=vertical] .presenta-step-titolo{
+ white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%}
 /* Il numero più lungo determina la misura minima comune: niente cifre a capo nei cerchi piccoli. */
 .presenta-navbar[data-variante=steps] .presenta-step-numero{box-sizing:border-box;border:var(--nav-border-width,1px) solid color-mix(in srgb,var(--nav-border-color,currentColor) calc(var(--nav-border-opacity,1) * 100%),transparent);background:color-mix(in srgb,var(--nav-bg-color,currentColor) calc(var(--nav-bg-opacity,0) * 100%),transparent);border-radius:50%;width:max(var(--nav-marker,32px),1.5em,calc(var(--nav-cifre,1) * 1ch + .6em + 2 * var(--nav-border-width,1px)));aspect-ratio:1;padding:0;white-space:nowrap;overflow-wrap:normal;line-height:1;display:grid;place-items:center}
 .presenta-navbar[data-variante=steps] button[aria-current] .presenta-step-numero{border-color:color-mix(in srgb,var(--nav-active-graphic,currentColor) calc(var(--nav-active-border-opacity,1) * 100%),transparent);background:color-mix(in srgb,var(--nav-active-bg-color,currentColor) calc(var(--nav-active-bg-opacity,.15) * 100%),transparent)}

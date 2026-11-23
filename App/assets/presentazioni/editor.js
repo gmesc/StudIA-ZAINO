@@ -567,7 +567,7 @@
   const nomiBrevi={activeTextColor:'Testo',text:'Testo',line:'Linea',border:'Bordo',activeBackground:'Sfondo',background:'Sfondo',separator:'Colore'};
   const box=E('div',null,'presenta-navbar-grafica'),g=M.graficaNavbar(block.style?.navbar),selezionato=statoColoriNavbar==='selected';
   function modificaGrafica(fn){const b=corrente();if(!b)throw Error('La selezione è cambiata. Riapri Aspetto.');const navbar=M.graficaNavbar(b.style?.navbar);fn(navbar);cambiaBlocco(b.id,{style:{...b.style,navbar}});}
-  function patch(key,prop,value){modificaGrafica(g=>{if(prop)g[key][prop]=value;else g[key]=value;});}
+  function patch(key,prop,value){modificaGrafica(g=>{if(prop)g[key][prop]=value;else if(key==='stepExtra'&&value===0)delete g.stepExtra;else g[key]=value;});}
   function aggiorna(focus){
    campiSlide();
    if(bubble?.classList.contains('presenta-navbar-bubble'))apriNavbarBubble();
@@ -577,9 +577,9 @@
     const contenuto=E('div',null,'presenta-navbar-opzioni'),titolo={colori:'Colori',dimensioni:block.variant==='progress'?'Linea':'Riquadri',separatori:'Separatori',intera:'Aspetto'}[key];
     box.append(sezioneNavbar(titolo,key,contenuto));return contenuto;
    }const d=E('details',null,'presenta-navbar-gruppo'),summary=E('summary',null,'tbtn'),contenuto=E('div',null,'presenta-navbar-opzioni');UiIcone.imposta(summary,'chevron-right');summary.append(E('span',nome));if(aiuto)summary.title=aiuto;d.dataset.pannello='navbar-'+key;d.open=key!=='separatori';d.append(summary,contenuto);box.append(d);return contenuto;}
-  function numero(nome,key,prop,min,max,dopo){const val=prop?g[key][prop]:g[key],percento=prop==='opacity'||key.endsWith('Opacity'),field=campo(nome,percento?Math.round(val*100):val,v=>{patch(key,prop,Number(v)/(percento?100:1));dopo?.(Number(v));},{tipo:'number',min,max,step:1}),input=field.querySelector('input');
+  function numero(nome,key,prop,min,max,dopo){const val=prop?g[key][prop]:(g[key]??0),percento=prop==='opacity'||key.endsWith('Opacity'),field=campo(nome,percento?Math.round(val*100):val,v=>{patch(key,prop,Number(v)/(percento?100:1));dopo?.(Number(v));},{tipo:'number',min,max,step:1}),input=field.querySelector('input');
    if(inTuning){
-    field.firstElementChild.textContent=percento?'Opacità':({markerSize:'Diametro',gap:'Distanza'})[key]||'Spessore';
+    field.firstElementChild.textContent=percento?'Opacità':({markerSize:'Diametro',gap:'Distanza',stepExtra:'Estensione'})[key]||'Spessore';
     field.append(ZainoCampi.misuraConUnita(input,percento?'%':'px'));
    }else{input.classList.add('presenta-percento');field.append(E('output',percento?'%':'px'));}
    if(key==='markerSize')field.title='Diametro minimo: i cerchi si allargano insieme quando serve spazio per il numero, senza mandarlo a capo.';
@@ -613,6 +613,9 @@
   }
   if(block.variant==='steps')misure.append(numero('Diametro dei cerchi','markerSize',null,12,80));
   misure.append(numero(block.variant==='progress'?'Spessore della linea':'Spessore del bordo',block.variant==='progress'?'line':'border','width',0,16),numero('Distanza tra gli step','gap',null,0,32));
+  const estensione=numero('Estensione dello step','stepExtra',null,0,960);
+  estensione.title='Spazio aggiunto a ogni step lungo la direzione della navbar. Con 0 px si usa la misura automatica.';
+  misure.append(estensione);
   const separatori=gruppo('Separatori tra gli step','separatori','Verticali nella navbar orizzontale, orizzontali nella navbar verticale.'),mostra=b('Mostra separatori',null,()=>{patch('separator','enabled',!g.separator.enabled);aggiorna('Mostra separatori');});mostra.setAttribute('aria-pressed',String(g.separator.enabled));separatori.append(mostra);
   if(inTuning||g.separator.enabled){
    const campiSeparatore=inTuning?E('fieldset',null,'presenta-separatore-campi'):separatori;
