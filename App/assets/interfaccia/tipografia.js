@@ -13,8 +13,8 @@
  };
  function iconaBordi(v){return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+segniBordi[v]+'</svg>';}
  function iconaFreccia(v){
-  // Stessi estremi e simmetria centrale rispetto a (12,12) per tutti e tre i tratti.
-  const tracciato={curva:'M3 20C3 6 21 18 21 4',dritto:'M3 20L21 4',orto:'M3 20H12V4H21'}[v];
+  // Ogni tratto è simmetrico rispetto al centro (12,12) del bottone.
+  const tracciato={curva:'M3 20C3 6 21 18 21 4',dritto:'M3 20L21 4',orto:'M4 3V12H20V21'}[v];
   return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+tracciato+'"/></svg>';
  }
  const valoriInterlinea=[[1,'Compatta · 1'],[1.15,'Stretta · 1,15'],[1.4,'Normale · 1,4'],[1.6,'Ampia · 1,6'],[2,'Doppia · 2']];
