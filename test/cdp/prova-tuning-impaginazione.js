@@ -29,12 +29,17 @@ async function apri(tipo,id){
  await c.val('document.querySelector(".tuning-tipi [data-tipo='+tipo+']").click()');await wait('document.querySelectorAll(".tuning-card").length>0');
  const card=id?'.tuning-card[data-stile-id="'+id+'"]':'.tuning-card';await wait('!!document.querySelector('+q(card)+')');
  const misure=await c.val(`[...document.querySelectorAll('.tuning-card')].map(t=>{
-  const titolo=t.querySelector('.tuning-card-fondo strong').getBoundingClientRect();
+  const fondo=t.querySelector('.tuning-card-fondo'),titolo=fondo.querySelector('strong').getBoundingClientRect();
   const pulsante=t.querySelector('.tuning-card-fondo button'), punti=pulsante.querySelector('svg g').getBoundingClientRect();
-  return {tag:t.textContent.includes('Preinstallato'),delta:(punti.top+punti.bottom-titolo.top-titolo.bottom)/2,
+  return {tag:t.textContent.includes('Preinstallato'),taglio:fondo.getBoundingClientRect().bottom-t.getBoundingClientRect().bottom,delta:(punti.top+punti.bottom-titolo.top-titolo.bottom)/2,
    bordo:getComputedStyle(t).borderTopColor,atteso:getComputedStyle(document.querySelector('.tuning-corpo')).borderTopColor};
  })`);
- for(const m of misure){A(!m.tag,tipo);A(Math.abs(m.delta)<1,tipo+' · nome e puntini: '+m.delta);A.equal(m.bordo,m.atteso,tipo);}
+ for(const m of misure){A(m.taglio<=0,tipo+' · tessera tagliata');A(!m.tag,tipo);A(Math.abs(m.delta)<1,tipo+' · nome e puntini: '+m.delta);A.equal(m.bordo,m.atteso,tipo);}
+ if(tipo==='mappa'){
+  const spazi=await c.val(`(()=>{const h=document.querySelector('.tuning-gallery>h3'),r=h.getBoundingClientRect();
+   return [r.top-h.previousElementSibling.getBoundingClientRect().bottom,h.nextElementSibling.getBoundingClientRect().top-r.bottom];})()`);
+  A.deepEqual(spazi.map(Math.round),[32,8],'il titolo Personali è vicino alle sue tessere');
+ }
  await c.val('document.querySelector('+q(card+' [aria-haspopup=menu]')+').click()');await premi('Clona');await wait('!!'+F);
  if(['mappa','slide','navbar'].includes(tipo)){await wait('!!'+W+'?.ZainoTuningAmbiente');await wait('!document.querySelector(".tuning-finestra [data-attendi-editor]").disabled');}
  await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await c.pausa(200);
@@ -57,6 +62,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
  await c.collega();await c.invia('Page.enable');await wait('!!window.ZainoTuning&&!!window.ZainoPresenta');const impostazioni=await c.impostazioniPrima();/* le Impostazioni come le si è trovate (cancelletto del 19 novembre 2026) */A((await c.val('vault.path')).includes('studia-zaino-prova-'),'la prova gira sul vault sintetico');
  const raccoltaPrima=await c.val('JSON.stringify(ZainoRaccolta.leggi())'),dialoghi=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:true});};c.ws().on('message',dialoghi);
  try{
+  await c.val(`(()=>{const r=ZainoRaccolta.elenco('mappa',true)[0];ZainoRaccolta.cambia({tipo:'salva',id:crypto.randomUUID(),pacchetto:{...r.pacchetto,nome:'Prova altezza tessera'}});})()`);
   await c.val('document.getElementById("settingsBtn").click()');await c.val('document.querySelector("[data-tab=tuning]").click()');await wait('document.querySelectorAll(".tuning-card").length>=3');
   for(const [larga,alta]of [[1440,900],[1180,800]]){
    await c.invia('Emulation.setDeviceMetricsOverride',{width:larga,height:alta,deviceScaleFactor:1,mobile:false});
