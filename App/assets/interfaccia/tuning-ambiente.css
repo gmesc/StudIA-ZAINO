@@ -59,7 +59,7 @@ body[data-demo=slide] .presenta-blocco-editor .presenta-campo-breve,body[data-de
 #presentaPane .presenta-sezione-affiancata{border:0;padding:0;flex-flow:row wrap;align-items:end;min-width:0}
 #presentaPane .presenta-sezione-affiancata:is([data-voce=title],[data-voce=text])>strong{display:none}
 body[data-demo=navbar] #presentaPane .presenta-editor{grid-template-rows:40% minmax(0,1fr)}
-body[data-demo=navbar] #presentaPane .tuning-impostazioni{height:auto;max-height:none;overflow:auto}
+body[data-demo=navbar] #presentaPane .tuning-impostazioni{height:auto;max-height:none;overflow:auto;container-type:inline-size}
 body[data-demo=navbar][data-orientamento=vertical] #presentaPane .presenta-editor{grid-template-columns:40% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
 body[data-demo=navbar][data-orientamento=vertical] #presentaPane .presenta-lavoro{grid-column:1}
 body[data-demo=navbar][data-orientamento=vertical] #presentaPane .presenta-campi{grid-row:1;grid-column:2}
@@ -84,20 +84,10 @@ body[data-demo=slide] #presentaPane .presenta-sezioni{display:flex;flex-flow:row
 body[data-demo=slide] #presentaPane .presenta-sezione-affiancata{display:flex;flex:0 1 auto;flex-direction:column;align-items:start;gap:4px;max-width:100%}
 body[data-demo=slide] #presentaPane .presenta-sezione-affiancata>strong{display:block;font-size:14px}
 body[data-demo=slide] #presentaPane .presenta-sezione-affiancata+.presenta-sezione-affiancata{padding-inline-start:14px;border-inline-start:1px solid var(--line)}
-body[data-demo=navbar] .presenta-navbar-grafica{display:flex;flex-flow:row wrap;align-items:flex-start;gap:12px 20px}
-body[data-demo=navbar] .presenta-navbar-gruppo{min-width:0;max-width:100%}
-body[data-demo=navbar] .presenta-navbar-gruppo+section{padding-inline-start:14px;border-inline-start:1px solid var(--line)}
-body[data-demo=navbar] .presenta-navbar-gruppo>strong{display:block;font-size:14px}
-body[data-demo=navbar] .presenta-navbar-opzioni{padding:4px 0 0;align-items:start}
-body[data-demo=navbar] .presenta-navbar-gruppo .presenta-aspetto-campi{display:flex;flex-wrap:wrap;align-items:end;gap:var(--spazio-campi)}
 body[data-demo=slide] #presentaPane .presenta-sezioni{column-gap:12px}
 body[data-demo=slide] .presenta-sezione-affiancata .presenta-righelli{display:flex;flex-flow:row wrap;align-items:end;gap:var(--spazio-campi)}
 body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar{height:auto;overflow:visible}
 body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar>.presenta-campo{display:flex;flex-direction:column;align-items:start}
-body[data-demo=navbar] #presentaPane .presenta-blocco-editor{display:flex;flex-flow:row wrap;align-items:end;gap:12px 20px}
-body[data-demo=navbar] #presentaPane .presenta-navbar-controlli,body[data-demo=navbar] #presentaPane .presenta-tipografia{width:auto;flex:0 1 auto;max-width:100%}
-body[data-demo=navbar] #presentaPane .presenta-blocco-editor>.presenta-azioni-comuni{order:1}
-body[data-demo=navbar] #presentaPane .presenta-blocco-editor>.presenta-aspetto-controlli{flex-basis:100%}
 body[data-demo=slide] #presentaPane .presenta-sezioni{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;align-content:start}
 body[data-demo=slide] #presentaPane .presenta-sezione-affiancata{min-width:0}
 body[data-demo=slide] #presentaPane .presenta-sezione-affiancata[data-voce=righelli]{max-width:250px}
@@ -106,4 +96,55 @@ body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,sel
  height:var(--ctl-h);line-height:normal;box-sizing:border-box;margin:0;padding-block:0}
 @media(max-width:1000px){
  body[data-demo=slide] #presentaPane .presenta-sezioni{display:flex}
+}
+
+/* Nell'editor di stile la riga può andare a capo; ogni campo conserva la sua misura. */
+#presentaPane .navbar-impostazioni{
+ --tb-h:var(--ctl-h,40px);--nb-gap:var(--spazio-campi,4px);
+ display:flex;flex-flow:row wrap;align-items:flex-start;gap:18px 20px;min-width:0}
+#presentaPane .navbar-impostazioni .presenta-navbar-gruppo{
+ margin:0;padding:0;min-width:0;max-width:100%;border:0}
+#presentaPane .navbar-impostazioni .presenta-navbar-gruppo+fieldset{
+ padding-inline-start:12px;border-inline-start:1px solid var(--line)}
+.navbar-impostazioni legend{padding:0;margin-bottom:4px;font-size:14px;line-height:18px;font-weight:700;color:var(--ink)}
+#presentaPane .navbar-impostazioni>.presenta-aspetto-controlli{width:100%;min-width:0}
+#presentaPane .navbar-impostazioni .presenta-navbar-grafica{
+ display:flex;flex-flow:row wrap;align-items:flex-start;gap:16px 20px}
+#presentaPane .navbar-impostazioni :is(.presenta-navbar-controlli,.presenta-tipografia,.presenta-aspetto-campi){
+ display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--nb-gap);padding:0;max-width:100%;width:auto}
+#presentaPane .navbar-impostazioni .presenta-navbar-opzioni{
+ display:flex;flex-flow:row wrap;align-items:flex-end;gap:8px var(--nb-gap);padding:0;max-width:100%}
+#presentaPane .navbar-impostazioni [data-gruppo=colori] .presenta-navbar-opzioni{
+ display:grid;grid-template-columns:repeat(3,max-content);align-items:end}
+.navbar-impostazioni .presenta-navbar-stati{grid-column:1/-1;justify-self:start}
+#presentaPane .navbar-impostazioni .presenta-navbar-colore{
+ display:flex;flex-flow:row nowrap;align-items:flex-end;gap:var(--nb-gap);width:auto;max-width:100%}
+#presentaPane .navbar-impostazioni .presenta-campo:not(.tipo-scelta){
+ display:flex;flex:none;flex-direction:column;align-items:flex-start;gap:3px;width:max-content;max-width:100%;margin:0;padding:0;border:0;height:auto}
+#presentaPane .navbar-impostazioni .presenta-campo>span:first-child:not(.tbtn){
+ display:block;font:700 var(--car-etichetta-corpo,13px)/16px var(--font-text),sans-serif;letter-spacing:normal}
+#presentaPane .navbar-impostazioni :is(.presenta-campo>select,.zaino-colore,.tipo-scelta>.tbtn,.presenta-carattere>.tbtn){
+ box-sizing:border-box;height:var(--tb-h);margin:0;min-width:0;font:400 var(--menu-field-fs,14px)/normal var(--font-text),sans-serif;
+ letter-spacing:normal;text-transform:none;color:var(--ink);background-color:var(--campo-fondo,var(--panel))}
+#presentaPane .navbar-impostazioni .presenta-campo>select{
+ width:116px;max-width:100%;border:1px solid var(--line);padding-block:0;text-overflow:ellipsis}
+#presentaPane .navbar-impostazioni .presenta-campo>select[aria-label="Tipo di navbar"]{width:156px}
+#presentaPane .navbar-impostazioni .presenta-campo>select[aria-label="Step della navbar"]{width:132px}
+#presentaPane .navbar-impostazioni .presenta-campo>select[aria-label="Zoom dello step attivo"]{width:126px}
+#presentaPane .navbar-impostazioni .presenta-carattere>.tbtn{width:136px}
+#presentaPane .navbar-impostazioni .zaino-colore{width:var(--campo-colore-larghezza,138px);max-width:none}
+#presentaPane .navbar-impostazioni .presenta-campo>.campo-pixel{display:inline-flex}
+#presentaPane .navbar-impostazioni .campo-pixel>input{
+ margin:0;width:100%;height:var(--tb-h);border:1px solid var(--line);padding:0 var(--lato-numero);font:inherit;color:var(--ink);background:var(--campo-fondo,var(--panel))}
+#presentaPane .navbar-impostazioni .presenta-navbar-opacita{width:auto;max-width:none;flex:none}
+#presentaPane .navbar-impostazioni .presenta-aspetto-azioni:empty{display:none}
+#presentaPane .navbar-impostazioni .presenta-azioni-comuni{width:auto;padding:0;margin:0;--tb-h:var(--ctl-h,40px);--tb-fs:var(--tbtn-fs,11px)}
+#presentaPane .navbar-impostazioni .presenta-azioni-comuni .presenta-aiuto-comuni{display:none}
+#presentaPane .navbar-impostazioni .presenta-campo.presenta-posizione-campo{display:none}
+#presentaPane .navbar-impostazioni [data-gruppo=separatori] .presenta-navbar-opzioni{max-width:370px}
+#presentaPane .navbar-impostazioni fieldset.presenta-navbar-gruppo[data-gruppo=intera]{flex-basis:100%;border:0;padding:0}
+#presentaPane .navbar-impostazioni [data-gruppo=intera] .presenta-navbar-opzioni>.tbtn{align-self:flex-end}
+@container (max-width:680px){
+ #presentaPane .navbar-impostazioni .presenta-navbar-colore{flex-wrap:wrap}
+ #presentaPane .navbar-impostazioni [data-gruppo=colori] .presenta-navbar-opzioni{display:flex}
 }

@@ -378,7 +378,7 @@
  }
  // Gli stessi controlli passano nel popover: nessuna copia di valori o listener.
  function adattaBarra(row,{nome='Altri comandi di testo',griglia=false}={}){
-  if(!row)return;
+  if(!row||row.closest('.navbar-impostazioni'))return;
   const nodi=[...row.children],abort=new AbortController(),eventi={signal:abort.signal};
   const altri=b(nome,null,()=>aperto()?chiudi(true):apri());altri.textContent='…';altri.classList.add('presenta-altri');altri.setAttribute('aria-haspopup','dialog');altri.setAttribute('aria-expanded','false');
   const pop=E('div',null,'popmenu presenta-menu '+(nome==='Altri comandi di testo'?'presenta-tipografia-popup':'presenta-controlli-popup')+' tbar-ctl');pop.popover='manual';pop.setAttribute('role','dialog');pop.setAttribute('aria-label',nome);
@@ -486,9 +486,11 @@
  function bloccoCampi(block,destinazione,inizio=null){
   const box=E('section',null,'presenta-blocco-editor');box.dataset.blockId=block.id;
   const patch=v=>cambiaBlocco(block.id,v),s=posizione().slide;
+  const navbarTuning=block.type==='navbar'&&window.ZainoTuningDemo?.tipo==='navbar';
+  if(navbarTuning)box.classList.add('navbar-impostazioni');
   if(block.type==='navbar'){
    const row=E('div',null,'presenta-navbar-controlli tbar-ctl'),tipo=campo('Tipo di navbar',block.variant,v=>{patch({variant:v});campiSlide();},{opzioni:Object.entries(M.NAVBAR)}),step=campo('Step della navbar',block.scope,v=>{patch({scope:v});campiSlide();},{opzioni:[['all','Tutte le slide'],['main','Solo principali']]});tipo.firstElementChild.textContent='Tipo';step.firstElementChild.textContent='Step';
-   row.append(tipo,step,campo('Orientamento',block.orientation||'horizontal',v=>{const corrente=posizione().slide.blocks.find(b=>b.id===block.id),q=corrente.style?.box,ruota=q&&(v==='vertical'?q.width>q.height:q.height>q.width);patch({orientation:v,...(ruota?{style:{...corrente.style,box:v==='vertical'?{x:3,y:10,width:18,height:78}:{x:7,y:90,width:74,height:8}}}:{})});campiSlide();},{opzioni:[['horizontal','Orizzontale'],['vertical','Verticale']]}),campo('Zoom dello step attivo',block.activeZoom??1,v=>{patch({activeZoom:Number(v)});campiSlide();},{opzioni:[[1,'Disattivato'],[1.1,'Leggero · 110%'],[1.2,'Medio · 120%'],[1.3,'Marcato · 130%']]}));row.lastElementChild.firstElementChild.textContent='Zoom';box.append(row);
+   row.append(tipo,step,campo('Orientamento',block.orientation||'horizontal',v=>{const corrente=posizione().slide.blocks.find(b=>b.id===block.id),q=corrente.style?.box,ruota=q&&(v==='vertical'?q.width>q.height:q.height>q.width);patch({orientation:v,...(ruota?{style:{...corrente.style,box:v==='vertical'?{x:3,y:10,width:18,height:78}:{x:7,y:90,width:74,height:8}}}:{})});campiSlide();},{opzioni:[['horizontal','Orizzontale'],['vertical','Verticale']]}),campo('Zoom dello step attivo',block.activeZoom??1,v=>{patch({activeZoom:Number(v)});campiSlide();},{opzioni:[[1,'Disattivato'],[1.1,'Leggero · 110%'],[1.2,'Medio · 120%'],[1.3,'Marcato · 130%']]}));row.lastElementChild.firstElementChild.textContent='Zoom';box.append(navbarTuning?sezioneNavbar('Navigazione','navigazione',row):row);
   }
   else if(block.type==='page-number')box.append(E('p','Numerazione automatica: principali 1/12, approfondimenti 2a/12. Il totale conta le slide principali.','presenta-aiuto-comuni'));
   else if(block.type==='drawing')box.append(b(block.drawing?.drawably?'Modifica componente Drawably':block.drawing?.squig?'Modifica componente Squig':'Modifica disegno','pencil',()=>disegnoVettoriale(block)));
@@ -513,14 +515,21 @@
   if(block.type==='drawing'){box.append(comandoPosizione(block),pannelloAspetto(block),animazioniOggetto(block));destinazione.append(box);return;}
   const stile=(k,v)=>{if(scrittura&&PresentaTesto.CHIAVI.includes(k)){formatoParole({[k]:v});return;}const corrente=posizione().slide.blocks.find(b=>b.id===block.id);patch({style:PresentaTesto.aggiornaStile(corrente.style,{[k]:v})});};
   const visibili=E('div',null,'presenta-proprieta tbar-ctl presenta-tipografia');
-  visibili.append(sceltaCarattere('Carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',v=>{stile('fontFamily',v);campiSlide();}),campo('Dimensione testo',block.style?.fontSize||(block.type==='title'?54:32),v=>stile('fontSize',Number(v)),{tipo:'number',min:12,max:160}),sceltaAllineamento('Allineamento del testo',block.style?.align||'left',false,v=>stile('align',v)),sceltaAllineamento('Posizione nel riquadro',block.style?.verticalAlign||'center',true,v=>stile('verticalAlign',v)));visibili.insertBefore(sceltaPeso('Peso del carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>{stile('fontWeight',v);if(!scrittura)campiSlide();}),visibili.children[1]);visibili.children[0].firstElementChild.textContent='Font';visibili.children[1].firstElementChild.textContent='Peso';visibili.children[2].firstElementChild.textContent='Dimensione';visibili.children[2].classList.add('presenta-dimensione');box.append(visibili);
+  visibili.append(sceltaCarattere('Carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',v=>{stile('fontFamily',v);campiSlide();}),campo('Dimensione testo',block.style?.fontSize||(block.type==='title'?54:32),v=>stile('fontSize',Number(v)),{tipo:'number',min:12,max:160}),sceltaAllineamento('Allineamento del testo',block.style?.align||'left',false,v=>stile('align',v)),sceltaAllineamento('Posizione nel riquadro',block.style?.verticalAlign||'center',true,v=>stile('verticalAlign',v)));visibili.insertBefore(sceltaPeso('Peso del carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>{stile('fontWeight',v);if(!scrittura)campiSlide();}),visibili.children[1]);visibili.children[0].firstElementChild.textContent='Font';visibili.children[1].firstElementChild.textContent='Peso';visibili.children[2].firstElementChild.textContent='Dimensione';visibili.children[2].classList.add('presenta-dimensione');if(navbarTuning){
+   const dimensione=visibili.querySelector('.presenta-dimensione');dimensione.append(ZainoCampi.misuraConUnita(dimensione.querySelector('input'),'px'));
+   box.append(sezioneNavbar('Testo','testo',visibili));
+  }else box.append(visibili);
   const formati=E('div',null,'tbar presenta-bar presenta-formati');formati.setAttribute('role','group');formati.setAttribute('aria-label',block.type==='image'?'Formato della didascalia':scrittura?'Formato delle parole selezionate':'Formato dell’intero oggetto');
   for(const [k,nome,lettera]of [['bold','Grassetto','G'],['italic','Corsivo','C'],['underline','Sottolineato','S']]){const attivo=k==='bold'?PresentaTesto.peso(block.style,block.type==='title'?700:400)>=600:!!block.style?.[k],bt=b(nome,null,()=>{if(scrittura){formatoParole({[k]:'toggle'});return;}stile(k,!attivo);campiSlide();});bt.textContent=lettera;bt.style.fontWeight=k==='bold'?'700':'400';bt.style.fontStyle=k==='italic'?'italic':'normal';bt.style.textDecoration=k==='underline'?'underline':'none';bt.setAttribute('aria-pressed',String(attivo));bt.title=nome+(scrittura?' · parole selezionate':' · intero oggetto');formati.append(bt);}
   const interlinea=interlineaBlocco(block);visibili.insertBefore(formati,visibili.children[3]);visibili.append(interlinea,comandoPosizione(block));if(block.type!=='navbar')box.append(sceltaColore(block.type==='shape'?'Colore della forma':'Colore del testo',block.style?.color,v=>{if(formatoParole({color:v}))return;const corrente=posizione().slide.blocks.find(b=>b.id===block.id),style={...corrente.style};if(v)style.color=v;else delete style.color;patch({style});campiSlide();}));
 
   if(inizio)visibili.prepend(inizio);
   if(M.aspettoConsentito(block,D.documento.assets)){
-   if(window.ZainoTuningDemo?.tipo==='navbar'&&block.type==='navbar')box.append(pannelloAspetto(block));
+   if(navbarTuning){
+    const aspetto=pannelloAspetto(block);box.append(aspetto);
+    const azioniComuni=box.querySelector('.presenta-azioni-comuni');
+    if(azioniComuni)aspetto.querySelector('[data-gruppo=intera] .presenta-navbar-opzioni').append(azioniComuni);
+   }
    else if(['title','text','table'].includes(block.type)){
     const controlli=pannelloAspetto(block).querySelector('.presenta-aspetto-campi');
     box.querySelector('.presenta-colori .presenta-bar').append(...controlli.children);
@@ -529,14 +538,18 @@
   box.append(animazioniOggetto(block));destinazione.append(box);
  }
  function aspettoOggetto(block){const dettagli=E('details',null,'presenta-aspetto'),summary=E('summary',null,'tbtn');UiIcone.imposta(summary,'chevron-right');summary.append(E('span','Aspetto'));dettagli.dataset.pannello='aspetto';dettagli.append(summary,pannelloAspetto(block));return dettagli;}
- function adattaAspetto(scope){for(const row of scope.querySelectorAll('.presenta-aspetto-campi')){if(row.closest('.presenta-navbar-grafica'))row.style.maxWidth=(row.children.length*200-8)+'px';adattaBarra(row,{nome:'Altri controlli di aspetto',griglia:true});}for(const row of scope.querySelectorAll('.presenta-aspetto-azioni'))adattaBarra(row,{nome:'Altre azioni di aspetto'});}
+ function adattaAspetto(scope){for(const row of scope.querySelectorAll('.presenta-aspetto-campi')){if(row.closest('.presenta-navbar-grafica')&&!row.closest('.navbar-impostazioni'))row.style.maxWidth=(row.children.length*200-8)+'px';adattaBarra(row,{nome:'Altri controlli di aspetto',griglia:true});}for(const row of scope.querySelectorAll('.presenta-aspetto-azioni'))adattaBarra(row,{nome:'Altre azioni di aspetto'});}
  function pannelloAspetto(block){
   const box=E('div',null,'presenta-aspetto-controlli'),documento=D.documento.id,sid=slideId;
   const corrente=()=>D.documento?.id===documento&&slideId===sid?posizione().slide.blocks.find(b=>b.id===block.id):null;
   function patch(p){const b=corrente();if(!b)throw Error('La selezione è cambiata. Riapri Aspetto.');cambiaBlocco(b.id,{style:{...b.style,appearance:{...b.style?.appearance,...p}}});}
   const a=block.style?.appearance||{},campiAspetto=E('div',null,'presenta-aspetto-campi'),azioni=E('div',null,'tbar presenta-aspetto-azioni');
   campiAspetto.append(campo('Fusione',a.blend||'normal',v=>patch({blend:v}),{opzioni:Object.entries(M.FUSIONI)}));
-  function cursore(key,label,min,max,base,step=1){const val=a[key]??base,field=campo(label,key==='opacity'?Math.round(val*100):val,v=>{const numero=Number(v);patch({[key]:key==='opacity'?numero/100:numero});},{tipo:'number',min,max,step});ZainoCampi.conUnita(field,field.querySelector('input'),key==='blur'?'px':'%');field.dataset.aspetto=key;campiAspetto.append(field);}
+  function cursore(key,label,min,max,base,step=1){const val=a[key]??base,field=campo(label,key==='opacity'?Math.round(val*100):val,v=>{const numero=Number(v);patch({[key]:key==='opacity'?numero/100:numero});},{tipo:'number',min,max,step});const simbolo=key==='blur'?'px':'%';
+   if(window.ZainoTuningDemo?.tipo==='navbar'&&block.type==='navbar'){
+    field.firstElementChild.textContent='Opacità';field.append(ZainoCampi.misuraConUnita(field.querySelector('input'),simbolo));
+   }else ZainoCampi.conUnita(field,field.querySelector('input'),simbolo);
+   field.dataset.aspetto=key;campiAspetto.append(field);}
   cursore('opacity',block.type==='navbar'?'Opacità complessiva':'Opacità',0,100,1);
   if(M.filtriConsentiti(block)){
   const grigio=testoBottone('Bianco e nero',null,()=>{const v=corrente()?.style?.appearance?.grayscale===100?0:100;patch({grayscale:v});grigio.setAttribute('aria-pressed',String(v===100));const input=box.querySelector('[aria-label="Scala di grigi"]');input.value=v;});grigio.setAttribute('aria-pressed',String(a.grayscale===100));grigio.classList.add('presenta-bianco-nero');azioni.append(grigio,E('span',null,'tbsep'));
@@ -544,6 +557,10 @@
   }
   if(block.type==='navbar')box.append(pannelloGraficaNavbar(block,corrente,campiAspetto,azioni));else box.append(campiAspetto,azioni);
   return box;
+ }
+ function sezioneNavbar(nome,key,contenuto){
+  const sezione=E('fieldset',null,'presenta-navbar-gruppo');sezione.dataset.gruppo=key;
+  sezione.append(E('legend',nome),contenuto);return sezione;
  }
  function pannelloGraficaNavbar(block,corrente,generali,azioni,{rapido=false}={}){
   const inTuning=!rapido&&window.ZainoTuningDemo?.tipo==='navbar';
@@ -556,8 +573,17 @@
    if(bubble?.classList.contains('presenta-navbar-bubble'))apriNavbarBubble();
    if(focus)(rapido?bubble:campi)?.querySelector('[aria-label="'+focus+'"]')?.focus({preventScroll:true});
   }
-  function gruppo(nome,key,aiuto){if(rapido){const contenuto=E('div',null,'presenta-navbar-opzioni');box.append(contenuto);return contenuto;}if(window.ZainoTuningDemo?.tipo==='navbar'){const sezione=E('section',null,'presenta-navbar-gruppo'),contenuto=E('div',null,'presenta-navbar-opzioni');sezione.dataset.gruppo=key;sezione.append(E('strong',({colori:'Colori',dimensioni:'Misure',separatori:'Separatori',intera:'Navbar'})[key]||nome),contenuto);box.append(sezione);return contenuto;}const d=E('details',null,'presenta-navbar-gruppo'),summary=E('summary',null,'tbtn'),contenuto=E('div',null,'presenta-navbar-opzioni');UiIcone.imposta(summary,'chevron-right');summary.append(E('span',nome));if(aiuto)summary.title=aiuto;d.dataset.pannello='navbar-'+key;d.open=key!=='separatori';d.append(summary,contenuto);box.append(d);return contenuto;}
-  function numero(nome,key,prop,min,max,dopo){const val=prop?g[key][prop]:g[key],percento=prop==='opacity'||key.endsWith('Opacity'),field=campo(nome,percento?Math.round(val*100):val,v=>{patch(key,prop,Number(v)/(percento?100:1));dopo?.(Number(v));},{tipo:'number',min,max,step:1}),out=E('output',percento?'%':'px');field.querySelector('input').classList.add('presenta-percento');if(inTuning){const label=field.firstElementChild;label.textContent=percento?'Opacità':({markerSize:'Diametro',gap:'Distanza'})[key]||'Spessore';}if(key==='markerSize')field.title='Diametro minimo: i cerchi si allargano insieme quando serve spazio per il numero, senza mandarlo a capo.';field.append(out);return field;}
+  function gruppo(nome,key,aiuto){if(rapido){const contenuto=E('div',null,'presenta-navbar-opzioni');box.append(contenuto);return contenuto;}if(inTuning){
+    const contenuto=E('div',null,'presenta-navbar-opzioni'),titolo={colori:'Colori',dimensioni:block.variant==='progress'?'Linea':'Riquadri',separatori:'Separatori',intera:'Aspetto'}[key];
+    box.append(sezioneNavbar(titolo,key,contenuto));return contenuto;
+   }const d=E('details',null,'presenta-navbar-gruppo'),summary=E('summary',null,'tbtn'),contenuto=E('div',null,'presenta-navbar-opzioni');UiIcone.imposta(summary,'chevron-right');summary.append(E('span',nome));if(aiuto)summary.title=aiuto;d.dataset.pannello='navbar-'+key;d.open=key!=='separatori';d.append(summary,contenuto);box.append(d);return contenuto;}
+  function numero(nome,key,prop,min,max,dopo){const val=prop?g[key][prop]:g[key],percento=prop==='opacity'||key.endsWith('Opacity'),field=campo(nome,percento?Math.round(val*100):val,v=>{patch(key,prop,Number(v)/(percento?100:1));dopo?.(Number(v));},{tipo:'number',min,max,step:1}),input=field.querySelector('input');
+   if(inTuning){
+    field.firstElementChild.textContent=percento?'Opacità':({markerSize:'Diametro',gap:'Distanza'})[key]||'Spessore';
+    field.append(ZainoCampi.misuraConUnita(input,percento?'%':'px'));
+   }else{input.classList.add('presenta-percento');field.append(E('output',percento?'%':'px'));}
+   if(key==='markerSize')field.title='Diametro minimo: i cerchi si allargano insieme quando serve spazio per il numero, senza mandarlo a capo.';
+   return field;}
   function colore(parent,nome,key,prop='color',{opacita,senza,aiuto='Il colore segue il testo di questi step.'}={}){
    const row=E('div',null,'presenta-navbar-colore'),val=key==='text'?block.style?.color:prop?g[key][prop]:g[key],alpha=opacita?(opacita[1]?g[opacita[0]][opacita[1]]:g[opacita[0]]):1;
    function scegli(v){menuAperto?.hidePopover();if(key==='text'){const b=corrente(),style={...b.style,navbar:M.graficaNavbar(b.style?.navbar)};if(v)style.color=v;else delete style.color;cambiaBlocco(b.id,{style});}else modificaGrafica(g=>{if(prop)g[key][prop]=v;else g[key]=v;if(opacita){const [k,p]=opacita;if((p?g[k][p]:g[k])===0){if(p)g[k][p]=1;else g[k]=1;}if(senza==='Senza bordo'&&!g.border.width)g.border.width=1;}});aggiorna();}
@@ -568,7 +594,7 @@
     // La palette resta nello stesso riquadro libero: non deve coprire la navbar.
     if(rapido){const aperta=box.querySelector('.presenta-navbar-palette');aperta?.remove();if(!aperta){contenuto.classList.add('presenta-navbar-palette');row.after(contenuto);contenuto.scrollIntoView({block:'nearest'});}return;}
     const r=campione.getBoundingClientRect();popup('presenta-palette presenta-navbar-palette',contenuto,r.left,r.bottom+4);
-   }),sw=E('i',null,'presenta-campione');sw.style.background=alpha===0?'transparent':val||'transparent';campione.classList.add('presenta-navbar-campione');campione.setAttribute('aria-haspopup',rapido?'true':'dialog');campione.title=nome+' · '+(val||aiuto);campione.replaceChildren(sw,E('span',alpha===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):'Dal tema'));scelta.append(E('span',inTuning?(nomiBrevi[key]||(block.variant==='progress'?'Linea':'Bordo')):nome),campione);row.append(scelta);
+   }),sw=E('i',null,'presenta-campione');sw.style.background=alpha===0?'transparent':val||'transparent';campione.classList.add('presenta-navbar-campione');if(inTuning){campione.classList.add('zaino-colore');sw.classList.add('zaino-campione');}campione.setAttribute('aria-haspopup',rapido?'true':'dialog');campione.title=nome+' · '+(val||aiuto);campione.replaceChildren(sw,E('span',alpha===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):'Dal tema'));scelta.append(E('span',inTuning?(nomiBrevi[key]||(block.variant==='progress'?'Linea':'Bordo')):nome),campione);row.append(scelta);
    if(opacita){const [k,p,label]=opacita,range=E('div',null,'presenta-navbar-opacita');range.append(numero(label,k,p,0,100,v=>{sw.style.background=v===0?'transparent':val||'transparent';campione.querySelector('span').textContent=v===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):'Dal tema';}));row.append(range);}parent.append(row);
   }
   const colori=gruppo('Colori degli step','colori'),stati=E('div',null,'tbar presenta-navbar-stati');stati.setAttribute('role','group');stati.setAttribute('aria-label','Aspetto degli step');
@@ -580,7 +606,11 @@
    colore(colori,'Riempimento '+(forma==='cerchio'?'del cerchio':'della scheda'),selezionato?'activeBackground':'background','color',{opacita:[selezionato?'activeBackground':'background','opacity','Opacità del riempimento'],senza:'Riempimento trasparente',aiuto:selezionato?'Il riempimento usa il colore del bordo dello step selezionato.':'Il riempimento usa il colore del testo degli step non selezionati.'});
   }
   }if(rapido)return box;
-  const dimensioni=gruppo('Dimensioni e distanze','dimensioni'),misure=E('div',null,'presenta-aspetto-campi');dimensioni.append(misure);if(block.variant!=='progress')misure.append(campo('Tratto dei riquadri',g.tratto,v=>patch('tratto',null,v),{opzioni:[['regolare','Regolare'],['squig','Squig · a mano']]}));
+  const dimensioni=gruppo('Dimensioni e distanze','dimensioni'),misure=E('div',null,'presenta-aspetto-campi');dimensioni.append(misure);if(block.variant!=='progress'){
+   const tratto=campo('Tratto dei riquadri',g.tratto,v=>patch('tratto',null,v),{opzioni:[['regolare','Regolare'],['squig',inTuning?'Squig':'Squig · a mano']]});
+   if(inTuning)tratto.firstElementChild.textContent='Tratto';
+   misure.append(tratto);
+  }
   if(block.variant==='steps')misure.append(numero('Diametro dei cerchi','markerSize',null,12,80));
   misure.append(numero(block.variant==='progress'?'Spessore della linea':'Spessore del bordo',block.variant==='progress'?'line':'border','width',0,16),numero('Distanza tra gli step','gap',null,0,32));
   const separatori=gruppo('Separatori tra gli step','separatori','Verticali nella navbar orizzontale, orizzontali nella navbar verticale.'),mostra=b('Mostra separatori',null,()=>{patch('separator','enabled',!g.separator.enabled);aggiorna();});mostra.setAttribute('aria-pressed',String(g.separator.enabled));separatori.append(mostra);
@@ -591,7 +621,7 @@
    ZainoStiliUI.apri({tipo:'navbar',nome:'Stile navbar',stile:ZainoStili.navbar(b),destinazione:'Applica alla navbar comune di tutta la presentazione. Posizione e destinazioni dei passi restano quelle del documento.',
     valido:()=>!!corrente()&&bloccoId===b.id&&!D.bloccato,applica:p=>{const n=corrente();cambiaBlocco(n.id,ZainoStili.bloccoNavbar(n,p.stile));campiSlide();menuAperto?.hidePopover();}});
   }));
-  if(inTuning)intera.append(generali,azioni);else intera.append(generali,separatori.parentElement,azioni);
+  if(inTuning){intera.prepend(generali);intera.append(azioni);}else intera.append(generali,separatori.parentElement,azioni);
   return box;
  }
  async function disegnoVettoriale(block){

@@ -181,6 +181,21 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      // Solo la navbar, al centro dell'anteprima, su una slide che la copre tutta (lo sfondo a schermo intero), senza riquadro verde.
      const navbar=()=>c.val(`(()=>{const w=${W},f=w.document.querySelector('.presenta-anteprima'),r=f.getBoundingClientRect(),pos=w.PresentaModello.posizioni(w.ZainoPresenta.documento).find(p=>p.slide.id===w.ZainoPresenta.slideSelezionata),n=pos.slide.blocks.find(x=>x.type==='navbar'),b=n.style.box,l=w.document.querySelector('.presenta-lavoro').getBoundingClientRect();
       return {ritaglio:f.dataset.ritaglio,taglio:f.style.clipPath,blocchi:pos.slide.blocks.map(x=>x.type),orientamento:n.orientation,box:b,copre:r.x<=l.x+.5&&r.y<=l.y+.5&&r.right>=l.right-.5&&r.bottom>=l.bottom-.5,centro:{dx:r.x+(b.x+b.width/2)/100*r.width-(l.x+l.width/2),dy:r.y+(b.y+b.height/2)/100*r.height-(l.y+l.height/2)},tocca:getComputedStyle(f).pointerEvents,sfondo:!!w.document.querySelector('.presenta-campi .presenta-colori[aria-label="Sfondo della slide"],.presenta-sezione-affiancata'),voce:w.document.querySelector('.presenta-proprieta-foglio')?.dataset.voce};})()`);
+     const campiNavbar=await c.val(`(()=>{
+      const w=${W},box=w.document.querySelector('.navbar-impostazioni');
+      const campi=[...box.querySelectorAll('input[type=number]')].map(input=>{
+       const r=input.getBoundingClientRect(),contenitore=input.closest('.presenta-navbar-colore')?.getBoundingClientRect();
+       return {nome:input.getAttribute('aria-label'),altezza:r.height,larghezza:r.width,max:Number(input.max),
+        corpo:w.getComputedStyle(input).fontSize,unita:input.nextElementSibling?.textContent,entra:!contenitore||r.right<=contenitore.right+1};
+      });
+      return {titoli:[...box.querySelectorAll('legend')].map(x=>x.textContent),campi};
+     })()`);
+     A.deepEqual(campiNavbar.titoli,['Navigazione','Testo','Colori','Riquadri','Separatori','Aspetto']);
+     for(const campo of campiNavbar.campi){
+      A.equal(campo.altezza,40,campo.nome);A.equal(campo.corpo,'14px',campo.nome);
+      A(['px','%'].includes(campo.unita)&&campo.entra,campo.nome+' deve mostrare valore e unità nel proprio campo');
+      if(campo.max<=99)A.equal(campo.larghezza,76,campo.nome);
+     }
      const v=await navbar();
      A.equal(v.ritaglio,'navbar');A.equal(v.taglio,'','niente ritaglio: si vede tutta l’anteprima');A(v.copre,'la slide copre tutta l’anteprima: '+q(v));A.deepEqual(v.blocchi,['navbar'],'sulla slide solo la navbar');
      A(Math.abs(v.centro.dx)<=2&&Math.abs(v.centro.dy)<=2,'la navbar è al centro dell’anteprima: '+q(v.centro));A.equal(v.tocca,'none','l’anteprima della navbar si guarda, non si trascina');
