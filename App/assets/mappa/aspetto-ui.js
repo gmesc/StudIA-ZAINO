@@ -41,7 +41,7 @@
    cambia(v=>({...v,aspetto:A.normalizza({...v.aspetto,sfondo:'personale',sfondoPersonale:sfondo})}));
   }});
  };
- for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Testo'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
+ for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Colore del testo di nodi e nessi'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
  for(const [k,n,min,max,step]of [['raggio','Smusso angoli',0,24,1],['spessore','Spessore dei riquadri',.5,4,.5],['spessoreLink','Spessore delle freccie',.5,4,.5],['freccia','Frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){
   const i=E('input'),lab=ZainoCampi.numeroPx(i,n,min,max,step);
   i.dataset.aspetto=k;i.onchange=()=>{if(i.value&&i.reportValidity())valore(k,+i.value);};
@@ -61,7 +61,7 @@
   const titolo=E('h3',nome);sezione.setAttribute('aria-label',nome);sezione.append(titolo,...gruppi);form.append(sezione);
  }
  sezione('Testi','font',
-  gruppo('Testi','comune',[['allineamentoNodo',''],['interlineaNodo',''],['testo','Colore']]),
+  gruppo('Testi','comune',[['allineamentoNodo',''],['interlineaNodo',''],['testo','']]),
   gruppo('Nodi','nodi',[['pesoNodo','Peso']]),gruppo('Nessi','testo-link',[['pesoLink','Peso']]));
  const legendaFont=form.querySelector('[data-gruppo=comune]>legend'),famiglia=campi.font.closest('label');
  famiglia.firstChild.remove();legendaFont.append(famiglia);

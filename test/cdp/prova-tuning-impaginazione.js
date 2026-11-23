@@ -88,6 +88,21 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
       const lista=W+'.document.querySelector(".menu-bolla:popover-open")';
       A.deepEqual(await c.val('[...'+lista+'.querySelectorAll("button")].map(b=>[b.dataset.valore,!!b.querySelector("svg"),b.textContent])'),
        [['curva',true,''],['dritto',true,''],['orto',true,'']]);
+      const centri=await c.val(`(()=>{
+       const d=${W}.document,select=d.querySelector('[data-vista=linee]'),prima=select.value;
+       const misura=b=>{
+        const tasto=b.getBoundingClientRect(),segno=b.querySelector('path').getBoundingClientRect();
+        return [(segno.left+segno.right-tasto.left-tasto.right)/2,(segno.top+segno.bottom-tasto.top-tasto.bottom)/2];
+       };
+       const scarti=[...d.querySelectorAll('.menu-bolla:popover-open button')].map(misura);
+       for(const op of select.options){
+        select.value=op.value;${W}.ZainoTipografia.aggiornaScelta(select);
+        scarti.push(misura(select.parentElement.firstElementChild));
+       }
+       select.value=prima;${W}.ZainoTipografia.aggiornaScelta(select);
+       return scarti;
+      })()`);
+      for(const [dx,dy] of centri)A(Math.abs(dx)<0.1 && Math.abs(dy)<0.1,'icona centrata nel bottone: '+dx+', '+dy);
       await premiDentro('.menu-bolla:popover-open [data-valore=dritto]');
       A.equal(await c.val(W+'.MAPPA.vista.linee'),'dritto');
       if(iniziale!=='dritto')await premiDentro('.tuning-angolo [aria-label=Annulla]');
