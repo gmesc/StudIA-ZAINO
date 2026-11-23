@@ -138,7 +138,7 @@ async function menuContestuale(client,host,tema){
  assert.equal(await peer.val('ProiezioneLavagna.editor.api.getAppState().viewBackgroundColor'),'#000000','riapertura con lo stesso fondo');
  await clicca('#limProiezione .main-menu-trigger',peer);
  await clicca('#limProiezione .dropdown-menu .active-color',peer);await wait('ZainoPalette.aperta()',peer);
- assert.equal(await peer.val("document.querySelectorAll('.zaino-palette .zaino-tailwind button:not([data-recente],[data-fisso])').length"),242);assert.equal(await peer.val("document.querySelectorAll('.zaino-palette [data-recente]').length"),8,'il menu dei colori comune, coi «Colori recenti»');
+ assert.equal(await peer.val("document.querySelectorAll('.zaino-palette .zaino-tailwind button[data-colore]:not([data-recente],[data-fisso])').length"),242);assert.equal(await peer.val("document.querySelectorAll('.zaino-palette [data-recente]').length"),8,'il menu dei colori comune, coi «Colori recenti»');
  await clicca('.zaino-palette [data-colore="#ffffff"]',peer);
  await wait("ZainoLim.editor.api.getAppState().viewBackgroundColor==='#ffffff'");
  if(!await peer.val("!!document.querySelector('#limProiezione [aria-label=\"Sfondo nero\"]')"))await clicca('#limProiezione .main-menu-trigger',peer);

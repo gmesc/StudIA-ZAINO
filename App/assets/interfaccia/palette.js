@@ -13,10 +13,12 @@
  function ricorda(v){if(!/^#[a-f0-9]{6}$/i.test(v||''))return;try{localStorage.setItem(CHIAVE,JSON.stringify(C.recenti(recenti(),v)));}catch(_){}}
  /* La griglia Tailwind. Con `recenti` (un elenco), in testa il titoletto «Colori recenti» e una riga di 11 tessere
     GRANDI, DISTANTI e INCOLONNATE come quelle dei colori (stessa griglia, stesse colonne); le vuote sono spente. */
- function griglia({valore,onSelect,recenti:usati,nessuno}){
+ function griglia({valore,onSelect,recenti:usati,nessuno,pipetta}){
   const g=E('div',null,'zaino-tailwind');g.setAttribute('role','group');g.setAttribute('aria-label','Palette Tailwind');
   if(usati){
-   g.append(E('span','Colori recenti','zaino-recenti-titolo'),E('span'));
+   const intestazione=E('div',null,'zaino-recenti-intestazione');
+   if(pipetta)intestazione.append(pipetta);
+   intestazione.append(E('span','Colori recenti','zaino-recenti-titolo'));g.append(intestazione);
    for(const [v,n] of [['none',nessuno||'Senza colore'],['#ffffff','Bianco'],['#000000','Nero']]){
     const b=E('button',null,'tbtn'),sw=E('i',null,'zaino-campione');
     b.type='button';b.dataset.fisso='';b.dataset.colore=v;b.disabled=v==='none'&&!nessuno;
@@ -41,8 +43,8 @@
  function campione(b,valore){b.value=valore;b.dataset.colore=valore;const nome=valore==='none'?'Nessuno':C.etichetta(valore),sw=E('i',null,'zaino-campione');sw.style.backgroundColor=valore==='none'?'transparent':valore;b.replaceChildren(sw,E('span',nome));b.title=nome+(valore==='none'?'':' · '+valore)+' · palette Tailwind';}
  function chiudi(focus=true){if(!aperto)return false;const p=aperto;aperto=null;if(p.matches(':popover-open'))p.hidePopover();p.ancora?.setAttribute('aria-expanded','false');p.remove();if(focus&&p.ancora?.getBoundingClientRect().width)p.ancora.focus({preventScroll:true});return true;}
  /* Il CORPO del menu dei colori, lo stesso ovunque (richiesta dell'utente del 18 novembre 2026: «collegali tutti allo
-    stesso codice»): la barra con la PIPETTA, le azioni di chi lo apre (Automatico, Senza bordo…), «Nessuno»,
-    Bianco e Nero, poi la griglia coi colori recenti. `apri` lo mette in un popover; la bolla della navbar di PRESENTA lo
+    stesso codice»): le azioni di chi lo apre (Automatico, Senza bordo…), «Nessuno»,
+    Bianco e Nero, la pipetta e i colori recenti nella griglia. `apri` lo mette in un popover; la bolla della navbar di PRESENTA lo
     mette nel suo riquadro. azioni: [[testo, fn, premuto?, titolo?]]. prima(): chiude chi lo contiene prima della pipetta. */
  function contenuto({nome,valore,nessuno,azioni=[],onSelect,valido=()=>true,prima=()=>{}}){
   const box=E('div',null,'zaino-palette-corpo'),bar=E('div',null,'tbar zaino-palette-azioni');
@@ -51,10 +53,10 @@
   const pick=E('button',null,'tbtn');pick.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 3-3a2.8 2.8 0 0 1 4 4l-3 3M12 4l8 8M14 6 4 16l-2 6 6-2L18 10M5 15l4 4"/></svg>';pick.type='button';pick.dataset.pipetta='';pick.title='Preleva un colore dallo schermo · Esc annulla';pick.setAttribute('aria-label','Pipetta: preleva un colore dallo schermo');
   pick.disabled=!window.EyeDropper;if(pick.disabled)pick.title='Pipetta non disponibile in questa versione del browser';
   pick.onclick=async()=>{prima();try{const r=await new EyeDropper().open();if(valido())scegli(r.sRGBHex);}catch(e){if(e.name!=='AbortError')window.toast?.('Impossibile prelevare il colore: '+e.message,false);}};
-  bar.append(pick);
   // Ogni bottone ha il suo nome accessibile (come i bottoni di PRESENTA): «Nero», «Automatico», «Senza bordo»…
   for(const [testo,fn,premuto,titolo]of azioni){const b=E('button',testo,'tbtn');b.type='button';b.setAttribute('aria-label',testo);if(premuto!==undefined)b.setAttribute('aria-pressed',String(!!premuto));if(titolo)b.title=titolo;b.onclick=fn;bar.append(b);}
-  box.append(bar,griglia({valore,nessuno,onSelect:scegli,recenti:recenti()}));return box;
+  if(azioni.length)box.append(bar);
+  box.append(griglia({valore,nessuno,onSelect:scegli,recenti:recenti(),pipetta:pick}));return box;
  }
  function apri({ancora,nome,valore,nessuno,onSelect,valido=()=>true,azioni=[]}){
   chiudi(false);const r=ancora.getBoundingClientRect(),p=E('div',null,'popmenu zaino-palette tbar-ctl');p.popover='auto';p.ancora=ancora;p.setAttribute('role','dialog');p.setAttribute('aria-label',nome);ancora.setAttribute('aria-expanded','true');ancora.dataset.palette='true';

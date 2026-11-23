@@ -49,7 +49,7 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await click('.pdf-segni-bubble [data-parametro=colore]');
   // I colori recenti sono quelli del menu comune (11 tessere, il più nuovo per primo), con la pipetta.
   assert.deepEqual(await c.val(`Array.from(document.querySelectorAll('.zaino-palette [data-recente]')).map(b=>b.dataset.colore).slice(0,4)`),['#22c55e','#eab308','#f97316','#ef4444']);assert.equal(await c.val(`document.querySelectorAll('.zaino-palette [data-recente]').length`),8);assert(await c.val(`!!document.querySelector('.zaino-palette [data-pipetta]')`));
-  assert(await c.val(`!!document.querySelector('.zaino-palette .zaino-palette-azioni').firstElementChild.matches('[data-pipetta]')`),'la pipetta apre la barra del menu');
+  assert(await c.val(`!!document.querySelector('.zaino-palette .zaino-recenti-intestazione').firstElementChild.matches('[data-pipetta]')`),'la pipetta apre la riga dei colori recenti');
   // Si prova il raccordo della pipetta senza comandare il selettore nativo del sistema.
   await c.val(`window.pipettaReale=window.EyeDropper;window.EyeDropper=class{async open(){return {sRGBHex:'#0d9488'};}};document.querySelector('.zaino-palette [data-pipetta]').disabled=false`);
   await click('.zaino-palette [data-pipetta]');await salvato(1);assert.equal((await doc()).segni[0].colore,'#0d9488');await c.val(`window.EyeDropper=window.pipettaReale;delete window.pipettaReale`);
