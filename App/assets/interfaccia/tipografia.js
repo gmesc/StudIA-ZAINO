@@ -48,6 +48,13 @@
   }
   select.value=String(valore);select.onchange=()=>fn(Number(select.value));return interlinea(select);
  }
+ function sceltaAllineamento(nome,valore,verticale,fn){
+  const select=document.createElement('select'),voci=verticale?[['start','In alto'],['center','Al centro'],['end','In basso']]:[['left','Sinistra'],['center','Centro'],['right','Destra']];
+  select.setAttribute('aria-label',nome);select.dataset.menuAllineamento=verticale?'verticale':'orizzontale';
+  for(const [v,label] of voci)select.add(new Option(label,v));
+  select.value=valore;select.onchange=()=>fn(select.value);
+  const box=veste(select,'allineamento');box.classList.add('presenta-campo','presenta-allineamento');return box;
+ }
  function crea({popup,contesto=()=>()=>true,bottone}){
  const M=PresentaModello,E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;};
  const b=bottone||((nome,icona,fn)=>{const x=E('button',nome,'tbtn');x.type='button';x.title=nome;x.setAttribute('aria-label',nome);x.onclick=fn;return x;});let aperto;
@@ -72,13 +79,6 @@
   });
   bt.dataset.valore=valore;bt.replaceChildren(E('span',scelto.nome,'presenta-carattere-nome'));bt.title=scelto.nome;bt.setAttribute('aria-description',scelto.nome);bt.style.fontFamily=scelto.css;bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');box.append(label,bt);return box;
  }
- function sceltaAllineamento(nome,valore,verticale,fn){
-  const select=E('select'),voci=verticale?[['start','In alto'],['center','Al centro'],['end','In basso']]:[['left','Sinistra'],['center','Centro'],['right','Destra']];
-  select.setAttribute('aria-label',nome);select.dataset.menuAllineamento=verticale?'verticale':'orizzontale';
-  for(const [v,label] of voci)select.add(new Option(label,v));
-  select.value=valore;select.onchange=()=>fn(select.value);
-  const box=veste(select,'allineamento');box.classList.add('presenta-campo','presenta-allineamento');return box;
- }
  const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
  /* I pesi sono quelli che i disegni del font includono (PresentaTesto.pesi); se quello in uso non è
     fra loro resta in elenco, spento e marcato «non disponibile» (ZainoMenu.opzioni), invece di lasciare
@@ -92,5 +92,5 @@
 
  return {sceltaBordi,sceltaCarattere,sceltaPeso,sceltaAllineamento,aggiornaPesi,nomePeso};
  }
- window.ZainoTipografia={crea,iconaAllineamento,iconaFreccia,iconaBordi,veste,aggiornaScelta,interlinea,scegliInterlinea,valoriInterlinea};
+ window.ZainoTipografia={crea,sceltaAllineamento,iconaAllineamento,iconaFreccia,iconaBordi,veste,aggiornaScelta,interlinea,scegliInterlinea,valoriInterlinea};
 }());

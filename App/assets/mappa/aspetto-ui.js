@@ -23,11 +23,15 @@
  }
  galleria();window.addEventListener('zaino-stili-cambiati',()=>{galleria();sincronizza();});
  const form=E('div',null,'mappa-aspetto-campi');
- function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',pesoLink:'peso',interlineaNodo:'interlinea',allineamentoNodo:'allineamento'})[k];const lab=E('label',nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);campi[k]=s;}
+ function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',pesoLink:'peso',interlineaNodo:'interlinea'})[k];const lab=E('label',nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);campi[k]=s;}
  select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig'],['drawably','Drawably']]);select('font','Font dei nodi',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));select('pesoNodo','Peso testo dei nodi',[['','Dallo stile del nodo'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
  select('pesoLink','Peso del testo dei nessi',[['','Dallo stile'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
  select('interlineaNodo','Interlinea dei nodi',[[1.25,'1,25'],...[1,1.15,1.5,2].map(n=>[n,String(n).replace('.',',')])]);
- select('allineamentoNodo','Allineamento dei nodi',[['center','Centro'],['left','Sinistra'],['right','Destra']]);
+ const allineamento=ZainoTipografia.sceltaAllineamento('Allineamento dei nodi','center',false,v=>valore('allineamentoNodo',v));
+ const etichettaAllineamento=E('label','Allineamento dei nodi');
+ etichettaAllineamento.append(allineamento);
+ campi.allineamentoNodo=allineamento.querySelector('select');
+ campi.allineamentoNodo.dataset.aspetto='allineamentoNodo';
  select('sfondo','Sfondo',Object.entries(A.SFONDI));select('fusione','Fusione dei contenuti',[['normal','Normale'],['multiply','Moltiplica']]);campi.fusione.title='Applica la fusione a nodi, immagini, testi e collegamenti sopra lo sfondo della mappa.';
  const condivisi=new Option('Sfondi del vault…','raccolta');campi.sfondo.add(condivisi);
  const scegliTipoSfondo=campi.sfondo.onchange;

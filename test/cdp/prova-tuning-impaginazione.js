@@ -83,6 +83,17 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.deepEqual(angolo.bottoni,[['Adatta alla finestra','',true],['Annulla','',true],['Ripeti','',true]],'di sola icona');
      A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Dimensione','Dimensione','Stile']);
      if(larga===1440){
+      const allineamento='[data-aspetto=allineamentoNodo]';
+      const originale=await c.val(W+'.document.querySelector("'+allineamento+'").value');
+      await premiDentro(allineamento);
+      const bollaAllineamento=W+'.document.querySelector(".menu-bolla:popover-open")';
+      A.deepEqual(await c.val('[...'+bollaAllineamento+'.querySelectorAll("button")].map(b=>[b.dataset.valore,!!b.querySelector("svg"),b.textContent])'),
+       [['left',true,''],['center',true,''],['right',true,'']]);
+      const scelta=originale==='right'?'left':'right';
+      await premiDentro('.menu-bolla:popover-open [data-valore='+scelta+']');
+      A.equal(await c.val(W+'.MAPPA.vista.aspetto.allineamentoNodo'),scelta);
+      await premiDentro('.tuning-angolo [aria-label=Annulla]');
+      A.equal(await c.val(W+'.document.querySelector("'+allineamento+'").value'),originale);
       const forma='[data-vista=linee]', iniziale=await c.val(W+'.MAPPA.vista.linee');
       await premiDentro(forma);
       const lista=W+'.document.querySelector(".menu-bolla:popover-open")';
