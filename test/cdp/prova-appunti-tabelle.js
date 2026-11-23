@@ -22,6 +22,8 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await wait(`document.activeElement===document.querySelector(${q(font)})&&!document.querySelector('.presenta-menu-caratteri:popover-open')`);
   const anello=await c.val(`(()=>{const b=document.activeElement,s=getComputedStyle(b);return [b.matches(':focus-visible'),s.outlineStyle,s.outlineWidth,s.outlineOffset];})()`);
   A.deepEqual(anello,[true,'solid','2px','-2px'],'Esc riporta il focus dentro i bordi del campo Font');
+  const cella=await c.val(`(()=>{const t=document.querySelector('.note-tabella-celle textarea');t.focus();const s=getComputedStyle(t);return [s.outlineStyle,s.outlineWidth,s.outlineOffset];})()`);
+  A.deepEqual(cella,['solid','2px','-2px'],'la cella di testo mantiene visibili tutti i lati del focus');
   await c.clicca(font);
   await c.clicca('.note-tabella-dialog [aria-label="Atkinson Hyperlegible Next"]');
   await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="bordi"]').click();(()=>{const s=document.querySelector('.note-tabella-dialog [aria-label="Bordi"]');s.value='grid';s.dispatchEvent(new Event('change'));const w=document.querySelector('.note-tabella-dialog [aria-label="Spessore"]');w.value=2;w.dispatchEvent(new Event('change'));})()`);

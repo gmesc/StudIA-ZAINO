@@ -95,8 +95,7 @@
  * con overflow. Per i select trasparenti lo mostra la faccia visibile del campo. */
 :where(button,input,select,textarea,summary,[role="button"],[contenteditable="true"]):focus-visible,
 .tendina:focus-within,.tipo-scelta:has(select:focus-visible)>.tbtn{
- outline:2px solid var(--focus,Highlight);
- outline-width:2px!important;outline-offset:-2px!important;
+ outline:2px solid var(--focus,Highlight)!important;outline-offset:-2px!important;
 }
 .tipo-scelta .tbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tipo-scelta:has(select:disabled){opacity:.5}
