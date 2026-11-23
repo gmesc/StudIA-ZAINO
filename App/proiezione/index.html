@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' file:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Proiezione — StudIA ZAINO</title>
-<link rel="stylesheet" href="proiezione.css"><script src="../assets/interfaccia/icone.js" defer></script><script src="../assets/banco/lettura.js" defer></script><script src="gesti.js" defer></script><script src="../assets/rimandi/sintassi.js" defer></script><script src="../assets/lim/modello.js" defer></script><script src="../assets/lim/ui.js" defer></script><script src="proiezione.js" defer></script><script src="lavagna.js" defer></script><link rel="stylesheet" href="../assets/lim/lim.css">
+<link rel="stylesheet" href="proiezione.css"><script src="../assets/interfaccia/icone.js" defer></script><link rel="stylesheet" href="../assets/interfaccia/tendine.css"><script src="../assets/interfaccia/menu-bolla.js" defer></script><script src="../assets/interfaccia/tipografia.js" defer></script><script src="../assets/banco/lettura.js" defer></script><script src="gesti.js" defer></script><script src="../assets/rimandi/sintassi.js" defer></script><script src="../assets/lim/modello.js" defer></script><script src="../assets/lim/ui.js" defer></script><script src="proiezione.js" defer></script><script src="lavagna.js" defer></script><link rel="stylesheet" href="../assets/lim/lim.css">
 <script src="../assets/presentazioni/colori.js" defer></script><script src="../assets/interfaccia/palette.js" defer></script><link rel="stylesheet" href="../assets/interfaccia/palette.css">
 <link rel="stylesheet" href="../assets/banco/laser.css">
 </head><body>
@@ -11,7 +11,7 @@
  <button id="meno" data-icon="minus" title="Riduci il contenuto" aria-label="Riduci il contenuto"></button>
  <button id="scala" title="Adatta alla larghezza · Tre clic sul contenuto" aria-label="Adatta alla larghezza · Tre clic sul contenuto">100%</button>
  <button id="piu" data-icon="plus" title="Ingrandisci il contenuto" aria-label="Ingrandisci il contenuto"></button>
- <label id="schermiLabel" hidden><span class="sr">Schermo di proiezione</span><!-- data-menu-nativo: questa finestra è un'altra pagina, senza il foglio dei comandi né il menu a bolla dell'app (interfaccia/menu-bolla.js); la tendina degli schermi resta quella del sistema finché non si decide di portarceli. --><select id="schermi" data-menu-nativo title="Sposta la proiezione su un altro schermo"></select></label>
+ <label id="schermiLabel" hidden><span class="sr">Schermo di proiezione</span><!-- La scelta dello schermo di proiezione usa il menu di sistema. --><select id="schermi" data-menu-nativo title="Sposta la proiezione su un altro schermo"></select></label>
  <button id="affianca" data-icon="columns-2" title="Affianca lavagna" aria-label="Affianca lavagna" aria-pressed="false"></button>
  <button id="citaLim" data-icon="quote" title="Porta una citazione nella lavagna" aria-label="Porta una citazione nella lavagna" hidden></button>
  <button id="ritagliaLim" data-icon="scissors" title="Ritaglia nella lavagna" aria-label="Ritaglia nella lavagna" hidden></button>

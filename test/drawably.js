@@ -39,6 +39,14 @@ A(!V.valida({...base,drawably:{...base.drawably,seme:-1}}),'metadati Drawably in
   {const nc=D.nuova('card');nc.proprieta.carta='none';const conNone=M.applica(d,{tipo:'inserisciBlocco',slideId:sid,block:{type:'drawing',slot:'body',drawing:D.disegno(nc),style:{box:{x:20,y:60,width:40,height:20}}}});
    A.equal(conNone.schemaVersion,2,'un disegno «senza colore» porta la versione 2 (lo schema di prima non conosce «none»)');A(valida(conNone).ok,JSON.stringify(valida(conNone).errors));
    A.match(M.valida({...JSON.parse(JSON.stringify(conNone)),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente/);}
+  const area=D.nuova('textarea');Object.assign(area.proprieta,{testo:'a\nb',interlinea:1.6});
+  const disegno=D.disegno(area),righe=disegno.nodes.filter(n=>n.tag==='text');
+  A(Math.abs((righe[1].attrs.y-righe[0].attrs.y)/righe[0].attrs['font-size']-1.6)<.001);
+  A.throws(()=>D.disegno({...area,proprieta:{...area.proprieta,interlinea:-1}}));
+  const conInterlinea=M.applica(d,{tipo:'inserisciBlocco',slideId:sid,block:{type:'drawing',slot:'body',drawing:disegno}});
+  A.equal(conInterlinea.schemaVersion,4);A(valida(conInterlinea).ok,JSON.stringify(valida(conInterlinea).errors));
+  d=await P.salva(tmp,'scienze',conInterlinea,d.revision);
+  A.deepEqual(P.leggi(tmp,'scienze',d.id).stacks[0].slides[0].blocks.at(-1).drawing,disegno);
   const out=await X.esporta(tmp,'scienze',d.id,tmp,d.revision,P.impronta(d)),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('Patrick Hand'));A(!html.includes('drawably/catalogo.js'));A(fs.statSync(path.join(out.cartella,'licenze/drawably.txt')).size>1000);
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
  console.log('✓ Drawably: 23 elementi × 3 misure, geometrie originali, sicurezza SVG/metadati, tratti chiusi, «senza colore» per Carta e Contorno, persistenza e export offline.');

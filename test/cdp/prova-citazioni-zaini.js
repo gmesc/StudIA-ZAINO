@@ -261,7 +261,7 @@ async function provaCitazioniClip(fileNota){
   await c.val('closePops()');fs.copyFileSync(path.join(vault,'Zaini/biologia/MATERIALI/PDF/01 Botanica.pdf'),extra);
   await c.clicca('#zainoScegli');await wait(`document.querySelector('[data-zaino-scegli="biologia"] .zaini-conto')?.textContent==='3 PDF'`);
   assert.equal(await c.val(`document.querySelector('[data-zaino-scegli="storia"] .zaini-conto').textContent`),'0 PDF');
-  assert(await c.val(`parseFloat(getComputedStyle(document.getElementById('zainoScegli')).paddingLeft)>=8`),'area del bottone più larga del titolo');
+  assert(await c.val(`getComputedStyle(document.getElementById('zainoScegli')).paddingLeft===getComputedStyle(document.documentElement).getPropertyValue('--menu-pad-x').trim()`),'area del bottone più larga del titolo');
   await c.clicca('#zainiAlfa');assert.equal(await c.val(`document.getElementById('zainiAlfa').textContent`),'AZ');
   await c.clicca('#zainiData');assert.equal(await c.val(`document.querySelector('#zainiData svg:last-child').dataset.icona`),'chevron-down');
   await c.clicca('#zainiData');assert.equal(await c.val(`document.querySelector('#zainiData svg:last-child').dataset.icona`),'chevron-up');

@@ -22,16 +22,13 @@ const ESAME=`(()=>{
  const tratto=(svgTok.match(/stroke=["']([^"']+)["']/)||[])[1];if(colore(tratto)!==colore(root.getPropertyValue('--muted').trim()))err.push('token: colore '+tratto+' invece di --muted '+root.getPropertyValue('--muted').trim());
  if(mis!=='10px')err.push('token: misura '+mis);
  const norm=s=>String(s).replace(/^url\\((["']?)(.*)\\1\\)$/,'$2'),T=norm(tok),nome=e=>(e.id?'#'+e.id:'')+(e.getAttribute('aria-label')?'['+e.getAttribute('aria-label')+']':'')||e.className||e.tagName,posti={sfondo:0,after:0,span:0};
- /* ⚠️ Il testo non passa MAI sotto il chevron (cancelletto del 18 novembre 2026: in Impostazioni › TUNING › «Mostra» lo
-    copriva): il rientro destro di chi porta il chevron come sfondo è --menu-chevron-spazio (23 px: 8 dal bordo, il
-    chevron, l'aria), lo stesso per i <select> e per i bottoni-menu. Prima la regola dei <select> (28 px) perdeva contro
-    quella generale del rientro, più pesante, e restava 8. */
- const spazio=root.getPropertyValue('--menu-chevron-spazio').trim(),misure=window.__misureChevron||(window.__misureChevron={});if(spazio!=='23px')err.push('token: spazio del chevron '+(spazio||'assente'));
+ /* Il rientro riserva quattro pixel al bordo, dieci al chevron e due fra freccia e testo. */
+ const spazio='16px',misure=window.__misureChevron||(window.__misureChevron={});
  const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);
   if(s.paddingRight!==spazio)err.push(etichetta+': rientro destro '+s.paddingRight+' invece di '+spazio+' (il testo passa sotto il chevron)');
   const r=e.getBoundingClientRect();if(r.width)misure[etichetta]=Math.round(r.width);};
- for(const e of document.querySelectorAll('select:not([multiple])'))sfondo(e,'select '+nome(e));
- for(const e of document.querySelectorAll(':is(.presenta-carattere,.presenta-allineamento)>button.tbtn,button.apre-menu'))sfondo(e,'bottone-menu '+nome(e));
+ for(const e of document.querySelectorAll('select:not([multiple]):is(:not([size]),[size="1"])')){if(e.closest('.tipo-interlinea,.tipo-allineamento')){if(getComputedStyle(e).backgroundImage!=='none')err.push(nome(e)+': chevron su comando a icona');}else sfondo(e,'select '+nome(e));}
+ for(const e of document.querySelectorAll('.presenta-carattere>button.tbtn,button.apre-menu'))sfondo(e,'bottone-menu '+nome(e));
  for(const e of document.querySelectorAll('.tendina')){const a=getComputedStyle(e,'::after');posti.after++;if(norm(a.backgroundImage)!==T||a.maskImage!=='none'||a.width!==mis||a.height!==mis||a.content!=='""')err.push('tendina '+nome(e)+': ::after '+[a.content,a.backgroundImage.slice(0,30),a.maskImage.slice(0,30),a.width,a.height].join(' | '));}
  for(const e of document.querySelectorAll('.menu-chevron')){const s=getComputedStyle(e),r=e.getBoundingClientRect();posti.span++;if(norm(s.backgroundImage)!==T||s.width!==mis||s.height!==mis)err.push('span '+nome(e.parentElement)+': '+[s.backgroundImage.slice(0,30),s.width,s.height].join(' | '));}
  // Fuori dal token: nessun altro disegno per «apre un menu».
@@ -47,6 +44,15 @@ const ESAME=`(()=>{
  for(const b of document.querySelectorAll('button[aria-haspopup]:not([aria-haspopup=false]):not([aria-haspopup=dialog])')){
   if(testo(b)||b.matches('.presenta-allineamento>.tbtn,.note-tabella-tratto .tbtn,#albumOrdine'))continue;
   if(b.querySelector('.menu-chevron')||norm(getComputedStyle(b).backgroundImage)===T)err.push(nome(b)+': bottone di sola icona col chevron');}
+ // Solo divisori fra due comandi sulla stessa riga. I controlli che vanno a capo restano indipendenti.
+ for(const sep of document.querySelectorAll('.tbsep,.msep,.ctx-cals__sep,.editor-toolbar i.separator')){
+  const r=sep.getBoundingClientRect();if(!r.width||!r.height)continue;
+  for(const [b,prima] of [[sep.previousElementSibling,true],[sep.nextElementSibling,false]]){
+   if(!b?.matches('button,select,.tendina'))continue;
+   const t=b.getBoundingClientRect();if(!t.width||t.bottom<=r.top||t.top>=r.bottom)continue;
+   if(Math.abs(prima?r.left-t.right:t.left-r.right)>1)err.push(nome(b)+': spazio accanto al divisore');
+  }
+ }
  return {err,posti};})()`;
 (async()=>{
  await c.collega();await wait(`typeof UiIcone!=='undefined'&&typeof AppuntiTabelleUI!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();

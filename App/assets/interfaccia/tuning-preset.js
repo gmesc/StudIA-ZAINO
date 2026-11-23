@@ -88,8 +88,8 @@
   if(tipo==='tabella'){
    const distanza=campo('Distanza',valore.borderGap,x=>cambia('borderGap',x),{tipo:'number',min:1,max:20,step:1,unita:'px'});
    // «Sinistra» e «In alto» sono quelli di una tabella senza stile: scriverli non cambierebbe niente, quindi non si scrivono.
-   const allineamento=typo.sceltaAllineamento('Allineamento',valore.align||'left',false,x=>cambia('align',x==='left'?undefined:x));allineamento.prepend(E('span','Allineamento'));
-   const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));posizione.prepend(E('span','Posizione nella cella'));
+   const allineamento=typo.sceltaAllineamento('Allineamento',valore.align||'left',false,x=>cambia('align',x==='left'?undefined:x));
+   const posizione=typo.sceltaAllineamento('Posizione nella cella',VERT[valore.verticalAlign||'top'],true,x=>cambia('verticalAlign',VERT_INV[x]==='top'?undefined:VERT_INV[x]));
    // Tutto su DUE righe (richiesta dell'utente del 18 novembre 2026): i bordi e la posizione del testo, poi i colori.
    campi.append(
     riga(campo('Bordi',valore.borderMode||'rows',x=>cambia('borderMode',x),{opzioni:[['rows','Fra le righe'],['grid','Griglia'],['none','Nessuno']]}),

@@ -117,7 +117,7 @@ const modifica=(d,cambia)=>{const b=blocco(d);let t=T.daBlocco(b,M.CARATTERI);co
  A.equal(M.versione(semplice),1);A.equal(M.versione(ricca),2);
  // Il numero non lo sceglie nessuno: uno che non corrisponde al contenuto si rifiuta, nei due versi.
  A.match(M.valida({...copia(ricca),schemaVersion:1}).errors.join(' '),/Versione del documento incoerente/);A.match(M.valida({...copia(semplice),schemaVersion:2}).errors.join(' '),/Versione del documento incoerente/);
- A.match(M.valida({...copia(semplice),schemaVersion:4}).errors.join(' '),/Versione del documento non supportata/);
+ A.match(M.valida({...copia(semplice),schemaVersion:Math.max(...M.VERSIONI)+1}).errors.join(' '),/Versione del documento non supportata/);
  /* ⚠️ Una ZAINO di prima controllava `"const": 1` (lo schema) e poi `schemaVersion === 1` (modello.js): lo schema
     viene prima, e davanti a una presentazione con una tabella ricca dice «/schemaVersion must be equal to constant»
     (più il campo che non conosce) e non la tocca — verificato col main del 18 novembre 2026, la frase «Versione del

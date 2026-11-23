@@ -3,6 +3,7 @@
 // frame, and the annotation bits you scribble *around* a wireframe.
 // ---------------------------------------------------------------------------
 
+import { aCapo, passoInterlinea } from "../../../../lib/squig-testo"
 import type { Prim } from "@/lib/sketch/kit"
 import { rect, ellipse, line, text, poly, icon, truncate, textWidth, loremLines, normalizeIconWeight } from "@/lib/sketch/kit"
 import { resolveIconName } from "@/lib/sketch/icons"
@@ -93,20 +94,25 @@ export const stickyDef: ComponentDef = {
     const sizeName = str(p, "size", "md")
     const size = sizeName === "sm" ? 12 : sizeName === "lg" ? 20 : 14
     const maxChars = Math.max(4, Math.floor((w - 24) / (size * 0.46)))
-    const words = str(p, "label", "").split(/\s+/).filter(Boolean)
-    const lines: string[] = []
-    let cur = ""
-    for (const word of words) {
-      const next = cur ? `${cur} ${word}` : word
-      if (next.length > maxChars && cur) {
-        lines.push(cur)
-        cur = word
-      } else cur = next
-    }
-    if (cur) lines.push(cur)
-    const maxLines = Math.max(1, Math.floor((h - 24) / (size * 1.35)))
-    lines.slice(0, maxLines).forEach((l, i) => {
-      prims.push(text(12, 12 + size + i * size * 1.35, l, size))
+    const passo = passoInterlinea(p.interlinea, size, size * 1.35)
+    const maxLines = Math.max(1, Math.floor((h - 24) / passo))
+    const lines = aCapo(str(p, "label"), maxLines, (paragrafo, restanti) => {
+      const righe: string[] = []
+      let corrente = ""
+      for (const parola of paragrafo.split(/\s+/).filter(Boolean)) {
+        const prossima = corrente ? `${corrente} ${parola}` : parola
+        if (corrente && prossima.length > maxChars) {
+          righe.push(corrente)
+          if (righe.length === restanti) return righe
+          corrente = parola
+        } else corrente = prossima
+      }
+      if (corrente) righe.push(corrente)
+      return righe
+    })
+    lines.forEach((riga, i) => {
+      const distanza = p.interlinea === undefined ? i * size * 1.35 : i * passo
+      prims.push(text(12, 12 + size + distanza, riga, size))
     })
     return prims
   },

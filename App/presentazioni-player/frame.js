@@ -201,6 +201,7 @@
    else if(o.tipo==='selezione'){if(!pubblico)selezione({...modificaFoglio,...o.editor});}
    else if(o.tipo==='modificaTesto'){scrittura.avvia(elementi().find(b=>b.dataset.blockId===o.blockId)?.querySelector('[data-testo-id]'));}
    else if(o.tipo==='formatoTesto'){if(scrittura.attiva?.identita.sessione===o.sessione)scrittura.formatta(o.patch);}
+   else if(o.tipo==='interlineaTesto'&&scrittura.attiva?.identita.sessione===o.sessione&&Number.isFinite(o.valore)&&o.valore>=1&&o.valore<=2){scrittura.attiva.blocco.style.setProperty('--interlinea',String(o.valore));}
    else if(o.tipo==='salvaScrittura'){const errore=scrittura.salva();invia('scritturaSalvata',{richiesta:o.richiesta,errore});}
    else if(o.tipo==='fineScrittura')scrittura.termina(false);
    else if(o.tipo==='adatta')esegui(()=>adatta(o.blockId));

@@ -7,6 +7,7 @@
   var TAG=new Set('root p h1 h2 h3 h4 h5 h6 div span strong b em i u s del sup sub code pre blockquote ul ol li table thead tbody tfoot tr td th br hr a mark img callout figura'.split(' '));
   function valida(doc){
     if(!doc||typeof doc.titolo!=='string'||doc.titolo.length>1000||!doc.albero)throw Error('Appunto non valido.');
+    if(doc.interlinea!=null&&(!Number.isFinite(doc.interlinea)||doc.interlinea<1||doc.interlinea>2))throw Error("Interlinea dell’appunto non valida.");
     var nodi=0,testo=0,immagini=0;
     function visita(n,livello){
       if(!n||typeof n!=='object'||++nodi>100000||livello>60)throw Error('Appunto troppo complesso.');

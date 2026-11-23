@@ -109,7 +109,7 @@
 .presenta-font-opzione.tbtn{height:auto;min-height:var(--ctl-h);padding:8px;display:flex;flex-direction:column;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:16px;line-height:1.3;gap:4px}
 /* La voce scelta non ha un colore suo: è la scelta dei menu di comandi.css (--comando-selezionato-bg). */
 .presenta-font-esempio{font-size:18px;font-weight:400}
-.presenta-font-bubble .presenta-campo>span{display:none}
+.presenta-font-bubble .presenta-campo>span:first-child{display:none}
 .presenta-font-bubble .presenta-campo:has(input){width:64px}
 .presenta-bubble>.tbar{flex-wrap:wrap}
 
@@ -132,11 +132,11 @@
 
 
 
-.presenta-font-bubble .presenta-campo{margin:0;gap:0}.presenta-font-bubble .presenta-carattere{min-width:160px;max-width:220px}.presenta-font-bubble input{font-size:var(--tb-fs)}.presenta-bubble{max-width:calc(100vw - 16px)}
+.presenta-font-bubble .presenta-campo{margin:0;gap:0}.presenta-font-bubble .presenta-carattere{min-width:0;max-width:100%}.presenta-font-bubble input{font-size:var(--tb-fs)}.presenta-bubble{max-width:calc(100vw - 16px)}
 
 .presenta-tipografia [data-formato=bold]{font-weight:700}.presenta-tipografia [data-formato=italic]{font-style:italic}.presenta-tipografia [data-formato=underline]{text-decoration:underline}
 
-.presenta-tipografia .presenta-peso select{box-sizing:border-box;height:var(--tb-h);min-height:var(--tb-h);font-size:var(--tb-fs);padding:0 var(--tb-pad-x);border:1px solid var(--line);color:var(--ink)}.presenta-font-bubble .presenta-peso{width:112px;margin:0}
+.presenta-tipografia .presenta-peso select{box-sizing:border-box;height:var(--tb-h);min-height:var(--tb-h);font-size:var(--tb-fs);padding:0 var(--tb-pad-x);border:1px solid var(--line);color:var(--ink)}.presenta-font-bubble .presenta-peso{width:90px;margin:0}
 
 .presenta-slide-mini{position:relative}.presenta-slide-mini[data-destinazione]::after{content:attr(data-drop-label);position:absolute;left:0;right:0;top:0;padding:4px;background:var(--teal-strong);color:var(--panel);font-size:12px;line-height:1.3;pointer-events:none}.presenta-slide-mini[data-destinazione=prima]{border-top:3px solid var(--teal-strong)}.presenta-slide-mini[data-destinazione=dopo]{border-bottom:3px solid var(--teal-strong)}.presenta-slide-mini[data-destinazione=dopo]::after{top:auto;bottom:0}.presenta-scaletta .tbtn[data-verticale=true]{width:calc(100% - 12px)}
 
@@ -180,10 +180,9 @@
 .presenta-blocco-editor>.presenta-tipografia{display:flex;flex-wrap:nowrap;gap:8px;align-items:end;padding:0 0 4px;min-width:0}
 .presenta-blocco-editor>.presenta-tipografia>*{flex:none}
 .presenta-blocco-editor .presenta-formati{flex-wrap:nowrap;min-height:var(--tb-h);padding:0;align-self:end}
-:is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-carattere{width:200px;max-width:100%}
-:is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-peso{width:112px}
+:is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-carattere{width:136px;max-width:100%}
+:is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-peso{width:90px}
 :is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-dimensione{width:64px}
-:is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-interlinea{width:160px}
 .presenta-campo-breve.presenta-titolo-campo{width:160px;align-self:end}
 .presenta-celle-comando{width:max-content;height:var(--tb-h);align-self:end;gap:8px}
 .presenta-allineamento>.tbtn{height:var(--tb-h);min-width:var(--tb-min);border:1px solid var(--line);padding-inline:8px}
@@ -210,7 +209,7 @@
 /* Font e numero leggono la medesima scala, anche quando il carattere scelto ha un disegno minuto. */
 .presenta-proprieta-foglio .presenta-carattere>.tbtn,.presenta-tipografia:not(.presenta-font-bubble) .presenta-peso select{font-size:14px}
 .presenta-allineamento .ui-icon,.presenta-menu-allineamento .ui-icon{width:24px;height:24px;flex:none}
-.presenta-allineamento>.tbtn,.presenta-menu-allineamento .tbtn{min-width:calc(var(--tb-min) + 12px)}
+.presenta-menu-allineamento .tbtn{min-width:var(--tb-min)}
 /* I quattro modelli occupano quattro celle identiche. */
 .presenta-disposizione-compatta .presenta-modelli{display:grid;grid-template-columns:repeat(4,148px);gap:8px;overflow-x:auto;max-width:100%}
 .presenta-disposizione-compatta .presenta-modello{width:148px;height:98px;box-sizing:border-box;min-width:0;min-height:0}
@@ -397,3 +396,9 @@
 .presenta-proprieta-foglio[data-voce=drawing] .presenta-posizione-campo .ui-icon{width:16px;height:16px}
 .presenta-colori .presenta-campo:has([aria-label=Fusione]){width:max-content}
 .presenta-aspetto-campi .presenta-campo.note-tabella-valore{display:flex;flex-direction:column;align-items:flex-start}
+
+/* I comandi di formato sono quadrati contigui. Il separatore è dentro il bordo del successivo. */
+:root .tbar.presenta-formati{display:inline-flex;flex-wrap:nowrap;gap:0;padding:0}
+:root .presenta-formati>.tbtn{box-sizing:border-box;flex:none;width:var(--tb-h);min-width:var(--tb-h);height:var(--tb-h);padding:0;margin:0}
+:root .presenta-formati>.tbtn+.tbtn{position:relative;margin:0}
+:root .presenta-formati>.tbtn+.tbtn::before{content:'';position:absolute;left:0;top:25%;height:50%;border-left:1px solid var(--line);pointer-events:none}

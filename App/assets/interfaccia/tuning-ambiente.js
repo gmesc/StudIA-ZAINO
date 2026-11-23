@@ -15,7 +15,7 @@
  // Anche le preferenze recenti del simulatore restano in memoria.
  const dati={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>dati[k]??null,setItem:(k,v)=>{dati[k]=String(v);},removeItem:k=>delete dati[k]}});
  async function script(src){await new Promise((resolve,reject)=>{const s=E('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(Error('Impossibile caricare '+src));document.head.append(s);});}
- const comuni=['assets/interfaccia/icone.js','assets/interfaccia/menu-bolla.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/interfaccia/campi.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/appunti/tabelle.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
+ const comuni=['assets/interfaccia/icone.js','assets/interfaccia/tipografia.js','assets/interfaccia/menu-bolla.js','assets/presentazioni/colori.js','assets/interfaccia/palette.js','assets/interfaccia/campi.js','assets/presentazioni/testo.js','assets/presentazioni/animazioni.js','assets/squig/tratti.js','assets/drawably/tratti.js','assets/presentazioni/vettori.js','assets/interfaccia/sfondi.js','assets/appunti/tabelle.js','assets/presentazioni/modello.js','assets/mappa/aspetto.js','assets/interfaccia/stili.js','assets/interfaccia/tuning-demo.js'];
  try{
   for(const f of comuni)await script(f);
   // Le disposizioni della scheda «Disposizione» sono dati (PresentaModello.disponi le cerca qui).
@@ -54,7 +54,7 @@
    window.ZainoTuningAmbiente={sfondo:s=>{ZainoSfondi.esigi(s);mappaAnnullabile();MAPPA.vista.aspetto={...MAPPA.vista.aspetto,sfondo:'personale',sfondoPersonale:M.copia(s)};mappaSincronizzaComandi();adatta();cambiata();},leggi:async()=>conMetadati(S.mappa(MAPPA.vista)),get demo(){return grafo;}};
   }else{
    document.body.dataset.demo=p.tipo;
-   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js','assets/interfaccia/tipografia.js'])await script(f);
+   for(const f of ['assets/presentazioni/vendor/katex/dist/katex.min.js','assets/presentazioni/fonti.js','assets/presentazioni/documento.js','presentazioni-player/scrittura.js','assets/presentazioni/barra.js'])await script(f);
    let documento=D.presentazione(p),misura=()=>{};window.zainoAttivo=()=> 'tuning-demo';window.bancoVisibile=k=>k==='presenta';window.bancoMostra=()=>{};
    // Ogni cambio del documento rimisura l'anteprima: il riquadro della navbar può essersi spostato.
    /* Che cosa l'editor di PRESENTA fa diverso dentro TUNING (presentazioni/editor.js legge window.ZainoTuningDemo):

@@ -24,7 +24,7 @@
  function campoColore(nome,valore,fn,{nessuno}={}){const lab=E('label',undefined,'presenta-campo'),bt=E('button',undefined,'tbtn zaino-colore');bt.type='button';bt.setAttribute('aria-label',nome);bt.setAttribute('aria-haspopup','dialog');
   const mostra=v=>{ZainoPalette.campione(bt,v);if(v==='none'&&nessuno)bt.querySelector('span').textContent=nessuno;};mostra(valore);
   bt.onclick=()=>ZainoPalette.apri({ancora:bt,nome,valore:bt.value,nessuno,onSelect:v=>{mostra(v);fn(v);ZainoPalette.chiudi();}});lab.append(E('span',nome),bt);return lab;}
- const etichette={Label:'Testo',Title:'Titolo',Subtitle:'Sottotitolo',Description:'Descrizione',Variant:'Variante',Size:'Dimensione',Icon:'Icona',Text:'Testo',Value:'Valore',Placeholder:'Segnaposto',Disabled:'Disabilitato',Checked:'Selezionato',Selected:'Selezionato',Items:'Voci',Rows:'Righe',Columns:'Colonne',Count:'Quantità',Progress:'Avanzamento',Color:'Colore','Icon side':'Posizione dell’icona',Initials:'Iniziali',Shape:'Forma',Content:'Contenuto',Direction:'Direzione'};
+ const etichette={Label:'Testo',Title:'Titolo',Note:'Nota',Headline:'Titolo',Subhead:'Sottotitolo',Subtitle:'Sottotitolo',Description:'Descrizione',Variant:'Variante',Size:'Dimensione',Icon:'Icona',Text:'Testo',Value:'Valore',Placeholder:'Segnaposto',Disabled:'Disabilitato',Checked:'Selezionato',Selected:'Selezionato',Items:'Voci',Rows:'Righe',Columns:'Colonne',Count:'Quantità',Progress:'Avanzamento',Color:'Colore','Icon side':'Posizione dell’icona',Initials:'Iniziali',Shape:'Forma',Content:'Contenuto',Direction:'Direzione'};
  const cercaItaliano={pulsante:'button',scheda:'card',freccia:'arrow',grafico:'chart',tabella:'table',modulo:'form',navigazione:'nav',immagine:'image',icona:'icon'};
  async function apri(disegno){
   const prima=document.activeElement,S=await carica(),dialog=E('dialog',undefined,'squig-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',undefined,'tbar'),corpo=E('div',undefined,'squig-corpo'),sinistra=E('section',undefined,'squig-elenco'),destra=E('section',undefined,'squig-proprieta'),griglia=E('div',undefined,'squig-griglia'),anteprima=E('div',undefined,'squig-anteprima'),campi=E('div',undefined,'squig-campi'),errore=E('output',undefined,'squig-errore');
@@ -37,9 +37,9 @@
   // alto a destra la x (Annulla, rossa al passaggio) e la spunta.
   ZainoFinestra.barra({dentro:bar,titolo:'Componenti Squig',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:salva});
   const ricerca=E('input'),gruppo=E('select'),stato=E('output');ricerca.type='search';ricerca.setAttribute('aria-label','Cerca componenti');gruppo.setAttribute('aria-label','Gruppo di componenti');gruppo.add(new Option('Tutti i gruppi',''));for(const g of [...new Set(S.catalogo.map(d=>d.group))])gruppo.add(new Option(g,g));
-  function campo(nome,valore,fn,{tipo='text',opzioni,min,max,unita}={}){
-   const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='text'&&String(valore).includes('\n')?'textarea':'input');input.setAttribute('aria-label',nome);
-   if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{input.type=tipo;if(tipo==='text')input.maxLength=10000;if(tipo==='number')input.step='any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
+  function campo(nome,valore,fn,{tipo='text',opzioni,min,max,unita,multilinea=false}={}){
+   const label=E('label',undefined,'presenta-campo'),titolo=E('span',nome),input=E(opzioni?'select':tipo==='text'&&(multilinea||String(valore).includes('\n'))?'textarea':'input');input.setAttribute('aria-label',nome);
+   if(opzioni)for(const [val,testo]of opzioni)input.add(new Option(testo,val));else{if(input.localName==='input')input.type=tipo;if(tipo==='text')input.maxLength=10000;if(tipo==='number')input.step='any';if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;}
    if(tipo==='checkbox')input.checked=valore;else input.value=valore??'';
    input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(tipo==='checkbox'?input.checked:tipo==='number'?Number(input.value):input.value);};label.append(titolo);if(unita)conUnita(label,input,unita);else{label.append(input);if(tipo==="number")queueMicrotask(()=>ZainoCampi.taglia(input));}return label;
   }
@@ -48,8 +48,27 @@
    const d=S.catalogo.find(d=>d.kind===config.componente);campi.replaceChildren();destra.querySelector('h3').textContent=d.name;
    campi.append(campo('Palette Squig',config.tema,v=>{config.tema=v;disegna();},{opzioni:Object.keys(S.temi).map(k=>[k,S.nomi[k]])}));
    campi.append(riga(...[['larghezza','Larghezza'],['altezza','Altezza']].map(([k,nome])=>campo(nome,config[k],v=>{config[k]=v;disegna();},{tipo:'number',min:16,max:2000,unita:'px'}))));
-   for(const c of d.controls){const cond=c.visibleWhen;if(cond&&![].concat(cond.equals).includes(config.proprieta[cond.key]))continue;
-    const label=campo(etichette[c.label]||c.label,config.proprieta[c.key],v=>{config.proprieta[c.key]=v;disegna();if(d.controls.some(x=>x.visibleWhen?.key===c.key))proprieta();},{tipo:c.type==='toggle'?'checkbox':c.type==='number'?'number':'text',...(c.type==='select'?{opzioni:c.options.map(v=>[v,v])}:{}),min:c.min,max:c.max});
+   const visibili=d.controls.filter(({visibleWhen})=>!visibleWhen||[].concat(visibleWhen.equals).includes(config.proprieta[visibleWhen.key]));
+   const areeTesto=[];
+   if(visibili.some(c=>d.multilinea.includes(c.key))){
+    const corrente=config.proprieta.interlinea??'';
+    const scelte=[['','Originale'],...ZainoTipografia.valoriInterlinea];
+    if(corrente!==''&&!scelte.some(([v])=>v===corrente))scelte.push([corrente,String(corrente)]);
+    campi.append(ZainoTipografia.scegliInterlinea('Interlinea',corrente,valore=>{
+     if(valore===0)delete config.proprieta.interlinea;
+     else config.proprieta.interlinea=valore;
+     for(const area of areeTesto)area.style.lineHeight=String(config.proprieta.interlinea??'');
+     disegna();
+    },scelte));
+   }
+   for(const c of visibili){
+    const multilinea=d.multilinea.includes(c.key);
+    const label=campo(etichette[c.label]||c.label,config.proprieta[c.key],v=>{config.proprieta[c.key]=v;disegna();if(d.controls.some(x=>x.visibleWhen?.key===c.key))proprieta();},{tipo:c.type==='toggle'?'checkbox':c.type==='number'?'number':'text',...(c.type==='select'?{opzioni:c.options.map(v=>[v,v])}:{}),min:c.min,max:c.max,multilinea});
+    if(multilinea){
+     const area=label.querySelector('textarea');
+     area.style.lineHeight=String(config.proprieta.interlinea??'');
+     areeTesto.push(area);
+    }
     if(c.type==='icon'){label.querySelector('input').setAttribute('list','squig-icone');label.append(E('small','Nome Phosphor, per esempio arrow-right o star.'));}campi.append(label);
    }
    disegna();

@@ -1,6 +1,6 @@
 /* Il rientro delle tendine è un token dell’interfaccia, come quello dei campi
  * numerici: prevale sui padding locali di barre, modali e singoli editor. */
-:root{--menu-pad-x:8px;--menu-field-fs:14px;
+:root{--menu-pad-x:4px;--menu-gap:2px;--menu-larghezza-max:24ch;--menu-field-fs:14px;
  /* ⚠️ UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
     Tutto ciò che apre un menu o una tendina porta questo: l'icona Lucide «chevron-down» di UiIcone
     (griglia 24, tratto 1,75), 10 px, nel colore --muted del tema. ⚠️ 10 e non 12: l'utente l'ha
@@ -15,11 +15,8 @@
     a .85em in currentColor nelle tendine, l'SVG di UiIcone dentro «Documenti», «Media», LIM e
     ortografia, e il «▾» di testo (album, PRESENTA, dialogo delle tabelle). */
  --menu-chevron-misura:10px;
- /* Lo spazio a destra di chi porta il chevron come sfondo (<select> e bottoni-menu): 8 px dal bordo, il chevron, l'aria.
-    UNO per tutti, perché il testo non passi MAI sotto il chevron (cancelletto del 18 novembre 2026). ⚠️ 23 e non di più:
-    è lo spazio dei bottoni-menu della barra di PRESENTA, dove con 2 px in più «Posizione» finiva nel «…» (guida,
-    invariante 8; prova-presenta-elementi). */
- --menu-chevron-spazio:23px;
+ /* Il testo usa tutta la larghezza disponibile fino al chevron. */
+ --menu-chevron-spazio:calc(var(--menu-pad-x) + var(--menu-chevron-misura) + var(--menu-gap));
  --menu-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6069' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 :root :is(select,.tendina,button[aria-haspopup]:not([aria-haspopup="false"]),[role="button"][aria-haspopup]:not([aria-haspopup="false"])){padding-inline:var(--menu-pad-x)!important}
 :root select{min-width:0;text-overflow:ellipsis}
@@ -32,6 +29,13 @@
  * 18 novembre 2026). `:root:root` porta questa a (0,4,1). */
 :root:root select:not([multiple]):is(:not([size]),[size="1"]){padding-inline-end:var(--menu-chevron-spazio)!important}
 .tendina>.tlab{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* La scelta dimensiona il campo chiuso fino al limite della sua superficie.
+ * I select invisibili dei controlli con un’etichetta propria coprono tutto il pulsante. */
+:root select:where(:not([multiple],[data-menu-nativo],.tendina>select,.tipo-scelta>select)):is(:not([size]),[size="1"]){
+ field-sizing:content;inline-size:fit-content;max-inline-size:min(100%,var(--menu-larghezza-max));box-sizing:border-box}
+:root :is(.tendina,button.tbtn:has(>.menu-chevron)){column-gap:var(--menu-gap)}
+:root :where(.tendina,button:has(>.ui-documento),button.apre-menu){max-inline-size:min(100%,var(--menu-larghezza-max))}
+:root :is(.tendina>.tlab,button>.ui-documento){max-inline-size:calc(var(--menu-larghezza-max) - var(--menu-chevron-spazio) - var(--menu-pad-x));white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tendina::after{flex:none}
 
 /* La famiglia scelta si riconosce dal disegno, non da una dimensione ridotta.
@@ -39,19 +43,9 @@
 .presenta-tipografia:not(.presenta-font-bubble) .presenta-carattere>.tbtn,
 .presenta-proprieta-foglio .presenta-carattere>.tbtn{font-size:var(--menu-field-fs)}
 .presenta-carattere-nome{flex:1 1 0;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.presenta-carattere>.tbtn::after{flex:0 0 auto;margin-left:4px}
 .presenta-font-opzione.tbtn,.presenta-font-esempio{font-size:var(--menu-field-fs)}
-/* I bottoni-menu portano lo STESSO chevron dei <select>, con le stesse misure: immagine, --menu-chevron-misura, a
- * --menu-pad-x dal bordo destro, e 23 px di spazio (8 dal bordo + il chevron + l'aria) perché il testo
- * non ci passi sotto. ⚠️ 23 e non di più: è la larghezza che avevano col «▾» di testo (57 px un
- * bottone d'allineamento). La barra di PRESENTA manda in «…» ciò che non ci sta, e con 2 px in più
- * «Posizione» ci finiva dentro (misurato; prova-presenta-elementi rossa). Sono i
- * bottoni-menu di ZainoTipografia (font, allineamenti) e ogni bottone-parola che apre una bolla
- * (`.apre-menu`, per esempio «Stile» nel dialogo delle tabelle).
- * ⚠️ `button.tbtn[aria-haspopup]` nel selettore non è un caso: la regola del rientro qui sopra
- * (`[role=button][aria-haspopup]`, !important) è più specifica di una classe sola, e riportava lo
- * spazio a 8 px — il testo lungo («Atkinson Hyperlegible Next») finiva sotto il chevron. */
-:root :is(.presenta-carattere,.presenta-allineamento)>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:var(--menu-chevron-misura) var(--menu-chevron-misura)!important;padding-inline-end:var(--menu-chevron-spazio)!important}
+/* Il font e gli altri comandi con chevron a sfondo usano lo stesso rientro dei select. */
+:root .presenta-carattere>button.tbtn[aria-haspopup],:root button.tbtn.apre-menu[aria-haspopup]{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:var(--menu-chevron-misura) var(--menu-chevron-misura)!important;padding-inline-end:var(--menu-chevron-spazio)!important}
 /* Gli altri due portatori dello stesso chevron: lo pseudo-elemento delle tendine di barre e testate,
  * e lo span che sta dove prima c'era un SVG o un «▾» («Documenti», «Media», album, LIM, ortografia). */
 :root .tendina::after{content:"";flex:none;width:var(--menu-chevron-misura);height:var(--menu-chevron-misura);background:var(--menu-chevron) center/contain no-repeat;mask:none}
@@ -64,6 +58,8 @@
  * tabelle aveva per sé (tabelle.css): la regola è stata portata qui e ora la condividono, invece di
  * averne una copia a testa. */
 .menu-bolla{box-sizing:border-box;overflow:auto}
+.menu-bolla-voci>.tbtn>span{white-space:normal;overflow-wrap:anywhere;text-align:start}
+.menu-bolla-voci>.tbtn{height:auto;min-height:var(--tb-h)}
 :is(.menu-bolla-voci,.note-tabella-tratti){display:flex;flex-direction:column;gap:2px;padding:6px}
 :is(.menu-bolla-voci,.note-tabella-tratti)>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:var(--menu-field-fs);font-weight:400;margin:0}
 /* ⚠️ La bolla si appende DENTRO il dialogo o il popover da cui nasce (fuori sarebbe inerte), e lì
@@ -71,3 +67,30 @@
  * `.stili-community .tbtn` stringeva il fianco delle voci a 8 px (giro delle tendine, 17 novembre 2026).
  * Il fianco e la larghezza delle voci stanno qui, con un peso che una regola di contesto non batte. */
 :root .menu-bolla>.menu-bolla-voci>.tbtn{width:auto;padding-inline-end:var(--tb-pad-x)}
+
+/* Un solo campo attivo. Il select riceve clic e tastiera, il gemello mostra icona e valore. */
+.tipo-scelta{position:relative;display:inline-flex;align-self:end;max-width:100%;vertical-align:middle}
+:root .tipo-scelta>.tbtn{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:flex-start;gap:4px;
+ height:var(--tb-h);min-width:0;width:100%;padding:0 var(--menu-chevron-spazio) 0 var(--menu-pad-x);
+ font:400 var(--menu-field-fs)/1 var(--font-text),sans-serif;letter-spacing:normal;text-transform:none;white-space:nowrap;
+ border:1px solid var(--line);color:var(--ink);background-color:var(--campo-fondo)}
+:root :is(.tipo-font,.tipo-peso)>.tbtn{background-image:var(--menu-chevron)!important;background-repeat:no-repeat!important;background-position:right var(--menu-pad-x) center!important;background-size:var(--menu-chevron-misura)!important}
+.tipo-scelta:is(.tipo-font,.tipo-peso)>.tbtn>span{flex:1;text-align:left}
+@supports (text-overflow:"..."){
+ :root :is(select,.tendina>.tlab,button>.ui-documento,.presenta-carattere-nome,.tipo-scelta:is(.tipo-font,.tipo-peso)>.tbtn>span){text-overflow:"..."}
+}
+:root .tipo-interlinea{width:74px;min-width:74px;max-width:74px;flex-shrink:0;font-variant-numeric:tabular-nums}
+:root :is(.tipo-interlinea,.tipo-allineamento)>.tbtn{justify-content:center;padding-inline:2px;background-image:none}
+:root .tipo-scelta.tipo-interlinea>.tbtn{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0;padding-inline:6px 0;font-variant-numeric:tabular-nums}
+.tipo-interlinea>.tbtn>span{text-align:center}
+:root .tipo-allineamento,:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
+:root .presenta-allineamento>button.tbtn[aria-haspopup]{width:100%;min-width:0;justify-content:center;padding-inline:0!important;background-image:none}
+:root:root :is(.tipo-interlinea,.tipo-allineamento)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
+:root .tipo-scelta>select{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;min-width:0;height:100%;opacity:0;cursor:pointer}
+.tipo-scelta[hidden]{display:none}
+.tipo-scelta .ui-icon{width:24px;height:24px;flex:none}
+.tipo-peso{width:90px}.tipo-font{width:136px}
+:root .tipo-scelta:has(select:hover:not(:disabled))>.tbtn{background-color:var(--comando-hover);color:var(--comando-ink)}
+.tipo-scelta:has(select:focus-visible)>.tbtn{outline:2px solid var(--teal);outline-offset:2px}
+.tipo-scelta .tbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tipo-scelta:has(select:disabled){opacity:.5}

@@ -1,5 +1,6 @@
 // Il motore piccolo serve anche a mappe e navbar; il catalogo si carica solo aprendo la libreria.
 import rough from 'roughjs';
+import { interlineaValida, testoMultilinea } from './squig-testo';
 import { HAND } from '../vendor/squig/lib/sketch/kit';
 import { THEMES } from '../vendor/squig/lib/theme';
 export const temi = THEMES;
@@ -14,5 +15,5 @@ export function contorno(w: number,h: number,{forma='rettangolo',raggio=3,seme:s
  let primo=true;return generatore.toPaths(d).map(p=>p.d.replace(/M([-+\d.eE]+)[ ,]+([-+\d.eE]+)/g,(_m,x,y)=>{const c=primo?'M':'L';primo=false;return c+x+' '+y;})).join(' ')+'Z';
 }
 export function configurazioneValida(s:any) {
- return !!s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).every(k=>['versione','componente','tema','larghezza','altezza','seme','proprieta'].includes(k))&&s.versione===1&&typeof s.componente==='string'&&/^[a-z0-9-]{1,100}$/.test(s.componente)&&Object.hasOwn(temi,s.tema)&&['larghezza','altezza'].every(k=>Number.isFinite(s[k])&&s[k]>=16&&s[k]<=2000)&&Number.isInteger(s.seme)&&s.seme>0&&s.seme<2147483648&&s.proprieta&&typeof s.proprieta==='object'&&!Array.isArray(s.proprieta)&&Object.keys(s.proprieta).length<=80&&Object.entries(s.proprieta).every(([k,v])=>/^[a-zA-Z][a-zA-Z0-9]{0,60}$/.test(k)&&(typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=10000||typeof v==='string'&&v.length<=10000));
+ return !!s&&typeof s==='object'&&!Array.isArray(s)&&Object.keys(s).every(k=>['versione','componente','tema','larghezza','altezza','seme','proprieta'].includes(k))&&s.versione===1&&typeof s.componente==='string'&&/^[a-z0-9-]{1,100}$/.test(s.componente)&&Object.hasOwn(temi,s.tema)&&['larghezza','altezza'].every(k=>Number.isFinite(s[k])&&s[k]>=16&&s[k]<=2000)&&Number.isInteger(s.seme)&&s.seme>0&&s.seme<2147483648&&s.proprieta&&typeof s.proprieta==='object'&&!Array.isArray(s.proprieta)&&Object.keys(s.proprieta).length<=80&&(!Object.hasOwn(s.proprieta,'interlinea')||testoMultilinea(s.componente).length>0&&interlineaValida(s.proprieta.interlinea))&&Object.entries(s.proprieta).every(([k,v])=>/^[a-zA-Z][a-zA-Z0-9]{0,60}$/.test(k)&&(typeof v==='boolean'||typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=10000||typeof v==='string'&&v.length<=10000));
 }

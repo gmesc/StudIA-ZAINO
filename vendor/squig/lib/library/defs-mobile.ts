@@ -7,6 +7,7 @@
 // inherit whatever those learn later.
 // ---------------------------------------------------------------------------
 
+import { aCapo, passoInterlinea } from "../../../../lib/squig-testo"
 import type { Prim } from "@/lib/sketch/kit"
 import { rect, pill, ellipse, line, text, icon, loremLines, truncate, textWidth } from "@/lib/sketch/kit"
 import type { ComponentDef, Props } from "./registry"
@@ -50,6 +51,10 @@ const mid = (top: number, bh: number, size: number): number => top + bh / 2 + si
 
 /** Greedy word wrap, ellipsized on the last line. */
 function wrap(s: string, size: number, maxW: number, maxLines: number): string[] {
+  return aCapo(s, maxLines, (riga, restanti) => wrapParagrafo(riga, size, maxW, restanti))
+}
+
+function wrapParagrafo(s: string, size: number, maxW: number, maxLines: number): string[] {
   const words = s.split(/\s+/).filter(Boolean)
   const lines: string[] = []
   let cur = ""
@@ -414,7 +419,7 @@ export const mobileDetailDef: ComponentDef = {
     for (const l of wrap(str(p, "title", "The Doodle Pad"), ts, cw, 2)) {
       if (y + ts > by - 30) break
       prims.push(text(pad, y + ts, l, ts, { bold: true }))
-      y += ts + 7
+      y += passoInterlinea(p.interlinea, ts, ts + 7)
     }
 
     if (bool(p, "rating") && y + 20 < by - 30) {
@@ -662,7 +667,9 @@ export const mobileOnboardingDef: ComponentDef = {
     const ss = clamp(w * 0.04, 11, 15)
     const titleLines = wrap(str(p, "title", "Draw it badly first"), ts, cw, 2)
     const subLines = wrap(str(p, "subtitle", ""), ss, cw * 0.92, 2)
-    const copyH = titleLines.length * (ts + 8) + (subLines.length ? 10 + subLines.length * (ss + 7) : 0)
+    const passoTitolo = passoInterlinea(p.interlinea, ts, ts + 8)
+    const passoSottotitolo = passoInterlinea(p.interlinea, ss, ss + 7)
+    const copyH = titleLines.length * passoTitolo + (subLines.length ? 10 + subLines.length * passoSottotitolo : 0)
 
     const zoneTop = y
     const zoneH = Math.max(0, dotsY - 24 - zoneTop)
@@ -680,13 +687,13 @@ export const mobileOnboardingDef: ComponentDef = {
 
     for (const l of titleLines) {
       prims.push(text(w / 2, y + ts, l, ts, { align: "center", bold: true }))
-      y += ts + 8
+      y += passoTitolo
     }
     if (subLines.length) {
       y += 10
       for (const l of subLines) {
         prims.push(text(w / 2, y + ss, l, ss, { align: "center", color: "muted" }))
-        y += ss + 7
+        y += passoSottotitolo
       }
     }
 

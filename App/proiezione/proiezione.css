@@ -33,3 +33,7 @@ body[data-lavagna] #vista{right:calc(100% - var(--lim-ratio,50%));}
 #limCitazione textarea{display:block;box-sizing:border-box;width:100%;font:inherit;line-height:1.5;margin-block:16px;resize:vertical;}
 #limCitazione::backdrop{background:#20232866;}
 #limProiezione .excalidraw p,#limProiezione .excalidraw h2{margin:0;}
+
+:root{--tb-h:36px;--campo-fondo:var(--panel);--comando-hover:var(--hover);--comando-ink:var(--verde);--teal:var(--verde);--font-text:"Helvetica Neue",Helvetica,Arial}
+.menu-bolla{position:fixed;inset:auto;margin:0;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.menu-bolla-voci>.tbtn{text-align:left}.menu-bolla-voci>[aria-checked=true]{background:var(--hover);color:var(--verde)}

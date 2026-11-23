@@ -16,4 +16,11 @@ A.equal(C.id({font:'a"b'}),'atkinson');
 A.equal(C.famiglie('atkinson'),'"Atkinson Hyperlegible",Arial','famiglie senza la generica in coda (le emoji vengono prima)');
 A.equal(C.famiglie('georgia'),'Georgia,"Times New Roman"');
 A.deepEqual(C.catalogo().map(c=>c.id),Object.keys(require('../App/assets/presentazioni/modello').CARATTERI),'lo stesso catalogo di tabelle e PRESENTA');
+for(const valore of ['1','1.15','1.4','1.6','2']){
+ const riaperto=L.parse(L.serialize({...meta,interlinea:valore},'Prima riga.\nSeconda riga.')).meta;
+ A.equal(C.interlinea(riaperto),Number(valore));
+}
+A.equal(C.interlinea(meta),null);
+A.equal(C.interlinea({interlinea:'sconosciuta'}),null);
+A.equal(L.serialize({...meta,interlinea:''},'Testo.'),senza);
 console.log('✓ Font dell’appunto: nell’intestazione solo se scelto (senza, il file è identico), predefinito Atkinson Hyperlegible, id sconosciuto conservato');

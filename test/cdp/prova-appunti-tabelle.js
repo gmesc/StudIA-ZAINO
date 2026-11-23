@@ -170,7 +170,7 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.val(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 2"]').click()`);await allinea('Allineamento del testo','Destra');
   /* Un clic su una cella la SCEGLIE (e l'allineamento varrebbe per lei sola): per tutta la tabella si preme il
      pallino dell'angolo. */
-  await c.clicca('.note-tabella-celle textarea[data-riga="2"][data-colonna="0"]');await wait(`[...document.querySelectorAll('.note-tabella-titoletto')].some(x=>x.textContent==='Allineamento')`);
+  await c.clicca('.note-tabella-celle textarea[data-riga="2"][data-colonna="0"]');await wait(`!!document.querySelector('.note-tabella-allineamenti [aria-label="Allineamento del testo"]')`);
   await c.clicca('.note-tabella-dialog .note-tabella-pallino[data-asse="tabella"]');await wait(`document.querySelector('.note-tabella-dialog .note-tabella-pallino[data-asse="tabella"]').getAttribute('aria-pressed')==='true'`);
   await allinea('Allineamento del testo','Centro');
   A.deepEqual(await c.val(`[...${aree}].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['center'],'tutta la tabella al centro, anche la colonna e le celle allineate prima');
@@ -179,10 +179,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
      tabella» e via il font della cella). Ciò che questa riga proteggeva resta: niente «Nel testo della cella»,
      e un solo giro di Grassetto/Corsivo/Sottolineato/Codice. */
   A.deepEqual(blocchi,[],'la scheda Testo: nessun titoletto');
-  A.deepEqual(await c.val(`(()=>{const b=[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva')];return [b.length,document.querySelectorAll('.note-tabella-opzioni [data-formato]').length,[...b[0].querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent)];})()`),[1,4,['Font','Peso','Dimensione','Interlinea','Allineamento']],'un blocco solo, i formati una volta, niente «Applica a»');
+  A.deepEqual(await c.val(`(()=>{const b=[...document.querySelectorAll('.note-tabella-opzioni .note-tabella-cella-attiva')];return [b.length,document.querySelectorAll('.note-tabella-opzioni [data-formato]').length,[...b[0].querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent)];})()`),[1,4,['Font','Peso','Dimensione']],'un blocco solo, i formati una volta, niente «Applica a»');
   /* ⚠️ L'allineamento nella STESSA riga di font e interlinea, a destra (prova a mano del 18 novembre). */
-  const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto').textContent,formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
-  A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,'Allineamento');
+  const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:!!d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto'),formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
+  A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,false);
+  const geometria=await c.val(`(()=>{const gruppo=document.querySelector('.note-tabella-opzioni'),campo=gruppo.querySelector('.tipo-interlinea'),bottoni=[...gruppo.querySelectorAll('.note-tabella-allineamenti button')];return {larghezza:campo.offsetWidth,frecce:[campo.firstElementChild,...bottoni].map(b=>getComputedStyle(b).backgroundImage),quadrati:bottoni.every(b=>b.offsetWidth===b.offsetHeight)};})()`);
+  A.deepEqual(geometria,{larghezza:74,frecce:['none','none','none'],quadrati:true});
   A.deepEqual(rigaTesto.formati,['G','C','S','<>'],'il codice dopo il sottolineato');
   await c.val(`document.querySelector('.note-tabella-dialog [data-formato=code]').click()`);
   A.match(await c.val(`getComputedStyle(${aree}[0]).fontFamily`),/monospace/,'<> mette tutta la tabella a spaziatura fissa');
@@ -234,11 +236,11 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   }
   A.deepEqual(forme,[],'una forma per tipo, quella dell’app, e niente sovrapposizioni');
   /* «Stile» nella barra apre una bolla: ha lo stesso chevron degli altri menu. E nei bottoni-menu il
-     testo non passa sotto il chevron: 23 px di spazio a destra (8 dal bordo, 12 di chevron, 3 d'aria). */
+     testo lascia al chevron i 16 px del rientro condiviso. */
   const bottoniMenu=[];
   for(const sez of ['tabella','testo','bordi','colore']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(60);bottoniMenu.push(...await c.val(`(()=>{const RIF=(e=>{const s=getComputedStyle(e);return [s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ');})(document.getElementById('lessonSelect'));
-    return [...document.querySelectorAll('.note-tabella-dialog button[aria-haspopup=menu],.note-tabella-dialog button[aria-haspopup=true]')].filter(b=>b.getClientRects().length).map(b=>{const s=getComputedStyle(b);return (b.getAttribute('aria-label')||b.textContent.trim())+': '+([s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ')===RIF?'chevron':'SENZA chevron')+', '+s.paddingRight;});})()`));}
-  A.deepEqual(bottoniMenu.filter(x=>!x.endsWith(': chevron, 23px')),[],'ogni bottone-menu del dialogo, «Stile» compreso, col chevron e lo spazio per lui: '+q(bottoniMenu));
+    return [...document.querySelectorAll('.note-tabella-dialog .presenta-carattere>button[aria-haspopup],.note-tabella-dialog button.apre-menu')].filter(b=>b.getClientRects().length).map(b=>{const s=getComputedStyle(b);return (b.getAttribute('aria-label')||b.textContent.trim())+': '+([s.backgroundImage,s.backgroundSize,s.backgroundPosition].join(' | ')===RIF?'chevron':'SENZA chevron')+', '+s.paddingRight;});})()`));}
+  A.deepEqual(bottoniMenu.filter(x=>!x.endsWith(': chevron, 16px')),[],'ogni bottone-menu del dialogo, «Stile» compreso, col chevron e lo spazio per lui: '+q(bottoniMenu));
   /* ⚠️ UN fondo per i campi bordati su cui si agisce (settima prova a mano, ADMIN): <select>, campi,
      bottoni-menu e campioni di colore hanno il fondo dei campi dell'app (--campo-fondo, = --bg), lo
      stesso di un campo delle Impostazioni. Prima nella stessa riga convivevano bianco e grigio. */

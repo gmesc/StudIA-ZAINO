@@ -68,13 +68,19 @@
   const x=Math.max(0,Math.min(f.left,innerWidth-b.width-16)),y=Math.max(0,f.top),v={width:Math.max(b.width+16,Math.min(f.right,innerWidth)-x),height:Math.max(b.height+16,Math.min(f.bottom,innerHeight)-y)};
   const pos=M.posiziona({x:r.x-x,y:r.y-y,width:r.width,height:r.height},b,v);c.bubble.style.left=(pos.x+x)+'px';c.bubble.style.top=(pos.y+y)+'px';
  }
- function chiediPostit(segno,esistente){return new Promise(resolve=>{
+ function chiediTesto(segno,esistente,titolo){return new Promise(resolve=>{
   /* La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): il titolo nella barra e, in alto a destra, la
      x (Annulla) e la spunta (Applica); niente piede. ⌘/Ctrl+Invio applica ancora. */
-  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=segno.testo||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
+  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=segno.testo||'';input.maxLength=2000;
+  const postit=segno.tipo==='postit';
+  d.dataset.tipo=segno.tipo;input.setAttribute('aria-label',postit?'Testo del post-it':titolo);
   function fine(v){d.close();d.remove();resolve(v);}
-  const stile={colore:segno.colore,fondo:segno.fondo,fontSize:segno.fontSize,opacita:segno.opacita},campi=E('div',null,'pdf-segni-campi');
+  const stile={colore:segno.colore,fontSize:segno.fontSize,opacita:segno.opacita},campi=E('div',null,'pdf-segni-campi');
   for(const [k,n] of [['colore','Testo'],['fondo','Sfondo'],['fontSize','Dimensione'],['opacita','Opacità']]){
+   if(k==='fondo'){
+    if(!postit)continue;
+    stile.fondo=segno.fondo;
+   }
    const l=E('label',null,'pdf-segni-campo');l.append(E('span',n));let controllo;
    if(k==='colore'||k==='fondo'){
     controllo=bottone('',()=>ZainoPalette.apri({ancora:controllo,nome:n,valore:stile[k],onSelect:v=>{stile[k]=v;ZainoPalette.campione(controllo,v);}}));
@@ -85,10 +91,21 @@
    }
    controllo.setAttribute('aria-label',n);l.append(controllo);campi.append(l);
   }
+  const corrente=segno.lineHeight??M.INTERLINEA_BASE;
+  const scelte=new Map(ZainoTipografia.valoriInterlinea);
+  for(const valore of [M.INTERLINEA_BASE,corrente]){
+   if(!scelte.has(valore))scelte.set(valore,String(valore).replace('.',','));
+  }
+  stile.lineHeight=corrente;
+  input.style.lineHeight=String(corrente);
+  campi.append(ZainoTipografia.scegliInterlinea('Interlinea',corrente,v=>{
+   stile.lineHeight=v;
+   input.style.lineHeight=String(v);
+  },[...scelte].sort(([a],[b])=>a-b)));
   const applica=()=>fine({testo:input.value,stile});
-  d.append(ZainoFinestra.barra({titolo:'Testo',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:applica}}).barra,input,campi,E('small',segno.fontUi==='atkinson'?'Atkinson Hyperlegible':'Font dell’interfaccia'));
+  d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:applica}}).barra,input,campi,E('small',segno.fontUi==='atkinson'?'Atkinson Hyperlegible':'Font dell’interfaccia'));
   if(esistente)campi.append(iconButton('Elimina segno','trash-2',()=>fine({elimina:true})));
-  d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applica();}e.stopPropagation();};document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);
+  d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();applica();}e.stopPropagation();};document.body.append(d);d.showModal();if(postit)ZainoFinestra.fuoco(d);else input.focus();
  });}
 
  let raf=0;
@@ -121,14 +138,15 @@
  async function testo(c,segno){
   if(c.scrivendo)return;// un doppio clic dopo il clic che ha già aperto la finestra
   const s=c.stato,doc=c.doc;c.scrivendo=true;chiudiBubble(c);let r;
-  try{r=segno.tipo==='postit'?await chiediPostit(segno,dati(c).some(x=>x.id===segno.id)):await askText(c.locale?'Testo del disegno':'Testo sul PDF',segno.testo||'');}
+  const titolo=segno.tipo==='postit'?'Testo':c.locale?'Testo del disegno':'Testo sul PDF';
+  try{r=await chiediTesto(segno,dati(c).some(x=>x.id===segno.id),titolo);}
   finally{c.scrivendo=false;}
   if(!c.smontata)aggiornaBubble(c);
-  if(c.stato!==s||c.doc!==doc||c.smontata||c.bloccata)return;
-  if(r?.elimina){cambia(c,dati(c).filter(x=>x.id!==segno.id));c.selezione='';dipingi(c);statoBarra(c);return;}
-  if(r?.stile){segno={...segno,...r.stile};}
-  const t=typeof r==='string'?r:r?.testo;if(!t?.trim())return;if(r?.stile)Object.assign(c.stile,r.stile);
-  cambia(c,dati(c).some(x=>x.id===segno.id)?dati(c).map(x=>x.id===segno.id?{...segno,testo:t}:x):[...dati(c),{...segno,testo:t}]);c.selezione=segno.id;c.tool='seleziona';dipingi(c);statoBarra(c);
+  if(!r||c.stato!==s||c.doc!==doc||c.smontata||c.bloccata)return;
+  if(r.elimina){cambia(c,dati(c).filter(x=>x.id!==segno.id));c.selezione='';dipingi(c);statoBarra(c);return;}
+  if(!r.testo.trim())return;
+  segno={...segno,...r.stile,testo:r.testo};Object.assign(c.stile,r.stile);
+  cambia(c,dati(c).some(x=>x.id===segno.id)?dati(c).map(x=>x.id===segno.id?segno:x):[...dati(c),segno]);c.selezione=segno.id;c.tool='seleziona';dipingi(c);statoBarra(c);
  }
  async function carica(c,doc,file,z){
   c.doc=doc;c.stato=null;c.errore='';c.selezione='';c.attivo=false;statoBarra(c);
@@ -161,7 +179,7 @@
      const righe=righeTesto(s);
      if(s.tipo==='postit'){const box=M.riquadro(s,righe.length);og.append(svg('rect',{x:box.x,y:box.y,width:box.w,height:box.h,fill:s.fondo}));}
      const t=svg('text',{transform:'translate('+s.punti[0].join(' ')+') scale(1 -1)',fill:s.colore,'font-family':M.fontCss(s.fontUi),'font-size':s.fontSize});
-     righe.forEach((r,i)=>{const span=svg('tspan',{x:0,dy:i?s.fontSize*1.2:0});span.textContent=r;t.append(span);});og.append(t);
+     righe.forEach((r,i)=>{const span=svg('tspan',{x:0,y:i*M.passoRiga(s)});span.textContent=r;t.append(span);});og.append(t);
     }else{
      og.append(svg('path',{d:M.percorso(s),fill:'none',stroke:s.colore,'stroke-width':s.spessore,'stroke-linecap':'round','stroke-linejoin':'round'}));
      for(const pieno of M.pieni(s))og.append(svg('path',{d:M.percorsoPunti([pieno])+'Z',fill:s.colore}));

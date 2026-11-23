@@ -8,6 +8,43 @@
   const js=document.createElement('script');js.src=new URL('vendor/excalidraw.js',base).href;js.onload=ok;js.onerror=()=>ko(Error('Editor LIM non disponibile.'));document.head.append(js);
  }));}
  function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e;}
+ // Excalidraw mantiene gli ID del testo libero e del testo associato alle forme.
+ function montaEditor(tela,barra,opzioni){
+  let chiudiInterlinea;
+  const editor=LimEditor.monta(tela,{...opzioni,ready(api){
+   chiudiInterlinea?.();chiudiInterlinea=interlineaTesto(barra,api);
+   opzioni.ready(api);
+  }});
+  return {get api(){return editor.api;},smonta(){chiudiInterlinea?.();editor.smonta();}};
+ }
+ function interlineaTesto(host,api){
+  let scelti=[],destinazione=[];
+  const campo=ZainoTipografia.scegliInterlinea('Interlinea del testo',1.25,v=>{
+   const elementi=api.getSceneElementsIncludingDeleted(),ids=new Set(destinazione);
+   const modifiche=new Map();
+   for(const e of elementi){
+    if(e.isDeleted||e.type!=='text'||!ids.has(e.id))continue;
+    const altezza=e.text.split('\n').length*e.fontSize*v;
+    const fattore=e.containerId?(e.verticalAlign==='middle'?.5:e.verticalAlign==='bottom'?1:0):0;
+    modifiche.set(e.id,LimEditor.newElementWith(e,{lineHeight:v,height:altezza,y:e.y+(e.height-altezza)*fattore}));
+   }
+   if(modifiche.size)api.updateScene({elements:elementi.map(e=>modifiche.get(e.id)||e),captureUpdate:LimEditor.CaptureUpdateAction.IMMEDIATELY});
+  },[...ZainoTipografia.valoriInterlinea,[1.25,'1,25']].sort((a,b)=>a[0]-b[0]));
+  const select=campo.querySelector('select');
+  select.addEventListener('zaino-menu-aperto',()=>{destinazione=scelti.map(e=>e.id);});
+  host.insertBefore(campo,host.querySelector(':scope>.tbspazio,:scope>.lim-stato'));
+  function aggiorna(elementi,stato){
+   scelti=elementi.filter(e=>!e.isDeleted&&e.type==='text'&&(stato.selectedElementIds[e.id]||stato.selectedElementIds[e.containerId]||stato.editingTextElement?.id===e.id));
+   campo.hidden=!scelti.length;if(!scelti.length)return;
+   const valore=scelti.every(e=>e.lineHeight===scelti[0].lineHeight)?String(scelti[0].lineHeight):'';
+   if(select.value===valore)return;
+   for(const o of [...select.options])if(o.dataset.corrente)o.remove();
+   if(![...select.options].some(o=>o.value===valore)){const o=new Option(valore||'Misto',valore);o.dataset.corrente='1';o.disabled=!valore;select.add(o);}
+   select.value=valore;ZainoTipografia.aggiornaScelta(select);
+  }
+  aggiorna(api.getSceneElements(),api.getAppState());const fine=api.onChange(aggiorna);
+  return ()=>{fine();campo.remove();};
+ }
  function monta(host,api,opt={}){
   host.classList.add('lim-superficie');const toolbar=el('div',null,'tbar lim-bar'),select=el('button',null,'tbtn lim-scegli'),menu=el('div',null,'lim-menu'),label=el('span','-','ui-documento'),status=el('span','','lim-stato'),canvas=el('div',null,'lim-editor');
   select.type='button';select.append(label);select.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');
@@ -82,7 +119,7 @@
   }
   async function apri(id){await salva();const n=++giro,r=await richiesta({azione:'apri',id});if(n!==giro||disposed)return;await mostra(r.lavagna);await elenco();}
   async function mostra(d){const n=++giro;await carica();if(n!==giro||disposed)return;editor?.smonta();editor=null;scalaVista=1;canvas.replaceChildren();doc=d;sporco=false;const vuota={elements:[],files:{},appState:{viewBackgroundColor:'#ffffff'}};impronta=JSON.stringify(LimModello.scena(d||vuota));
-   editor=LimEditor.monta(canvas,{data:{...(d||vuota),appState:{...(d||vuota).appState,isLoading:false}},ready:()=>{queueMicrotask(()=>{if(n!==giro)return;scalaBanco();stato(doc?'Salvata':'');etichetta();opt.cambiata?.(doc);});},onChange:()=>cambiata(),link:link=>opt.link?.(link)});
+   editor=montaEditor(canvas,toolbar,{data:{...(d||vuota),appState:{...(d||vuota).appState,isLoading:false}},ready:()=>{queueMicrotask(()=>{if(n!==giro)return;scalaBanco();stato(doc?'Salvata':'');etichetta();opt.cambiata?.(doc);});},onChange:()=>cambiata(),link:link=>opt.link?.(link)});
    opt.cambiata?.(doc);etichetta();
   }
   async function nuova(){await salva();await mostra(null);}
@@ -141,5 +178,5 @@
   window.addEventListener('beforeunload',primaDiUscire);
   return {apri,nuova,inserisci,importa,assicurati,flush,salva,elenco,elimina,immagine,get doc(){return doc;},get api(){return editor?.api;},async contesto(z){if(z===corso)return;chiudiMenu();if(!flush())throw Error('Salva la lavagnata prima di cambiare zaino.');await coda;corso=z;giro++;editor?.smonta();editor=null;doc=null;sporco=false;canvas.replaceChildren();stato('');etichetta();await elenco();},smonta(){osservaScala.disconnect();disposed=true;chiudiMenu();window.removeEventListener('keydown',escMenu,true);window.removeEventListener('resize',nascondiMenu);window.removeEventListener('banco-layout',nascondiMenu);flush();off();editor?.smonta();window.removeEventListener('beforeunload',primaDiUscire);}};
  }
- window.LavagnaUI={monta,carica};
+ window.LavagnaUI={monta,carica,montaEditor};
 })();

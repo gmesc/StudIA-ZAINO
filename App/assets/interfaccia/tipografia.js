@@ -6,6 +6,35 @@
   const disegno=verticale?'<path d="M3 2h18M3 22h18" stroke="var(--muted)"/><rect x="5" y="'+y+'" width="14" height="8" fill="currentColor" stroke="none"/>':'<path d="M3 4h18M'+x+' 9h10M3 14h18M'+x+' 19h10"/>';
   return '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">'+disegno+'</svg>';
  }
+ const valoriInterlinea=[[1,'Compatta · 1'],[1.15,'Stretta · 1,15'],[1.4,'Normale · 1,4'],[1.6,'Ampia · 1,6'],[2,'Doppia · 2']];
+ // Il select conserva tastiera, focus, opzioni complete e menu a bolla. Il suo gemello mostra il valore breve.
+ function aggiornaScelta(select){
+  const box=select.parentElement;
+  if(!box?.classList.contains('tipo-scelta'))return;
+  const tipo=box.dataset.tipo,opzione=select.selectedOptions[0],nome=opzione?.textContent||'';
+  const faccia=box.firstElementChild;
+  if(tipo==='allineamento')faccia.innerHTML=iconaAllineamento(select.value,false);
+  else faccia.lastElementChild.textContent=tipo==='interlinea'?(select.value||'—'):nome;
+  select.title=tipo==='peso'||tipo==='font'?nome:select.getAttribute('aria-label')+' · '+(tipo==='interlinea'?select.value:nome);
+ }
+ function veste(select,tipo){
+  const box=document.createElement('span'),faccia=document.createElement('span');
+  box.className='tipo-scelta tipo-'+tipo+(tipo==='interlinea'?' presenta-interlinea':'');box.dataset.tipo=tipo;
+  faccia.className='tbtn';faccia.setAttribute('aria-hidden','true');
+  if(tipo==='interlinea')faccia.innerHTML=UiIcone.svg('list-line-height');
+  faccia.append(document.createElement('span'));box.append(faccia,select);
+  select.addEventListener('change',()=>aggiornaScelta(select));aggiornaScelta(select);
+  return box;
+ }
+ function interlinea(select){return veste(select,'interlinea');}
+ function scegliInterlinea(nome,valore,fn,voci=valoriInterlinea){
+  const select=document.createElement('select');
+  select.setAttribute('aria-label',nome);
+  for(const voce of ZainoMenu.opzioni(voci.map(([v])=>v),valore,v=>voci.find(([n])=>String(n)===String(v))?.[1]||String(v))){
+   const opt=new Option(voce.testo,voce.valore);opt.disabled=!!voce.spenta;select.add(opt);
+  }
+  select.value=String(valore);select.onchange=()=>fn(Number(select.value));return interlinea(select);
+ }
  function crea({popup,contesto=()=>()=>true,bottone}){
  const M=PresentaModello,E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;};
  const b=bottone||((nome,icona,fn)=>{const x=E('button',nome,'tbtn');x.type='button';x.title=nome;x.setAttribute('aria-label',nome);x.onclick=fn;return x;});let aperto;
@@ -24,7 +53,7 @@
    const voci=[...lista.children];lista.addEventListener('keydown',e=>{const i=voci.indexOf(document.activeElement);let j;if(e.key==='ArrowDown')j=(i+1)%voci.length;else if(e.key==='ArrowUp')j=(i-1+voci.length)%voci.length;else if(e.key==='Home')j=0;else if(e.key==='End')j=voci.length-1;else return;e.preventDefault();voci[j].focus();});
    (lista.querySelector('[aria-checked=true]')||lista.firstElementChild)?.focus();
   });
-  bt.dataset.valore=valore;bt.replaceChildren(E('span',scelto.nome,'presenta-carattere-nome'));bt.title=scelto.nome;bt.style.fontFamily=scelto.css;bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');box.append(label,bt);return box;
+  bt.dataset.valore=valore;bt.replaceChildren(E('span',scelto.nome,'presenta-carattere-nome'));bt.title=scelto.nome;bt.setAttribute('aria-description',scelto.nome);bt.style.fontFamily=scelto.css;bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');box.append(label,bt);return box;
  }
  function sceltaAllineamento(nome,valore,verticale,fn){
   const box=E('div',null,'presenta-campo presenta-allineamento'),voci=verticale?[['start','In alto'],['center','Al centro'],['end','In basso']]:[['left','Sinistra'],['center','Centro'],['right','Destra']];
@@ -40,11 +69,11 @@
  const nomePeso=v=>nomiPesi[v]||String(v);
  function aggiornaPesi(select,font,peso){
   const voci=ZainoMenu.opzioni(PresentaTesto.pesi(font),peso,nomePeso),famiglia=PresentaModello.CARATTERI[font]?.css;
-  select.replaceChildren(...(peso==null?[new Option('Misto','')]:[]),...voci.map(v=>{const o=new Option(v.testo,String(v.valore));o.style.fontWeight=v.valore;if(famiglia)o.style.fontFamily=famiglia;o.disabled=!!v.spenta;return o;}));select.value=peso??'';select.title=select.selectedOptions[0]?.textContent||'';
+  select.replaceChildren(...(peso==null?[new Option('Misto','')]:[]),...voci.map(v=>{const o=new Option(v.testo,String(v.valore));o.style.fontWeight=v.valore;if(famiglia)o.style.fontFamily=famiglia;o.disabled=!!v.spenta;return o;}));select.value=peso??'';select.title=select.selectedOptions[0]?.textContent||'';aggiornaScelta(select);
  }
- function sceltaPeso(nome,font,peso,fn){const box=campo(nome,peso,v=>{if(v)fn(Number(v));},{opzioni:[]});box.classList.add('presenta-peso');box.querySelector('select').addEventListener('change',e=>{e.target.title=e.target.selectedOptions[0]?.textContent||'';});aggiornaPesi(box.querySelector('select'),font,peso);return box;}
+ function sceltaPeso(nome,font,peso,fn){const box=campo(nome,peso,v=>{if(v)fn(Number(v));},{opzioni:[]});box.classList.add('presenta-peso');const select=box.querySelector('select');aggiornaPesi(select,font,peso);box.append(veste(select,'peso'));return box;}
 
  return {sceltaCarattere,sceltaPeso,sceltaAllineamento,aggiornaPesi,nomePeso};
  }
- window.ZainoTipografia={crea,iconaAllineamento};
+ window.ZainoTipografia={crea,iconaAllineamento,veste,aggiornaScelta,interlinea,scegliInterlinea,valoriInterlinea};
 }());

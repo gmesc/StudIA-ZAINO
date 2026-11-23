@@ -6,8 +6,11 @@ impronte SHA-256 del sottoinsieme incluso. Conservare il LICENSE MIT originale.
 
 Sono inclusi catalogo, primitive, sei palette e cinque pesi delle icone Phosphor.
 Non sono inclusi l’editor React, servizi remoti, account, analisi degli accessi o
-applicazione Next.js. Gli adattamenti sono fuori da questa cartella:
-`lib/squig-catalogo.ts`, `lib/squig-tratti.ts` e `App/assets/squig/ui.js`.
+applicazione Next.js. L’integrazione è in `lib/squig-catalogo.ts`,
+`lib/squig-tratti.ts`, `lib/squig-testo.ts` e `App/assets/squig/ui.js`.
+Per l’interlinea e le interruzioni di riga, il campo `adattamentiZaino` di
+`provenienza.json` registra le impronte dei cinque file locali del catalogo
+modificati. Le impronte originali restano in `files`.
 
 `npm run squig:build` genera i due moduli locali UMD usando esbuild 0.28.2 e
 Rough.js 4.6.4, già adottato da ZAINO e ora dipendenza diretta bloccata.

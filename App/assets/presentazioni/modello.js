@@ -6,7 +6,7 @@
 
  // La versione minima dipende dai campi realmente salvati. Un lettore più
  // vecchio riconosce una versione futura prima di normalizzare i dati.
- const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -57,7 +57,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -69,10 +69,12 @@
   let minima=VERSIONE;
   const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
   for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
-   if(slide.temaTesto?.guide!==undefined)minima=VERSIONE_TABELLE;
+   if(slide.notes?.lineHeight!==undefined)return VERSIONE_INTERLINEA;
+   if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
-    if(metadatiNuovi(blocco)||(Array.isArray(blocco.items)&&blocco.items.some(metadatiNuovi)))return VERSIONE_ENFASI_E_TITOLI;
-    if(blocco.tabella!==undefined||senzaColore(blocco))minima=VERSIONE_TABELLE;
+    if(blocco.drawing?.drawably?.proprieta?.interlinea!==undefined||blocco.drawing?.squig?.proprieta?.interlinea!==undefined)return VERSIONE_INTERLINEA;
+    if(metadatiNuovi(blocco)||(Array.isArray(blocco.items)&&blocco.items.some(metadatiNuovi)))minima=Math.max(minima,VERSIONE_ENFASI_E_TITOLI);
+    if(blocco.tabella!==undefined||senzaColore(blocco))minima=Math.max(minima,VERSIONE_TABELLE);
    }
   }
   return minima;
@@ -233,6 +235,7 @@
    add(stack.id);if(!Array.isArray(stack.slides)||!stack.slides.length){errors.push('Pila senza slide.');continue;}
    for(const s of stack.slides){
     quanti++;add(s.id);
+    if(s.notes?.lineHeight!==undefined&&(!Number.isFinite(s.notes.lineHeight)||s.notes.lineHeight<1||s.notes.lineHeight>2))errors.push('Interlinea degli appunti privati non valida.');
     if(!LAYOUT.includes(s.layout)||!Array.isArray(s.blocks)||!Array.isArray(s.animations)||typeof s.notes?.markdown!=='string'){errors.push('Slide non valida.');continue;}
     if(s.temaTesto!==undefined&&(!s.temaTesto||!temaPersonale({...s.temaTesto,nome:'Tema',sfondo:'#ffffff'})))errors.push('Tipografia della slide non valida.');
     if(!sfondoValido(s,d))errors.push('Sfondo non valido.');

@@ -120,12 +120,13 @@
  /* La scelta si scrive nel select e parte da lì: `input` e poi `change`, che risalgono, come dopo
     un gesto sull'elenco nativo. Chi ascolta non sa che l'elenco è cambiato. */
  function scegli(s,voce){
-  if(voce.spenta)return;chiudi();
+  if(voce.spenta)return;chiudi();if(!s.isConnected||s.disabled)return;
   if(s.selectedIndex===voce.indice)return;
   s.selectedIndex=voce.indice;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));
  }
  function apri(s){
   if(s.disabled||!s.isConnected)return;
+  s.dispatchEvent(new Event('zaino-menu-aperto'));
   const {voci,scelta}=elenco(grezze(s));if(!voci.length)return;
   chiudi();
   /* ⚠️ `tbar-ctl`: la bolla ha UNA scala, quella dei controlli grandi, dovunque si apra. Senza, le

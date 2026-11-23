@@ -180,7 +180,7 @@
   try{
    await LavagnaUI.carica();verifica();let data={elements:[],appState:{viewBackgroundColor:'#ffffff',currentItemFontFamily:2},files:{}};
    if(c){const id=c.v.src.match(/([0-9a-f-]{36})\.(?:png|svg)$/)[1],r=window.vault.disegni.leggi(z,id);if(r.error)throw Error(r.error);const blob=new Blob([Uint8Array.from(atob(r.dati.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'});data=await LimEditor.loadFromBlob(blob,null,null);LimModello.scena(data);verifica();}
-   editor=LimEditor.monta(tela,{data:{...data,scrollToContent:true},ready:()=>{applica.disabled=false;},onChange:()=>{},link:()=>{}});
+   editor=LavagnaUI.montaEditor(tela,bar,{data:{...data,scrollToContent:true},ready:()=>{applica.disabled=false;},onChange:()=>{},link:()=>{}});
   }catch(e){errore.textContent=e.message;}
  }
  document.addEventListener('click',e=>{if(ignoraClick){e.preventDefault();e.stopImmediatePropagation();return;}const el=e.target.closest?.('.note-host .note-visual img');if(el){e.preventDefault();e.stopImmediatePropagation();menu(el);}else if(!trascinamento&&(bubble||maniglia)&&!bubble?.contains(e.target)&&!maniglia?.contains(e.target))via();},true);

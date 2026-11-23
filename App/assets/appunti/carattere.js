@@ -26,13 +26,27 @@
  function famiglie(v){return (M.CARATTERI[v]||M.CARATTERI[PREDEFINITO]).css.split(',').map(x=>x.trim()).filter(x=>!GENERICHE.test(x)).join(',');}
  // La chiave da scrivere nell'intestazione: niente per il predefinito, così il file non cambia.
  const daSalvare=v=>v===PREDEFINITO?'':v;
- const api={PREDEFINITO,valido,id,famiglie,daSalvare,catalogo:()=>Object.entries(M.CARATTERI).map(([k,c])=>({id:k,nome:c.nome,css:c.css}))};
+ function interlinea(meta){
+  const v=Number(meta?.interlinea);
+  return Number.isFinite(v)&&v>=1&&v<=2?v:null;
+ }
+ const api={interlinea,PREDEFINITO,valido,id,famiglie,daSalvare,catalogo:()=>Object.entries(M.CARATTERI).map(([k,c])=>({id:k,nome:c.nome,css:c.css}))};
  if(typeof document==='undefined')return api;
 
  /* ---- Nel riquadro dell'appunto ---------------------------------------------------------------- */
  const E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;};
  // Mette il font sul riquadro: tutto ciò che sta dentro lo eredita. Lo chiama refreshNoteUI.
  function applica(s,host){if(!host)return;const v=id(s&&s.cur);host.style.setProperty('--font-documento',famiglie(v));host.dataset.fontAppunto=v;
+  const altezza=interlinea(s?.cur);
+  if(altezza!==null)host.style.setProperty('--interlinea-appunto',String(altezza));else host.style.removeProperty('--interlinea-appunto');
+  host.toggleAttribute('data-interlinea',altezza!==null);
+  const campo=host.querySelector('.note-interlinea select');
+  if(campo){
+   const valore=String(altezza??1.55);
+   for(const o of [...campo.options])if(o.disabled&&o.value!==valore)o.remove();
+   if(![...campo.options].some(o=>o.value===valore)){const o=new Option(valore,valore);o.disabled=true;campo.add(o);}
+   campo.value=valore;campo.disabled=!s?.cur;ZainoTipografia.aggiornaScelta(campo);
+  }
   const b=host.querySelector('.editor-toolbar .ncb-carattere');if(b){const nome=M.CARATTERI[v].nome;b.title='Font dell’appunto · '+nome;b.setAttribute('aria-label','Font dell’appunto · '+nome);}}
  let aperto=null;
  /* Il menu: i nomi scritti ognuno nel suo font, il segno su quello in uso. ⚠️ `.popmenu` resta

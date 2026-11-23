@@ -428,7 +428,7 @@
   /* La barretta che separa i bottoni che APPUNTANO da quello che dice soltanto
      come: è la stessa `.tbsep` delle barre degli strumenti, alla misura di
      questa fila. Due contratti nella stessa riga si distinguono a vista. */
-  .ctx-cals__sep{ width:1px; height:18px; background:var(--line); margin:0 .25rem; align-self:center; }
+  .ctx-cals__sep{ width:1px; height:18px; background:var(--line); margin:0; align-self:center; }
   /* ⚠️ Spento non vuol dire disabilitato: il 🔗 spento è un comando VIVO che
      dice «la fonte adesso non arriva». Si smorza, non si cancella. */
   .ctx-cita[aria-pressed="false"]{ opacity:.45; }
@@ -485,7 +485,7 @@
   /* La barretta che separa due gruppi di comandi. Una sola classe per tutte le
      barre: `.msep` resta come alias di quella della mappa, che la usava già. */
   .tbsep, .mtoolbar .msep{ width:1px; height:16px; flex:0 0 auto;
-    background:var(--line); margin:0 .4rem; align-self:center; }
+    background:var(--line); margin:0; align-self:center; }
   .tbsep[hidden]{ display:none!important; }
   /* ⚠️ I gruppi segmentati (`.mseg`: Generata/Mie, TD/SX, i cinque slot) non
      hanno più nemmeno la cornice comune: adesso che i bottoni intorno sono
@@ -1367,9 +1367,6 @@
     :is(#noteHost,.note-host) .editor-toolbar i.separator{ display:none; }
     :is(#noteHost,.note-host) .editor-toolbar{ padding-inline:.25rem; }
   }
-  @container appunti (max-width:360px){
-    :is(#noteHost,.note-host) .editor-toolbar .notectl .tbsep{ margin:0 .2rem; }   /* riquadro strettissimo: gruppi più fitti */
-  }
   /* l'appunto aperto non è di questo capitolo: dirlo, invece di lasciarlo capire */
   :is(#noteHost,.note-host) .editor-toolbar .notectl .nwhere{ font-size:10px; letter-spacing:.04em; white-space:nowrap;
     color:var(--yellow-strong); border:1px solid var(--line); padding:.05rem .3rem; cursor:help;
@@ -1460,7 +1457,7 @@
      a schermo è una linea doppia che nelle altre barre non esiste. Qui diventa
      la barretta di StudIA, la stessa di `.tbsep`. */
   :is(#noteHost,.note-host) .editor-toolbar i.separator{ width:1px; height:16px; box-sizing:border-box;
-    border:0; background:var(--line); margin:0 .4rem; align-self:center; }
+    border:0; background:var(--line); margin:0; align-self:center; }
   /* icone della toolbar come glifi CSS: Font Awesome è disattivato (nessuna chiamata a CDN, app 100% offline) */
   :is(#noteHost,.note-host) .editor-toolbar button i.fa{ display:none; }
   :is(#noteHost,.note-host) .editor-toolbar button::before{ font-style:normal; font-weight:700; font-size:12px; line-height:1; letter-spacing:0; }
@@ -2092,7 +2089,6 @@
   /* Riquadro stretto: prima spariscono le etichette a parole, poi i separatori,
      infine i due segmentati passano a icona. Nessun comando se ne va davvero. */
   @container mappa (max-width:900px){ .mtoolbar .metichetta{ display:none; } }
-  @container mappa (max-width:700px){ .mtoolbar .msep{ margin:0 .2rem; } }
   @container mappa (max-width:560px){ .mtoolbar .mlungo{ display:none; } }
 
   .mtela{ flex:1; min-height:0; position:relative; background:var(--bg);
@@ -3176,7 +3172,6 @@
   #albumViste > [hidden]{display:none!important;}
   #albumPane > .albar, #fotoBarra{display:none!important;}
   .origineTabs{flex-wrap:nowrap;column-gap:0;overflow-x:auto;}
-  .origineTabs .tbsep{margin-inline:4px;}
   .origineTabs>button{flex:none;padding-inline:6px;}
   .origineTabs button{font-size:11px;letter-spacing:.04em;}
   .albumTabs .albumFiltri{display:flex;align-items:center;flex:none;}
@@ -9864,7 +9859,7 @@ async function documentoAppuntoDocx(s){
     var famiglie=AppuntiCarattere.famiglie(AppuntiCarattere.id(s.cur));contenitore.style.setProperty('--font-documento',famiglie);
     var font=famiglie.split(',')[0].replace(/["']/g,'')||'Arial';
     var dati=await AppuntiExportDOM.leggi(contenitore,{riferimento:noteExportRiferimento,vettore:function(id){const r=window.vault.disegni.leggi(s.courseId,id);if(r.error)throw Error(r.error);return r.vettore||null;}});
-    return AppuntiDocumento.valida(Object.assign(dati,{titolo:f.titolo,nome:stampaNomeFile(f.titolo),font:font}));
+    return AppuntiDocumento.valida(Object.assign(dati,{titolo:f.titolo,nome:stampaNomeFile(f.titolo),font:font,interlinea:AppuntiCarattere.interlinea(s.cur)}));
   }finally{contenitore.remove();}
 }
 async function salvaDocx(s){
@@ -13746,7 +13741,7 @@ function noteScegliCarattere(s){
 function noteMeta(n){
   var meta={};
   ['title','lezione','lezioneId','capitolo','capitoloId','capitoloFile',
-   'materiale','pagina','anchor','font','creato'].forEach(function(k){ meta[k]=(n && n[k])||''; });
+   'materiale','pagina','anchor','font','interlinea','creato'].forEach(function(k){ meta[k]=(n && n[k])||''; });
   return meta;
 }
 function noteSave(silent,s,sincrono){

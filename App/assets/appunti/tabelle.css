@@ -18,8 +18,9 @@
    tabelle, «Sistema la slide» e Squig/Drawably). Qui restano le regole proprie del dialogo delle tabelle e di
    «Sistema la slide»: la seconda barra (le schede) col filetto sotto e i filetti fra i comandi. */
 :is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
-:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
-:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar:has(>.tbtn+.tbtn){column-gap:0}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn+.tbtn{position:relative;margin-left:0}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn+.tbtn::before{content:'';position:absolute;pointer-events:none;left:0;top:25%;height:50%;border-left:1px solid var(--line)}
 /* ⚠️ LA SCHEDA ACCESA si distingue (18 novembre 2026: «oggi non si distingue dalle altre»). La regola di prima,
    .note-tabella-dialog .tbtn[aria-selected=true] (0,3,0), perdeva contro il riposo dei comandi di comandi.css (0,4,1) e la
    scheda accesa restava trasparente come le altre. Ora ha il fondo e il segno dei comandi premuti dell'app
@@ -202,5 +203,3 @@
 .note-tabella-attorno[data-asse=riga]>[data-dove=prima]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% - 16px - var(--tab-mini))}
 .note-tabella-attorno[data-asse=riga]>[data-dove=dopo]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% + 16px)}
 .note-tabella-attorno[data-asse=riga]>[data-dove=fuori]{right:32px;top:calc(50% - var(--tab-mini) / 2)}
-/* Il bottone del font, nella scheda Testo, largo quanto il nome più lungo (ZainoCampi.adattaMenu) e non 200 px fissi. */
-.note-tabella-opzioni .presenta-tipografia>.presenta-carattere{width:auto}

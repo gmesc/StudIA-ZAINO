@@ -4,6 +4,7 @@
 // Everything here is `category: "blocks"`.
 // ---------------------------------------------------------------------------
 
+import { aCapo, passoInterlinea } from "../../../../lib/squig-testo"
 import type { Prim } from "@/lib/sketch/kit"
 import { rect, pill, ellipse, line, poly, text, icon, loremLines, truncate, textWidth } from "@/lib/sketch/kit"
 import type { ComponentDef, Props } from "./registry"
@@ -62,6 +63,10 @@ const hair = (x: number, y: number, w: number): Prim => line(x, y, x + Math.max(
 
 /** Greedy word wrap, ellipsized on the last line. */
 function wrap(s: string, size: number, maxW: number, maxLines: number): string[] {
+  return aCapo(s, maxLines, (riga, restanti) => wrapParagrafo(riga, size, maxW, restanti))
+}
+
+function wrapParagrafo(s: string, size: number, maxW: number, maxLines: number): string[] {
   const words = s.split(/\s+/).filter(Boolean)
   const lines: string[] = []
   let cur = ""
@@ -1469,8 +1474,10 @@ export const aiPromptSuggestionsDef: ComponentDef = {
       const iy = Math.min(24, ch * 0.26)
       prims.push(...icon(names[i], x + 22, iy, Math.min(16, ch * 0.2), { stroke: "muted" }))
       const ty = Math.min(54, iy + 22)
-      const lines = wrap(pick(copy, i), 13, cw - 28, ch - ty > 22 ? 2 : 1)
-      lines.forEach((l, li) => prims.push(text(x + 14, ty + li * 17, l, 13)))
+      const passo = passoInterlinea(p.interlinea, 13, 17)
+      const righeDisponibili = ch - ty > Math.max(22, passo + 4) ? 2 : 1
+      const lines = wrap(pick(copy, i), 13, cw - 28, righeDisponibili)
+      lines.forEach((l, li) => prims.push(text(x + 14, ty + li * passo, l, 13)))
       if (cw > 110 && ch > 76) prims.push(...icon("arrow-right", x + cw - 20, ch - 16, 12, { stroke: "faint" }))
     }
     return prims
@@ -1930,7 +1937,7 @@ export const productDetailDef: ComponentDef = {
     y += 24
     for (const l of wrap(str(p, "title", "The Doodle Pad"), 24, rw, 2)) {
       prims.push(text(x, y, l, 24, { bold: true }))
-      y += 28
+      y += passoInterlinea(p.interlinea, 24, 28)
     }
     if (bool(p, "rating") && rw > 140) {
       prims.push(...starRow(x, y - 4, 12))
@@ -2237,7 +2244,7 @@ export const landingPageDef: ComponentDef = {
       const colW = cw * 0.48
       for (const l of wrap(headline, 34, colW, 3)) {
         prims.push(text(pad, y, l, 34, { bold: true }))
-        y += 40
+        y += passoInterlinea(p.interlinea, 34, 40)
       }
       y += 6
       prims.push(...loremLines(pad, y, colW * 0.92, 2, 17))
@@ -2252,7 +2259,7 @@ export const landingPageDef: ComponentDef = {
     } else {
       for (const l of wrap(headline, 32, cw * 0.72, 2)) {
         prims.push(text(w / 2, y, l, 32, { align: "center", bold: true }))
-        y += 38
+        y += passoInterlinea(p.interlinea, 32, 38)
       }
       y += 8
       prims.push(...loremLines(w / 2 - cw * 0.28, y, cw * 0.56, 2, 17))
@@ -2509,7 +2516,7 @@ export const inboxScreenDef: ComponentDef = {
     prims.push(...icon("dots-three", rx + rw - 28, 30, 16, { stroke: "muted" }))
     for (const l of wrap(str(p, "subject", "Re: the thing we said we'd do"), 20, rw - pad * 2 - 120, 2)) {
       prims.push(text(rx + pad, y, l, 20, { bold: true }))
-      y += 26
+      y += passoInterlinea(p.interlinea, 20, 26)
     }
     y += 10
     const from = truncate(listOr(p, "senders", INBOX_SENDERS)[0], 14, rw - pad * 2 - 140)

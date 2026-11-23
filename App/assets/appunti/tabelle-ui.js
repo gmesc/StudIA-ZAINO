@@ -177,15 +177,14 @@
      dimensione, G/C/S, codice e interlinea restano di tutta la tabella. «Applica a» chiude la riga. */
   function testo(){const blocco=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),celle=SC.tutta(scelta)?null:posizioni();
    const idDi=css=>Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===css||M.CARATTERI[k].nome===css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
-   /* Il bottone del font è largo quanto il nome più lungo del catalogo, ognuno nel suo font (ZainoCampi.adattaMenu). */
-   const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});queueMicrotask(()=>ZainoCampi.adattaMenu(font.querySelector('.tbtn'),Object.values(M.CARATTERI).map(f=>[f.nome,f.css])));
+   const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});
    box.append(font,typo.sceltaPeso('Peso',fontTabella,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:o.dimensione.base,min:o.dimensione.min,max:o.dimensione.max,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');
    /* «Codice» (<>) dopo «S»: la tabella intera a spaziatura fissa. ⚠️ Il blocco «Nel testo della
       cella» (Grassetto, Corsivo, Codice sulla parte scelta del testo) è andato via (prova a mano del
       18 novembre): ripeteva questi bottoni con un altro effetto. Il Markdown nelle celle resta. */
    for(const [k,n,l]of [['bold','Grassetto','G'],['italic','Corsivo','C'],['underline','Sottolineato','S'],['code','Codice','<>']].filter(x=>x[0]!=='code'||sa('codice'))){const b=bottone(l,()=>{cambia(k,!tab.style[k]);if(k==='bold')delete tab.style.weight;mostra();});b.title=n+' · intera tabella';b.setAttribute('aria-label',n);b.dataset.formato=k;b.setAttribute('aria-pressed',String(!!tab.style[k]));formati.append(b);}
-   box.append(formati,campo('Interlinea','lineHeight',{base:1.4,scelte:[[1,'Compatta · 1'],[1.15,'Stretta · 1,15'],[1.4,'Normale · 1,4'],[1.6,'Ampia · 1,6'],[2,'Doppia · 2']],classe:'presenta-interlinea'}),allineamenti());
+   box.append(formati,ZainoTipografia.scegliInterlinea('Interlinea',tab.style.lineHeight??1.4,v=>cambia('lineHeight',v)),allineamenti());
    blocco.append(box);opzioni.append(blocco);
   }
   /* Colori, allineamenti e larghezze (tabelle versione 2): la logica è in AppuntiTabelle
@@ -233,8 +232,8 @@
      sempre quello di tutta la tabella, anche con un numero scelto. */
   const sola=()=>!SC.tutta(scelta)&&sa('allineamentoCelle');
   function allineamenti(){const [i,j]=posizioni()[0],visto=sola()?T.allineamentoVisto(tab,i,j):{align:tab.style.align||'left',verticalAlign:tab.style.verticalAlign||'top'};
-   const box=gruppo('Allineamento',typo.sceltaAllineamento('Allineamento del testo',visto.align,false,v=>allinea('align',v)),...(sa('verticale')?[typo.sceltaAllineamento('Posizione nella cella',VERT[visto.verticalAlign],true,v=>allinea('verticalAlign',DAVERT[v]))]:[]));
-   box.classList.add('note-tabella-allineamenti');return box;}
+   const box=E('div',null,'note-tabella-applica-bottoni note-tabella-allineamenti');box.append(typo.sceltaAllineamento('Allineamento del testo',visto.align,false,v=>allinea('align',v)),...(sa('verticale')?[typo.sceltaAllineamento('Posizione nella cella',VERT[visto.verticalAlign],true,v=>allinea('verticalAlign',DAVERT[v]))]:[]));
+   return box;}
   /* ---- La scheda «Tabella» ---------------------------------------------------
      Un blocco solo. Altezza (mm) e larghezza (%) si applicano MENTRE si scrivono, alla riga e alla
      colonna della cella attiva (o della scelta), e la griglia le mostra subito; «Applica a» le porta

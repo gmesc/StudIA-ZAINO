@@ -43,4 +43,4 @@ window.LimEditor={monta(host,opts){
  }
  root.render(<Editor/>);
  return {smonta:()=>{vivo=false;root.unmount();},get api(){return api;}};
-},converti:convertToExcalidrawElements,restore:restoreElements,reconcile:reconcileElements,exportToCanvas,exportToSvg,exportToBlob,loadFromBlob,CaptureUpdateAction};
+},newElementWith,converti:convertToExcalidrawElements,restore:restoreElements,reconcile:reconcileElements,exportToCanvas,exportToSvg,exportToBlob,loadFromBlob,CaptureUpdateAction};

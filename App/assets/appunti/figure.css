@@ -29,7 +29,7 @@
 .pdf-segni-bar>.tbtn.note-annota-azione{width:auto;min-width:max-content;padding-inline:8px;gap:4px}
 .note-annota .note-annota-strumenti{flex:1;min-height:0;border:0;min-width:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:0;padding:0}
 .note-annota-strumenti>.tbtn{flex:none;width:var(--tb-min);min-width:var(--tb-min);padding:0}
-.note-annota-strumenti>.tbsep{flex:none;margin-inline:2px}
+.note-annota-strumenti>.tbsep{flex:none}
 .note-annota-errore{font:var(--tb-fs)/1.4 var(--font-text);color:var(--err-ink);padding:4px 8px}
 .note-annota-errore:empty{display:none}
 :is(#noteHost,.note-host).note-annota-attiva .EasyMDEContainer>:is(.CodeMirror,.editor-preview-side){display:none!important}

@@ -87,6 +87,7 @@
  }
  async function prepara(s){
   stile();const md=s.mde.value(),titolo=s.cur?.title||s.cur?.file||'Appunto',famiglia=font(s),righe=md.split('\n'),paper=E('div','note-a4-paper note-a4-measure'),content=E('div','note-a4-content'),flow=E('div','st-corpo note-a4-flow');
+  const interlinea=AppuntiCarattere.interlinea(s.cur);if(interlinea)flow.style.lineHeight=String(interlinea);
   paper.style.setProperty('--a4-font',famiglia);paper.style.setProperty('--font-documento',famiglia);flow.innerHTML=renderNoteMd(md,{mappa:true});content.append(flow);paper.append(content);document.body.append(paper);
   try{
    // Nessun handler di preview deve riscrivere il contenuto durante la misura.
@@ -110,7 +111,7 @@
    // I riferimenti hanno altezza zero: rimuoverli non altera il flusso del testo.
    const html=flow.innerHTML;
    return {totale,md,titolo,figure,foglio(indice){
-    const p=E('div','note-a4-paper'),area=E('div','note-a4-content'),f=E('div','st-corpo note-a4-flow');p.style.setProperty('--a4-font',famiglia);p.style.setProperty('--font-documento',famiglia);p.dataset.pagina=indice+1;p.setAttribute('aria-label','Pagina '+(indice+1)+' di '+totale);f.innerHTML=html;f.style.left=(-indice*PASSO)+'px';area.append(f);
+    const p=E('div','note-a4-paper'),area=E('div','note-a4-content'),f=E('div','st-corpo note-a4-flow');if(interlinea)f.style.lineHeight=String(interlinea);p.style.setProperty('--a4-font',famiglia);p.style.setProperty('--font-documento',famiglia);p.dataset.pagina=indice+1;p.setAttribute('aria-label','Pagina '+(indice+1)+' di '+totale);f.innerHTML=html;f.style.left=(-indice*PASSO)+'px';area.append(f);
     for(const v of figure.filter(v=>v.pos.pagina===indice+1)){
      const box=E('div','mdb note-a4-figure');box.dataset.da=v.v.da;box.dataset.a=v.v.fine;box.dataset.layer=v.v.style.layer;box.innerHTML=v.html;posiziona(box,v.pos);area.append(box);
     }

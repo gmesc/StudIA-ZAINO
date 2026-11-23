@@ -4,9 +4,10 @@ import { primsToPaths } from '../vendor/squig/lib/sketch/paths';
 import { loadIconWeight, ICON_NAME_SET } from '../vendor/squig/lib/sketch/icon-catalog';
 import { resolveIconName } from '../vendor/squig/lib/sketch/icons';
 import { temi, nomi, configurazioneValida } from './squig-tratti';
+import { testoMultilinea } from './squig-testo';
 export {temi,nomi};
 export const icone = [...ICON_NAME_SET];
-export const catalogo = ALL_DEFS.map(({render,...d})=>d);
+export const catalogo = ALL_DEFS.map(({render,...d})=>({...d,multilinea:testoMultilinea(d.kind)}));
 export const prepara = ()=>Promise.all(['thin','light','regular','bold','fill'].map(w=>loadIconWeight(w as any)));
 const copia = v=>JSON.parse(JSON.stringify(v));
 export function nuova(componente='button') {const d=getDef(componente);if(!d)throw Error('Componente Squig non disponibile.');return {versione:1,componente,tema:'internet-blue',larghezza:d.size.w,altezza:d.size.h,seme:1,proprieta:copia(d.defaults)};}
@@ -14,6 +15,7 @@ export function esigi(v) {
  if(!configurazioneValida(v))throw Error('Configurazione Squig non valida.');
  const d=getDef(v.componente);if(!d)throw Error('Componente Squig non disponibile: '+v.componente);
  const chiavi=new Set([...Object.keys(d.defaults),...d.controls.map(c=>c.key)]);
+ if(testoMultilinea(d.kind).length)chiavi.add('interlinea');
  if(Object.keys(v.proprieta).some(k=>!chiavi.has(k)))throw Error('Proprietà Squig non disponibile.');
  const p={...d.defaults,...v.proprieta};
  for(const c of d.controls){const x=p[c.key];if(x===undefined)continue;

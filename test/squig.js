@@ -9,6 +9,32 @@ const S=require('../App/assets/squig/catalogo'),Q=require('../App/assets/squig/t
  }
  const s=S.nuova();s.proprieta.label='<script>alert("x")</script>';const h=V.html(S.disegno(s));A(!h.includes('<script>'));A(h.includes('&lt;'));
  for(const patch of [{componente:'__proto__'},{tema:'__proto__'},{larghezza:Infinity},{altezza:0},{seme:-1},{proprieta:{label:'a'.repeat(10001)}},{proprieta:{onclick:'alert(1)'}},{proprieta:{variant:'html'}},{proprieta:{icon:'left',glyph:'non-esiste'}}])A.throws(()=>S.disegno({...s,...patch}));
+ for(const d of S.catalogo)for(const k of d.multilinea){
+  A(d.controls.some(c=>c.key===k&&c.type==='text'),d.kind+' · '+k);
+ }
+ const righe=svg=>svg.nodes.filter(n=>n.tag==='text');
+ const passo=(svg,nomi)=>nomi.map(t=>Number(righe(svg).find(n=>n.text===t).attrs.y));
+ for(const [tipo,campo,storico] of [['sticky','label',18.9],['textarea','placeholder',18.9],['hero-minimal','headline',44.64],['mobile-onboarding','title',35.3]]){
+  const a=S.nuova(tipo);
+  a.proprieta[campo]='Prima\nSeconda';
+  const standard=S.disegno(a);
+  const posizione=passo(standard,['Prima','Seconda']);
+  A(Math.abs(posizione[1]-posizione[0]-storico)<1e-9,tipo+' · spaziatura storica');
+  a.proprieta.interlinea=2;
+  const salvato=S.disegno(a),riaperto=S.disegno(JSON.parse(JSON.stringify(salvato)).squig);
+  A.deepEqual(riaperto,salvato,tipo+' · interlinea e SVG dopo la riapertura');
+  A(V.valida(salvato),tipo);
+  const nuovo=passo(salvato,['Prima','Seconda']),dimensione=Number(righe(salvato).find(n=>n.text==='Prima').attrs['font-size']);
+  A(Math.abs(nuovo[1]-nuovo[0]-dimensione*2)<1e-9,tipo+' · interlinea modificata');
+ }
+ const nota=S.nuova('sticky');nota.proprieta.label='Una\r\n\r\nTre';nota.proprieta.interlinea=1.6;
+ const pos=passo(S.disegno(nota),['Una','Tre']);A(Math.abs(pos[1]-pos[0]-44.8)<1e-9,'la riga vuota occupa spazio');
+ for(const interlinea of [null,'1.6',0,.99,2.01,Infinity,NaN]){
+  const config={...nota,proprieta:{...nota.proprieta,interlinea}};
+  A(!Q.configurazioneValida(config));A.throws(()=>S.disegno(config));
+ }
+ const pulsante=S.nuova('button');pulsante.proprieta.interlinea=1.6;
+ A(!Q.configurazioneValida(pulsante));A.throws(()=>S.disegno(pulsante));
  const dannoso=S.disegno(S.nuova());dannoso.nodes.push({tag:'script',attrs:{},children:[]});A(!V.valida(dannoso));
  const raccolta=R.iniziale(()=>null),nuovi=raccolta.stili.filter(r=>r.id.includes('-squig-'));A.equal(nuovi.length,3);
  for(const r of nuovi){C.leggi(JSON.stringify(r.pacchetto),r.pacchetto.tipo);A(R.preinstallato(r));}
@@ -24,8 +50,12 @@ const S=require('../App/assets/squig/catalogo'),Q=require('../App/assets/squig/t
   d=M.applica(d,{tipo:'inserisciBlocco',slideId:sid,block:{type:'drawing',slot:'body',drawing,style:{box:{x:20,y:30,width:40,height:20}}}});
   d=M.applica(d,{tipo:'inserisciComune',slideId:sid,type:'navbar'});
   let nav=d.stacks[0].slides[0].blocks.find(b=>b.type==='navbar');d=M.applica(d,{tipo:'blocco',slideId:sid,blockId:nav.id,block:require('../App/assets/interfaccia/stili').bloccoNavbar(nav,nuovi.find(r=>r.pacchetto.tipo==='navbar').pacchetto.stile)});
+  const adesivo=S.disegno(nota);
+  d=M.applica(d,{tipo:'inserisciBlocco',slideId:sid,block:{type:'drawing',slot:'body',drawing:adesivo,style:{box:{x:20,y:55,width:30,height:15}}}});
+  A.equal(d.schemaVersion,4);
   A(valida(d).ok,JSON.stringify(valida(d).errors));d=await P.salva(cartella,'scienze',d,d.revision);const letto=P.leggi(cartella,'scienze',d.id);A.deepEqual(letto.stacks[0].slides[0].blocks.find(b=>b.type==='drawing').drawing,drawing);
-  const out=await X.esporta(cartella,'scienze',d.id,cartella,d.revision,P.impronta(d)),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('presenta-squig-cornice'));A(html.includes('Patrick Hand'));A(!html.includes('catalogo.js'),'l’export usa i vettori salvati senza caricare il catalogo');
+  A.deepEqual(letto.stacks[0].slides[0].blocks.find(b=>b.drawing?.squig?.componente==='sticky').drawing,adesivo);
+  const out=await X.esporta(cartella,'scienze',d.id,cartella,d.revision,P.impronta(d)),html=fs.readFileSync(path.join(out.cartella,'index.html'),'utf8');A(html.includes('Procedi'));A(html.includes('>Una</text>')&&html.includes('>Tre</text>'));A(html.includes('presenta-squig-cornice'));A(html.includes('Patrick Hand'));A(!html.includes('catalogo.js'),'l’export usa i vettori salvati senza caricare il catalogo');
   for(const f of ['fonts/PatrickHand-Regular.ttf','fonts/OFL-PatrickHand.txt','licenze/squig.txt','licenze/phosphor-icons.txt','licenze/roughjs.txt'])A(fs.statSync(path.join(out.cartella,f)).size>500,f);
  }finally{fs.rmSync(cartella,{recursive:true,force:true});}
  console.log('✓ Squig: 155 componenti × 3 misure, SVG sicuri e stabili, 3 stili coordinati, migrazione, mappe, salvataggio, font e licenze nell’export offline.');

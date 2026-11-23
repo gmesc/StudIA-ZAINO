@@ -1,7 +1,7 @@
 .pdf-segni-bar{flex:none;border-bottom:1px solid var(--line);gap:0;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;isolation:isolate}
 .pdf-segni-bar[hidden]{display:none}
 .pdf-segni-bar>.tbtn{flex:none;width:var(--tb-min);min-width:var(--tb-min);padding:0}
-.pdf-segni-bar>.tbsep{flex:none;margin-inline:2px}
+.pdf-segni-bar>.tbsep{flex:none}
 .pdf-segni-bar output{flex:none;width:8px;height:8px;margin-inline:8px;overflow:hidden;font-size:0;border-radius:50%;background:var(--muted);color:var(--muted)}
 /* «Non salvato»: il rosso degli errori del tema. --danger non è mai esistito e il pallino restava senza fondo. */
 .pdf-segni-bar [data-errore=true]{background:var(--err)}

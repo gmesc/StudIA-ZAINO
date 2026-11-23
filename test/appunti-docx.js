@@ -19,6 +19,9 @@ const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAA
   const buffer=await crea(dati),zip=unzipSync(buffer);
   const leggi=n=>strFromU8(zip[n]);
   const xml=leggi('word/document.xml');
+  const personalizzato=unzipSync(await crea({...dati,interlinea:1.6}));
+  assert(strFromU8(personalizzato['word/document.xml']).includes('w:line="384"'));
+  assert.throws(()=>M.valida({...dati,interlinea:'1.6'}),/Interlinea/);
   const rel=leggi('word/_rels/document.xml.rels');
   const foot=leggi('word/footer1.xml');
   assert(xml.includes('grassetto corsivo')&&xml.includes('<w:b/>')&&xml.includes('<w:i/>'));

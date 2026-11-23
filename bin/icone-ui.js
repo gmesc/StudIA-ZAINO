@@ -11,6 +11,7 @@ locali['mouse-pointer-2']='<path d="m5 3 14 9-7 1-3 7Z"/>';
 locali['pencil-draw']="<path d=\"m15 3 5 5-8 8-5 1 1-5z\"/><path d=\"m13 5 5 5\"/><path d=\"M3 21c3-5 6 3 9-1s5 3 9-1\"/>";
 // La bacchetta di «Sistema la slide» (PRESENTA, tessera del LAYOUT e menu «…» della miniatura): disegnata a mano, era un SVG dentro editor.js.
 locali['bacchetta']="<path d=\"m4 20 12-12 4 4L8 24z\" transform=\"translate(0 -3)\"/><path d=\"m13 8 4 4M5 3v4M3 5h4M19 2v4M17 4h4M20 17v4M18 19h4\"/>";
+locali['list-line-height']='<path d="M5 3v18m-3-15 3-3 3 3m-6 12 3 3 3-3M12 5h9M12 12h9M12 19h9" />';
 // Le icone disegnate a mano vengono PRIMA di quelle di Lucide, come nel file committato: così rigenerare non cambia l'ordine.
 const dati={...locali,...lucide};
 const helper=`

@@ -87,12 +87,18 @@
 .albumTabs button[aria-pressed="true"], .set-tab[aria-selected="true"] { box-shadow:none; }
 .set-tab:hover { background:var(--comando-hover); color:var(--comando-ink); }
 .stratoriga.spenta .stratonome { text-decoration:none; }
-/* Le lineette dividono i gesti nelle righe di azioni; le toolbar hanno già i gruppi tbsep. */
+/* Nei gruppi di comandi il separatore coincide con il bordo del pulsante.
+ * Vale sia per le barrette esplicite sia per quelle disegnate sul pulsante successivo. */
+:root :has(> :is(.tbsep,.msep,.ctx-cals__sep,i.separator)),
+:root :is(.zstudio-actions,.setrow,.um-row,.zchat-actions,#zschedeResult,#zstudyQuestion,#zragToolbar,#zstudyToolbar):has(> .tbtn + .tbtn){column-gap:0}
+:root :is(.tbsep,.msep,.ctx-cals__sep,i.separator) + :is(button,select,label,.tendina){margin-inline-start:0}
+:root :is(button,select,label,.tendina):has(+ :is(.tbsep,.msep,.ctx-cals__sep,i.separator)){margin-inline-end:0}
+
 :is(.zstudio-actions,.setrow,.um-row,.zchat-actions,#zschedeResult,#zstudyQuestion,#zragToolbar,#zstudyToolbar) > .tbtn + .tbtn {
- margin-left:.5rem; position:relative;
+ margin-left:0; position:relative;
 }
 :is(.zstudio-actions,.setrow,.um-row,.zchat-actions,#zschedeResult,#zstudyQuestion,#zragToolbar,#zstudyToolbar) > .tbtn + .tbtn::before {
- content:""; position:absolute; left:-.25rem; top:calc(50% - 8px); height:16px; width:1px; background:var(--line);
+ content:""; position:absolute; left:0; pointer-events:none; top:calc(50% - 8px); height:16px; width:1px; background:var(--line);
 }
 #zchatScopeCount { display:none; }
 
@@ -105,7 +111,7 @@
 :root a.vlink::before,:root a.plink::before { content:""; display:inline-block; width:.9em; height:.9em; margin-right:.25em; background:currentColor; mask:var(--icon-external-link) center/contain no-repeat; }
 :root a.vlink::before { mask-image:var(--icon-play); }
 :root .topbar .iconbtn > .ui-icon,:root #themeToggle .ui-icon { width:var(--topbar-action-oi); height:var(--topbar-action-oi); }
-:root .tbtn:has(> .ui-icon + span, > span + .ui-icon, > span + .menu-chevron) { gap:.4rem; }
+:root .tbtn:has(> .ui-icon + span, > span + .ui-icon) { gap:.4rem; }
 .zs-collapse > span:first-child .ui-icon,[data-znav="toggle"] > span:first-child .ui-icon { width:.8em; height:.8em; }
 .albumAudio .ui-icon { width:3rem; height:3rem; }
 .ui-icon:has(> title) { pointer-events:auto; }

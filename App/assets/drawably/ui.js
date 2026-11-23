@@ -32,6 +32,16 @@
    const ridisegna=icona('Ridisegna','refresh-cw',()=>{config.seme=config.seme%2147483647+1;disegna();}),box=E('div',undefined,'presenta-campo squig-ridisegna');box.append(E('span','\u00a0'),ridisegna);
    campi.append(riga(...[['larghezza','Larghezza'],['altezza','Altezza']].map(([chiave,nome])=>campo(nome,config[chiave],v=>{config[chiave]=v;disegna();},{tipo:'number',min:32,max:2000,unita:'px'})),prop('Spessore','spessore',{tipo:'number',min:.5,max:8,step:.5,unita:'px'}),prop('Irregolarità','ruvidita',{tipo:'number',min:0,max:2,step:.1}),box));
    if(['card','alert','quote'].includes(k))campi.append(prop(k==='quote'?'Autore':'Descrizione','secondario',{tipo:'textarea'}));
+   const aree=[...campi.querySelectorAll('textarea')];
+   if(aree.length){
+    const voci=[...ZainoTipografia.valoriInterlinea,[1.3,'Predefinita · 1,3']].sort((a,b)=>a[0]-b[0]);
+    for(const area of aree)area.style.lineHeight=String(p.interlinea??1.3);
+    campi.append(ZainoTipografia.scegliInterlinea('Interlinea',p.interlinea??1.3,v=>{
+     if(v===1.3)delete p.interlinea;else p.interlinea=v;
+     for(const area of aree)area.style.lineHeight=String(v);
+     disegna();
+    },voci));
+   }
    if(['checkbox','radio','toggle','chip','tabs','pager'].includes(k))campi.append(prop(['tabs','pager'].includes(k)?'Seconda voce attiva':'Selezionato','attivo',{tipo:'checkbox'}));
    // Titoli corti, e i colori dalla palette Tailwind dell'app (come nelle tabelle), tre su una riga (la prima riga, con le misure, il tratto e «Ridisegna», sta più su).
    // ⚠️ «Contorno» è il nome scelto dall'utente per il colore che il catalogo chiama «riempimento» (proprieta.fondo).

@@ -66,7 +66,7 @@
     poi «Come si scrive». Le barrette di EasyMDE fra annulla/ripeti e la guida si tolgono e si rifanno: sono quelle del vecchio
     raggruppamento. Un bottone che non c'è (o che arriva dopo) si salta, e quelli che questo elenco non conosce restano dov'erano. */
  const SEZIONI_BARRA=[
-  ['.ncb-carattere','.note-stile-testo','.bold','.italic','.code'],
+  ['.ncb-carattere','.note-interlinea','.note-stile-testo','.bold','.italic','.code'],
   ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.quote','.ncb-tabella'],
   ['.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
   ['.ncb-cita','.ncb-mat','.link','.ncb-data']
@@ -88,6 +88,20 @@
   const selettore=document.createElement('button');selettore.type='button';selettore.className='note-stile-testo no-disable';selettore.setAttribute('aria-label','Stile del paragrafo');selettore.title='Stile del paragrafo';selettore.setAttribute('aria-haspopup','menu');selettore.setAttribute('aria-expanded','false');
   const nomeStile=n=>n?'# '+n+' · '+(n===1?'Titolo':'Sottotitolo '+(n-1)):'¶ Testo';
   bar.querySelector('.heading').replaceWith(selettore);
+  const vociInterlinea=[...ZainoTipografia.valoriInterlinea,[1.55,'Predefinita · 1,55']].sort((a,b)=>a[0]-b[0]);
+  let versioneMenu;
+  const interlinea=ZainoTipografia.scegliInterlinea('Interlinea dell’appunto',AppuntiCarattere.interlinea(s.cur)??1.55,valore=>{
+   const attuale=versioneMenu===undefined||versioneMenu===s.versione;versioneMenu=undefined;
+   if(!s.cur||!attuale){AppuntiCarattere.applica(s,host);return;}
+   s.cur.interlinea=valore===1.55?'':String(valore);
+   AppuntiCarattere.applica(s,host);cm.refresh();
+   if(AppuntiA4.attiva(s))AppuntiA4.aggiorna(s);
+   noteSave(true,s);
+  },vociInterlinea);
+  // Il menu comune intercetta mouse e tastiera sul documento durante la cattura.
+  interlinea.querySelector('select').addEventListener('zaino-menu-aperto',()=>{versioneMenu=s.versione;});
+  interlinea.classList.add('note-interlinea');selettore.before(interlinea);
+  AppuntiCarattere.applica(s,host);
   function livello(line){return paragrafo(cm,line).livello;}
   function intervallo(){const a=cm.getCursor('from'),b=cm.getCursor('to');return {da:a.line,a:b.line-(b.ch===0&&b.line>a.line?1:0)};}
   function stato(){selettore.disabled=!s.cur;const r=intervallo(),v=livello(r.da);let uguale=true;for(let i=r.da;i<=r.a;i++)if(livello(i)!==v)uguale=false;selettore.value=uguale?String(v):'misto';selettore.innerHTML=UiIcone.svg('pilcrow');selettore.title='Stile del paragrafo: '+(uguale?nomeStile(v):'Stili diversi');}

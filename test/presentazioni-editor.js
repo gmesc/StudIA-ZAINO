@@ -203,3 +203,13 @@ const differita=()=>{let resolve,reject;return {promise:new Promise((r,j)=>{reso
  }
  console.log('✓ Editor PRESENTA: scrittura durante autosave, undo/redo dopo salvataggio, flush delle transizioni, errore disco, bozza e riordino');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+{
+ const Modello=require('../App/assets/presentazioni/modello');
+ const base=Modello.crea('12345678-1234-4234-a234-123456789abc'),id=base.stacks[0].slides[0].id;
+ const personalizzata=Modello.applica(base,{tipo:'slide',slideId:id,notes:{markdown:'Promemoria privato',lineHeight:2}});
+ const A=require('node:assert/strict');A.equal(personalizzata.schemaVersion,4);
+ A.equal(Modello.trova(personalizzata,id).slide.notes.lineHeight,2);
+ A(!JSON.stringify(Modello.pubblica(personalizzata)).includes('Promemoria privato'));
+ A.equal(Modello.applica(personalizzata,{tipo:'slide',slideId:id,notes:{markdown:'Promemoria privato'}}).schemaVersion,base.schemaVersion);
+}

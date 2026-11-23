@@ -17,8 +17,8 @@ export function disegno(v){
  const rect=(x,y,W,H,r=8,fill=p.carta)=>path(roughRoundedRect(x,y,W,H,r,o),fill);
  const line=(x,y,X,Y)=>path(roughLine(x,y,X,Y,o));
  function text(t,x,y,W,H,size=24,align='start',color=p.colore){
-  const righe=String(t).split('\n'),fs=Math.min(size,H/Math.max(1,righe.length)/1.3,W/(Math.max(1,...righe.map(t=>[...t].length))*.55));
-  righe.forEach((r,i)=>nodes.push(nodo('text',{x,y:y+i*fs*1.3,'font-size':fs,'font-family':'Patrick Hand, cursive','text-anchor':align,fill:color},r)));
+  const righe=String(t).split('\n'),interlinea=p.interlinea??1.3,fs=Math.min(size,H/Math.max(1,righe.length)/interlinea,W/(Math.max(1,...righe.map(t=>[...t].length))*.55));
+  righe.forEach((r,i)=>nodes.push(nodo('text',{x,y:y+i*fs*interlinea,'font-size':fs,'font-family':'Patrick Hand, cursive','text-anchor':align,fill:color},r)));
  }
  const centrale=(t=p.testo,color=p.colore)=>text(t,w/2,h/2+8,w-24,h-12,24,'middle',color);
  /* «Senza colore» (cancelletto del 18 novembre 2026): dove la carta o il contorno fanno da INCHIOSTRO — il testo e il
@@ -45,7 +45,7 @@ export function disegno(v){
   rect(3,3,w-6,h-6,10);if(k==='alert'){path(roughCircle(25,28,12,o),p.fondo,segno);text('!',25,36,20,30,23,'middle',sopra);}
   text(p.testo,k==='alert'?48:18,36,w-(k==='alert'?64:36),36,28);text(p.secondario,18,70,w-36,h-75,22);
  }else if(k==='list'||k==='steps'){
-  const righe=String(p.testo).split('\n'),passo=(h-10)/Math.max(1,righe.length);righe.forEach((r,i)=>{const y=10+passo*i+Math.min(24,passo*.65);if(k==='steps')path(roughCheckmark(5,y-15,15,14,{...o,seed:o.seed+i}));else line(5,y-6,19,y-6);text(r,32,y,w-40,passo,Math.min(24,passo*.7));});
+  const righe=String(p.testo).split('\n'),disponibile=(h-10)/Math.max(1,righe.length),passo=p.interlinea==null?disponibile:Math.min(disponibile,24*p.interlinea);righe.forEach((r,i)=>{const y=10+passo*i+Math.min(24,passo*.65);if(k==='steps')path(roughCheckmark(5,y-15,15,14,{...o,seed:o.seed+i}));else line(5,y-6,19,y-6);text(r,32,y,w-40,passo,Math.min(24,passo*.7));});
  }else if(k==='underline'){centrale();line(12,h*.75,w-12,h*.75);}
  else if(k==='highlight'){path(roughRoundedRect(8,h*.2,w-16,h*.65,4,o),p.fondo,p.fondo,1,.22);centrale();}
  else if(k==='circle'){path(roughEllipse(w/2,h/2,w/2-6,h/2-6,o));centrale();}

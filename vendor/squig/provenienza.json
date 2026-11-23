@@ -30,5 +30,12 @@
     "lib/sketch/text-layout.ts": "4adbed0406e1812aaa2edf2749ca7afc7c94da4d396d0eda428d4af733c1088a",
     "lib/theme.ts": "d37dd77995d8f4328d315d02d2ebf4382d60a449bdd074e5a40b74857c360aeb",
     "lib/types.ts": "05968d3488ab98fff773d3f640c59e624b1c34e072689b9815c86c8e042f8443"
+  },
+  "adattamentiZaino": {
+    "lib/library/defs-basic.ts": "37b36aefd695560c2ab1ac2e3a8adc140008c24691fdffa47bde944dc8c0d16c",
+    "lib/library/defs-blocks-app.ts": "ed5419777d07920c701c96244b0d34654ad246a3d7c2216ec610e48fe77320e3",
+    "lib/library/defs-blocks-marketing.ts": "a35113eada88a37fae88122803ed29fd2d11d5866778d5e0012f002ed73c979a",
+    "lib/library/defs-extra.ts": "e166b140875d95f8020a363f44a7def116fb7a7daf7f5d9b2c2e407886e81e4f",
+    "lib/library/defs-mobile.ts": "0a7092a484b854867eaa2dd8a952e3391099f5fb7b034e0ce531685232fa72b8"
   }
 }

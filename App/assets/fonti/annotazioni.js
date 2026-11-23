@@ -2,6 +2,7 @@
  * geometria, terminali e impaginazione dei post-it. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.PdfAnnotazioni=factory();})(typeof self!=='undefined'?self:this,function(){
  'use strict';
+ const INTERLINEA_BASE=1.2;
  const TIPI=['penna','linea','freccia','rettangolo','ellisse','testo','postit'],SPESSORI=[1,2,4,8],PUNTE=['pallino','aperta','triangolo','t'];
  const FORME=['rettangolo','triangolo','pentagono','esagono','ottagono'];
  const haTesto=s=>s.tipo==='testo'||s.tipo==='postit',colore=c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c);
@@ -21,6 +22,10 @@
    if(typeof s.testo!=='string'||!s.testo.trim()||s.testo.length>2000||!Number.isFinite(s.fontSize)||s.fontSize<6||s.fontSize>96)throw Error('Testo dell’annotazione non valido.');
    Object.assign(extra,{testo:s.testo,fontSize:s.fontSize,fontUi:s.fontUi||'zaino'});
    if(!['zaino','atkinson'].includes(extra.fontUi))throw Error('Font dell’annotazione non valido.');
+   if(s.lineHeight!==undefined){
+    if(!Number.isFinite(s.lineHeight)||s.lineHeight<1||s.lineHeight>2)throw Error('Interlinea del testo non valida.');
+    if(s.lineHeight!==INTERLINEA_BASE)extra.lineHeight=s.lineHeight;
+   }
    if(s.tipo==='postit'){
     if(!colore(s.fondo)||!Number.isFinite(s.larghezza)||s.larghezza<48||s.larghezza>600)throw Error('Dimensione o colore del post-it non validi.');
     Object.assign(extra,{fondo:s.fondo.toLowerCase(),larghezza:s.larghezza});
@@ -100,11 +105,15 @@
   }
   return out;
  }
- function riquadro(s,n){return {x:s.punti[0][0]-8,y:s.punti[0][1]-(n-1)*s.fontSize*1.2-s.fontSize*.25-8,w:s.larghezza+16,h:(n-1)*s.fontSize*1.2+s.fontSize*1.25+16};}
+ function passoRiga(s){return s.fontSize*(s.lineHeight??INTERLINEA_BASE);}
+ function riquadro(s,n){
+  const distanza=(n-1)*passoRiga(s);
+  return {x:s.punti[0][0]-8,y:s.punti[0][1]-distanza-s.fontSize*.25-8,w:s.larghezza+16,h:distanza+s.fontSize*1.25+16};
+ }
  function limiti(s,misura){
   if(s.tipo==='postit')return riquadro(s,typeof misura==='number'?misura:righe(s,t=>t.length*s.fontSize*.6).length);
   if(s.tipo==='testo'){
-   const righe=s.testo.split('\n'),b=misura||{x:0,y:-s.fontSize*.8,width:Math.max(...righe.map(t=>t.length),1)*s.fontSize*.6,height:s.fontSize*(1+(righe.length-1)*1.2)};
+   const righe=s.testo.split('\n'),b=misura||{x:0,y:-s.fontSize*.8,width:Math.max(...righe.map(t=>t.length),1)*s.fontSize*.6,height:s.fontSize+(righe.length-1)*passoRiga(s)};
    return {x:s.punti[0][0]+b.x,y:s.punti[0][1]-b.y-b.height,w:b.width,h:b.height};
   }
   const pts=[...tracce(s).flat(),...pieni(s).flat()],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
@@ -124,5 +133,5 @@
  }
  function fontCss(id){return id==='atkinson'?'"Atkinson Hyperlegible",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,sans-serif';}
  function vuoto(){return {versione:1,revisione:0,segni:[]};}
- return {TIPI,SPESSORI,PUNTE,FORME,haTesto,punto,segno,valida,tracce,pieni,percorso,percorsoPunti,sposta,limiti,righe,riquadro,posiziona,fontCss,vuoto,vincolaPunto,ridimensiona,manigliaCurva,curvaDaManiglia};
+ return {INTERLINEA_BASE,passoRiga,TIPI,SPESSORI,PUNTE,FORME,haTesto,punto,segno,valida,tracce,pieni,percorso,percorsoPunti,sposta,limiti,righe,riquadro,posiziona,fontCss,vuoto,vincolaPunto,ridimensiona,manigliaCurva,curvaDaManiglia};
 });

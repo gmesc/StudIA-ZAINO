@@ -2,6 +2,7 @@
 // Basic controls — button, badge, avatar, inputs, toggles, slider, progress.
 // ---------------------------------------------------------------------------
 
+import { aCapo, passoInterlinea } from "../../../../lib/squig-testo"
 import type { Prim } from "@/lib/sketch/kit"
 import { rect, pill, ellipse, line, text, icon, truncate, textWidth } from "@/lib/sketch/kit"
 import type { ComponentDef, Props } from "./registry"
@@ -198,7 +199,10 @@ export const textareaDef: ComponentDef = {
       top = 22
     }
     prims.push(rect(0, top, w, h - top))
-    prims.push(text(12, top + 24, truncate(str(p, "placeholder", ""), 14, w - 24), 14, { color: "muted" }))
+    const passo = passoInterlinea(p.interlinea, 14, 14 * 1.35)
+    const maxLines = Math.max(1, 1 + Math.floor((h - top - 32) / passo))
+    const righe = aCapo(str(p, "placeholder"), maxLines, riga => [truncate(riga, 14, w - 24)])
+    righe.forEach((riga, i) => prims.push(text(12, top + 24 + i * passo, riga, 14, { color: "muted" })))
     // resize nub
     prims.push(line(w - 14, h - 5, w - 5, h - 14, { stroke: "faint" }))
     prims.push(line(w - 9, h - 5, w - 5, h - 9, { stroke: "faint" }))

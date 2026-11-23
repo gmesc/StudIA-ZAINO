@@ -4,6 +4,7 @@
 // Composed from the basic + display defs; nothing here redraws a button.
 // ---------------------------------------------------------------------------
 
+import { aCapo, passoInterlinea } from "../../../../lib/squig-testo"
 import type { Prim } from "@/lib/sketch/kit"
 import { rect, ellipse, line, text, icon, place, loremLines, truncate, textWidth } from "@/lib/sketch/kit"
 import type { ComponentDef, Props } from "./registry"
@@ -43,6 +44,10 @@ const listOr = (p: Props, k: string, stock: readonly string[]): string[] => {
 
 /** Greedy word wrap, hard-capped at `maxLines` (last line ellipsized). */
 function wrap(s: string, size: number, maxW: number, maxLines = 2): string[] {
+  return aCapo(s, maxLines, (riga, restanti) => wrapParagrafo(riga, size, maxW, restanti))
+}
+
+function wrapParagrafo(s: string, size: number, maxW: number, maxLines: number): string[] {
   const words = s.split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const lines: string[] = []
@@ -72,6 +77,7 @@ interface HeadOpts {
   size?: number
   headLines?: number
   subLines?: number
+  interlinea?: unknown
 }
 
 /** Eyebrow + heading + subhead stack. Returns the prims and the bottom y. */
@@ -86,15 +92,16 @@ function headBlock(x: number, y: number, w: number, o: HeadOpts): { prims: Prim[
   }
   const hs = o.size ?? 24
   const lines = wrap(o.heading, hs, w, o.headLines ?? 2)
-  const lh = hs * 1.24
+  const lh = passoInterlinea(o.interlinea, hs, hs * 1.24)
   lines.forEach((ln, i) => prims.push(text(tx, cy + hs * 0.8 + i * lh, ln, hs, { align, bold: true })))
   cy += lines.length * lh
   if (o.subline) {
     const ss = 14
     const sl = wrap(o.subline, ss, w, o.subLines ?? 2)
+    const passo = passoInterlinea(o.interlinea, ss, ss * 1.5)
     cy += 4
-    sl.forEach((ln, i) => prims.push(text(tx, cy + ss * 0.85 + i * ss * 1.5, ln, ss, { align, color: "muted" })))
-    cy += sl.length * ss * 1.5
+    sl.forEach((ln, i) => prims.push(text(tx, cy + ss * 0.85 + i * passo, ln, ss, { align, color: "muted" })))
+    cy += sl.length * passo
   }
   return { prims, bottom: cy }
 }
@@ -243,7 +250,7 @@ export const heroDef: ComponentDef = {
         stack.push(...pillCentered(eyebrowText, w / 2, y, 24))
         y += 36
       }
-      const head = fitHead(x0, y, colW, h - vpad * 2 - y - bh - 26, { heading, subline, align: "center", size: hs })
+      const head = fitHead(x0, y, colW, h - vpad * 2 - y - bh - 26, { interlinea: p.interlinea, heading, subline, align: "center", size: hs })
       stack.push(...head.prims)
       y = head.bottom + 20
       const w1 = btnW(l1)
@@ -272,6 +279,7 @@ export const heroDef: ComponentDef = {
       sy += 34
     }
     const head = fitHead(0, sy, colW, bodyH - sy - bh - 20, {
+      interlinea: p.interlinea,
       heading,
       subline,
       align: "left",
@@ -361,6 +369,7 @@ export const heroMinimalDef: ComponentDef = {
 
     const stack: Prim[] = []
     const head = fitHead(0, 0, colW, h - (action ? bh : 0) - 26, {
+      interlinea: p.interlinea,
       heading: str(p, "headline", "Wireframes that look like wireframes"),
       subline: str(p, "subline", "Sketch the idea. Argue about it later."),
       align: centered ? "center" : "left",
@@ -430,7 +439,7 @@ export const ctaBlockDef: ComponentDef = {
       const room = Math.max(24, nBtn > 1 ? btnCol - 12 : btnCol)
       const k = Math.min(1, room / (nBtn > 1 ? w1 + w2 : w1))
       const textW = Math.max(120, w - pad * 2 - gap - btnCol)
-      const head = fitHead(0, 0, textW, h - 20, { heading, subline, size: clamp(w * 0.035, 17, 26) })
+      const head = fitHead(0, 0, textW, h - 20, { interlinea: p.interlinea, heading, subline, size: clamp(w * 0.035, 17, 26) })
       prims.push(...place(head.prims, pad, Math.max(8, (h - head.bottom) / 2)))
       let bx = w - pad - btnCol
       const by = (h - bh) / 2
@@ -445,6 +454,7 @@ export const ctaBlockDef: ComponentDef = {
     const colW = Math.max(140, w - pad * 2)
     const stack: Prim[] = []
     const head = fitHead(0, 0, colW, h - inset * 2 - bh - 26, {
+      interlinea: p.interlinea,
       heading,
       subline,
       align: "center",
@@ -503,6 +513,7 @@ export const featureGridDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, pad, w - pad * 2, {
+        interlinea: p.interlinea,
         eyebrow: "the good bits",
         heading: str(p, "headline", "Everything you sort of need"),
         align: "center",
@@ -585,6 +596,7 @@ export const featureSplitDef: ComponentDef = {
 
     const stack: Prim[] = []
     const head = headBlock(0, 0, colW, {
+      interlinea: p.interlinea,
       eyebrow: "why it works",
       heading: str(p, "headline", "Sketch first, pixel-push never"),
       size: clamp(colW * 0.075, 16, 26),
@@ -640,6 +652,7 @@ export const featureListDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, pad, w - pad * 2, {
+        interlinea: p.interlinea,
         heading: str(p, "headline", "What it actually does"),
         align: "center",
         size: clamp(w * 0.032, 16, 24),
@@ -697,6 +710,7 @@ export const testimonialBlockDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, pad, w - pad * 2, {
+        interlinea: p.interlinea,
         heading: str(p, "headline", "People say nice things"),
         align: "center",
         size: clamp(w * 0.032, 16, 24),
@@ -850,6 +864,7 @@ export const pricingBlockDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, top, w - pad * 2, {
+        interlinea: p.interlinea,
         eyebrow: "no hidden fees, promise",
         heading: str(p, "headline", "Pick a plan, any plan"),
         align: "center",
@@ -957,6 +972,7 @@ export const faqDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, top, w - pad * 2, {
+        interlinea: p.interlinea,
         heading: str(p, "headline", "Questions people actually ask"),
         align: cols === 1 ? "left" : "center",
         size: clamp(w * 0.032, 16, 24),
@@ -1066,6 +1082,7 @@ export const newsletterDef: ComponentDef = {
     const fh = clamp(h * 0.2, 34, 44)
     const stack: Prim[] = []
     const head = fitHead(0, 0, colW, h - fh - (bool(p, "finePrint") ? 52 : 30), {
+      interlinea: p.interlinea,
       heading: str(p, "headline", "One email a month. Maybe."),
       subline: str(p, "subline", "Drawing tips, product notes, zero growth hacks."),
       align: centered ? "center" : "left",
@@ -1327,6 +1344,7 @@ export const teamGridDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, top, w - pad * 2, {
+        interlinea: p.interlinea,
         eyebrow: "the humans",
         heading: str(p, "headline", "Small team, big erasers"),
         align: "center",
@@ -1488,6 +1506,7 @@ export const aboutBlockDef: ComponentDef = {
     const textX = imgLeft ? pad + imgW + gap : pad
     let y = vpad
     const head = headBlock(textX, y, textW, {
+      interlinea: p.interlinea,
       eyebrow: "about us",
       heading: str(p, "heading", "We started with one bad rectangle"),
       size: clamp(w * 0.036, 16, 27),
@@ -1620,6 +1639,7 @@ export const blogPostHeaderDef: ComponentDef = {
     }
     const ts = clamp(w * 0.045, 18, 34)
     const head = headBlock(pad, y, colW, {
+      interlinea: p.interlinea,
       heading: str(p, "title", "Why your wireframe should look unfinished"),
       align: centered ? "center" : "left",
       size: ts,
@@ -1700,7 +1720,7 @@ export const articleBodyDef: ComponentDef = {
       const qs = clamp(w * 0.03, 14, 19)
       const qw = colW - 44
       const q = wrap(str(p, "quoteText", "A wireframe that looks finished gets treated like it is finished."), qs, qw, 2)
-      q.forEach((ln, i) => prims.push(text(pad + 42, y + 6 + qs + i * qs * 1.35, ln, qs, { bold: true })))
+      q.forEach((ln, i) => prims.push(text(pad + 42, y + 6 + qs + i * passoInterlinea(p.interlinea, qs, qs * 1.35), ln, qs, { bold: true })))
       y += quoteH
     }
     if (wantsBullets && y + 40 < h) {
@@ -1744,6 +1764,7 @@ export const changelogDef: ComponentDef = {
     let top = pad
     if (bool(p, "heading")) {
       const head = headBlock(pad, top, w - pad * 2, {
+        interlinea: p.interlinea,
         eyebrow: "what changed",
         heading: str(p, "headline", "Changelog"),
         size: clamp(w * 0.032, 16, 24),
@@ -1813,6 +1834,7 @@ export const contactFormBlockDef: ComponentDef = {
       formX = pad + leftW + gap
       formW = w - pad - formX
       const head = headBlock(pad, vpad, leftW, {
+        interlinea: p.interlinea,
         eyebrow: "we do read these",
         heading,
         subline: "Bugs, ideas, compliments — all welcome.",
@@ -1830,6 +1852,7 @@ export const contactFormBlockDef: ComponentDef = {
       }
     } else {
       const head = headBlock(pad, vpad, formW, {
+        interlinea: p.interlinea,
         heading,
         subline: "Bugs, ideas, compliments — all welcome.",
         align: "center",
@@ -1971,6 +1994,7 @@ export const sectionHeaderDef: ComponentDef = {
     const pad = clamp(w * 0.05, 10, 44)
     const colW = Math.max(120, w - pad * 2)
     const head = fitHead(0, 0, colW, h - 10, {
+      interlinea: p.interlinea,
       eyebrow: bool(p, "eyebrow") ? str(p, "eyebrowText", "how it works") : undefined,
       heading: str(p, "heading", "Small parts, fewer meetings"),
       subline: str(p, "subline", "The bit of copy nobody reads but everybody argues about."),

@@ -101,7 +101,7 @@ Il menu degli zaini è una bolla con conteggi dei PDF riletti a ogni apertura, a
 
 ## Materiali in parallelo
 
-I pulsanti delle azioni hanno sfondo trasparente e hover verde, anche nelle toolbar e sulle superfici colorate. Spazi e linee verticali separano i gruppi di comandi. Il verde persistente indica una selezione o un comando acceso, come la raccolta di Album; Album e Impostazioni non aggiungono una barra sotto il tab selezionato. Nella sidebar, ordinamento e matita compaiono solo nelle sezioni aperte, con testo verde scuro; nelle sezioni chiuse restano nome e chevron.
+I pulsanti delle azioni hanno sfondo trasparente e hover verde, anche nelle toolbar e sulle superfici colorate. In tutta l’app i pulsanti arrivano fino alla linea verticale che separa i gruppi di comandi. Negli editor i pulsanti di formato a icona sono quadrati. Il comando Interlinea ha larghezza fissa, con l’icona ferma e il valore centrato nello spazio restante. I campi dei menu a bolla sono compatti. La voce selezionata occupa tutto lo spazio disponibile, con i puntini solo quando serve e il nome completo nel menu. Il verde persistente indica una selezione o un comando acceso, come la raccolta di Album; Album e Impostazioni non aggiungono una barra sotto il tab selezionato. Nella sidebar, ordinamento e matita compaiono solo nelle sezioni aperte, con testo verde scuro; nelle sezioni chiuse restano nome e chevron.
 
 La **× nella toolbar** di Appunti o Fonti chiude il documento e lascia disponibili gli strumenti. L’appunto viene prima salvato; se il salvataggio fallisce resta aperto. Senza PDF il contatore mostra **− DI −**, con un PDF **n DI N**. Gli strumenti che richiedono un documento restano visibili e disabilitati.
 
