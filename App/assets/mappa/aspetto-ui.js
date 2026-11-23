@@ -1,6 +1,8 @@
 /* Il pannello usa le stesse operazioni della mappa: una scelta, un Undo. */
 (function(){
  'use strict';const A=MappaAspetto,E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;},host=document.getElementById('mAspetto'),campi={},preset=[];
+ const linee=document.getElementById('mLinee');
+ if(linee){linee.setAttribute('aria-label','Forma delle freccie');const contenitore=linee.parentElement;contenitore.append(ZainoTipografia.veste(linee,'freccia'));}
  function cambia(fn){if(!mappaMie()||!MAPPA.mia.grafo)return;try{mappaAnnullabile('Aspetto della mappa');MAPPA.vista=fn(MAPPA.vista);mappaVistaCambiata();mappaTocca();mappaSincronizzaComandi();mappaRidisegna();}catch(e){toast(e.message,false);}}
  function valore(k,v){cambia(vista=>{
   const prima=A.normalizza(vista.aspetto),mod={...prima,[k]:v};
@@ -23,10 +25,10 @@
  const form=E('div',null,'mappa-aspetto-campi');
  function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',pesoLink:'peso',interlineaNodo:'interlinea',allineamentoNodo:'allineamento'})[k];const lab=E('label',nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);campi[k]=s;}
  select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig'],['drawably','Drawably']]);select('font','Font dei nodi',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));select('pesoNodo','Peso testo dei nodi',[['','Dallo stile del nodo'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
- select('pesoLink','Peso del testo dei link',[['','Dallo stile'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
+ select('pesoLink','Peso del testo dei nessi',[['','Dallo stile'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
  select('interlineaNodo','Interlinea dei nodi',[[1.25,'1,25'],...[1,1.15,1.5,2].map(n=>[n,String(n).replace('.',',')])]);
  select('allineamentoNodo','Allineamento dei nodi',[['center','Centro'],['left','Sinistra'],['right','Destra']]);
- select('sfondo','Sfondo',Object.entries(A.SFONDI));select('fusione','Fusione dei contenuti',[['normal','Normale'],['multiply','Moltiplica (Multiply)']]);campi.fusione.title='Applica la fusione a nodi, immagini, testi e collegamenti sopra lo sfondo della mappa.';
+ select('sfondo','Sfondo',Object.entries(A.SFONDI));select('fusione','Fusione dei contenuti',[['normal','Normale'],['multiply','Moltiplica']]);campi.fusione.title='Applica la fusione a nodi, immagini, testi e collegamenti sopra lo sfondo della mappa.';
  const condivisi=new Option('Sfondi del vault…','raccolta');campi.sfondo.add(condivisi);
  const scegliTipoSfondo=campi.sfondo.onchange;
  campi.sfondo.onchange=()=>{
@@ -40,7 +42,7 @@
   }});
  };
  for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Testo'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
- for(const [k,n,min,max,step]of [['raggio','Smusso angoli',0,24,1],['spessore','Spessore dei riquadri',.5,4,.5],['spessoreLink','Spessore dei link',.5,4,.5],['freccia','Frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){
+ for(const [k,n,min,max,step]of [['raggio','Smusso angoli',0,24,1],['spessore','Spessore dei riquadri',.5,4,.5],['spessoreLink','Spessore delle freccie',.5,4,.5],['freccia','Frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){
   const i=E('input'),lab=ZainoCampi.numeroPx(i,n,min,max,step);
   i.dataset.aspetto=k;i.onchange=()=>{if(i.value&&i.reportValidity())valore(k,+i.value);};
   campi[k]=i;
@@ -58,14 +60,14 @@
   const sezione=E('section',null,'mappa-sezione');sezione.dataset.sezione=chiave;
   const titolo=E('h3',nome);sezione.setAttribute('aria-label',nome);sezione.append(titolo,...gruppi);form.append(sezione);
  }
- sezione('Font mappa','font',
-  gruppo('Font mappa','comune',[['allineamentoNodo','Allineamento'],['interlineaNodo','Interlinea'],['testo','Colore']]),
-  gruppo('Nodi','nodi',[['pesoNodo','Peso']]),gruppo('Link','testo-link',[['pesoLink','Peso']]));
+ sezione('Testi','font',
+  gruppo('Testi','comune',[['allineamentoNodo',''],['interlineaNodo',''],['testo','Colore']]),
+  gruppo('Nodi','nodi',[['pesoNodo','Peso']]),gruppo('Nessi','testo-link',[['pesoLink','Peso']]));
  const legendaFont=form.querySelector('[data-gruppo=comune]>legend'),famiglia=campi.font.closest('label');
  famiglia.firstChild.remove();legendaFont.append(famiglia);
- sezione('Forme','forme',
+ sezione('Nodi','forme',
   gruppo('Riquadri','riquadri',[['tratto','Tratto'],['raggio','Smusso'],['spessore','Spessore'],['bordo','Nodi neutri'],['nodo','Sfondo'],['fusione','Fusione']]),
-  gruppo('Link','link',[['spessoreLink','Spessore'],['freccia','Freccia'],['legame','Colore']]));
+  gruppo('Freccie','link',[['spessoreLink','Spessore'],['freccia','Freccia'],['legame','Colore']]));
  sezione('Sfondo','sfondo',gruppo('Sfondo','carta',[['sfondo','Tipo'],['passo','Distanza'],['carta','Sfondo'],['segno','Pattern']]));
  campi.freccia.title='Dimensione base con tratto da 1 px. La punta cresce insieme allo spessore dei tratti.';
  const community=E('button','Stili della community…','tbtn');community.type='button';

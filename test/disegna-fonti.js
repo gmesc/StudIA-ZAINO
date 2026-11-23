@@ -224,7 +224,7 @@ sezione('Mappe — nel Percorso anche i legami in filigrana dicono il loro verbo
      Il numero del passo lo dice già la card, e una parola su ogni segmento del
      serpente sarebbe rumore su ciò che si legge per primo. */
   check('il filo numerato resta muto: nessuna parola sui suoi segmenti', 0,
-    fili.filter((a) => suPunto(sp, a)).length);
+    fili.filter((a) => suPunto(DIS.svg({...rp,extra:[]}, {}).markup, a)).length);
 
   const copie = sp.match(/<text[^>]*>precede<\/text>/g) || [];
   check('con l\'alone dietro, che il PDF non perde', [true, '#ffffff', false],

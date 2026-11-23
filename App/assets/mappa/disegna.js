@@ -94,41 +94,8 @@
     return (nodo && Array.isArray(nodo.fonti)) ? nodo.fonti.filter(Boolean) : [];
   }
 
-  /**
-   * Il ritaglio che un nodo porta addosso (`{id, w, h}`), se c'è davvero.
-   *
-   * Basta l'`id` — il nome con cui l'album ritrova il file — perché il nodo sia
-   * un nodo-immagine. Le misure servono solo al rapporto d'aspetto e possono
-   * mancare: si ritaglia con un rapporto di ripiego, che è meno bello ma è
-   * ancora il ritaglio giusto.
-   *
-   * ⚠️ Un `immagine` SENZA id non è un'immagine che non si trova: è un campo che
-   * non vuol dire niente, e la card torna a essere una card qualsiasi. Il
-   * segnaposto è riservato a chi un ritaglio ce l'ha e non si riesce a
-   * mostrarlo: metterlo anche qui prometterebbe un'immagine che nessuno ha mai
-   * messo lì.
-   *
-   * È esportata come `fontiDi` e per la stessa ragione: il renderer deve poter
-   * decidere le stesse cose che decide il disegno, senza rifare la regola.
-   */
-  function immagineDi(nodo) {
-    var video = (glob ? glob.MappaVideo : require('./video')).normalizza(nodo && nodo.video);
-    if(video)return Object.assign({id:'video:'+video.file},video);
-    var im = nodo && nodo.immagine;
-    if (!im || typeof im !== 'object') return null;
-    return (im.id != null && String(im.id).trim() !== '') ? im : null;
-  }
-
-  /** Quanto è grande il riquadro di un ritaglio, in multipli della card.
-   *  ⚠️ Sempre PROPORZIONALE: un solo numero per larghezza e altezza. Due
-   *  manopole separate vorrebbero dire poter deformare uno schema, e uno schema
-   *  deformato non si legge — è la stessa ragione dello `slice` sull'immagine. */
-  var SCALA_MIN = 0.5, SCALA_MAX = 3;
-  function scalaImmagine(im) {
-    var k = Number(im && im.scala);
-    if (!isFinite(k) || k <= 0) return 1;
-    return Math.max(SCALA_MIN, Math.min(SCALA_MAX, k));
-  }
+  const geometria = glob ? glob.MappaLayouts : require('./layouts');
+  const immagineDi = geometria.immagineDi;
 
   /** Manda a capo su una larghezza data. Helvetica non è monospazio: 0.55em per
    *  carattere è la media misurata sul testo italiano, e sbagliare in difetto
@@ -172,37 +139,6 @@
     return '<text ' + comune + ' fill="' + opt.alone + '" stroke="' + opt.alone +
       '" stroke-width="3.5" stroke-linejoin="round">' + esc(s) + '</text>' +
       '<text ' + comune + ' fill="' + opt.colore + '">' + esc(s) + '</text>';
-  }
-
-  /**
-   * Le misure di un nodo-immagine: **le detta il ritaglio**, non la griglia.
-   *
-   * ⚠️ È il rovescio della regola di prima, ed è una scelta dell'utente. Fino a
-   * ieri il rapporto d'aspetto non entrava MAI nella geometria: la card era
-   * quella di tutte le altre e il ritaglio si tagliava per starci dentro
-   * (`slice`). Il guadagno era una griglia perfettamente regolare; il prezzo era
-   * che di uno schema si vedeva un pezzo — e uno schema di cui si vede un pezzo
-   * non è uno schema. Adesso il nodo prende la forma dell'immagine e la mostra
-   * INTERA.
-   *
-   * La larghezza parte da quella della card (per scala), l'altezza la ricava il
-   * rapporto. ⚠️ Con un tetto: un ritaglio molto alto e stretto — una colonna di
-   * testo presa da una dispensa — darebbe un nodo più alto dell'intera mappa. Al
-   * tetto si arriva stringendo la LARGHEZZA, mai schiacciando l'altezza: il
-   * rapporto non si tocca, o si torna alla deformazione da cui si scappava.
-   *
-   * Senza misure (`w`/`h` a zero, cioè «non si sa») si ricade sul rapporto della
-   * card: un numero inventato darebbe una forma sbagliata con la stessa
-   * sicurezza di una giusta.
-   */
-  function misureImmagine(im, W, H, k, conDidascalia, fs) {
-    var hDid = conDidascalia ? Math.min(fs * 1.35, H * 0.34) : 0;
-    var wi = Math.max(1, W * k);
-    var rap = (im && im.w > 0 && im.h > 0) ? (im.w / im.h) : (wi / Math.max(1, H * k - hDid));
-    var hi = wi / rap;
-    var tetto = H * k * 5;
-    if (hi > tetto) { hi = tetto; wi = hi * rap; }
-    return { wi: wi, hi: hi, hDid: hDid, W: wi, H: hi + hDid };
   }
 
   function riquadroImmagine(x, y, m) {
@@ -266,20 +202,33 @@
         { fs: fsSeg, font: font, colore: tema.muted, alone: tema.bg });
   }
 
-  /** Punta della freccia: triangolo pieno sull'ultimo segmento della polilinea. */
-  function punta(punti, col, dim) {
-    if (!punti || punti.length < 2) return '';
-    var b = punti[punti.length - 1], a = null;
-    for (var i = punti.length - 2; i >= 0; i--) {
-      if (Math.abs(punti[i].x - b.x) > 0.6 || Math.abs(punti[i].y - b.y) > 0.6) { a = punti[i]; break; }
+  // Il contorno del nodo incontra il vertice. L’asta si ferma appena dentro
+  // il triangolo e la tangente del tracciato orienta la punta.
+  function freccia(arco, colore, dimensione, doppia) {
+    const punti = arco.punti.filter((p,i,ps)=>!i || p.x!==ps[i-1].x || p.y!==ps[i-1].y);
+    if (punti.length < 2) return {asta:'', punte:''};
+    const originali = punti.slice();
+    const controlli = arco.punti.controlli;
+    const ultimo = punti.length-1;
+    const xy = p=>n1(p.x)+','+n1(p.y);
+    let punte='';
+    function rifila(i, verso) {
+      const vertice=punti[i], guida=controlli ? controlli[i===0?0:1] : originali[i+verso];
+      const dx=guida.x-vertice.x, dy=guida.y-vertice.y, lunghezza=Math.hypot(dx,dy);
+      if (!lunghezza) return;
+      const dim=Math.min(dimensione, lunghezza*(doppia && punti.length===2 ? .48 : .95));
+      const x=dim*dx/lunghezza, y=dim*dy/lunghezza;
+      const base={x:vertice.x+x, y:vertice.y+y};
+      const sx={x:base.x-y*.45, y:base.y+x*.45}, dxBase={x:base.x+y*.45, y:base.y-x*.45};
+      punte+='<polygon points="'+[vertice,sx,dxBase].map(xy).join(' ')+'" fill="'+colore+'"/>';
+      punti[i]={x:vertice.x+.95*x, y:vertice.y+.95*y};
     }
-    if (!a) return '';
-    var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
-    var ux = dx / L, uy = dy / L, px = -uy, py = ux;
-    var p1 = { x: b.x - ux * dim + px * dim * 0.45, y: b.y - uy * dim + py * dim * 0.45 };
-    var p2 = { x: b.x - ux * dim - px * dim * 0.45, y: b.y - uy * dim - py * dim * 0.45 };
-    return '<polygon points="' + n1(b.x) + ',' + n1(b.y) + ' ' + n1(p1.x) + ',' + n1(p1.y) + ' ' +
-      n1(p2.x) + ',' + n1(p2.y) + '" fill="' + col + '"/>';
+    // Le direzioni alle due estremità si ricavano prima che l’altra estremità venga accorciata.
+    rifila(ultimo,-1);
+    if (doppia) rifila(0,1);
+    const asta=controlli ? 'M'+xy(punti[0])+' C'+controlli.map(xy).join(' ')+' '+xy(punti[ultimo]) :
+      punti.map((p,i)=>(i?'L':'M')+xy(p)).join(' ');
+    return {asta,punte};
   }
 
   /** Da che parte escono i figli di un nodo, in versore.
@@ -357,6 +306,8 @@
 
     var limiti={minX:b.minX,minY:b.minY,maxX:b.minX+b.w,maxY:b.minY+b.h};
     var out = [];
+    const moltiplica = stile?.fusione==='multiply';
+    if(moltiplica)out.push('<g style="mix-blend-mode:multiply">');
 
     /* 1. filigrana: nel motore Percorso il filo numerato prende il posto degli
        archi, e le relazioni VERE passano di qui, in secondo piano.
@@ -394,9 +345,10 @@
          Non prende la classe `.marco` né i `data-*`, così il menu contestuale
          non gli si apre sopra offrendo di invertire o eliminare qualcosa che
          non esiste. */
+      const frecciaArco=freccia(a,col,stile?stile.freccia*Math.sqrt(sw):9,a.e.bidir&&!filo);
       if (filo) {
-        out.push('<path d="' + a.d + '" fill="none" stroke="' + col + '" stroke-width="' + sw +
-          '" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>' + punta(a.punti, col, stile?stile.freccia*Math.sqrt(sw):9));
+        out.push('<path d="' + frecciaArco.asta + '" fill="none" stroke="' + col + '" stroke-width="' + sw +
+          '" stroke-linecap="butt" stroke-linejoin="round" pointer-events="none"/>' + frecciaArco.punte);
         return;
       }
       out.push('<g class="marco" data-arco="' + i + '" data-da="' + esc(a.e.da) + '" data-a="' + esc(a.e.a) + '">' +
@@ -412,9 +364,8 @@
            dall'arco vero, disegnato dopo. */
         '<path d="' + a.d + '" fill="none" stroke="#ffffff" stroke-opacity="0" stroke-width="12" ' +
           'stroke-linecap="round" stroke-linejoin="round" pointer-events="stroke"/>' +
-        '<path d="' + a.d + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round"' + tratteggio + '/>' +
-        punta(a.punti, col, stile?stile.freccia*Math.sqrt(sw):9) +
-        (a.e.bidir ? punta(a.punti.slice().reverse(), col, stile?stile.freccia*Math.sqrt(sw):9) : '') +
+        '<path d="' + frecciaArco.asta + '" fill="none" stroke="' + col + '" stroke-width="' + sw + '" stroke-linecap="butt" stroke-linejoin="round"' + tratteggio + '/>' +
+        frecciaArco.punte +
         '</g>');
     });
 
@@ -430,16 +381,18 @@
        Il filo resta muto per costruzione — `rel` vuoto e `_filo` addosso — e va
        bene così: il numero del passo lo dice già la card, e una parola su ogni
        segmento del serpente sarebbe rumore su ciò che si legge per primo. */
+    if(moltiplica)out.push('</g>');
     if (opt.etichette !== 'no') {
       (res.archi || []).concat(res.extra || []).forEach(function (a) {
         // in filigrana può esserci anche un tracciato senza legame dietro
         if (!a || !a.e || !a.e.rel || a.e._filo || !a.meta) return;
         var s = opt.etichette === 'brevi' ? String(a.e.rel).split(/\s+/)[0] : a.e.rel;
         out.push(testoConAlone(a.meta.x, a.meta.y, s,
-          { fs: fsRel, font: font, peso:stile?.pesoLink, colore: stile?.testoLink||R.coloreDi(a.e.rel), alone: tema.panel }));
+          { fs: fsRel, font: font, peso:stile?.pesoLink, colore: stile?.testoLink||R.coloreDi(a.e.rel), alone: '#ffffff' }));
       });
     }
 
+    if(moltiplica)out.push('<g style="mix-blend-mode:multiply">');
     // 4. card
     Object.keys(res.pos).forEach(function (id) {
       var p = res.pos[id], nodo = perId[id] || {};
@@ -460,20 +413,7 @@
          un caso normale, non un guasto. */
       var imm = immagineDi(nodo);
       var srcImm = imm?.poster || ((imm && typeof opt.srcImmagine === 'function') ? String(opt.srcImmagine(imm) || '') : '');
-      /* ⚠️ Un nodo-immagine ha le SUE misure: larghezza dalla card per la scala
-         scelta, altezza dal rapporto del ritaglio, centrato sulla posizione che
-         il motore gli ha dato. Il motore non lo sa: spaziature e attacchi degli
-         archi restano calcolati sulla card di fabbrica.
-         E NON è un debito da pagare. I nodi-immagine esistono solo sulle mappe
-         dell'utente — `mappaNodoImmagine` è l'unica porta che li crea e sulla
-         mappa generata rifiuta, e `genera.js` non emette mai `immagine` — cioè
-         proprio dove la disposizione la fa la mano e non il motore. Insegnare le
-         misure per nodo a quattro motori vorrebbe dire riscrivere la geometria
-         su cui poggia tutto il resto del disegno per un caso che, per decisione
-         dell'utente (10 agosto 2026), non si presenta. Chi legge questo commento
-         cercando il debito: non c'è. */
-      var kImm = imm ? scalaImmagine(imm) : 1;
-      var mImm = imm ? misureImmagine(imm, W, H, kImm, !!(nodo.testo || '').trim(), fsNodo) : null;
+      var mImm = imm ? geometria.misureImmagine(imm,W,H,!!testoN.trim(),fsNodo) : null;
       var Wn = imm ? mImm.W : W, Hn = imm ? mImm.H : H;
       if (imm) { x = p.x - Wn / 2; y = p.y - Hn / 2; limiti.minX=Math.min(limiti.minX,x);limiti.minY=Math.min(limiti.minY,y);limiti.maxX=Math.max(limiti.maxX,x+Wn);limiti.maxY=Math.max(limiti.maxY,y+Hn); }
       var riq = imm ? riquadroImmagine(x, y, mImm) : null;
@@ -710,10 +650,11 @@
       }
     });
 
+    if(moltiplica)out.push('</g>');
     vb=[n1(limiti.minX-margine),n1(limiti.minY-margine),n1(limiti.maxX-limiti.minX+margine*2),n1(limiti.maxY-limiti.minY+margine*2)];
     var titolo = opt.titolo ? '<title>' + esc(opt.titolo) + '</title>' : '';
     return {
-      markup: titolo + (stile&&opt.sfondo!==false?aspetto().sfondo(stile,vb,tema):'') + '<g class="mzoom"' + (stile?.fusione==='multiply'&&opt.sfondo!==false?' style="mix-blend-mode:multiply"':'') + '>' + out.join('') + '</g>',
+      markup: titolo + (stile&&opt.sfondo!==false?aspetto().sfondo(stile,vb,tema):'') + '<g class="mzoom">' + out.join('') + '</g>',
       viewBox: vb.join(' '),
       bbox: b
     };

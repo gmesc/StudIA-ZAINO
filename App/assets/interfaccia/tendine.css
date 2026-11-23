@@ -86,11 +86,11 @@
  :root :is(select,.tendina>.tlab,button>.ui-documento,.presenta-carattere-nome,.tipo-scelta:is(.tipo-font,.tipo-peso)>.tbtn>span){text-overflow:"..."}
 }
 :root .tipo-interlinea{width:74px;min-width:74px;max-width:74px;flex-shrink:0;font-variant-numeric:tabular-nums}
-:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi)>.tbtn{justify-content:center;padding-inline:2px;background-image:none}
+:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi,.tipo-freccia)>.tbtn{justify-content:center;padding-inline:2px;background-image:none}
 :root .tipo-scelta.tipo-interlinea>.tbtn{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0;padding-inline:6px 0;font-variant-numeric:tabular-nums}
 .tipo-interlinea>.tbtn>span{text-align:center}
-:root :is(.tipo-allineamento,.tipo-bordi),:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
-:root:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
+:root :is(.tipo-allineamento,.tipo-bordi,.tipo-freccia),:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
+:root:root :is(.tipo-interlinea,.tipo-allineamento,.tipo-bordi,.tipo-freccia)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
 :root .tipo-scelta>select{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;min-width:0;height:100%;opacity:0;cursor:pointer}
 .tipo-scelta[hidden]{display:none}
 .tipo-scelta .ui-icon{width:24px;height:24px;flex:none}
@@ -117,3 +117,9 @@
 .campo-pixel>span{position:absolute;inset-block:0;inset-inline-start:calc(1px + var(--lato-numero) + var(--larghezza-valore) + .25em);
  display:flex;align-items:center;pointer-events:none;color:var(--muted)}
 .campo-pixel:has(input:disabled)>span{opacity:.5}
+
+/* Per le misure fino a 99, valore frazionario, unità e frecce condividono 76 px. */
+:root input.misura-76,.campo-pixel:has(>.misura-76){
+ box-sizing:border-box;width:76px!important;min-width:76px!important;max-width:76px!important;flex:none}
+.campo-pixel:has(>.misura-76){--lato-numero:3px;--frecce-numero:16px}
+.campo-pixel:has(>.misura-76)>span{inset-inline-start:auto;inset-inline-end:calc(var(--frecce-numero) + var(--lato-numero) + 3px)}

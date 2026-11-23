@@ -35,3 +35,5 @@
 .mappa-gruppo[data-gruppo=riquadri]>legend{padding-inline-start:7ch}
 .mappa-aspetto-riga label{line-height:16px;gap:3px}
 .mappa-gruppo+.mappa-gruppo{border-inline-start:1px solid var(--line);padding-inline-start:12px}
+
+.mtela>#mappaSvg{background:inherit}

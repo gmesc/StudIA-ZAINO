@@ -83,7 +83,7 @@
   function bezier(a, b, o, n) {
     var td = metriche(o).td;
     var c1 = td ? { x: a.x, y: a.y + (b.y - a.y) * 0.45 } : { x: a.x + (b.x - a.x) * 0.45, y: a.y };
-    var c2 = td ? { x: b.x, y: b.y - (b.y - a.y) * 0.45 } : { x: b.x - (b.x - a.x) * 0.45, y: b.y };
+    var c2 = td ? { x: b.x, y: b.y - (b.y - a.y) * 0.75 } : { x: b.x - (b.x - a.x) * 0.75, y: b.y };
     var out = [];
     for (var i = 0; i <= n; i++) {
       var t = i / n, u = 1 - t;
@@ -92,6 +92,7 @@
         y: u * u * u * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * b.y
       });
     }
+    out.controlli = [c1, c2];
     out._d = 'M' + r1(a.x) + ',' + r1(a.y) + ' C' + r1(c1.x) + ',' + r1(c1.y) + ' ' +
              r1(c2.x) + ',' + r1(c2.y) + ' ' + r1(b.x) + ',' + r1(b.y);
     return out;
@@ -114,10 +115,41 @@
     return pts.map(function (p, i) { return (i ? 'L' : 'M') + r1(p.x) + ',' + r1(p.y); }).join(' ');
   }
 
+  function immagineDi(nodo) {
+    var video = nodo && nodo.video && (glob ? glob.MappaVideo : require('./video')).normalizza(nodo && nodo.video);
+    if(video)return Object.assign({id:'video:'+video.file},video);
+    var im = nodo && nodo.immagine;
+    if (!im || typeof im !== 'object') return null;
+    return (im.id != null && String(im.id).trim() !== '') ? im : null;
+  }
+
+  /** Quanto è grande il riquadro di un ritaglio, in multipli della card.
+   *  ⚠️ Sempre PROPORZIONALE: un solo numero per larghezza e altezza. Due
+   *  manopole separate vorrebbero dire poter deformare uno schema, e uno schema
+   *  deformato non si legge — è la stessa ragione dello `slice` sull'immagine. */
+  var SCALA_MIN = 0.5, SCALA_MAX = 3;
+  function scalaImmagine(im) {
+    var k = Number(im && im.scala);
+    if (!isFinite(k) || k <= 0) return 1;
+    return Math.max(SCALA_MIN, Math.min(SCALA_MAX, k));
+  }
+
+  function misureImmagine(im, W, H, conDidascalia, fs) {
+    const k=scalaImmagine(im);
+    var hDid = conDidascalia ? Math.min(fs * 1.35, H * 0.34) : 0;
+    var wi = Math.max(1, W * k);
+    var rap = (im && im.w > 0 && im.h > 0) ? (im.w / im.h) : (wi / Math.max(1, H * k - hDid));
+    var hi = wi / rap;
+    var tetto = H * k * 5;
+    if (hi > tetto) { hi = tetto; wi = hi * rap; }
+    return { wi: wi, hi: hi, hDid: hDid, W: wi, H: hi + hDid };
+  }
+
   /** Punti d'attacco sul bordo della card. Senza porte tutti gli archi partono
    *  dal centro del lato e si sovrappongono nei primi venti pixel, che è
    *  proprio dove servirebbe distinguerli. */
-  function porta(pos, o, verso, indice, totale) {
+  function porta(pos, o, verso, indice, totale, misura) {
+    if(misura)o={...o,w:misura.W,h:misura.H};
     var m = metriche(o);
     var frazione = totale > 1 ? (indice + 1) / (totale + 1) : 0.5;
     var scarto = o.porte ? (frazione - 0.5) * (m.along * 0.72) : 0;
@@ -126,7 +158,7 @@
   }
 
   /** Instrada tutti gli archi fra posizioni già decise. */
-  function instrada(pos, es, o, viaDi) {
+  function instrada(pos, es, o, viaDi, misure={}) {
     // le porte si assegnano in ordine di posizione del capo opposto: così due
     // archi che vanno a destra e a sinistra non si incrociano appena usciti
     var usc = {}, ent = {};
@@ -148,23 +180,47 @@
     return es.map(function (e) {
       var pa = pos[e.da], pb = pos[e.a];
       if (!pa || !pb) return null;
-      var m2 = metriche(o);
+      const partenza=misure[e.da], arrivo=misure[e.a];
+      const spazioX=Math.abs(pb.x-pa.x)-((partenza?.W||o.w)+(arrivo?.W||o.w))/2;
+      const spazioY=Math.abs(pb.y-pa.y)-((partenza?.H||o.h)+(arrivo?.H||o.h))/2;
+      const cambiaLato=m.td ? spazioY<=0 && spazioX>0 : spazioX<=0 && spazioY>0;
+      const rotta=cambiaLato ? {...o,orient:m.td?'lr':'td'} : o;
+      var m2 = metriche(rotta);
       var giu = m2.td ? (pb.y >= pa.y) : (pb.x >= pa.x);
-      var a = porta(pa, o, giu ? 1 : -1, usc[e.da].indexOf(e), usc[e.da].length);
-      var b = porta(pb, o, giu ? -1 : 1, ent[e.a].indexOf(e), ent[e.a].length);
+      var a = porta(pa, rotta, giu ? 1 : -1, usc[e.da].indexOf(e), usc[e.da].length,misure[e.da]);
+      var b = porta(pb, rotta, giu ? -1 : 1, ent[e.a].indexOf(e), ent[e.a].length,misure[e.a]);
       var via = viaDi ? viaDi(e) : null;
       var pts;
-      if (via && via.length) {
+      if (via && via.length && o.linee!=='dritto') {
         pts = [a];
         via.forEach(function (p) { pts.push(p); });
         pts.push(b);
-        if (o.linee === 'curva') pts = lisci(pts);
-      } else if (o.linee === 'orto') pts = orto(a, b, o);
+        if (o.linee === 'curva') {
+          pts = lisci(pts);
+          const vicino = pts[pts.length - 2];
+          pts.splice(-1, 0, m2.td ? {x:b.x, y:(vicino.y + b.y)/2} : {x:(vicino.x + b.x)/2, y:b.y});
+        }
+      } else if (o.linee === 'orto') pts = orto(a, b, rotta);
       else if (o.linee === 'dritto') pts = campiona(a, b, 1);
-      else pts = bezier(a, b, o, 12);
-      var mid = pts[Math.floor(pts.length / 2)];
+      else pts = bezier(a, b, rotta, 24);
+      var mid = metaPercorso(pts);
       return { e: e, punti: pts, d: dDa(pts), meta: mid };
     }).filter(Boolean);
+  }
+
+  // Metà della lunghezza percorsa, anche quando la retta ha solo due estremi.
+  function metaPercorso(punti) {
+    const lunghezze = punti.slice(1).map((p,i)=>Math.hypot(p.x-punti[i].x, p.y-punti[i].y));
+    let resta = lunghezze.reduce((a,b)=>a+b, 0)/2;
+    for (let i=0; i<lunghezze.length; i++) {
+      const l=lunghezze[i];
+      if (l && resta<=l) {
+        const a=punti[i], b=punti[i+1], t=resta/l;
+        return {x:a.x+(b.x-a.x)*t, y:a.y+(b.y-a.y)*t};
+      }
+      resta-=l;
+    }
+    return punti[0];
   }
 
   /* Polilinea addolcita: media mobile sui punti interni. Serve agli archi che
@@ -524,8 +580,16 @@
     var o = res.opt;
     res.stats = res.stats || {};
     res.stats.fissate = fissaPosizioni(res);
+    const misure=Object.create(null);
+    for (const nodo of res.nodi || []) {
+      const im=immagineDi(nodo);
+      if(im){
+        const dim=misureImmagine(im,o.w,o.h,!!(nodo.testo||'').trim(),+o.fsNodo||12);
+        misure[nodo.id]=dim;
+      }
+    }
     (rotte || []).forEach(function (r) {
-      res[r.campo] = instrada(res.pos, r.es, r.o || o, r.viaDi);
+      res[r.campo] = instrada(res.pos, r.es, r.o || o, r.viaDi, misure);
     });
     var ids = Object.keys(res.pos);
     if (!ids.length) { res.bbox = { minX: 0, minY: 0, maxX: 10, maxY: 10, w: 10, h: 10 }; return res; }
@@ -620,5 +684,5 @@
   }
 
   return { DEFAULT: DEFAULT, MOTORI: Object.keys(MOTORI), run: run, misura: misura,
-           opzioni: opzioni, metriche: metriche, instrada: instrada };
+           immagineDi, misureImmagine, opzioni: opzioni, metriche: metriche, instrada: instrada };
 }));

@@ -68,6 +68,7 @@
    // etichetta: il testo a schermo, quando è più corto del nome accessibile (i numeri di una zona, sotto il suo titoletto).
    const label=E('label',undefined,'presenta-campo'),input=E(opzioni?'select':'input');input.setAttribute('aria-label',nomeCampo);label.append(E('span',etichetta||nomeCampo));
    if(opzioni)for(const [x,testo]of opzioni)input.add(new Option(testo,x));else{input.type=t;if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;if(step!==undefined)input.step=step;}
+   if(t==='number')ZainoCampi.marcaMisura(input);
    if(t==='checkbox')input.checked=!!v;else input.value=v??'';
    input.onchange=()=>{if(!input.checkValidity()){input.reportValidity();return;}fn(t==='checkbox'?input.checked:t==='number'?(input.value===''?undefined:Number(input.value)):input.value);};
    if(unita)conUnita(label,input,unita);else label.append(input);return label;

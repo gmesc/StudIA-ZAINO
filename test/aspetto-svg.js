@@ -5,8 +5,23 @@ const v=Stile.applica(originale.vista,'leggibile');A.equal(v.font,undefined);A.e
 A.equal(Stile.normalizza({fusione:'multiply'}).fusione,'multiply');A.equal(Stile.normalizza({fusione:'url(x)'}).fusione,'normal');
 v.aspetto.fusione='multiply';
 const fuso=Disegna.svg(Layouts.run(originale,{}),{aspetto:v.aspetto}).markup;
-A(fuso.includes('<g class="mzoom" style="mix-blend-mode:multiply">'));A(fuso.indexOf('class="msfondo"')<fuso.indexOf('mix-blend-mode:multiply'));
-A(!Disegna.svg(Layouts.run(originale,{}),{aspetto:v.aspetto,sfondo:false}).markup.includes('mix-blend-mode'),'La tela applica la fusione allo SVG sopra il fondo fermo');
+A(fuso.indexOf('class="msfondo"') < fuso.indexOf('mix-blend-mode:multiply'));
+for (const linee of ['dritto','orto','curva']) {
+ const nodi=[{id:'a',x:0,y:0},{id:'b',x:300,y:200}];
+ const res=Layouts.run({nodi,archi:[{da:'a',a:'b',rel:'comprende',bidir:true}]},{linee});
+ const arco=res.archi[0],inizio=arco.punti[0],fine=arco.punti.at(-1);
+ if(linee==='dritto') A.deepEqual(arco.meta,{x:(inizio.x+fine.x)/2,y:(inizio.y+fine.y)/2});
+ for(const sfondo of [true,false]){
+  const mk=Disegna.svg(res,{aspetto:{...v.aspetto,nodo:'#ffaabb',spessoreLink:4,freccia:20},sfondo}).markup;
+  const strati=mk.split('<g style="mix-blend-mode:multiply">');
+  A.equal(strati.length,3);A(strati[1].includes('</g></g><text'));A(strati[1].includes('fill="#ffffff" stroke="#ffffff"'));
+  const corpi=[...mk.matchAll(/<path d="([^"]+)" fill="none" stroke="[^"]+" stroke-width="4" stroke-linecap="butt"/g)];
+  A.equal(corpi.length,1);A(!corpi[0][1].endsWith(fine.x+','+fine.y));
+  const punte=[...mk.matchAll(/<polygon points="([^"]+)"/g)].map(m=>m[1].split(' ').map(s=>s.split(',').map(Number)));
+  A.equal(punte.length,2);A.deepEqual(punte[0][0],[fine.x,fine.y]);
+  if(linee==='curva')A.equal(punte[0][1][1],punte[0][2][1],'base parallela al bordo di arrivo');
+ }
+}
 const cartella=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-aspetto-'));
 try{require('../lib/zaini').crea(cartella,'Biologia');const r=Mappe.salva(cartella,'biologia',null,{...originale,titolo:'Stili',vista:v});const riaperta=Mappe.apri(cartella,'biologia',r.file);A.deepEqual(riaperta.mappa.vista.aspetto,v.aspetto);}finally{fs.rmSync(cartella,{recursive:true,force:true});}
 const res=Layouts.run(originale,{}),mk=Disegna.svg(res,{aspetto:v.aspetto,fsNodo:v.fsNodo}).markup;A(mk.includes('Atkinson Hyperlegible'));A(mk.includes('rx="8"'));A(mk.includes('fill="#fffbed"'));A(mk.includes('stroke="#475569"'));A(mk.includes('<pattern'));

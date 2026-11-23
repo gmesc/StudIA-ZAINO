@@ -33,7 +33,18 @@ try{
  A.equal(await c.val(`MAPPA.vista.aspetto.carta`),'#fffbed');
  await c.val('mappaAnnulla()');A.equal(await c.val('MAPPA.vista.aspetto.preset'),'originale');A.equal(await c.val(`document.querySelector('[data-aspetto="raggio"]').value`),'0');await c.val('mappaRipeti()');A.equal(await c.val('MAPPA.vista.aspetto.preset'),'leggibile');
  await c.val(`(()=>{const s=document.querySelector('[data-aspetto="fusione"]');s.value='multiply';s.dispatchEvent(new Event('change'));})()`);
- A.equal(await c.val('MAPPA.vista.aspetto.fusione'),'multiply');A.equal(await c.val("getComputedStyle(document.getElementById('mappaSvg')).mixBlendMode"),'multiply');
+ A.equal(await c.val('MAPPA.vista.aspetto.fusione'),'multiply');A.equal(await c.val("getComputedStyle(document.querySelector('#mappaSvg .mzoom>g')).mixBlendMode"),'multiply');
+ // Campiona il nesso su un foglio grigio con i nodi rosa e Moltiplica attivo.
+ const bianchi=await c.val(`(async()=>{
+  const res=MappaLayouts.run({nodi:[{id:'a'},{id:'b'}],archi:[{da:'a',a:'b',rel:'comprende'}]},{linee:'dritto'});
+  const out=MappaDisegna.svg(res,{aspetto:{fusione:'multiply',sfondo:'pieno',carta:'#808080',nodo:'#ffaabb'}});
+  const {x,y}=res.archi[0].meta;
+  const img=new Image();img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="60" viewBox="'+[x-40,y-10,80,20].join(' ')+'">'+out.markup+'</svg>');await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=60;
+  const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);const dati=ctx.getImageData(0,0,240,60).data;
+  let n=0;for(let i=0;i<dati.length;i+=4)if(dati[i]===255 && dati[i+1]===255 && dati[i+2]===255 && dati[i+3]===255)n++;
+  return n;
+ })()`);A(bianchi>100,'alone raster bianco anche con Moltiplica');
  await c.val('mappaAnnulla()');A.equal(await c.val('MAPPA.vista.aspetto.fusione'),'normal');await c.val('mappaRipeti()');A.equal(await c.val('MAPPA.vista.aspetto.fusione'),'multiply');
  // Il bianco della foto si fonde con il foglio grigio anche nello SVG di stampa.
  const fusione=await c.val(`(async()=>{const foto=document.createElement('canvas');foto.width=20;foto.height=20;const f=foto.getContext('2d');f.fillStyle='#ffffff';f.fillRect(0,0,20,20);const valori=[];
@@ -60,7 +71,8 @@ try{
  await c.val('mappaFlush()');A.equal(require('../../lib/mappe').apri(vault,'biologia',file).mappa.vista.aspetto.sfondo,'carta-chiara');
  await c.val(`MAPPA.mia.file='';mappaApriMia(${q(file)})`);await wait(`MAPPA.mia.file===${q(file)}`);A.equal(await c.val('MAPPA.vista.aspetto.sfondo'),'carta-chiara');
  A((await c.val('foglioMappa().html')).includes('carte/chiara.png'));
- fs.writeFileSync(marker,JSON.stringify({filePath:'/private/tmp/zaino-mappa-carta.pdf'}));const pdf=await c.val(`salvaPdf('mappa')`);A.equal(pdf,'/private/tmp/zaino-mappa-carta.pdf');A(fs.statSync(pdf).size>10000);
+ const path=require('node:path'),uscita=fs.mkdtempSync(path.join(path.dirname(vault),'aspetto-')),destinazione=path.join(uscita,'carta.pdf');
+ fs.writeFileSync(marker,JSON.stringify({filePath:destinazione}));const pdf=await c.val(`salvaPdf('mappa')`);A.equal(pdf,destinazione);A(fs.statSync(pdf).size>10000);
  // Campionamento raster del profilo SVG: gli angoli esterni sono trasparenti,
  // il fondo resta visibile dentro il bordo, nei due orientamenti.
  for(const orient of ['td','lr'])for(const raggio of [8,24])for(const immagine of [null,{id:'prova',w:1200,h:800},{id:'prova',w:300,h:1600},{id:'prova',w:1200,h:50}])for(const selezionato of [false,true]){
@@ -85,7 +97,7 @@ try{
  }
  fs.writeFileSync('/private/tmp/zaino-nodo-immagine-bordo.png',Buffer.from((await c.val('window.__campioneBordo')).split(',')[1],'base64'));
  await c.val(`MAPPA.z={k:1,x:0,y:0};mappaApplicaZoom();document.getElementById('mVista').click()`);
- fs.writeFileSync('/private/tmp/zaino-mappa-carta.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+ fs.writeFileSync(path.join(uscita,'carta.png'),Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
  await c.val(`(()=>{const s=document.querySelector('[data-aspetto="sfondo"]');s.value='pieno';s.dispatchEvent(new Event('change'));})()`);A.equal(await c.val(`document.querySelector('.mtela').style.backgroundImage`),'none');
  await c.invia('Emulation.setDeviceMetricsOverride',{width:800,height:800,deviceScaleFactor:1,mobile:false});await c.val(`document.documentElement.dataset.theme='scuro';mappaRidisegna();closePops();document.getElementById('mVista').click()`);await c.pausa(150);const r=await c.val(`document.getElementById('mappaPop').getBoundingClientRect().toJSON()`);A(r.x>=0&&r.right<=801&&r.bottom<=801);A(await c.val(`getComputedStyle(document.querySelector('#mappaPop [data-aspetto=font]')).fontFamily.includes('Atkinson')`));fs.writeFileSync('/private/tmp/zaino-aspetto-stretto-scuro.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));await c.invia('Emulation.clearDeviceMetricsOverride');
  console.log('✓ Aspetto UI e MAPPE: font locale, preset via mouse, nodi, sfondo, Undo/Redo, salvataggio/riapertura e stampa');

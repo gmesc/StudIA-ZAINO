@@ -20,7 +20,9 @@
  function etichetteColore(palette,parole=['Senza colore','Nessuno','white','black']){
   const ids=[...palette.map(c=>c.id)];return [...new Set([...parole,...ids,...ids.map(x=>'≈ '+x),'≈ white','≈ black'])];
  }
- const api={testiNumero,etichetteColore};
+ function misuraBreve(input){return input.type==='number' && +input.max>=0.5 && +input.max<=99 && +input.min>=-99;}
+ function marcaMisura(input){input.classList.toggle('misura-76',misuraBreve(input));}
+ const api={testiNumero,etichetteColore,misuraBreve,marcaMisura};
  if(typeof document==='undefined')return api;
 
  /* ---- Nel browser ------------------------------------------------------------------------------- */
@@ -33,6 +35,7 @@
  const FRECCE=18;
  /* Un campo numerico largo quanto il suo testo più lungo, più l'unità (se c'è) e le freccine. */
  function taglia(input,unita){
+  marcaMisura(input);if(misuraBreve(input))return;
   const testi=testiNumero({min:input.min,max:input.max,step:input.step,segnaposto:input.placeholder});if(!testi.length)return;
   const st=getComputedStyle(input);if(!st.font)return;
   const testo=Math.max(...testi.map(t=>larghezzaTesto(t,st.font))),u=unita?px(st.fontSize)*.25+larghezzaTesto(unita,st.font):0;
@@ -55,6 +58,7 @@
   input.setAttribute('aria-description','Unità di misura: pixel');
   const lab=E('label',nome),campo=E('span',null,'campo-pixel'),unita=E('span','px');
   unita.setAttribute('aria-hidden','true');
+  marcaMisura(input);
   const cifre=Math.max(...testiNumero(input).map(t=>t.length));
   campo.style.setProperty('--larghezza-valore',cifre+'ch');
   campo.append(input,unita);lab.append(campo);return lab;

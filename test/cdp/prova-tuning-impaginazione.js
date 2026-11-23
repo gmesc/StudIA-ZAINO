@@ -83,6 +83,14 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.deepEqual(angolo.bottoni,[['Adatta alla finestra','',true],['Annulla','',true],['Ripeti','',true]],'di sola icona');
      A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Dimensione','Dimensione','Stile']);
      if(larga===1440){
+      const forma='[data-vista=linee]', iniziale=await c.val(W+'.MAPPA.vista.linee');
+      await premiDentro(forma);
+      const lista=W+'.document.querySelector(".menu-bolla:popover-open")';
+      A.deepEqual(await c.val('[...'+lista+'.querySelectorAll("button")].map(b=>[b.dataset.valore,!!b.querySelector("svg"),b.textContent])'),
+       [['curva',true,''],['dritto',true,''],['orto',true,'']]);
+      await premiDentro('.menu-bolla:popover-open [data-valore=dritto]');
+      A.equal(await c.val(W+'.MAPPA.vista.linee'),'dritto');
+      if(iniziale!=='dritto')await premiDentro('.tuning-angolo [aria-label=Annulla]');
       const geometria=await c.val(`(()=>{
        const w=${W},form=w.document.querySelector('.mappa-aspetto-campi');
        return [...form.querySelectorAll('select,input[type=number]')].map(input=>{
@@ -94,10 +102,10 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
          return box.getBoundingClientRect().width===prima.width;
         });
         input.value=iniziale;w.ZainoTipografia.aggiornaScelta(input);
-        return {nome:input.getAttribute('aria-label'),altezza:prima.height,stabile};
+        return {nome:input.getAttribute('aria-label'),altezza:prima.height,larghezza:prima.width,numerico:input.type==="number",stabile};
        });
       })()`);
-      for(const misura of geometria){A.equal(misura.altezza,40,misura.nome);A(misura.stabile,misura.nome+' mantiene la larghezza');}
+      for(const misura of geometria){A.equal(misura.altezza,40,misura.nome);if(misura.numerico)A.equal(misura.larghezza,76,misura.nome);A(misura.stabile,misura.nome+' mantiene la larghezza');}
       A.deepEqual(await c.val(`[...${W}.document.querySelector('[data-aspetto=tratto]').options].map(o=>o.text)`),['Regolare','Squig','Drawably']);
       const punta=await c.val(`(()=>{
        const f=document.querySelector('.tuning-finestra iframe'),i=f.contentDocument.querySelector('[data-aspetto=spessore]');
