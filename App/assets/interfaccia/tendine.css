@@ -84,7 +84,6 @@
 :root .tipo-scelta.tipo-interlinea>.tbtn{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0;padding-inline:6px 0;font-variant-numeric:tabular-nums}
 .tipo-interlinea>.tbtn>span{text-align:center}
 :root .tipo-allineamento,:root .presenta-campo.presenta-allineamento{width:var(--tb-h,36px);min-width:0;flex-shrink:0}
-:root .presenta-allineamento>button.tbtn[aria-haspopup]{width:100%;min-width:0;justify-content:center;padding-inline:0!important;background-image:none}
 :root:root :is(.tipo-interlinea,.tipo-allineamento)>select:not([multiple]):is(:not([size]),[size="1"]){background-image:none!important;padding-inline:0!important}
 :root .tipo-scelta>select{position:absolute;inset:0;box-sizing:border-box;margin:0;width:100%;min-width:0;height:100%;opacity:0;cursor:pointer}
 .tipo-scelta[hidden]{display:none}

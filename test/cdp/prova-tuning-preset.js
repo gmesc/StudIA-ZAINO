@@ -51,7 +51,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>({nome:b.getAttribute("aria-label"),testo:b.textContent.trim(),icona:!!b.querySelector("svg"),tbtn:b.classList.contains("tbtn")}))'),[{nome:'Chiudi',testo:'',icona:true,tbtn:true},{nome:'Salva stile',testo:'',icona:true,tbtn:true}]);
   // «Allineamento» sta subito prima di «Posizione nella cella», nella stessa riga.
   // Due righe (18 novembre 2026): i bordi con la posizione del testo, poi i colori; «Allineamento» prima di «Posizione nella cella».
-  A.deepEqual(await c.val('[...'+campo('Posizione nella cella')+'.closest(".squig-riga").children].map(e=>e.querySelector("span")?.textContent)'),['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella']);
+  A.deepEqual(await c.val('[...'+campo('Posizione nella cella')+'.closest(".squig-riga").children].map(e=>e.querySelector("select[data-menu-allineamento]")?.getAttribute("aria-label")||e.querySelector("span")?.textContent)'),['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella']);
   A(!await c.val(voce('Tabella personale')),'la bozza non è ancora un preset');
   A(await c.val(F+'.querySelector(".squig-anteprima table.note-tabella")!==null'),'anteprima con la tabella vera');
   await imposta('Bordi','grid');await imposta('Spessore','2');

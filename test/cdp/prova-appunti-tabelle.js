@@ -2,7 +2,7 @@
 const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{unzipSync,strFromU8}=require('fflate'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
 // Gli allineamenti stanno tutti nella scheda Testo: il bottone del menu e poi la voce.
-async function allinea(nome,voce){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);await c.val(`document.querySelector('.note-tabella-dialog [aria-label="${nome}"]').click()`);
+async function allinea(nome,voce){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="testo"]').click()`);await c.clicca('.note-tabella-dialog select[aria-label='+q(nome)+']');
  await wait(`!!document.querySelector('.note-tabella-dialog [aria-label="${nome} · ${voce}"]')`);await c.val(`document.querySelector('.note-tabella-dialog [aria-label="${nome} · ${voce}"]').click()`);}
 async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#presentaPane')+' [aria-label='+q(nome)+']';await wait(`!!document.querySelector(${q(s)})&&!document.querySelector(${q(s)}).disabled`);await c.val(`document.querySelector(${q(s)}).scrollIntoView({block:'center'})`);await c.clicca(s);await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');}
 (async()=>{
@@ -191,7 +191,12 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   /* ⚠️ L'allineamento nella STESSA riga di font e interlinea, a destra (prova a mano del 18 novembre). */
   const rigaTesto=await c.val(`(()=>{const d=document.querySelector('.note-tabella-opzioni'),y=s=>Math.round(d.querySelector(s).getBoundingClientRect().bottom);return {font:y('.presenta-carattere .tbtn'),interlinea:y('.presenta-interlinea select'),allinea:y('[aria-label="Allineamento del testo"]'),titolo:!!d.querySelector('.note-tabella-allineamenti .note-tabella-titoletto'),formati:[...d.querySelectorAll('.presenta-formati .tbtn')].map(b=>b.textContent)};})()`);
   A(Math.abs(rigaTesto.font-rigaTesto.allinea)<2&&Math.abs(rigaTesto.interlinea-rigaTesto.allinea)<2,'allineamento sulla riga del font: '+q(rigaTesto));A.equal(rigaTesto.titolo,false);
-  const geometria=await c.val(`(()=>{const gruppo=document.querySelector('.note-tabella-opzioni'),campo=gruppo.querySelector('.tipo-interlinea'),bottoni=[...gruppo.querySelectorAll('.note-tabella-allineamenti button')];return {larghezza:campo.offsetWidth,frecce:[campo.firstElementChild,...bottoni].map(b=>getComputedStyle(b).backgroundImage),quadrati:bottoni.every(b=>b.offsetWidth===b.offsetHeight)};})()`);
+  await c.val(`document.querySelector('.note-tabella-opzioni select[aria-label=Interlinea]').focus()`);
+  for(const [modifiers,atteso] of [[0,'Allineamento del testo'],[0,'Posizione nella cella'],[8,'Allineamento del testo'],[8,'Interlinea']]){
+   for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers});
+   A.equal(await c.val(`document.activeElement.getAttribute('aria-label')`),atteso,'ordine del focus nella scheda Testo');
+  }
+  const geometria=await c.val(`(()=>{const gruppo=document.querySelector('.note-tabella-opzioni'),campo=gruppo.querySelector('.tipo-interlinea'),bottoni=[...gruppo.querySelectorAll('.note-tabella-allineamenti select')];return {larghezza:campo.offsetWidth,frecce:[campo.firstElementChild,...bottoni].map(b=>getComputedStyle(b).backgroundImage),quadrati:bottoni.length===2&&bottoni.every(b=>b.offsetWidth===b.offsetHeight)};})()`);
   A.deepEqual(geometria,{larghezza:74,frecce:['none','none','none'],quadrati:true});
   A.deepEqual(rigaTesto.formati,['G','C','S','<>'],'il codice dopo il sottolineato');
   await c.val(`document.querySelector('.note-tabella-dialog [data-formato=code]').click()`);

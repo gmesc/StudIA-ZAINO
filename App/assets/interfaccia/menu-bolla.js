@@ -135,16 +135,24 @@
      le superfici, 17 novembre 2026). 40 è la scala che l'utente ha guardato e approvato, ed è quella
      dei menu a bolla che l'app aveva già (font, tratto, stile del paragrafo). */
   const bolla=E('div',null,'popmenu presenta-menu menu-bolla tbar-ctl'),lista=E('div',null,'menu-bolla-voci');bolla.popover='auto';lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome(s));
+  const asse=s.dataset.menuAllineamento;
+  if(asse){bolla.classList.add('presenta-menu-allineamento');lista.className='tbar';lista.setAttribute('role','group');}
   let gruppo='';
   const bottoni=voci.map((voce,k)=>{
    /* Il titolo di un gruppo (<optgroup>) è la testatina dei menu contestuali dell'app, `.ctx-head`:
       la sua regola, nel monolite, ha due portatori (`.ctxmenu` e `.menu-bolla`). */
    if(voce.gruppo&&voce.gruppo!==gruppo){const t=E('div',voce.gruppo,'ctx-head');t.setAttribute('role','presentation');lista.append(t);}gruppo=voce.gruppo||'';
-   const b=E('button',null,'tbtn');b.type='button';b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(k===scelta));b.dataset.valore=voce.valore;
+   const b=E('button',null,'tbtn');b.type='button';b.dataset.valore=voce.valore;
    if(voce.spenta)b.setAttribute('aria-disabled','true');
    /* Lo stile scritto sull'opzione (il peso nel suo peso, un font nel suo disegno) l'elenco nativo
       di macOS lo ignorava: qui si vede. */
-   const testo=E('span',voce.testo);if(voce.stile)testo.style.cssText=voce.stile;b.append(testo);
+   if(asse){
+    b.setAttribute('aria-pressed',String(k===scelta));b.title=nome(s)+' · '+voce.testo;b.setAttribute('aria-label',b.title);
+    b.innerHTML=window.ZainoTipografia.iconaAllineamento(voce.valore,asse==='verticale');
+   }else{
+    b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(k===scelta));
+    const testo=E('span',voce.testo);if(voce.stile)testo.style.cssText=voce.stile;b.append(testo);
+   }
    b.onclick=()=>scegli(s,voce);lista.append(b);return b;});
   bolla.append(lista);
   /* ⚠️ Dove si appende. Dentro un <dialog> modale la bolla deve stare NEL dialogo: fuori sarebbe
@@ -199,7 +207,8 @@
   if(!aperta||!(s instanceof Element)||!aperta.bolla.contains(s))return;
   e.stopPropagation();const {voci,bottoni,fuoco}=aperta,qui=bottoni.indexOf(document.activeElement);
   if(e.key==='Tab'){e.preventDefault();chiudi();return;}
-  const k=passo(voci,qui,e.key);if(k!=null){e.preventDefault();fuoco(k);return;}
+  const tasto=aperta.bolla.classList.contains('presenta-menu-allineamento')?({ArrowLeft:'ArrowUp',ArrowRight:'ArrowDown'}[e.key]||e.key):e.key;
+  const k=passo(voci,qui,tasto);if(k!=null){e.preventDefault();fuoco(k);return;}
   if(e.key.length===1&&e.key!==' '&&!e.ctrlKey&&!e.metaKey&&!e.altKey){const r=digita(voci,qui,aperta.battuto,e.key,e.timeStamp);aperta.battuto=r.stato;e.preventDefault();fuoco(r.i);}
  },true);
  for(const tipo of ['keyup','keypress'])window.addEventListener(tipo,e=>{if(aperta&&e.target instanceof Element&&aperta.bolla.contains(e.target)&&e.key!=='Enter'&&e.key!==' ')e.stopPropagation();},true);

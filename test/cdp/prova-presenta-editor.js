@@ -16,6 +16,8 @@ async function click(nome){
  let sel=((voceInserisci||voceDocumento)?'#presentaPane .presenta-voci-menu':'#presentaPane')+' [aria-label='+JSON.stringify(nome)+']';
  // Il menu dei colori comune (ZainoPalette.apri) sta nel body, non dentro #presentaPane: le sue tessere si cercano lì quando è aperto.
  if(!await c.val(`!!document.querySelector(${q(sel)})`)&&await c.val(`!!document.querySelector('.zaino-palette:popover-open [aria-label=${JSON.stringify(nome)}]')`))sel='.zaino-palette:popover-open [aria-label='+JSON.stringify(nome)+']';
+ const allineamento='.presenta-menu-allineamento:popover-open [aria-label='+q(nome)+']';
+ if(await c.val(`!!document.querySelector(${q(allineamento)})`))sel=allineamento;
  if(nome!=='Altri comandi di testo'&&await c.val(`!!document.querySelector(${q(sel)})?.closest('.presenta-tipografia-popup:not(:popover-open)')`))await click('Altri comandi di testo');
  if(['Nuovo approfondimento','Duplica slide','Stato successivo animato','Copia stile','Incolla stile','Elimina slide'].includes(nome)){
   await c.val('document.querySelector(".presenta-scaletta [aria-pressed=true]").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
@@ -566,10 +568,10 @@ async function riordinaMiniature(da,a,dentro=false){
      superficie di «Sistema la slide», e TUTTE le sue impostazioni: la slide conserva la tabella nel formato
      degli appunti (la logica è provata in test/tabelle-presenta.js; qui il cablaggio). */
   const TD='.presenta-tabella-dialog',editorTabella=await c.val(`(()=>{const d=document.querySelector(${q(TD)}),testi=s=>[...d.querySelectorAll(s)].map(e=>e.getAttribute('aria-label')||e.textContent.trim());
-   const sezione=n=>{d.querySelector('[data-sezione="'+n+'"]').click();return testi('.note-tabella-opzioni :is(.presenta-campo>span:first-child,.note-tabella-titoletto,[data-formato],select,button[aria-haspopup])');};
+   const sezione=n=>{d.querySelector('[data-sezione="'+n+'"]').click();return testi('.note-tabella-opzioni :is(.presenta-campo>span:first-child:not([aria-hidden=true]),.note-tabella-titoletto,[data-formato],select,button[aria-haspopup])');};
    return {stesso:d.classList.contains('note-tabella-dialog'),nome:d.getAttribute('aria-label'),schede:testi('[role=tab]'),barra:testi('.note-tabella-bar>*'),intestazione:!!d.querySelector('.note-tabella-intestazione'),tabella:sezione('tabella'),testo:sezione('testo'),colore:sezione('colore'),celle:d.querySelectorAll('.note-tabella-celle textarea').length,pallini:d.querySelectorAll('.note-tabella-pallino').length,limite:d.querySelector('.note-tabella-celle textarea').maxLength};})()`);
   assert.deepEqual(editorTabella,{stesso:true,nome:'Modifica tabella nella slide',schede:['Tabella','Testo','Bordi','Colore'],barra:['Tabella','Stile','Comandi della tabella','','Annulla','Applica'],intestazione:true,tabella:['Altezza','Larghezza'],
-   testo:['Font','Font','Peso','Peso','Dimensione','Grassetto','Corsivo','Sottolineato','Codice','Interlinea','Interlinea','Allineamento','Allineamento del testo','Posizione nella cella'],colore:['Testo','Testo della cella','Sfondo','Sfondo della cella'],celle:4,pallini:5,limite:2000},
+   testo:['Font','Font','Peso','Peso','Dimensione','Grassetto','Corsivo','Sottolineato','Codice','Interlinea','Allineamento del testo','Posizione nella cella'],colore:['Testo','Testo della cella','Sfondo','Sfondo della cella'],celle:4,pallini:5,limite:2000},
    'in PRESENTA lo stesso dialogo con TUTTI i comandi di APPUNTI: Stile, Bordi, intestazione, misure, Codice, posizione nella cella, colori di cella, il pallino dell’angolo');
   assert.deepEqual(await c.val(SUPERFICIE(TD)),{...superficieSistema,bottoni:superficieSistema.bottoni},'«Sistema la slide» e l’editor delle tabelle stanno sulla stessa superficie');
   await c.val(`(()=>{const e=document.querySelector(${q(TD+' [aria-label="Riga 1 · Colonna 1"]')});e.value='Organismo';e.dispatchEvent(new Event('input'));})()`);

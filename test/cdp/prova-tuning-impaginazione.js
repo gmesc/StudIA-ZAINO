@@ -136,7 +136,7 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
       const s=await c.val(`(()=>{const a=${F}.querySelector('.squig-anteprima').getBoundingClientRect(),m=${F}.querySelector('.presenta-schema-modello').getBoundingClientRect();return {a:a.height,m:m.height};})()`);A(s.m>=s.a-34,'l’anteprima del layout prende tutta l’altezza: '+q(s));
      }
      if(tipo==='tabella'){const s=await c.val(`(()=>{const a=${F}.querySelector('.squig-anteprima').getBoundingClientRect(),t=${F}.querySelector('.squig-anteprima table').getBoundingClientRect();return {a:a.width,t:t.width,h:t.height};})()`);A(s.t>=s.a*.6,'l’anteprima della tabella è grande: '+q(s));}
-     if(tipo==='tabella')A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...r.children].map(e=>e.querySelector('span')?.textContent))`),[['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella'],['Colore del bordo','Sfondo','Fondo dell’intestazione','Testo dell’intestazione','Testo come codice']]);
+     if(tipo==='tabella')A.deepEqual(await c.val(`[...${F}.querySelectorAll('.tuning-impostazioni>.squig-riga')].map(r=>[...r.children].map(e=>e.querySelector('select[data-menu-allineamento]')?.getAttribute('aria-label')||e.querySelector('span')?.textContent))`),[['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella'],['Colore del bordo','Sfondo','Fondo dell’intestazione','Testo dell’intestazione','Testo come codice']]);
     }
     await scarta();
    }
