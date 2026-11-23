@@ -18,7 +18,6 @@
 .zaino-palette:popover-open{display:block}
 /* Il corpo del menu (ZainoPalette.contenuto): nel popover di `apri` e nella bolla della navbar di PRESENTA. */
 .zaino-palette-corpo{display:flex;flex-direction:column;gap:8px}
-.zaino-palette-corpo>strong{font-size:12px}
 .zaino-palette-azioni{gap:4px}
 
 .zaino-palette-corpo .tbar{position:static;inset:auto;flex:none;display:flex;flex-wrap:wrap;padding:0;border:0;background:transparent;}

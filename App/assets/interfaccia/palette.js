@@ -41,11 +41,12 @@
  function campione(b,valore){b.value=valore;b.dataset.colore=valore;const nome=valore==='none'?'Nessuno':C.etichetta(valore),sw=E('i',null,'zaino-campione');sw.style.backgroundColor=valore==='none'?'transparent':valore;b.replaceChildren(sw,E('span',nome));b.title=nome+(valore==='none'?'':' · '+valore)+' · palette Tailwind';}
  function chiudi(focus=true){if(!aperto)return false;const p=aperto;aperto=null;if(p.matches(':popover-open'))p.hidePopover();p.ancora?.setAttribute('aria-expanded','false');p.remove();if(focus&&p.ancora?.getBoundingClientRect().width)p.ancora.focus({preventScroll:true});return true;}
  /* Il CORPO del menu dei colori, lo stesso ovunque (richiesta dell'utente del 18 novembre 2026: «collegali tutti allo
-    stesso codice»): il titolo, la barra con la PIPETTA, le azioni di chi lo apre (Automatico, Senza bordo…), «Nessuno»,
+    stesso codice»): la barra con la PIPETTA, le azioni di chi lo apre (Automatico, Senza bordo…), «Nessuno»,
     Bianco e Nero, poi la griglia coi colori recenti. `apri` lo mette in un popover; la bolla della navbar di PRESENTA lo
     mette nel suo riquadro. azioni: [[testo, fn, premuto?, titolo?]]. prima(): chiude chi lo contiene prima della pipetta. */
  function contenuto({nome,valore,nessuno,azioni=[],onSelect,valido=()=>true,prima=()=>{}}){
   const box=E('div',null,'zaino-palette-corpo'),bar=E('div',null,'tbar zaino-palette-azioni');
+  if(nome){box.setAttribute('role','group');box.setAttribute('aria-label',nome);}
   const scegli=v=>{ricorda(v);onSelect(v);};
   const pick=E('button',null,'tbtn');pick.innerHTML='<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 3-3a2.8 2.8 0 0 1 4 4l-3 3M12 4l8 8M14 6 4 16l-2 6 6-2L18 10M5 15l4 4"/></svg>';pick.type='button';pick.dataset.pipetta='';pick.title='Preleva un colore dallo schermo · Esc annulla';pick.setAttribute('aria-label','Pipetta: preleva un colore dallo schermo');
   pick.disabled=!window.EyeDropper;if(pick.disabled)pick.title='Pipetta non disponibile in questa versione del browser';
@@ -53,11 +54,11 @@
   bar.append(pick);
   // Ogni bottone ha il suo nome accessibile (come i bottoni di PRESENTA): «Nero», «Automatico», «Senza bordo»…
   for(const [testo,fn,premuto,titolo]of azioni){const b=E('button',testo,'tbtn');b.type='button';b.setAttribute('aria-label',testo);if(premuto!==undefined)b.setAttribute('aria-pressed',String(!!premuto));if(titolo)b.title=titolo;b.onclick=fn;bar.append(b);}
-  box.append(E('strong',nome+' · Tailwind'),bar,griglia({valore,nessuno,onSelect:scegli,recenti:recenti()}));return box;
+  box.append(bar,griglia({valore,nessuno,onSelect:scegli,recenti:recenti()}));return box;
  }
  function apri({ancora,nome,valore,nessuno,onSelect,valido=()=>true,azioni=[]}){
-  chiudi(false);const r=ancora.getBoundingClientRect(),p=E('div',null,'popmenu zaino-palette tbar-ctl');p.popover='auto';p.ancora=ancora;p.setAttribute('role','dialog');p.setAttribute('aria-label',nome+' · Tailwind');ancora.setAttribute('aria-expanded','true');ancora.dataset.palette='true';
-  const corpo=contenuto({nome,valore,nessuno,valido,prima:()=>chiudi(false),azioni:azioni.map(([t,fn,...x])=>[t,()=>{chiudi();if(valido())fn();},...x]),onSelect:v=>{chiudi();if(valido())onSelect(v);}});
+  chiudi(false);const r=ancora.getBoundingClientRect(),p=E('div',null,'popmenu zaino-palette tbar-ctl');p.popover='auto';p.ancora=ancora;p.setAttribute('role','dialog');p.setAttribute('aria-label',nome);ancora.setAttribute('aria-expanded','true');ancora.dataset.palette='true';
+  const corpo=contenuto({valore,nessuno,valido,prima:()=>chiudi(false),azioni:azioni.map(([t,fn,...x])=>[t,()=>{chiudi();if(valido())fn();},...x]),onSelect:v=>{chiudi();if(valido())onSelect(v);}});
   const g=corpo.querySelector('.zaino-tailwind');p.append(corpo);(ancora.closest('dialog[open]')||document.body).append(p);aperto=p;p.showPopover();const b=p.getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.left,innerWidth-b.width-8))+'px';p.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-b.height-8))+'px';p.addEventListener('toggle',e=>{if(e.newState==='closed'){if(aperto===p)aperto=null;if(aperto?.ancora!==ancora)ancora.setAttribute('aria-expanded','false');p.remove();}});const scelto=g.querySelector('.zaino-gradazione~[tabindex="0"]')||g.querySelector('[tabindex="0"]');scelto?.focus({preventScroll:true});scelto?.scrollIntoView({block:'nearest'});
   p.addEventListener('keydown',e=>e.stopPropagation());
  }
