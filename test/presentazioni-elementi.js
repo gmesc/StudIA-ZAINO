@@ -39,6 +39,12 @@ const html=R.compila(d).html;assert(html.includes('1b/2'));assert(html.includes(
 assert.equal((html.match(/data-type="page-number" hidden/g)||[]).length,1);
 assert(M.sistema(s()).find(b=>b.id===numero.id).box.x===60,'Sistematica non sposta gli oggetti comuni');
 const nav=s().blocks.find(b=>b.type==='navbar');for(const variant of Object.keys(M.NAVBAR)){op({tipo:'blocco',blockId:nav.id,block:{...s().blocks.find(b=>b.id===nav.id),variant}});assert(R.compila(d).html.includes('data-variante="'+variant+'"'));}
+const gerarchia=M.copia(d);
+gerarchia.stacks[0].slides[1].title='Partenza · Osserva <qui>';
+gerarchia.stacks[0].slides[2].title='Alberi · radici';
+const avanzamento=R.compila(gerarchia).html;
+assert(avanzamento.includes('presenta-step-madre">Partenza</span> <span class="presenta-step-titolo presenta-step-dettaglio">Osserva &lt;qui&gt;</span>'));
+assert(avanzamento.includes('presenta-step-dettaglio">Alberi · radici</span>'),'un separatore nel titolo proprio si conserva');
 op({tipo:'blocco',blockId:nav.id,block:{...s().blocks.find(b=>b.id===nav.id),orientation:'vertical',activeZoom:1.2}});
 assert(M.posizioni(d).every(p=>{const b=p.slide.blocks.find(b=>b.type==='navbar');return b.orientation==='vertical'&&b.activeZoom===1.2;}),'orientamento e zoom comuni su tutte le slide');
 assert(R.compila(d).html.includes('data-orientamento="vertical" data-zoom="1.2"'));assert(JSON.stringify(M.pubblica(d)).includes('"activeZoom":1.2'));

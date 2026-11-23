@@ -196,6 +196,15 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
       A(['px','%'].includes(campo.unita)&&campo.entra,campo.nome+' deve mostrare valore e unità nel proprio campo');
       if(campo.max<=99)A.equal(campo.larghezza,76,campo.nome);
      }
+     const separatori=()=>c.val(`(()=>{
+      const box=${W}.document.querySelector('[data-gruppo=separatori] .presenta-separatore-campi');
+      return [...box.querySelectorAll('button,input')].map(e=>[e.matches(':disabled'),e.offsetHeight]);
+     })()`);
+     A.deepEqual(await separatori(),[[true,40],[true,40],[true,40]]);
+     for(const disabilitato of [false,true]){
+      await premiDentro('[data-gruppo=separatori] [aria-label="Mostra separatori"]');
+      A.deepEqual(await separatori(),Array(3).fill([disabilitato,40]));
+     }
      const v=await navbar();
      A.equal(v.ritaglio,'navbar');A.equal(v.taglio,'','niente ritaglio: si vede tutta l’anteprima');A(v.copre,'la slide copre tutta l’anteprima: '+q(v));A.deepEqual(v.blocchi,['navbar'],'sulla slide solo la navbar');
      A(Math.abs(v.centro.dx)<=2&&Math.abs(v.centro.dy)<=2,'la navbar è al centro dell’anteprima: '+q(v.centro));A.equal(v.tocca,'none','l’anteprima della navbar si guarda, non si trascina');

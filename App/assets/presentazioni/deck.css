@@ -80,6 +80,11 @@ body{background:var(--bg);color:var(--ink)}
 .presenta-navbar[data-orientamento=vertical]{flex-direction:column;overflow-x:hidden}
 .presenta-navbar[data-variante=progress] .presenta-step-contenuto{flex-direction:column;align-items:flex-start;gap:0}
 
+.presenta-navbar[data-variante=progress] .presenta-step-contenuto:has(.presenta-step-madre){
+ display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.35em;align-items:baseline}
+.presenta-navbar[data-variante=progress] .presenta-step-numero,.presenta-step-madre{font-size:.76em}
+.presenta-step-dettaglio{grid-column:1/-1}
+
 /* Colori indipendenti per testo attivo e segni, condivisi con miniature ed export. */
 .presenta-navbar{display:flex;gap:var(--nav-gap,8px);overflow:auto;max-width:100%;height:100%;max-height:100%;box-sizing:border-box;padding:6px;scrollbar-width:thin}
 .presenta-navbar button{position:relative;flex:1 0 72px;min-width:0;max-width:200px;display:flex;align-items:center;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:4px;text-align:left}

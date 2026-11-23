@@ -613,8 +613,16 @@
   }
   if(block.variant==='steps')misure.append(numero('Diametro dei cerchi','markerSize',null,12,80));
   misure.append(numero(block.variant==='progress'?'Spessore della linea':'Spessore del bordo',block.variant==='progress'?'line':'border','width',0,16),numero('Distanza tra gli step','gap',null,0,32));
-  const separatori=gruppo('Separatori tra gli step','separatori','Verticali nella navbar orizzontale, orizzontali nella navbar verticale.'),mostra=b('Mostra separatori',null,()=>{patch('separator','enabled',!g.separator.enabled);aggiorna();});mostra.setAttribute('aria-pressed',String(g.separator.enabled));separatori.append(mostra);
-  if(g.separator.enabled){colore(separatori,'Colore dei separatori','separator','color',{opacita:['separator','opacity','Opacità dei separatori'],aiuto:'Il colore segue il testo degli step non selezionati e resta uguale durante la navigazione.'});const row=E('div',null,'presenta-aspetto-campi');row.append(numero('Spessore dei separatori','separator','width',1,16));separatori.append(row);}
+  const separatori=gruppo('Separatori tra gli step','separatori','Verticali nella navbar orizzontale, orizzontali nella navbar verticale.'),mostra=b('Mostra separatori',null,()=>{patch('separator','enabled',!g.separator.enabled);aggiorna('Mostra separatori');});mostra.setAttribute('aria-pressed',String(g.separator.enabled));separatori.append(mostra);
+  if(inTuning||g.separator.enabled){
+   const campiSeparatore=inTuning?E('fieldset',null,'presenta-separatore-campi'):separatori;
+   if(inTuning){
+    campiSeparatore.setAttribute('aria-label','Aspetto dei separatori');
+    campiSeparatore.disabled=!g.separator.enabled;separatori.append(campiSeparatore);
+   }
+   colore(campiSeparatore,'Colore dei separatori','separator','color',{opacita:['separator','opacity','Opacità dei separatori'],aiuto:'Il colore segue il testo degli step non selezionati e resta uguale durante la navigazione.'});
+   const row=E('div',null,'presenta-aspetto-campi');row.append(numero('Spessore dei separatori','separator','width',1,16));campiSeparatore.append(row);
+  }
   const intera=gruppo('Intera navbar','intera');
   intera.append(b('Stili della community…',null,()=>{
    const b=corrente();if(!b)return;

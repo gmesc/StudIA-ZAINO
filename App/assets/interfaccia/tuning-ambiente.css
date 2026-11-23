@@ -109,14 +109,20 @@ body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,sel
 .navbar-impostazioni legend{padding:0;margin-bottom:4px;font-size:14px;line-height:18px;font-weight:700;color:var(--ink)}
 #presentaPane .navbar-impostazioni>.presenta-aspetto-controlli{width:100%;min-width:0}
 #presentaPane .navbar-impostazioni .presenta-navbar-grafica{
- display:flex;flex-flow:row wrap;align-items:flex-start;gap:16px 20px}
+ display:flex;flex-flow:row wrap;align-items:flex-start;gap:16px 12px}
 #presentaPane .navbar-impostazioni :is(.presenta-navbar-controlli,.presenta-tipografia,.presenta-aspetto-campi){
  display:flex;flex-wrap:wrap;align-items:flex-end;gap:var(--nb-gap);padding:0;max-width:100%;width:auto}
 #presentaPane .navbar-impostazioni .presenta-navbar-opzioni{
  display:flex;flex-flow:row wrap;align-items:flex-end;gap:8px var(--nb-gap);padding:0;max-width:100%}
 #presentaPane .navbar-impostazioni [data-gruppo=colori] .presenta-navbar-opzioni{
  display:grid;grid-template-columns:repeat(3,max-content);align-items:end}
-.navbar-impostazioni .presenta-navbar-stati{grid-column:1/-1;justify-self:start}
+#presentaPane .navbar-impostazioni .presenta-navbar-stati{grid-column:1/-1;justify-self:start;display:flex;align-items:center;flex-wrap:nowrap;gap:0;height:var(--tb-h);padding:0;margin:0}
+#presentaPane .navbar-impostazioni :is(.presenta-navbar-stati>.tbtn,[data-gruppo=separatori] .presenta-navbar-opzioni>.tbtn){box-sizing:border-box;width:150px;height:var(--tb-h);padding-inline:4px;white-space:nowrap;margin:0}
+#presentaPane .navbar-impostazioni [data-gruppo=separatori] .presenta-navbar-opzioni{flex-direction:column;align-items:flex-start}
+#presentaPane .navbar-impostazioni .presenta-separatore-campi{display:flex;flex-wrap:wrap;align-items:end;gap:var(--nb-gap);border:0;padding:0;margin:0;min-width:0;max-width:100%}
+#presentaPane .navbar-impostazioni .presenta-separatore-campi:disabled .presenta-campo>span:first-child{color:var(--muted)}
+#presentaPane .navbar-impostazioni [data-gruppo=dimensioni] .presenta-aspetto-campi{padding-top:calc(var(--tb-h) + 8px)}
+#presentaPane .navbar-impostazioni [data-gruppo=dimensioni] select{width:90px}
 #presentaPane .navbar-impostazioni .presenta-navbar-colore{
  display:flex;flex-flow:row nowrap;align-items:flex-end;gap:var(--nb-gap);width:auto;max-width:100%}
 #presentaPane .navbar-impostazioni .presenta-campo:not(.tipo-scelta){
@@ -141,10 +147,13 @@ body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,sel
 #presentaPane .navbar-impostazioni .presenta-azioni-comuni{width:auto;padding:0;margin:0;--tb-h:var(--ctl-h,40px);--tb-fs:var(--tbtn-fs,11px)}
 #presentaPane .navbar-impostazioni .presenta-azioni-comuni .presenta-aiuto-comuni{display:none}
 #presentaPane .navbar-impostazioni .presenta-campo.presenta-posizione-campo{display:none}
-#presentaPane .navbar-impostazioni [data-gruppo=separatori] .presenta-navbar-opzioni{max-width:370px}
 #presentaPane .navbar-impostazioni fieldset.presenta-navbar-gruppo[data-gruppo=intera]{flex-basis:100%;border:0;padding:0}
 #presentaPane .navbar-impostazioni [data-gruppo=intera] .presenta-navbar-opzioni>.tbtn{align-self:flex-end}
 @container (max-width:680px){
+ #presentaPane .navbar-impostazioni [data-gruppo=dimensioni] .presenta-aspetto-campi{padding-top:0}
  #presentaPane .navbar-impostazioni .presenta-navbar-colore{flex-wrap:wrap}
  #presentaPane .navbar-impostazioni [data-gruppo=colori] .presenta-navbar-opzioni{display:flex}
+}
+@container (max-width:330px){
+ #presentaPane .navbar-impostazioni .presenta-navbar-stati{height:auto;flex-wrap:wrap;max-width:100%}
 }
