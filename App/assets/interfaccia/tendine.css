@@ -91,11 +91,5 @@
 .tipo-scelta .ui-icon{width:24px;height:24px;flex:none}
 .tipo-peso{width:90px}.tipo-font{width:136px}
 :root .tipo-scelta:has(select:hover:not(:disabled))>.tbtn{background-color:var(--comando-hover);color:var(--comando-ink)}
-/* Il bordo del focus sta dentro l'area cliccabile anche nelle barre a filo e nei pannelli
- * con overflow. Per i select trasparenti lo mostra la faccia visibile del campo. */
-:where(button,input,select,textarea,summary,[role="button"],[contenteditable="true"]):focus-visible,
-.tendina:focus-within,.tipo-scelta:has(select:focus-visible)>.tbtn{
- outline:2px solid var(--focus,Highlight)!important;outline-offset:-2px!important;
-}
 .tipo-scelta .tbtn>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .tipo-scelta:has(select:disabled){opacity:.5}

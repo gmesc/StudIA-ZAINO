@@ -258,7 +258,7 @@
 .zstudio-collection .zstudio-card-open { white-space:normal; height:auto; min-height:var(--tb-h); overflow-wrap:anywhere; }
 .zstudio :is(button,input,select,textarea,summary):focus-visible,.zstudio-context:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 .zstudio :is(input,select,textarea) { border-color:var(--muted); }
-#zstudyQuestion h3:focus { outline:2px solid var(--focus); outline-offset:3px; }
+#zstudyQuestion h3:focus { outline:2px solid var(--focus); outline-offset:-2px; }
 #zschedeCost { margin-bottom:.5rem; }
 #zstudyNext:disabled { display:none; }
 #bAttivita { display:flex; flex-direction:column; align-items:stretch; padding-bottom:.6rem; border-bottom:1px solid var(--line); margin-bottom:.6rem; }
@@ -305,7 +305,7 @@
 .zstudy-feedback { margin-top:.6rem; }
 
 #zstudyFeedbackTitle { margin:0 0 .6rem; font-size:var(--fs); }
-#zstudyFeedbackTitle:focus { outline:2px solid var(--focus); outline-offset:3px; }
+#zstudyFeedbackTitle:focus { outline:2px solid var(--focus); outline-offset:-2px; }
 
 /* In modifica le spunte affiancano il testo; fuori da modifica resta solo la matita. */
 .zstudy-editbar { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1rem; margin-block:.5rem; }
