@@ -11,14 +11,14 @@
   const r=C.recentiDaiVecchi({annotazioni:vecchio('zaino.pdfsegni.colori'),presenta:vecchio('studia.presenta.colori')});try{localStorage.setItem(CHIAVE,JSON.stringify(r));}catch(_){}return r;
  }
  function ricorda(v){if(!/^#[a-f0-9]{6}$/i.test(v||''))return;try{localStorage.setItem(CHIAVE,JSON.stringify(C.recenti(recenti(),v)));}catch(_){}}
- /* La griglia Tailwind. Con `recenti` (un elenco), in testa il titoletto «Colori recenti» e una riga di 11 tessere
+ /* La griglia Tailwind. Con `recenti` (un elenco), in testa il titoletto «Recenti:» e una riga di 11 tessere
     GRANDI, DISTANTI e INCOLONNATE come quelle dei colori (stessa griglia, stesse colonne); le vuote sono spente. */
  function griglia({valore,onSelect,recenti:usati,nessuno,pipetta}){
   const g=E('div',null,'zaino-tailwind');g.setAttribute('role','group');g.setAttribute('aria-label','Palette Tailwind');
   if(usati){
    const intestazione=E('div',null,'zaino-recenti-intestazione');
    if(pipetta)intestazione.append(pipetta);
-   intestazione.append(E('span','Colori recenti','zaino-recenti-titolo'));g.append(intestazione);
+   intestazione.append(E('span','Recenti:','zaino-recenti-titolo'));g.append(intestazione);
    for(const [v,n] of [['none',nessuno||'Senza colore'],['#ffffff','Bianco'],['#000000','Nero']]){
     const b=E('button',null,'tbtn'),sw=E('i',null,'zaino-campione');
     b.type='button';b.dataset.fisso='';b.dataset.colore=v;b.disabled=v==='none'&&!nessuno;

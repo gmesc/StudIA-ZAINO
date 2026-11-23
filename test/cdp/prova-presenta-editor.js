@@ -239,10 +239,10 @@ async function riordinaMiniature(da,a,dentro=false){
   assert(!await c.val('document.querySelector("#presentaPane [aria-label=Bianco]")'),'nel pannello rimane la tavolozza');
   assert(await c.val('parseFloat(getComputedStyle(document.querySelector("#presentaPane iframe")).outlineWidth)>0'),'cornice sullo sfondo bianco anche con zoom ridotto');
   assert.equal(await c.val('document.querySelectorAll(\'.presenta-slot-colori,#presentaPane [aria-label^="Usa colore"]\').length'),0,'niente slot dei colori personali');
-  // «Nuovo colore» apre il menu dei colori comune: pipetta, titoletto «Colori recenti», 11 tessere, la prima è il colore appena usato.
+  // «Nuovo colore» apre il menu dei colori comune: pipetta, titoletto «Recenti:», 11 tessere, la prima è il colore appena usato.
   await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');
   const menu=await c.val(`(()=>{const p=document.querySelector('.zaino-palette:popover-open');return {pipetta:!!p.querySelector('[data-pipetta]'),titolo:p.querySelector('.zaino-recenti-titolo')?.textContent,recenti:[...p.querySelectorAll('[data-recente]')].map(b=>b.dataset.colore||'')};})()`);
-  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Colori recenti',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,8);
+  assert.deepEqual({...menu,recenti:menu.recenti.slice(0,1)},{pipetta:true,titolo:'Recenti:',recenti:['#0ea5e9']});assert.equal(menu.recenti.length,8);
   await tessera('.zaino-palette:popover-open [aria-label="rose-500"]');await wait('ZainoPresenta.documento.stacks[0].slides[0].background==="#f43f5e"');
   assert.deepEqual(await c.val('JSON.parse(localStorage.getItem("zaino.colori.recenti")).slice(0,2)'),['#f43f5e','#0ea5e9'],'l’ultimo colore usato va in testa');
   await click('Nuovo colore dello sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await tessera('.zaino-palette:popover-open [data-recente][data-colore="#0ea5e9"]');
