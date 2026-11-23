@@ -65,12 +65,10 @@
   const titolo=E('h3',nome);sezione.setAttribute('aria-label',nome);sezione.append(titolo,...gruppi);form.append(sezione);
  }
  sezione('Testi','font',
-  gruppo('Testi','comune',[['allineamentoNodo',''],['interlineaNodo',''],['testo','']]),
+  gruppo('Testi','comune',[['font',''],['allineamentoNodo',''],['interlineaNodo',''],['testo','']]),
   gruppo('Nodi','nodi',[['pesoNodo','Peso']]),gruppo('Nessi','testo-link',[['pesoLink','Peso']]));
- const legendaFont=form.querySelector('[data-gruppo=comune]>legend'),famiglia=campi.font.closest('label');
- famiglia.firstChild.remove();legendaFont.append(famiglia);
  sezione('Nodi','forme',
-  gruppo('Riquadri','riquadri',[['tratto','Tratto'],['raggio','Smusso'],['spessore','Spessore'],['bordo','Nodi neutri'],['nodo','Sfondo'],['fusione','Fusione']]),
+  gruppo('Nodi','riquadri',[['tratto','Tratto'],['raggio','Smusso'],['spessore','Spessore'],['bordo','Neutri'],['nodo','Sfondo'],['fusione','Fusione']]),
   gruppo('Freccie','link',[['spessoreLink','Spessore'],['freccia','Freccia'],['legame','Colore']]));
  sezione('Sfondo','sfondo',gruppo('Sfondo','carta',[['sfondo','Tipo'],['passo','Distanza'],['carta','Sfondo'],['segno','Pattern']]));
  campi.freccia.title='Dimensione base con tratto da 1 px. La punta cresce insieme allo spessore dei tratti.';

@@ -28,6 +28,13 @@ async function scarta(){await c.val(F+'.querySelector("[aria-label=Chiudi]").cli
 async function apri(tipo,id){
  await c.val('document.querySelector(".tuning-tipi [data-tipo='+tipo+']").click()');await wait('document.querySelectorAll(".tuning-card").length>0');
  const card=id?'.tuning-card[data-stile-id="'+id+'"]':'.tuning-card';await wait('!!document.querySelector('+q(card)+')');
+ const misure=await c.val(`[...document.querySelectorAll('.tuning-card')].map(t=>{
+  const titolo=t.querySelector('.tuning-card-fondo strong').getBoundingClientRect();
+  const pulsante=t.querySelector('.tuning-card-fondo button'), punti=pulsante.querySelector('svg g').getBoundingClientRect();
+  return {tag:t.textContent.includes('Preinstallato'),delta:(punti.top+punti.bottom-titolo.top-titolo.bottom)/2,
+   bordo:getComputedStyle(t).borderTopColor,atteso:getComputedStyle(document.querySelector('.tuning-corpo')).borderTopColor};
+ })`);
+ for(const m of misure){A(!m.tag,tipo);A(Math.abs(m.delta)<1,tipo+' · nome e puntini: '+m.delta);A.equal(m.bordo,m.atteso,tipo);}
  await c.val('document.querySelector('+q(card+' [aria-haspopup=menu]')+').click()');await premi('Clona');await wait('!!'+F);
  if(['mappa','slide','navbar'].includes(tipo)){await wait('!!'+W+'?.ZainoTuningAmbiente');await wait('!document.querySelector(".tuning-finestra [data-attendi-editor]").disabled');}
  await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');await c.pausa(200);
@@ -83,6 +90,8 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
      A.deepEqual(angolo.bottoni,[['Adatta alla finestra','',true],['Annulla','',true],['Ripeti','',true]],'di sola icona');
      A(!angolo.barra&&!angolo.titoletto,'niente barra sopra la mappa né titoletto «Stile e sfondo»');A.deepEqual(angolo.leve,['Dimensione','Dimensione','Stile']);
      if(larga===1440){
+      const quote=await c.val(`[... ${W}.document.querySelectorAll('.mappa-sezione[data-sezione=font] :is(select,button,input)')].map(c=>c.getBoundingClientRect().top)`);
+      A(Math.max(...quote)-Math.min(...quote)<1,'i campi Testi condividono la stessa riga: '+quote);
       const allineamento='[data-aspetto=allineamentoNodo]';
       const originale=await c.val(W+'.document.querySelector("'+allineamento+'").value');
       await premiDentro(allineamento);

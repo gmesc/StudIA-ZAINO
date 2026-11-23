@@ -32,7 +32,7 @@ async function salva(){await c.val('document.querySelector(".tuning-stato").text
   await wait('document.querySelectorAll(".tuning-card").length===3');
   A.equal(await c.val('document.querySelector(".tuning-tipi [data-tipo=disposizione]").textContent'),'Layout','il bottone del tipo si chiama «Layout»');
   A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-card strong")].map(s=>s.textContent)'),['Immagine a sinistra','Testo a sinistra','Immagine sopra'],'le tre della scheda «Disposizione», nello stesso ordine');
-  A(await c.val('[...document.querySelectorAll(".tuning-card")].every(t=>t.querySelector(".tuning-card-info").textContent==="Preinstallato"&&t.querySelectorAll(".presenta-schema-modello i").length===4&&t.querySelectorAll(".presenta-schema-modello i[data-media=true]").length===1)'),'ogni tessera ha lo schema dei riquadri, con l’immagine distinta');
+  A(await c.val('[...document.querySelectorAll(".tuning-card")].every(t=>!t.querySelector(".tuning-card-info")&&t.querySelectorAll(".presenta-schema-modello i").length===4&&t.querySelectorAll(".presenta-schema-modello i[data-media=true]").length===1)'),'ogni tessera ha lo schema dei riquadri, con l’immagine distinta');
   A.equal(await c.val('document.querySelector(".tuning-conteggio").textContent'),'3 layout');
   A.deepEqual(await menu('Immagine sopra'),['Clona']);await chiudiMenu();
   A.match(await c.val('(()=>{try{ZainoPreset.salva("disposizione",{id:"image-top",nome:"Immagine sopra",valore:ZainoPreset.elenco("disposizione")[2].valore});return "salvata";}catch(e){return e.message;}})()'),/non si modificano/);

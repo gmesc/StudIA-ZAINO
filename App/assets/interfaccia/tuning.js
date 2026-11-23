@@ -40,12 +40,14 @@
  function messaggio(s){stato.textContent=s;}
  /* Una tessera della galleria: anteprima che apre, nome, provenienza e il menu «…». La prima voce del menu
     è anche il clic sull'anteprima. Stili della community e preset passano tutti da qui. */
- function tessera({id,nome,info,voci,disegna,errore}){
+ function tessera({id,nome,personale,voci,disegna,errore}){
   const card=E('article',undefined,'tuning-card');card.dataset.stileId=id;
   const [primo,azione,spento]=voci[0],apri=bottone('',azione);apri.className='tbtn tuning-apri';apri.setAttribute('aria-label',primo+' · '+nome);apri.disabled=!!spento;
   const img=E('div',undefined,'stili-campione tuning-campione');img.setAttribute('aria-hidden','true');apri.append(img);
-  const fondo=E('div',undefined,'tuning-card-fondo'),testi=E('div');testi.append(E('strong',nome),E('span',info,'tuning-card-info'));
-  const altro=bottone('…',()=>menu(nome,voci,altro));altro.setAttribute('aria-label','Comandi di '+nome);altro.setAttribute('aria-haspopup','menu');altro.setAttribute('aria-expanded','false');fondo.append(testi,altro);card.append(apri,fondo);lista.append(card);
+  const fondo=E('div',undefined,'tuning-card-fondo');
+  const altro=icona('Comandi di '+nome,'ellipsis',()=>menu(nome,voci,altro));altro.setAttribute('aria-haspopup','menu');altro.setAttribute('aria-expanded','false');fondo.append(E('strong',nome),altro);
+  if(personale)fondo.append(E('span','Personale','tuning-card-info'));
+  card.append(apri,fondo);lista.append(card);
   if(errore)img.textContent=errore;else try{disegna(img);osservatore.observe(img);}catch(e){img.textContent=e.message;}
  }
  /* La scala delle anteprime si scrive SUBITO, alla nascita delle tessere (gesti 2, punto 8): prima arrivava solo dal
@@ -64,7 +66,7 @@
    // Le modifiche a un preinstallato passano dalla sua copia personale.
    const voci=[['Clona',()=>nuovo(R.clona(righe,r.id)),errori.has(r.id)],['Esporta',()=>esporta(r)]];
    if(!R.preinstallato(r))voci.unshift(['Modifica',()=>seleziona(r.id),errori.has(r.id)]),voci.push(['Rinomina',()=>rinomina(r)],['Elimina',async()=>{if(await ZainoFinestra.chiediConferma('Elimina stile','Eliminare «'+r.pacchetto.nome+'» dalla raccolta?','Elimina')){R.cambia({tipo:'elimina',id:r.id});righe=R.elenco(null,true);ridisegna();}}]);
-   tessera({id:r.id,nome:r.pacchetto.nome,info:(R.preinstallato(r)?'Preinstallato':'Personale'),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
+   tessera({id:r.id,nome:r.pacchetto.nome,personale:!R.preinstallato(r),voci,errore:errori.get(r.id),disegna:img=>ZainoStiliUI.anteprima(img,r.pacchetto.tipo,r.pacchetto.stile)});
   }
   if(!filtrate.length)lista.append(E('p','Nessuno stile da mostrare. Crea un nuovo stile o importa un file.','tuning-vuoto'));
  }
@@ -78,7 +80,7 @@
    if(!v.protetto&&!lista.querySelector('h3'))lista.append(E('h3','Personali'));
    const comandi=[['Clona',()=>apriPreset(ZainoPreset.clona(tipo,v.id),true)]];
    if(!v.protetto)comandi.unshift(['Modifica',()=>apriPreset(v,false)]),comandi.push(['Rinomina',()=>rinomina(v)],['Elimina',async()=>{if(await ZainoFinestra.chiediConferma('Elimina','Eliminare «'+v.nome+'»?','Elimina'))ZainoPreset.elimina(tipo,v.id);}]);
-   tessera({id:v.id,nome:v.nome,info:v.protetto?'Preinstallato':'Personale',voci:comandi,disegna:img=>ZainoTuningPreset.campione(img,tipo,v.valore)});
+   tessera({id:v.id,nome:v.nome,personale:!v.protetto,voci:comandi,disegna:img=>ZainoTuningPreset.campione(img,tipo,v.valore)});
   }
   if(!filtrate.length)lista.append(E('p',NESSUNO[tipo],'tuning-vuoto'));
  }

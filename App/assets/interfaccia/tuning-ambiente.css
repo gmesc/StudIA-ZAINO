@@ -90,10 +90,6 @@ body[data-demo=navbar] .presenta-navbar-gruppo+section{padding-inline-start:14px
 body[data-demo=navbar] .presenta-navbar-gruppo>strong{display:block;font-size:14px}
 body[data-demo=navbar] .presenta-navbar-opzioni{padding:4px 0 0;align-items:start}
 body[data-demo=navbar] .presenta-navbar-gruppo .presenta-aspetto-campi{display:flex;flex-wrap:wrap;align-items:end;gap:var(--spazio-campi)}
-@container (min-width:1050px){
- .tuning-mappa .mappa-gruppo[data-gruppo=carta]>legend{min-height:var(--ctl-h)}
- .tuning-mappa .mappa-sezione[data-sezione=sfondo]>h3{line-height:var(--ctl-h)}
-}
 body[data-demo=slide] #presentaPane .presenta-sezioni{column-gap:12px}
 body[data-demo=slide] .presenta-sezione-affiancata .presenta-righelli{display:flex;flex-flow:row wrap;align-items:end;gap:var(--spazio-campi)}
 body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar{height:auto;overflow:visible}

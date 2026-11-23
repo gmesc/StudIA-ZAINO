@@ -34,7 +34,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   await wait('document.querySelector(".tuning-tipi [data-tipo=tabella]")?.getAttribute("aria-pressed")==="true"');
   await wait('document.querySelectorAll(".tuning-card").length===5');
   A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-card strong")].map(s=>s.textContent)'),['Semplice','Griglia','Intestazione scura','Tratteggiata','Codice']);
-  A(await c.val('[...document.querySelectorAll(".tuning-card .tuning-card-info")].every(s=>s.textContent==="Preinstallato")'));
+  A(await c.val('!document.querySelector(".tuning-card .tuning-card-info")'));
   A(await c.val('document.querySelectorAll(".tuning-card .tuning-campione table.note-tabella").length===5'),'ogni tessera mostra la tabella vera, disegnata da AppuntiTabelle.html');
   // Importa, Carica sfondo e «Mostra» sono degli stili della community: qui non ci sono.
   A.deepEqual(await c.val('["Carica sfondo…","Importa stile…"].map(t=>[...document.querySelectorAll("#tuningPane .tuning-toolbar button")].some(b=>b.textContent===t&&b.getClientRects().length))'),[false,false]);
@@ -50,8 +50,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   // Testata: x e spunta di SOLA ICONA, in quest'ordine, come «Componenti Squig»; nessun bottone di testo.
   A.deepEqual(await c.val('[...'+F+'.querySelectorAll(".media-head button")].map(b=>({nome:b.getAttribute("aria-label"),testo:b.textContent.trim(),icona:!!b.querySelector("svg"),tbtn:b.classList.contains("tbtn")}))'),[{nome:'Chiudi',testo:'',icona:true,tbtn:true},{nome:'Salva stile',testo:'',icona:true,tbtn:true}]);
   // «Allineamento» sta subito prima di «Posizione nella cella», nella stessa riga.
-  // Due righe (18 novembre 2026): i bordi con la posizione del testo, poi i colori; «Allineamento» prima di «Posizione nella cella».
-  A.deepEqual(await c.val('[...'+campo('Posizione nella cella')+'.closest(".squig-riga").children].map(e=>e.querySelector("select[data-menu-allineamento]")?.getAttribute("aria-label")||e.querySelector("span")?.textContent)'),['Bordi','Tratto','Spessore','Distanza','Allineamento','Posizione nella cella']);
+  A.deepEqual(await c.val('[...'+campo('Posizione nella cella')+'.closest(".squig-riga").children].map(e=>e.querySelector("select[data-menu-allineamento]")?.getAttribute("aria-label")||e.querySelector("span")?.textContent)'),['Allineamento','Posizione nella cella','Sfondo','Codice']);
   A(!await c.val(voce('Tabella personale')),'la bozza non è ancora un preset');
   A(await c.val(F+'.querySelector(".squig-anteprima table.note-tabella")!==null'),'anteprima con la tabella vera');
   await imposta('Bordi','grid');await imposta('Spessore','2');
@@ -70,8 +69,8 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   // Modifica di uno dell'utente: menu completo, campi diversi, guardia sulle modifiche non salvate.
   A.deepEqual(await menu('Tabella personale'),['Modifica','Clona','Rinomina','Elimina']);await premi('Modifica');await wait('!!'+F);
   await imposta('Tratto','dashed');await imposta('Distanza','5');await imposta('Testo come codice',true);
-  await puntaEPremi(campo('Sfondo'),'Sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await puntaEPremi('document.querySelector(\'.zaino-palette:popover-open [data-colore="#ffffff"]\')','Bianco');
-  await wait(campo('Sfondo')+'.value==="#ffffff"');
+  await puntaEPremi(campo('Sfondo delle celle'),'Sfondo');await wait('!!document.querySelector(".zaino-palette:popover-open")');await puntaEPremi('document.querySelector(\'.zaino-palette:popover-open [data-colore="#ffffff"]\')','Bianco');
+  await wait(campo('Sfondo delle celle')+'.value==="#ffffff"');
   await puntaEPremi(campo('Allineamento'),'Allineamento');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Allineamento · Centro"]\')','Centro');
   await wait(F+'.querySelector(".squig-anteprima td").style.textAlign==="center"');
   await puntaEPremi(campo('Posizione nella cella'),'Posizione nella cella');await puntaEPremi('document.querySelector(\'.presenta-menu-allineamento [aria-label="Posizione nella cella · In basso"]\')','In basso');
