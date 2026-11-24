@@ -78,6 +78,18 @@ console.log('✓ Sfondi comuni senza duplicazione, copia/incolla, export HTML, a
   doc=M.applica(doc,{tipo:'stilePresentazione',slideId:sid,tema:{...p.stile,nome:p.nome},community:true,tutte:true});doc=await P.salva(v,'sfondi',doc,doc.revision);
   fs.cpSync(v,copia,{recursive:true});fs.rmSync(v,{recursive:true});const spostato=P.leggi(copia,'sfondi',doc.id);assert.deepEqual(M.sfondoSlide(spostato,spostato.stacks[0].slides[0]).backgroundCustom,fondo);
   const out=await X.esporta(copia,'sfondi',doc.id,root,doc.revision,P.impronta(doc));assert(fs.readFileSync(path.join(out.cartella,'index.html'),'utf8').includes(png));assert(fs.existsSync(path.join(out.cartella,'runtime/reveal.js')));
+  let ambito=M.applica(spostato,{tipo:'aggiungiSlide',slideId:sid,direzione:'sotto',modello:'testo'});
+  const seconda=ambito.stacks[0].slides[1].id;
+  const salvaERiapri=async(tipo,slideId)=>{
+   ambito=M.applica(ambito,{tipo,slideId});
+   await P.salva(copia,'sfondi',ambito,ambito.revision);
+   ambito=P.leggi(copia,'sfondi',ambito.id);
+   return M.posizioni(ambito).map(p=>M.sfondoSlide(ambito,p.slide).backgroundCustom);
+  };
+  assert.deepEqual(await salvaERiapri('sfondoTutte',sid),[fondo,fondo]);
+  assert.deepEqual(await salvaERiapri('rimuoviSfondoSlide',sid),[undefined,fondo]);
+  assert.deepEqual(await salvaERiapri('sfondoTutte',seconda),[fondo,fondo]);
+  assert.deepEqual(await salvaERiapri('sfondoSingola',seconda),[undefined,fondo]);
   console.log('✓ Sfondo visibile nei dati dopo trasferimento dello zaino e incorporato nell’export HTML offline reale.');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 })().catch(e=>{console.error(e);process.exitCode=1;});

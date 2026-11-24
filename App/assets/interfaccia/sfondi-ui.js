@@ -84,7 +84,9 @@
   file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;const n=++giro;usa.disabled=true;stato.textContent='Preparazione dell’immagine…';try{const s=await immagine(f);if(!d.open||n!==giro)return;corrente=s;importato=true;raccolta.value='';nome.value=s.nome;mostra();stato.textContent=s.larghezza+' × '+s.altezza+' px. Con «Usa sfondo» sarà disponibile negli altri zaini di questo vault.'+(/\.svg$/i.test(f.name)?' SVG convertito in immagine statica.':'');}catch(e){if(n===giro)stato.textContent=e.message;}finally{if(n===giro)usa.disabled=!corrente;}};
   modo.onchange=adatta.onchange=passo.onchange=()=>{try{mostra();}catch(e){stato.textContent=e.message;}};
   if(corrente){nome.value=corrente.nome;modo.value=corrente.modo;adatta.value=corrente.adatta;passo.value=corrente.passo;}
-  const carica=bottone('',()=>file.click());UiIcone.imposta(carica,'plus','Carica dal PC');carica.append(E('span','Dal PC'));az.append(carica);
+  const carica=bottone('',()=>file.click()),iconaPC=E('span');carica.classList.add('presenta-fonte');
+  carica.title='Carica dal PC';carica.setAttribute('aria-label',carica.title);
+  iconaPC.className='presenta-fonte-pc';iconaPC.setAttribute('aria-hidden','true');carica.append(iconaPC);az.append(carica);
   d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Annulla',fn:()=>d.close()},conferma:usa}).barra,nota,E('p','SVG, PNG, JPEG, WebP · fino a 10 MiB. Lato massimo incorporato: 2560 px.'),file,az,campi,preview,descrizione,stato);d.addEventListener('close',()=>{giro++;d.remove();},{once:true});document.body.append(d);d.showModal();ZainoFinestra.fuoco(d);mostra();elenca().catch(e=>{stato.textContent=e.message;});// il fuoco alla finestra (gesti 2): si clicca nel campo, o un Tab ci porta
  }
  window.ZainoSfondiUI={apri,immagine};

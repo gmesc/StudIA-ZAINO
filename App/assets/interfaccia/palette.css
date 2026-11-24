@@ -11,7 +11,7 @@
 .zaino-campione{display:inline-block;position:relative;width:16px;height:16px;flex:none;border:1px solid var(--line)}
 /* Tutti i campi colore hanno UNA larghezza: quella dell'etichetta Tailwind più larga (17 novembre 2026), misurata da
    ZainoCampi.misuraColori (interfaccia/campi.js) nel token --campo-colore-larghezza. Dove il modulo non c'è, come prima. */
-.zaino-colore.tbtn{width:var(--campo-colore-larghezza,138px);max-width:100%;flex:none;min-width:0;height:32px;padding:4px 8px;border:1px solid var(--line);justify-content:flex-start;gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
+.zaino-colore.tbtn{width:var(--campo-colore-larghezza,138px);max-width:100%;flex:none;min-width:0;height:var(--campo-colore-altezza,32px);padding:4px 8px;border:1px solid var(--line);justify-content:flex-start;gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
 .zaino-colore>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zaino-colore[data-colore=none] .zaino-campione:before{content:"";position:absolute;left:0;right:0;top:7px;border-top:1px solid var(--muted);transform:rotate(-45deg)}
 .zaino-palette{position:fixed;background:var(--panel,#fff);border:1px solid var(--line,#ddd);box-shadow:var(--sh-3d);margin:0;inset:auto;padding:8px;max-width:calc(100vw - 16px);max-height:min(70vh,calc(100vh - 16px));overflow:auto;color:var(--ink)}

@@ -468,13 +468,21 @@
      const bt=b(nome,null,fn),segno=E('span',null,'presenta-fonte-'+icona);
      segno.setAttribute('aria-hidden','true');bt.replaceChildren(segno);bt.classList.add('presenta-fonte');fonti.append(bt);
     }
-    const tutte=testoBottone('Applica a tutte le slide','layers',()=>op({tipo:'sfondoTutte'},{struttura:true}));
-    tutte.lastElementChild.textContent='A tutte le slide';tutte.title='Usa questo sfondo su tutte le slide, anche quelle nuove.';
-    gruppi.append(aggiungi,tutte);
+    gruppi.append(aggiungi);
    }
+   const azioni=E('div',null,'presenta-sfondo-azioni'),barra=E('div',null,'presenta-sfondo-riga');
+   if(!window.ZainoTuningDemo?.sezioni){
+    const singola=testoBottone('Singola slide','square',()=>op({tipo:'sfondoSingola'},{struttura:true}));
+    singola.title='Conserva questo sfondo solo sulla slide selezionata';
+    const tutte=testoBottone('Tutte le slide','layers',()=>op({tipo:'sfondoTutte'},{struttura:true}));
+    tutte.title='Applica questo sfondo a tutte le slide esistenti';
+    barra.append(singola,tutte);
+   }
+   barra.append(b('Rimuovi sfondo dalla slide','trash-2',()=>op({tipo:'rimuoviSfondoSlide'},{struttura:true})));
+   azioni.append(barra);gruppi.append(azioni);
    props.append(gruppi);
    if(fondo.backgroundCustom){
-    const attuale=fondo.backgroundCustom,comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi');const nome=E('span',attuale.nome,'presenta-sfondo-nome');nome.title=attuale.nome;comandi.append(nome,campo('Visualizzazione sfondo',attuale.adatta,adatta=>op({tipo:'sfondoPersonale',sfondo:{...attuale,adatta}},{struttura:true}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]}),b('Rimuovi sfondo personale','trash-2',()=>op({tipo:'sfondoPersonale',sfondo:null},{struttura:true})));comandi.querySelector('.presenta-campo>span').textContent='Adatta';props.append(comandi);
+    const attuale=fondo.backgroundCustom,comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi');const nome=E('span',attuale.nome,'presenta-sfondo-nome');nome.title=attuale.nome;comandi.append(nome,campo('Visualizzazione sfondo',attuale.adatta,adatta=>op({tipo:'sfondoPersonale',sfondo:{...attuale,adatta}},{struttura:true}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]}));comandi.querySelector('.presenta-campo>span').textContent='Adatta';props.append(comandi);
    }
    else if(media){
     const comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi'),nome=E('span',risorsa.source?.title|| (risorsa.mimeType==='image/gif'?'GIF animata':risorsa.kind==='video'?'Video':'Immagine'),'presenta-sfondo-nome');nome.title=nome.textContent;
@@ -484,7 +492,7 @@
      audio.lastElementChild.textContent='Audio';audio.setAttribute('aria-pressed',String(media.muted===false));
      comandi.append(audio,testoBottone('Modifica tratto video','scissors',()=>frammentoMedia(null)));
     }
-    const prova=testoBottone('Prova sfondo','play',provaAnimazioni);prova.lastElementChild.textContent='Prova';/* a schermo «Prova»; nome accessibile e tooltip restano «Prova sfondo», come Audio e Ripeti accanto */comandi.append(prova,b('Rimuovi media di sfondo','trash-2',()=>op({tipo:'sfondoMedia',backgroundMedia:null},{struttura:true})));props.append(comandi);
+    const prova=testoBottone('Prova sfondo','play',provaAnimazioni);prova.lastElementChild.textContent='Prova';/* a schermo «Prova»; nome accessibile e tooltip restano «Prova sfondo», come Audio e Ripeti accanto */comandi.append(prova);props.append(comandi);
    }
   /* «Carica sfondo…» di TUNING (18 novembre 2026): sta qui, non nella testata della finestra. */
   if(window.ZainoTuningDemo?.caricaSfondo){const c=testoBottone('Sfondi del vault…','image',()=>window.ZainoTuningDemo.caricaSfondo());c.classList.add('presenta-carica-sfondo');props.append(c);}

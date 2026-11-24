@@ -196,9 +196,17 @@ const differita=()=>{let resolve,reject;return {promise:new Promise((r,j)=>{reso
   assert(M.posizioni(x).every(p=>M.sfondoSlide(x,p.slide).backgroundMedia.assetId==='comune'));assert(validatePresentazione(x).ok);assert.deepEqual(M.risorseUsate(x),['comune']);
   const html=Rivela.compila(x).html;assert.equal((html.match(/<video /g)||[]).length,1,'un solo video condiviso');assert.equal((html.match(/data-sfondo-comune="true"/g)||[]).length,2);assert(!JSON.stringify(M.pubblica(x)).includes('Fonte privata'));
   opera({tipo:'sfondoAutonomo',slideId:seconda,autonomo:true});opera({tipo:'sfondoPattern',slideId:seconda,pattern:'naturale'});assert.equal(M.sfondoSlide(x,M.trova(x,seconda).slide).backgroundPattern,'naturale');assert.equal(M.sfondoSlide(x,slide()).backgroundMedia.assetId,'comune');assert(Rivela.compila(x).html.includes('carte/naturale.png'));
-  opera({tipo:'aggiungiSlide',direzione:'sotto'});assert.equal(M.sfondoSlide(x,x.stacks[0].slides[1]).backgroundMedia.assetId,'comune','nuove slide collegate');opera({tipo:'sfondoPattern',pattern:'cotone'});assert.equal(x.backgroundCommon.backgroundPattern,'cotone');assert.equal(x.backgroundCommon.backgroundMedia,undefined);assert.equal(M.sfondoSlide(x,M.trova(x,seconda).slide).backgroundPattern,'naturale','eccezione conservata');
+  opera({tipo:'aggiungiSlide',direzione:'sotto'});assert.deepEqual(M.sfondoSlide(x,x.stacks[0].slides[1]),{},'le nuove slide partono con lo sfondo del documento');opera({tipo:'sfondoPattern',pattern:'cotone'});assert.equal(x.backgroundCommon.backgroundPattern,'cotone');assert.equal(x.backgroundCommon.backgroundMedia,undefined);assert.equal(M.sfondoSlide(x,M.trova(x,seconda).slide).backgroundPattern,'naturale','eccezione conservata');
   opera({tipo:'sfondoAutonomo',slideId:seconda,autonomo:false});assert.equal(M.sfondoSlide(x,M.trova(x,seconda).slide).backgroundPattern,'cotone');assert(validatePresentazione(x).ok);
   opera({tipo:'sfondoTutte'});assert(M.posizioni(x).every(p=>!p.slide.backgroundIndependent));opera({tipo:'incollaStile',stile:{layout:'free',background:'#000000',blocks:[]}});assert(!slide().backgroundIndependent,'Incolla stile conserva il collegamento');assert.equal(M.sfondoSlide(x,slide()).backgroundPattern,'cotone');assert.throws(()=>opera({tipo:'sfondoPattern',pattern:'url(file:///secret)'}));
+  const conModello=M.applica(x,{tipo:'aggiungiSlide',slideId:sid,direzione:'sotto',modello:'testo'});
+  assert.deepEqual(M.sfondoSlide(conModello,conModello.stacks[0].slides[1]),{});
+  const singola=M.applica(x,{tipo:'sfondoSingola',slideId:seconda});
+  assert.equal(singola.backgroundCommon,undefined);
+  for(const {slide} of M.posizioni(singola))assert.deepEqual(M.sfondoSlide(singola,slide),slide.id===seconda?x.backgroundCommon:{});
+  const tolto=M.applica(x,{tipo:'rimuoviSfondoSlide',slideId:seconda});
+  for(const {slide} of M.posizioni(tolto))assert.deepEqual(M.sfondoSlide(tolto,slide),slide.id===seconda?{}:x.backgroundCommon);
+  assert(validatePresentazione(singola).ok&&validatePresentazione(tolto).ok);
   const storia=M.cronologia(x);storia.applica({tipo:'sfondoColore',slideId:sid,background:'#000000'});assert.equal(storia.documento.backgroundCommon.backgroundPattern,undefined);assert.equal(storia.annulla().backgroundCommon.backgroundPattern,'cotone');
  }
  console.log('✓ Editor PRESENTA: scrittura durante autosave, undo/redo dopo salvataggio, flush delle transizioni, errore disco, bozza e riordino');

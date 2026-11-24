@@ -14,6 +14,7 @@
  const CHIAVI_SFONDO=['background','backgroundMedia','backgroundPattern','backgroundCustom'];
  const sfondoCondiviso=(d,s)=>!!d.backgroundCommon&&!s.backgroundIndependent;
  function sfondoSlide(d,s){const origine=sfondoCondiviso(d,s)?d.backgroundCommon:s;return Object.fromEntries(CHIAVI_SFONDO.filter(k=>origine[k]!==undefined).map(k=>[k,copia(origine[k])]));}
+ function cancellaSfondo(slide){for(const k of CHIAVI_SFONDO)delete slide[k];delete slide.backgroundIndependent;}
  function clipValida(c){return !!c&&Object.keys(c).every(k=>['start','end','rate','mode'].includes(k))&&Number.isFinite(c.start)&&c.start>=0&&Number.isFinite(c.end)&&c.end>c.start&&[0.25,0.5,1,1.5,2,4].includes(c.rate)&&['once','loop','bounce'].includes(c.mode);}
  function sfondoValido(s,d){const b=s.backgroundMedia;return (s.background===undefined||/^#[a-fA-F0-9]{6}$/.test(s.background))&&(s.backgroundPattern===undefined||Object.hasOwn(CARTE,s.backgroundPattern))&&(s.backgroundCustom===undefined||F.valido(s.backgroundCustom)&&s.backgroundCustom.modo==='immagine')&&[b,s.backgroundPattern,s.backgroundCustom].filter(Boolean).length<=1&&(b===undefined||!!b&&!Array.isArray(b)&&Object.keys(b).every(k=>['assetId','fit','loop','muted','clip'].includes(k))&&(b.clip===undefined||d.assets?.[b.assetId]?.kind==='video'&&clipValida(b.clip))&&ID.test(b.assetId||'')&&['cover','contain'].includes(b.fit)&&['image','video'].includes(d.assets?.[b.assetId]?.kind)&&['loop','muted'].every(k=>b[k]===undefined||typeof b[k]==='boolean'));}
  const MODELLI=Object.freeze({vuota:'Vuota',titolo:'Solo titolo',testo:'Titolo e testo',colonne:'Due colonne',domanda:'Domanda'});
@@ -380,7 +381,14 @@
     const h=p.h+o.delta;if(![-1,1].includes(o.delta)||h<0||h>=d.stacks.length)throw Error('Non ci sono altri argomenti in questa direzione.');
     [d.stacks[p.h],d.stacks[h]]=[d.stacks[h],d.stacks[p.h]];break;
    }
-   case 'aggiungiSlide':inserisci(o.modello?daModello(o.modello,s,id):slide(id));break;
+   case 'aggiungiSlide':{
+    const nuova=o.modello?daModello(o.modello,s,id):slide(id);
+    if(d.backgroundCommon){
+     if(sfondoCondiviso(d,s))cancellaSfondo(nuova);
+     nuova.backgroundIndependent=true;
+    }
+    inserisci(nuova);break;
+   }
    case 'duplicaSlide':inserisci(duplicata(s,id,false));break;
    case 'statoSuccessivo':{
     const gruppo=s.autoAnimate.enabled?s.autoAnimate.groupId:id();s.autoAnimate={...s.autoAnimate,enabled:true,groupId:gruppo};
@@ -398,7 +406,28 @@
    case 'sfondoColore':{const fondo=sfondoCondiviso(d,s)?d.backgroundCommon:s;fondo.background=o.background;delete fondo.backgroundMedia;delete fondo.backgroundPattern;delete fondo.backgroundCustom;break;}
    case 'sfondoPattern':{const fondo=sfondoCondiviso(d,s)?d.backgroundCommon:s;if(o.pattern===null)delete fondo.backgroundPattern;else{fondo.backgroundPattern=o.pattern;fondo.background='#fffdf5';delete fondo.backgroundMedia;delete fondo.backgroundCustom;}break;}
    case 'sfondoPersonale':{const fondo=sfondoCondiviso(d,s)?d.backgroundCommon:s;if(o.sfondo===null)delete fondo.backgroundCustom;else{F.esigi(o.sfondo);if(o.sfondo.modo!=='immagine')throw Error('Le slide usano immagini di sfondo, non pattern.');fondo.backgroundCustom=copia(o.sfondo);delete fondo.backgroundMedia;delete fondo.backgroundPattern;}break;}
-   case 'sfondoTutte':d.backgroundCommon=sfondoSlide(d,s);for(const p of posizioni(d)){delete p.slide.backgroundIndependent;if(d.backgroundCommon.backgroundCustom)delete p.slide.backgroundCustom;}break;
+   case 'sfondoTutte':{
+    d.backgroundCommon=sfondoSlide(d,s);
+    for(const {slide} of posizioni(d))cancellaSfondo(slide);
+    break;
+   }
+   case 'sfondoSingola':{
+    const scelto=sfondoSlide(d,s);
+    delete d.backgroundCommon;
+    for(const {slide} of posizioni(d))cancellaSfondo(slide);
+    Object.assign(s,scelto);break;
+   }
+   case 'rimuoviSfondoSlide':{
+    cancellaSfondo(s);
+    if(d.backgroundCommon){
+     s.backgroundIndependent=true;
+     if(!posizioni(d).some(p=>sfondoCondiviso(d,p.slide))){
+      delete d.backgroundCommon;
+      for(const {slide} of posizioni(d))delete slide.backgroundIndependent;
+     }
+    }
+    break;
+   }
    case 'sfondoAutonomo':{if(typeof o.autonomo!=='boolean')throw Error('Scelta dello sfondo non valida.');if(o.autonomo){const fondo=sfondoSlide(d,s);for(const k of CHIAVI_SFONDO)delete s[k];Object.assign(s,fondo);}s.backgroundIndependent=o.autonomo;break;}
    case 'slide':for(const k of ['title','layout','notes','autoAnimate','background'])if(Object.hasOwn(o,k))s[k]=copia(o[k]);break;
    case 'inserisciBlocco':{
