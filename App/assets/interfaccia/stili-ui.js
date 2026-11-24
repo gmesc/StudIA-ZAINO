@@ -16,6 +16,8 @@
    if(s.sfondoPersonale)Object.assign(campione.style,ZainoSfondi.css(s.sfondoPersonale));
    const titolo=el('strong','Energia dal sole');Object.assign(titolo.style,{display:'block',color:s.accento,fontSize:s.titolo/2+'px'});campione.append(titolo,el('span','Le foglie catturano la luce.'));return;
   }
+  Object.assign(campione.style,{backgroundColor:'#fbfbfa',color:'#16181d'});
+  campione.style.setProperty('--ink','#16181d');
   const b=S.bloccoNavbar(M.modelloComune('navbar'),s),a=b.style,ombra=campione.attachShadow({mode:'open'}),css=el('link');css.rel='stylesheet';css.href='assets/presentazioni/deck.css';
   const nav=el('nav');nav.className='presenta-navbar';nav.classList.toggle('presenta-navbar-estesa',!!a.navbar?.stepExtra);nav.dataset.variante=b.variant;nav.dataset.orientamento=b.orientation;nav.style.cssText=M.graficaNavbarCSS(a.navbar,a.color)+';--nav-passi:3;--step-zoom:'+b.activeZoom;
   Object.assign(nav.style,{fontFamily:M.CARATTERI[a.fontFamily||'zaino'].css,fontSize:a.fontSize+'px',color:a.color||'inherit',fontWeight:a.fontWeight||(a.bold?'bold':'normal'),fontStyle:a.italic?'italic':'normal',lineHeight:a.lineHeight||1.4,textDecoration:a.underline?'underline':'none',textAlign:a.align||'left',backgroundColor:a.highlight||'transparent',mixBlendMode:a.appearance?.blend||'normal',opacity:a.appearance?.opacity??1});

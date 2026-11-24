@@ -13,6 +13,10 @@
 .note-a4-stage{position:relative;margin:0 auto;flex:none}
 .note-a4-stage>.note-a4-paper{transform-origin:top left;position:absolute;left:0;top:0}
 .note-a4-paper{position:relative;isolation:isolate;box-sizing:border-box;width:210mm;max-width:none;height:297mm;margin:0;padding:0;flex:none;overflow:hidden;background:#fff;color:#111;--ink:#111;--muted:#555;--panel:#fff;--line:#999;--bg:#fff;--font-text:var(--a4-font);font:12pt/1.55 var(--a4-font);text-align:left;box-shadow:0 0 0 1px var(--line)}
+@media screen{
+ .blocco .note-a4-paper{--ink:inherit;--muted:inherit;--panel:inherit;--line:inherit;--bg:inherit;background:var(--panel);color:var(--ink)}
+ .blocco .note-a4-footer{color:var(--muted)}
+}
 /* ⚠️ Il ritaglio dell'area di testo taglia sopra, sotto e a destra (le colonne delle altre pagine, il testo oltre il
    fondo), ma a SINISTRA lascia 20 mm: il margine della pagina. Con overflow:hidden il bordo sinistro tagliava i numeri
    degli elenchi, che stanno fuori dalla voce (Courier: «1.» tagliato di 5 px, «10.» di più), e l'inchiostro che sporge

@@ -19,6 +19,7 @@
 .bcorpo :is(#noteHost,.note-host) .editor-preview { padding:16px max(16px,calc((100% - 68ch)/2)); overflow-wrap:anywhere; }
 .bcorpo :is(#noteHost,.note-host) :is(.editor-preview,.CodeMirror) { --tit-1:2em; --tit-2:1.7em; --tit-3:1.4em; --tit-4:1.2em; --tit-5:1.1em; --tit-6:1em; }
 .bcorpo :is(#noteHost,.note-host) .editor-preview :is(img,svg,video) { max-width:100%; }
+.blocco[data-tema-banco] { color:var(--ink); --campo-fondo:var(--bg); }
 .blettura { display:flex; flex:none; order:2; margin-left:auto; align-items:center; }
 .bhead .blettura .tbtn { padding-inline:.3rem; min-width:var(--tb-h); }
 .bhead .bdoc { order:1; }

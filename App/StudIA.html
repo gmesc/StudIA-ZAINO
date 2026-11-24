@@ -206,7 +206,7 @@
      Base: skill swiss-grid-layout (griglia rigorosa, bordi netti, maiuscolo per i metadati).
      Personalizzazioni utente: accenti #2dd4bf / #facc15 / #3b82f6, ombre sugli hover,
      linee di sezione in grigio #a3a3a3, spaziatura tipografica ampia, icone OpenMoji. */
-  :root{
+  :root, [data-tema-banco="chiaro"]{
     --teal:#2dd4bf; --yellow:#facc15; --blue:#3b82f6;
     --teal-strong:#0f766e; --yellow-strong:#a16207; --blue-strong:#1d4ed8;
     --sh-teal:0 3px 14px rgba(45,212,191,.42);
@@ -224,6 +224,8 @@
        rifiutata. Prima ognuno se lo scriveva a mano (`#b91c1c` nel wizard,
        `#bd4444` nella chat) e nel tema scuro restava illeggibile. */
     --err:#ef4444; --err-ink:#b91c1c;
+  }
+  :root{
     --font-text:"Atkinson Hyperlegible",Arial;
     --font-ui:var(--font-text);
     --emoji-font:'OpenMoji','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji';
@@ -282,7 +284,7 @@
     --side-w:clamp(240px,19vw,290px); --pane-w:42vw;
     --icon-plus:none; --icon-minus:none; --icon-check:none;
   }
-  html[data-theme="scuro"]{
+  html[data-theme="scuro"], [data-tema-banco="scuro"]{
     --bg:#0f1115; --panel:#171a21; --ink:#eceef2; --muted:#a2a8b2;
     --line:#3a4048; --line-weak:#2a2f37; --hover:#1e222b; --orange:#fb923c;
     --teal-strong:#5eead4; --yellow-strong:#fde047; --blue-strong:#93c5fd;
@@ -19668,20 +19670,10 @@ function mappaVistaVersoFile(){
   return v;
 }
 
-/* I colori si leggono dalle variabili CSS VERE, non da una seconda palette
-   scritta qui: cambiando tema — o ritoccando il foglio di stile — la mappa
-   cambia con l'app invece di restare indietro. */
-function mappaTema(){
-  var s=getComputedStyle(document.documentElement);
-  function v(n,d){ var x=(s.getPropertyValue(n)||'').trim(); return x||d; }
-  return { panel:v('--panel','#fff'), ink:v('--ink','#16181d'), line:v('--line','#dcdcdc'),
-           muted:v('--muted','#5b6069'), bg:v('--bg','#fbfbfa') };
-}
+/* Il documento conserva i suoi colori anche quando cambia il tema dei comandi. */
+function mappaTema(){ return MappaDisegna.TEMA; }
 function mappaGruppi(){
-  var s=getComputedStyle(document.documentElement);
-  function v(n,d){ var x=(s.getPropertyValue(n)||'').trim(); return x||d; }
-  return [v('--teal-strong','#0f766e'), v('--yellow-strong','#a16207'), v('--blue-strong','#1d4ed8'),
-          '#be123c', '#7c3aed', v('--orange','#f97316'), '#0891b2', '#65a30d'];
+  return ['#0f766e','#a16207','#1d4ed8','#be123c','#7c3aed','#f97316','#0891b2','#65a30d'];
 }
 
 /**

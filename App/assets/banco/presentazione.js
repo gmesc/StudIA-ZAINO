@@ -44,19 +44,44 @@
   const row=document.createElement('div');row.className='tbar';pop.append(row);misura(row,id);document.body.append(pop);pop.showPopover();
   const r=b.getBoundingClientRect();pop.style.top=Math.min(innerHeight-pop.offsetHeight-8,r.bottom+4)+'px';pop.style.left=Math.max(8,Math.min(innerWidth-pop.offsetWidth-8,r.right-pop.offsetWidth))+'px';
  }
+ // La scelta appartiene a questa vista di Appunti e la segue quando cambia posto.
+ const temiAppunti=new Map();
+ function temaAppunti(id){return temiAppunti.get(id)||document.documentElement.dataset.theme;}
+ function aggiornaTemaAppunti(id,b){
+  const pannello=b.closest('.blocco'),tema=temaAppunti(id),scuro=tema==='scuro';
+  if(temiAppunti.has(id))pannello.dataset.temaBanco=tema;
+  else delete pannello.dataset.temaBanco;
+  const nome='Passa al tema '+(scuro?'chiaro':'scuro')+' in questo banco Appunti';
+  b.setAttribute('aria-label',nome);
+  UiIcone.imposta(b,scuro?'sun':'moon',nome);
+ }
+ function pulsanteTemaAppunti(id){
+  const b=document.createElement('button');b.type='button';b.className='chiptoggle tbtn';b.dataset.temaAppunti=id;
+  b.onclick=()=>{
+   const tema=AspettoStanza.altroTema(temaAppunti(id));
+   if(tema===document.documentElement.dataset.theme)temiAppunti.delete(id);
+   else temiAppunti.set(id,tema);
+   aggiornaTemaAppunti(id,b);
+   if(proiezione?.id===id)gestoAggiornato(proiezione);
+  };
+  return b;
+ }
  function controlli(){
   if(!window.BANCO?.stato)return;
   document.querySelectorAll('.blocco .blettura').forEach(e=>e.remove());
   document.querySelectorAll('.blocco[data-proiezione]').forEach(e=>delete e.dataset.proiezione);
+  document.querySelectorAll('.blocco[data-tema-banco]').forEach(e=>delete e.dataset.temaBanco);
   window.bancoBlocchiVisibili().forEach(b=>{
    const id=window.bancoStrumentoIn(b),el=perId(id),h=el?.closest('.blocco')?.querySelector('.bhead');if(!h)return;
    const row=document.createElement('span');row.className='blettura';row.setAttribute('role','group');row.setAttribute('aria-label','Lettura e presentazione');
+   if(BancoMateriali.tipo(id)==='appunti')row.append(pulsanteTemaAppunti(id));
    if(testuali.has(id)){const z=button('Dimensione del testo','type',()=>dimensione(id,z));z.dataset.lettura='';row.append(z);zoom(id,percentuale(id),false);}
    const f=button('Schermo intero (Esc per uscire)','maximize',()=>schermoIntero(id));f.dataset.intero='';row.append(f);
    // GOBBO contiene le note private. PRESENTA proietta il deck, mai l'editor.
    if(!window.bancoStrumento(id)?.privato){
     const p=button(id==='presenta'?'Presenta le slide a schermo intero':proiezione?.id===id?'Chiudi la finestra di proiezione':'Apri finestra di proiezione',id==='presenta'?'play':'external-link',()=>proiezione?.id===id?chiudiProiezione():apriProiezione(id));p.dataset.proietta='';p.setAttribute('aria-pressed',String(proiezione?.id===id));row.append(p);
    }h.append(row);
+   const tema=row.querySelector('[data-tema-appunti]');if(tema)aggiornaTemaAppunti(id,tema);
    if(proiezione?.id===id)el.closest('.blocco').dataset.proiezione='1';
   });
   if(proiezione&&(!blocco(proiezione.id)&&!temporaneamenteNascosta(proiezione)||proiezione.zaino!==window.corsoAttivo()))chiudiProiezione();
@@ -142,7 +167,7 @@
   const el=perId(p.id),b=blocco(p.id);if(p.zaino!==window.corsoAttivo()||!b&&!temporaneamenteNascosta(p)){await chiudiProiezione();return;}
   if(!b||b.hidden||!b.getClientRects().length){if(p.box)p.box.hidden=true;p.fermaLaser?.(true);p.dirty=true;p.timer=setTimeout(()=>aggiornaProiezione(p),250);return;}
   try{
-   let quadro={sessione:p.sessione,titolo:titolo(p.id),tema:document.documentElement.dataset.theme==='scuro'?'dark':'light'};
+   let quadro={sessione:p.sessione,titolo:titolo(p.id),tema:temaAppunti(p.id)==='scuro'?'dark':'light'};
    const target=testuali.has(p.id)?testo(p.id):el.querySelector('#pdfFrame,#pdf2Frame,.fonte-extra-frame,#mappaSvg,.lim-editor')||el;
    const r=target.getBoundingClientRect(),misure=[r.x,r.y,r.width,r.height].join(',');
    if(r.width<2||r.height<2){if(p.box)p.box.hidden=true;p.fermaLaser?.(true);p.dirty=true;p.timer=setTimeout(()=>aggiornaProiezione(p),100);return;}
@@ -216,6 +241,10 @@
  function gestoAggiornato(p){p.dirty=true;if(p.timer){clearTimeout(p.timer);p.timer=setTimeout(()=>aggiornaProiezione(p),16);}}
  function avvia(){
   controlli();window.addEventListener('banco-layout',controlli);
+  new MutationObserver(()=>{
+   document.querySelectorAll('.blettura [data-tema-appunti]').forEach(b=>aggiornaTemaAppunti(b.dataset.temaAppunti,b));
+   if(proiezione)gestoAggiornato(proiezione);
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   api?.onVista(d=>{const p=proiezione;if(p?.sessione===d.sessione){
    if(d.ancora&&p.area)p.punto=L.ancoraVista(p.area,p.vista,p.punto,d.vista,d.ancora);
    p.vista=d.vista;gestoAggiornato(p);
