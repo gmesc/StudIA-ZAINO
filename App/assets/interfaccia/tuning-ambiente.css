@@ -40,7 +40,7 @@ body[data-demo=navbar] .presenta-posizione-campo{display:none}
 
 #presentaPane .presenta-lavoro>.tuning-angolo{z-index:3}
 /* Stessi strumenti di PRESENTA, con la sola demo e senza gestione dei materiali. */
-#presentaPane>.presenta-bar,#presentaPane>.presenta-stato,.presenta-scaletta>[aria-label="Nuova slide"],.presenta-tabs [data-oggetto-id="@disposizione"],.presenta-tabs [data-oggetto-id="@stile"],.presenta-tabs [aria-label="Comandi dell’oggetto"]{display:none}
+#presentaPane>.presenta-bar,#presentaPane>.presenta-stato,.presenta-scaletta>[aria-label="Nuova slide"],.presenta-tabs [data-oggetto-id="@disposizione"],.presenta-tabs [data-oggetto-id="@stile"]{display:none}
 .presenta-slide-mini{cursor:pointer}.presenta-slide-mini .presenta-mini{pointer-events:none}
 body[data-demo=slide] .presenta-blocco-editor .presenta-campo-breve,body[data-demo=slide] .presenta-sfondo-tipi{display:none}
 .tuning-mappa{display:flex;flex-direction:column;height:100%;min-height:0;isolation:isolate}

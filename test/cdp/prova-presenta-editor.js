@@ -385,7 +385,11 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Testo');await frameVal('document.activeElement.blur()');
   for(const type of ['keyDown','keyUp'])await frameClient.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await frameWait(`!document.querySelector('.presenta-blocco[data-selezionato="true"]')`);
-  await click('Testo');await click('Comandi dell’oggetto');await click('Copia oggetto');
+  assert.equal(await c.val("document.querySelector('.presenta-tabs [aria-label=\"Comandi dell’oggetto\"]')"),null);
+  await trascinaOggetto(textId,false,{dx:0,dy:0});
+  await wait('!!document.querySelector(".presenta-bubble:popover-open")');
+  assert.equal(await c.val('ZainoPresenta.bloccoSelezionato'),textId);
+  await click('Copia oggetto');
   await c.val(`document.querySelector('.presenta-scaletta [aria-label="Nuova slide"]').scrollIntoView({block:"center"})`);await c.clicca('.presenta-scaletta [aria-label="Nuova slide"]');await wait('!!document.querySelector(".presenta-scelta-modello[open]")');
   await c.clicca('.presenta-scelta-modello [data-modello=colonne]');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[1].slides[0].blocks.length'),3);

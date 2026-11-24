@@ -420,7 +420,7 @@ async function supPresenta(){
  /* Le due bolle e il popover dell'aspetto: le tendine stanno dentro un popover, e la bolla con loro. */
  await prova('bolla dell’oggetto',async()=>{
   await scegli(O.testo);
-  const apri=async()=>{if(await c.val(`!!document.querySelector('.presenta-bubble:popover-open select')`))return;await comando('Comandi dell’oggetto');await wait(`!!document.querySelector('.presenta-bubble:popover-open')`,'la bolla dell’oggetto',40);await c.pausa(200);};
+  const apri=async()=>{if(await c.val(`!!document.querySelector('.presenta-bubble:popover-open select')`))return;await c.val(`document.querySelector('.presenta-tabs [aria-pressed=true]').dispatchEvent(new KeyboardEvent('keydown',{key:'F10',shiftKey:true,bubbles:true,cancelable:true}))`);await wait(`!!document.querySelector('.presenta-bubble:popover-open')`,'la bolla dell’oggetto',40);await c.pausa(200);};
   await apri();const E=`document.querySelector('.presenta-bubble select[aria-label="Peso dell’oggetto"]')`;
   if(!await c.val('!!'+E))nonRaggiunta(N+' · bolla dell’oggetto','Peso dell’oggetto','nella bolla aperta da «Comandi dell’oggetto» il select non c’è: '+q(await c.val(`[...document.querySelectorAll('.presenta-bubble select')].map(s=>s.getAttribute('aria-label'))`)));
   else await provaTendina(N+' · bolla dell’oggetto',E,{scegli:true,porta:apri,dopo:async()=>{await due();await c.pausa(350);}});
