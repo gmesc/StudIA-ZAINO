@@ -35,6 +35,8 @@
 #tuningPane [aria-invalid=true]{outline:2px solid var(--err)}
 .tuning-conteggio{margin-left:auto;font-size:12px;color:var(--muted);padding-bottom:6px;font-variant-numeric:tabular-nums}
 .tuning-stato{flex:none;display:block;padding:4px 24px;min-height:24px;font-size:13px}
+.tuning-stato.tuning-salvato{display:flex;align-items:center;gap:8px;background:var(--ok-bg);color:var(--ok-ink);font-weight:700}
+.tuning-stato.tuning-salvato::before{content:"";width:10px;height:5px;border-left:2px solid;border-bottom:2px solid;transform:translateY(-1px) rotate(-45deg)}
 .tuning-corpo{display:grid;grid-template-columns:minmax(0,1fr);flex:1;min-height:0;border-top:1px solid var(--line)}
 .tuning-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));grid-auto-rows:max-content;gap:16px;align-content:start;overflow:auto;padding:24px;min-width:0}
 #tuningPane .tuning-card{height:auto;display:flex;flex-direction:column;gap:8px;padding:0 0 12px;overflow:hidden;border:1px solid var(--line);background:var(--panel);border-radius:0;text-transform:none;letter-spacing:normal;align-items:stretch}

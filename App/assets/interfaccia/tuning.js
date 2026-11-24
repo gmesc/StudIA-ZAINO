@@ -32,12 +32,12 @@
    R.cambia({tipo:'salva',id:r.id,pacchetto:p});await carica();
   }
  }
- function bottone(txt,fn){const b=E('button',txt,'tbtn');b.type='button';b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(e=>stato.textContent=e.message);}catch(e){stato.textContent=e.message;}};return b;}
+ function bottone(txt,fn){const b=E('button',txt,'tbtn');b.type='button';b.onclick=()=>{try{const p=fn();if(p?.catch)p.catch(e=>messaggio(e.message));}catch(e){messaggio(e.message);}};return b;}
  /* Chiudi e salva nella testata degli editor: di SOLA ICONA (x e spunta), come «Componenti Squig»
     (squig/ui.js, `icona`): un .tbtn con l'icona di UiIcone, il nome in aria-label e tooltip. */
  function icona(nome,simbolo,fn){const b=bottone('',fn);UiIcone.imposta(b,simbolo,nome);b.setAttribute('aria-label',nome);return b;}
  async function verifica(p){const r=await vault.stili.verifica(p.tipo,JSON.stringify(p));if(!r.stile)throw Error(r.error||'Stile non valido.');return r.stile;}
- function messaggio(s){stato.textContent=s;}
+ function messaggio(s,salvato=false){stato.classList.toggle('tuning-salvato',salvato);stato.textContent=s;}
  /* Una tessera della galleria: anteprima che apre, nome, provenienza e il menu «…». La prima voce del menu
     è anche il clic sull'anteprima. Stili della community e preset passano tutti da qui. */
  function tessera({id,nome,personale,voci,disegna,errore}){
@@ -84,13 +84,13 @@
   }
   if(!filtrate.length)lista.append(E('p',NESSUNO[tipo],'tuning-vuoto'));
  }
- function apriPreset(bozza,nuova){if(finestra?.open||ZainoTuningPreset.aperta())return;const t=tipo;ZainoTuningPreset.apri({tipo,bozza,nuova,salvata:()=>messaggio(SALVATO[t])});}
+ function apriPreset(bozza,nuova){if(finestra?.open||ZainoTuningPreset.aperta())return;const t=tipo;ZainoTuningPreset.apri({tipo,bozza,nuova,salvata:()=>messaggio(SALVATO[t],true)});}
  window.addEventListener('zaino-preset-cambiati',e=>{if(mostrato&&e.detail?.tipo===tipo)ridisegna();});
- async function carica(){
+ async function carica(conferma=''){
   const n=++caricamento;messaggio('Caricamento degli stili…');
   try{
    const nuove=R.elenco(null,true),risultati=await Promise.all(nuove.map(async r=>{try{await verifica(r.pacchetto);return null;}catch(e){return [r.id,e.message];}}));
-   if(n!==caricamento)return;righe=nuove;errori=new Map(risultati.filter(Boolean));ridisegna();messaggio(errori.size?'Alcuni stili non sono leggibili: gli errori sono indicati nelle tessere.':'');
+   if(n!==caricamento)return;righe=nuove;errori=new Map(risultati.filter(Boolean));ridisegna();messaggio(errori.size?'Alcuni stili non sono leggibili: gli errori sono indicati nelle tessere.':conferma,!errori.size&&!!conferma);
    const id=daAprire;daAprire=null;if(id&&!finestra?.open)seleziona(id);
   }catch(e){if(n===caricamento){messaggio(e.message);lista.replaceChildren(E('p','Raccolta non disponibile. I dati salvati sono conservati.'));}}
  }
@@ -130,7 +130,7 @@
  async function salvaAmbiente(){
   const w=ambienteFrame.contentWindow,p=await verifica(await w.ZainoTuningAmbiente.leggi());
   if(!finestra?.open||w!==ambienteFrame.contentWindow)return;
-  R.cambia({tipo:'salva',id:corrente.id,pacchetto:p});corrente={...corrente,pacchetto:p,nuovo:false};modificato=false;finestra.close();await carica();messaggio('Stile salvato.');
+  R.cambia({tipo:'salva',id:corrente.id,pacchetto:p});corrente={...corrente,pacchetto:p,nuovo:false};modificato=false;finestra.close();await carica('Stile salvato.');
  }
  function apriAmbiente(){
   ultimoFocus=document.activeElement;origine=M.copia(corrente.pacchetto);modificato=!!corrente.nuovo;
@@ -171,7 +171,7 @@
   nuovoButton=bottone('Nuovo stile',nuovoQui);importaButton=bottone('Importa stile…',()=>file.click());az.append(nuovoButton,importaButton);
   const kit=bottone('Scarica kit chatbot…',async()=>{kit.disabled=true;messaggio('Scegli dove salvare il kit…');try{const r=await vault.stili.kit();if(r.error)throw Error(r.error);messaggio(r.annullato?'Download annullato.':'Kit salvato. Scompatta lo ZIP: contiene schema, esempi, prompt e guida per la community.');}finally{kit.disabled=false;}});kit.id='tuningKit';kit.title='Schema, esempi, prompt multimodale e guida per la community · ZIP';az.append(kit);
   testa.append(testi,az);filtri=E('div',undefined,'tuning-tipi');filtri.setAttribute('role','group');filtri.setAttribute('aria-label','Tipo di stile');
-  for(const [k,n]of Object.entries({...nomi,...NOMI_PRESET})){const b=bottone(n,async()=>{if(modificato&&!await consentiUscita())return;tipo=k;corrente=null;aggiornaFiltri();ridisegna();});b.dataset.tipo=k;filtri.append(b);}
+  for(const [k,n]of Object.entries({...nomi,...NOMI_PRESET})){const b=bottone(n,async()=>{if(modificato&&!await consentiUscita())return;if(k!==tipo&&stato.classList.contains('tuning-salvato'))messaggio('');tipo=k;corrente=null;aggiornaFiltri();ridisegna();});b.dataset.tipo=k;filtri.append(b);}
   const ricercaBox=E('div',undefined,'tuning-filtri');cerca=E('input');cerca.type='search';cerca.oninput=()=>{ricerca=cerca.value;ridisegna();};
   conta=E('span',undefined,'tuning-conteggio');ricercaBox.append(filtri,label('Cerca uno stile',cerca),conta);
   const corpo=E('div',undefined,'tuning-corpo');lista=E('div',undefined,'tuning-gallery');lista.setAttribute('aria-label','Galleria degli stili');corpo.append(lista);stato=E('output',undefined,'tuning-stato');stato.setAttribute('role','status');host.append(testa,file,ricercaBox,stato,corpo);aggiornaFiltri();

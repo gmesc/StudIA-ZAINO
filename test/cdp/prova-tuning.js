@@ -11,7 +11,10 @@ async function clona(id){await menu(id);await premi('Clona');await pronto();}
 const NOME='document.querySelector(\'.tuning-finestra [aria-label="Nome dello stile"]\')',dalNome=n=>'ZainoRaccolta.elenco(null,true).find(r=>r.pacchetto.nome==='+JSON.stringify(n)+')';
 async function input(selector,value){await c.val('(()=>{const i='+W+'.document.querySelector('+q(selector)+');if(!i)throw Error("Campo non trovato");i.value='+q(String(value))+';i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));})()');}
 // La spunta salva e CHIUDE (come in «Componenti Squig»); il «salvato» lo dice la galleria.
-async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');}
+async function salva(){await c.val('document.querySelector(".tuning-stato").textContent=""');await premi('Salva stile');await wait('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');
+ const visibile=await c.val(`(()=>{const e=document.querySelector('.tuning-stato'),r=e.getBoundingClientRect();return e.classList.contains('tuning-salvato')&&r.height>0&&e===document.elementFromPoint(r.left+45,r.top+r.height/2);})()`);
+ A(visibile,'la conferma di salvataggio è evidenziata e visibile sopra la galleria');
+}
 async function scarta(esc=false){
  if(esc){for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});}else await premi('Chiudi');
  await wait('document.querySelector(".zaino-conferma[open]")||!document.querySelector(".tuning-finestra")');
