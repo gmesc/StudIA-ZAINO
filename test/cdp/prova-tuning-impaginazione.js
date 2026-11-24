@@ -188,9 +188,14 @@ async function foto(nome){fs.writeFileSync('/private/tmp/zaino-'+nome+'.png',Buf
        return {nome:input.getAttribute('aria-label'),altezza:r.height,larghezza:r.width,max:Number(input.max),
         corpo:w.getComputedStyle(input).fontSize,unita:input.nextElementSibling?.textContent,entra:!contenitore||r.right<=contenitore.right+1};
       });
-      return {titoli:[...box.querySelectorAll('legend')].map(x=>x.textContent),campi};
+      const giunzioni=[...box.querySelectorAll('[data-gruppo=colori] .presenta-navbar-colore:has(input)')].map(riga=>{
+       const campione=riga.querySelector('button').getBoundingClientRect(),opacita=riga.querySelector('input').getBoundingClientRect();
+       return campione.right-opacita.left;
+      });
+      return {titoli:[...box.querySelectorAll('legend')].map(x=>x.textContent),campi,giunzioni};
      })()`);
      A.deepEqual(campiNavbar.titoli,['Navigazione','Testo','Colori','Riquadri','Separatori','Aspetto']);
+     A.deepEqual(campiNavbar.giunzioni,[1,1],'Bordo e Sfondo condividono un pixel con la propria opacità, '+dove);
      for(const campo of campiNavbar.campi){
       A.equal(campo.altezza,40,campo.nome);A.equal(campo.corpo,'14px',campo.nome);
       A(['px','%'].includes(campo.unita)&&campo.entra,campo.nome+' deve mostrare valore e unità nel proprio campo');

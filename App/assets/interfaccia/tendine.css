@@ -21,6 +21,27 @@
  --menu-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6069' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
 /* Anche le barre di un menu costruite dinamicamente accostano i campi delle impostazioni. */
 :where(dialog,.popmenu,[popover],.set-pane,.presenta-proprieta-foglio) :is(.tbar,.presenta-bar):has(> :where(.presenta-campo,.tipo-scelta,select,label)):not(:has(> :where(.tbsep,.msep,.ctx-cals__sep,i.separator))){gap:var(--spazio-campi)}
+/* Il bordo finale di un campo e quello iniziale del vicino occupano lo
+ * stesso pixel. Il margine finale lascia integro il primo bordo di ogni riga
+ * quando i campi vanno a capo. Un separatore interrompe la giunzione. */
+:where(.mappa-aspetto-riga,.presenta-tipografia,.presenta-tipografia-popup,.presenta-navbar-controlli,
+ .presenta-navbar-colore,.presenta-controlli-popup,.presenta-righelli,.presenta-aspetto-campi,
+ .presenta-azione,.presenta-immagine-campi,.presenta-tema-campi,.presenta-sfondo-comandi,
+ .tuning-sfondo-campi,.squig-riga,.squig-filtri,.squig-campi,.pdf-segni-campi,
+ .laser-campi,.laser-tempo,.riq-campi,.riq-famiglia,.lim-bar,.zstudy-editbar,.presenta-separatore-campi,
+ .note-tabella-applica-bottoni,.menu-bolla-bordi,.ctx-colori,.ctx-tratti,.mriga,.zp-riga,
+ .setrow,.chipset,.wz-chips,
+ :is(dialog,.popmenu,[popover],.set-pane,.presenta-proprieta-foglio) :is(.tbar,.presenta-bar):has(> :is(.presenta-campo,.tipo-scelta,select,label))){
+ > :is(label,input,select,button,.tendina,.tipo-scelta,.campo-pixel,.presenta-campo,.presenta-navbar-colore):not([hidden]):has(+ :is(label,input,select,button,.tendina,.tipo-scelta,.campo-pixel,.presenta-campo,.presenta-navbar-opacita,.presenta-aspetto-campi):not([hidden])){
+  margin-inline-end:-1px!important;
+ }
+}
+/* Nei menu a colonna la giunzione è sul lato inferiore. Le etichette
+ * interposte tra due campi mantengono la propria spaziatura. */
+:where(.zaino-righelli-menu,.presenta-animazioni-controlli,.presenta-stili-controlli,.presenta-clip-controlli)
+ > :is(button,input,select,.tipo-scelta):not([hidden]):has(+ :is(button,input,select,.tipo-scelta):not([hidden])){
+ margin-block-end:-1px!important;
+}
 :root :is(select,.tendina,button[aria-haspopup]:not([aria-haspopup="false"]),[role="button"][aria-haspopup]:not([aria-haspopup="false"])){padding-inline:var(--menu-pad-x)!important}
 :root select{min-width:0;text-overflow:ellipsis}
 /* Il select nativo di macOS aggiunge un rientro interno oltre al padding CSS.
