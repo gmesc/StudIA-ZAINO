@@ -311,7 +311,21 @@
   const autonomo=voce('Sfondo autonomo','image',()=>op({tipo:'sfondoAutonomo',autonomo:!p.slide.backgroundIndependent},{struttura:true}),!D.documento.backgroundCommon);autonomo.setAttribute('aria-pressed',String(!!p.slide.backgroundIndependent));autonomo.title='Sgancia questa slide dallo sfondo comune per modificarla separatamente.';
   voce('Copia stile','copy',()=>{stileCopiato=M.stileSlide(posizione().slide,D.documento);});voce('Incolla stile','palette',()=>op({tipo:'incollaStile',stile:stileCopiato},{struttura:true}),!stileCopiato);voce('Sistema la slide','bacchetta',sistemaSlide);voce('Stato successivo animato','layers',()=>aggiungi('statoSuccessivo',p.v||p.stack.slides.length>1?'sotto':'destra'));
   if(p.slide.autoAnimate.enabled){
-   const transizione=campo('Tra gli stati',p.slide.autoAnimate.transition||'move',modo=>op({tipo:'transizioneStati',modo},{struttura:true}),{opzioni:[['move','Movimento continuo'],['fade','Dissolvenza']]});
+   const documento=D.documento.id,attuale=p.slide.autoAnimate.transition||'move';
+   const transizione=campo('Tra gli stati',attuale,async(modo,input)=>{
+    if(modo==='fade'){
+     input.value=attuale;
+     const runtime=await call({azione:'strumenti'});
+     if(D.documento?.id!==documento||slideId!==id||!input.isConnected)return;
+     if(!runtime.dissolvenzaStati){
+      window.toast?.('Per usare Dissolvenza, salva e riavvia ZAINO.',false);
+      return;
+     }
+     input.value=modo;
+    }
+    op({tipo:'transizioneStati',modo},{struttura:true});
+    menuAperto?.hidePopover();
+   },{opzioni:[['move','Movimento continuo'],['fade','Dissolvenza']]});
    bar.append(transizione);
   }
   voce('Sposta prima','chevron-up',()=>sposta(-1),p.v?p.v===1:p.h===0);voce('Sposta dopo','chevron-down',()=>sposta(1),p.v?p.v===p.stack.slides.length-1:p.h===D.documento.stacks.length-1);voce('Elimina slide','trash-2',()=>{if(confirm('Eliminare questa slide? Puoi ripristinarla con Annulla.'))op({tipo:'eliminaSlide'},{struttura:true});},M.posizioni(D.documento).length===1);popup('',bar,x,y);
