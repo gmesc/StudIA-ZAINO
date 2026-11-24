@@ -88,12 +88,8 @@ body[data-demo=slide] #presentaPane .presenta-sezioni{column-gap:12px}
 body[data-demo=slide] .presenta-sezione-affiancata .presenta-righelli{display:flex;flex-flow:row wrap;align-items:end;gap:var(--spazio-campi)}
 body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar{height:auto;overflow:visible}
 body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar>.presenta-campo{display:flex;flex-direction:column;align-items:start}
-body[data-demo=slide] #presentaPane .presenta-sezioni{display:grid;grid-template-columns:minmax(0,1fr) max-content max-content;align-content:start}
-body[data-demo=slide] #presentaPane .presenta-sezione-affiancata{min-width:0}
-body[data-demo=slide] #presentaPane .presenta-sezione-affiancata[data-voce=righelli]{max-width:250px}
-body[data-demo=slide] #presentaPane .presenta-righelli{width:max-content;max-width:100%}
-body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,select){
- height:var(--ctl-h);line-height:normal;box-sizing:border-box;margin:0;padding-block:0}
+body[data-demo=slide] .presenta-sezione-affiancata .presenta-blocco-editor{width:100%}
+body[data-demo=slide] .presenta-blocco-editor>.presenta-tipografia{flex:1 1 100%;width:100%}
 @media(max-width:1000px){
  body[data-demo=slide] #presentaPane .presenta-sezioni{display:flex}
 }

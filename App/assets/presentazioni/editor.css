@@ -69,7 +69,6 @@
 .presenta-modello.tbtn{flex:1;min-width:100px;min-height:80px;height:auto;white-space:normal;flex-direction:column;gap:6px;border:1px solid var(--line);text-transform:none;letter-spacing:0;padding-block:8px;font-weight:500}
 .presenta-modello svg{width:72px;height:34px;flex:none}
 .presenta-campione{display:inline-block;width:16px;height:16px;flex:none;border:1px solid var(--line)}
-.presenta-personalizzato{width:var(--tb-h);padding:0;flex:none}
 .presenta-menu{margin:0;inset:auto;padding:4px;max-width:calc(100vw - 16px);color:var(--ink)}
 .presenta-menu:popover-open{display:block}.presenta-voci-menu{display:flex;flex-direction:column;align-items:stretch}.presenta-voci-menu .tbtn{justify-content:flex-start;gap:8px}
 /* «+ Inserisci»: le voci stanno in sezioni, ciascuna definita da un'icona. Niente misure nuove: l'icona sta nella colonna
@@ -360,7 +359,7 @@
 .presenta-navbar-campione>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .presenta-navbar-opacita{flex:0 0 76px;max-width:76px}
 .presenta-navbar-opacita .presenta-campo{display:flex;flex-direction:row;align-items:center;gap:2px;border:1px solid var(--line);height:var(--tb-h);padding:0 4px}
-.presenta-navbar-opacita .presenta-campo>span{display:none}
+.presenta-navbar-opacita .presenta-campo>.campo-pixel{display:inline-flex}
 .presenta-navbar-opacita .presenta-percento{height:100%;width:54px;min-height:0;padding:0;border:0;background:transparent;font-size:12px;text-align:right}
 .presenta-navbar-opacita .presenta-percento::-webkit-inner-spin-button{opacity:1}
 .presenta-navbar-opacita output{min-width:0;font-size:12px}
@@ -388,13 +387,8 @@
 
 .presenta-campo>span:first-child,.presenta-sezione-affiancata>strong{font-size:var(--car-etichetta-corpo,13px);font-weight:var(--car-etichetta-peso,700)}
 .presenta-righelli>.presenta-campo,.presenta-aspetto-campi .presenta-campo:has([aria-label=Fusione]){width:max-content}
-.presenta-colori .presenta-bar{align-items:end;flex-wrap:wrap}
-.presenta-colori .presenta-bar>.presenta-campo{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 4px}
-.presenta-colori .presenta-campo>span{grid-column:1/-1}
-.presenta-colori .presenta-campo input[type=number]{width:6ch}
 .presenta-proprieta-foglio[data-voce=drawing] .presenta-posizione-campo{width:max-content}
 .presenta-proprieta-foglio[data-voce=drawing] .presenta-posizione-campo .ui-icon{width:16px;height:16px}
-.presenta-colori .presenta-campo:has([aria-label=Fusione]){width:max-content}
 .presenta-aspetto-campi .presenta-campo.note-tabella-valore{display:flex;flex-direction:column;align-items:flex-start}
 
 /* I comandi di formato sono quadrati contigui. Il separatore è dentro il bordo del successivo. */
@@ -402,3 +396,49 @@
 :root .presenta-formati>.tbtn{box-sizing:border-box;flex:none;width:var(--tb-h);min-width:var(--tb-h);height:var(--tb-h);padding:0;margin:0}
 :root .presenta-formati>.tbtn+.tbtn{position:relative;margin:0}
 :root .presenta-formati>.tbtn+.tbtn::before{content:'';position:absolute;left:0;top:25%;height:50%;border-left:1px solid var(--line);pointer-events:none}
+
+/* Campi delle proprietà di slide, oggetti e controlli spostati in una bolla. */
+:is(.presenta-proprieta-foglio,.presenta-controlli-popup,.presenta-tipografia-popup){
+ --tb-h:var(--ctl-h,40px)}
+.presenta-riga-colore,.presenta-sfondo-comandi{
+ display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px var(--spazio-campi);min-width:0}
+#presentaPane .presenta-riga-colore>.presenta-campo{
+ display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:max-content;max-width:100%}
+.presenta-riga-colore .zaino-colore,.presenta-font-bubble .zaino-colore{
+ box-sizing:border-box;width:var(--campo-colore-larghezza,138px);height:var(--ctl-h);border:1px solid var(--line)}
+:is(.presenta-proprieta-foglio,.presenta-controlli-popup) .presenta-campo>select{
+ flex:none;box-sizing:border-box;height:var(--ctl-h);padding-block:0;min-width:0;max-width:100%;
+ font:400 var(--menu-field-fs,14px)/1.25 var(--font-text),sans-serif;text-transform:none;letter-spacing:normal}
+:is(.presenta-proprieta-foglio,.presenta-tipografia-popup,.presenta-controlli-popup,.presenta-font-bubble) .presenta-campo:has(>.campo-pixel){
+ display:flex;align-items:flex-start;flex-direction:column;width:max-content;max-width:100%}
+:is(.presenta-proprieta-foglio,.presenta-tipografia-popup,.presenta-controlli-popup,.presenta-font-bubble) .campo-pixel>input{
+ box-sizing:border-box;width:100%;height:var(--ctl-h);padding:0 var(--lato-numero);font:inherit}
+#presentaPane .presenta-sfondo-comandi{
+ height:auto;overflow:visible;gap:6px 8px}
+#presentaPane .presenta-sfondo-comandi .presenta-campo{width:136px}
+.presenta-sfondo-nome{max-width:min(240px,100%)}
+
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-colore{
+ display:flex;align-items:end;flex-wrap:wrap;width:auto;max-width:100%}
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-colore>.presenta-colori{
+ display:flex;flex:0 1 auto;flex-direction:column;align-items:start;gap:3px;width:max-content}
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-campione{
+ width:var(--campo-colore-larghezza,138px);max-width:100%;height:var(--ctl-h);font-size:var(--menu-field-fs)}
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-opacita{
+ flex:none;max-width:100%}
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-opacita .presenta-campo{
+ display:flex;flex-direction:column;align-items:start;gap:3px;height:auto;border:0;padding:0}
+:is(.presenta-navbar-gruppo,.presenta-navbar-bubble) .presenta-navbar-opacita .campo-pixel input{
+ width:100%;height:var(--ctl-h);padding:0 var(--lato-numero);font:inherit}
+
+@container (min-width:1350px){
+ .presenta-proprieta-foglio:not(.presenta-sezioni) .presenta-blocco-editor:has(>.presenta-colori){
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:end;column-gap:16px}
+ .presenta-blocco-editor:has(>.presenta-colori)>*{grid-column:1/-1}
+ .presenta-blocco-editor:has(>.presenta-colori)>.presenta-tipografia{grid-column:1;padding-bottom:0}
+ .presenta-blocco-editor:has(>.presenta-colori)>.presenta-colori{grid-column:2}
+}
+.presenta-font-bubble .presenta-campo>.campo-pixel>input,.presenta-font-bubble .tbtn.zaino-colore{
+ height:var(--tb-h);min-height:var(--tb-h)}
+
+.presenta-font-bubble>.tipo-scelta{align-self:center}

@@ -21,7 +21,7 @@
 .bcorpo :is(#noteHost,.note-host) .editor-preview :is(img,svg,video) { max-width:100%; }
 .blocco[data-tema-banco] { color:var(--ink); --campo-fondo:var(--bg); }
 .blettura { display:flex; flex:none; order:2; margin-left:auto; align-items:center; }
-.bhead .blettura .tbtn { padding-inline:.3rem; min-width:var(--tb-h); }
+.bhead .blettura .tbtn { height:var(--tb-h); padding-inline:.3rem; min-width:var(--tb-h); }
 .bhead .bdoc { order:1; }
 .bhead .bchiudi { margin-left:0; }
 .blettura svg,.lettura-pop svg,.presentazione-bar svg { width:1.2em; height:1.2em; }

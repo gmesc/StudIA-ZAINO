@@ -184,8 +184,9 @@ async function riordinaMiniature(da,a,dentro=false){
   await wait('document.querySelector("#presentaPane .presenta-aiuto").hidden');
   await click('Inserisci › Testo');await scrivi('Testo · Markdown e formule','La clorofilla cattura la luce. Formula: \\(x^2\\)');
   await frameVal('window.__privatoRicevuto=false;window.addEventListener("message",e=>{if(JSON.stringify(e.data).includes("NOTA_PRIVATA_UI"))window.__privatoRicevuto=true})');
+  await click('Appunti privati');
   await scrivi('Appunti del presentatore · privati','NOTA_PRIVATA_UI · Chiedere un esempio alla classe.');
-  await c.val('ZainoPresenta.flush()');await frameWait('document.querySelector(".presenta-slide")?.textContent.includes("clorofilla")');
+  await c.val('document.querySelector(".presenta-appunti").hidePopover();ZainoPresenta.flush()');await frameWait('document.querySelector(".presenta-slide")?.textContent.includes("clorofilla")');
   await frameWait('!!document.querySelector(".katex")');
   await cicloRighelli(1);
   await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');
@@ -203,6 +204,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await wait('ZainoPresenta.documento.stacks[0].slides[0].blocks.some(b=>b.type==="image")');await c.val('ZainoPresenta.flush()');
   await frameWait('document.querySelector("img")?.naturalWidth>0');await wait('document.querySelector(".presenta-mini img")?.naturalWidth>0');
   await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Nuovo colore dello sfondo');await click('yellow-100');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#fef9c3');
+  assert.deepEqual(await c.val(`(()=>{const b=document.querySelector('[aria-label="Nuovo colore dello sfondo"]');return [b.textContent,b.querySelector('.zaino-campione')?.style.backgroundColor]})()`),['yellow-100','rgb(254, 249, 195)']);
   const imageId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").id');
   const textId=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").id');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="image").style.box.x'),7);
@@ -289,8 +291,8 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return Math.abs(f.clientWidth-(p.clientWidth-24))<2 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima a tutta larghezza e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
   await click('Sfondo');
-  await c.val('document.querySelector(".presenta-personalizzato").scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-  assert(await c.val('(()=>{const r=document.querySelector(".presenta-personalizzato").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()'),'il «Nuovo colore» dello sfondo è visibile');
+  await c.val(`document.querySelector('[aria-label="Nuovo colore dello sfondo"]').scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
+  assert(await c.val(`(()=>{const r=document.querySelector('[aria-label="Nuovo colore dello sfondo"]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()`),'il «Nuovo colore» dello sfondo è visibile');
   const slotsShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-slot-visibili.png',Buffer.from(slotsShot.result.data,'base64'));
   await click('Nuovo colore dello sfondo');const paletteShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-colori-personali.png',Buffer.from(paletteShot.result.data,'base64'));await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await wait('!document.querySelector(".presenta-palette:popover-open")');
   await c.val(`BANCO.stato=${q(layoutProva)};bancoSalva();bancoDisegna()`);

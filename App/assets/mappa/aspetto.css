@@ -1,4 +1,4 @@
-#mappaPop{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 120px);overflow:auto}
+#mappaPop{box-sizing:border-box;width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 #mAspetto{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
 #mAspetto summary{font-weight:700;cursor:pointer;margin-bottom:8px}
 .mappa-preset{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
@@ -36,3 +36,10 @@
 .mappa-gruppo+.mappa-gruppo{border-inline-start:1px solid var(--line);padding-inline-start:12px}
 
 .mtela>#mappaSvg{background:inherit}
+
+#mappaPop .mappa-aspetto-campi{gap:14px}
+#mappaPop .mappa-aspetto-riga{row-gap:6px}
+#mappaPop .mappa-gruppo[data-gruppo=comune] .mappa-aspetto-riga{min-height:0}
+#mappaPop .mappa-sezione[data-sezione=font]{align-items:end}
+#mappaPop .mappa-aspetto-campi label>select{flex:none;padding-block:0;line-height:normal}
+#mappaPop .mriga>select{height:var(--ctl-h);font-size:var(--menu-field-fs)}

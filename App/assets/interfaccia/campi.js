@@ -59,7 +59,7 @@
   lab.append(misuraConUnita(input,'px'));return lab;
  }
  function misuraConUnita(input,simbolo){
-  input.setAttribute('aria-description',simbolo==='%'?'Percentuale':'Unità di misura: pixel');
+  input.setAttribute('aria-description',({'%':'Percentuale',px:'Unità di misura: pixel',s:'Unità di misura: secondi'})[simbolo]||simbolo);
   const campo=E('span',null,'campo-pixel'),unita=E('span',simbolo);
   unita.setAttribute('aria-hidden','true');marcaMisura(input);
   campo.style.setProperty('--larghezza-valore',Math.max(...testiNumero(input).map(t=>t.length))+'ch');
