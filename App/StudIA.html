@@ -2487,7 +2487,7 @@
   .set-tab[aria-selected="true"]{ color:var(--ink); background:color-mix(in srgb, var(--teal) 12%, var(--panel));
     box-shadow:inset 0 -3px 0 var(--teal-strong); }
   .set-pane[hidden]{ display:none; }
-  .setgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--spazio-campi); }
+  .setgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:var(--spazio-tra-gruppi); }
   .setgrid label{ display:flex; flex-direction:column; gap:.25rem; font-size:11px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); }
   .setgrid select{ width:100%; text-transform:none; letter-spacing:0; font-weight:400; height:var(--ctl-h); }
@@ -2521,13 +2521,13 @@
   .pa-body code{ font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:12px;
     background:var(--hover); padding:.1rem .3rem; }
   /* la riga d'esito: si legge dal colore prima che dal testo */
-  .pa-riga{ display:flex; gap:var(--spazio-campi); align-items:flex-start; border:1px solid var(--line); border-left-width:3px;
+  .pa-riga{ display:flex; gap:var(--spazio-tra-gruppi); align-items:flex-start; border:1px solid var(--line); border-left-width:3px;
     padding:.65rem .8rem; margin:0 0 .8rem; font-size:13px; line-height:1.55; }
   .pa-riga.ok{ border-left-color:var(--teal-strong); background:color-mix(in srgb, var(--teal) 8%, var(--panel)); }
   .pa-riga.warn{ border-left-color:var(--yellow-strong); background:color-mix(in srgb, var(--yellow) 14%, var(--panel)); }
   .pa-riga.info{ border-left-color:var(--blue-strong); background:color-mix(in srgb, var(--blue) 8%, var(--panel)); }
   .pa-riga .pa-ico{ flex:0 0 auto; font-family:var(--emoji-font),sans-serif; }
-  .pa-cmd{ display:flex; gap:var(--spazio-campi); align-items:center; flex-wrap:wrap; }
+  .pa-cmd{ display:flex; gap:var(--spazio-tra-gruppi); align-items:center; flex-wrap:wrap; }
   .pa-key{ display:flex; flex-direction:column; gap:.3rem; font-size:11px; text-transform:uppercase;
     letter-spacing:.1em; font-weight:700; color:var(--muted); margin:.9rem 0 0; }
   /* Il campo non ha una famiglia sua: fra i token non c'è un monospaziato, e la dichiarazione che
@@ -2741,7 +2741,7 @@
   /* la testata dei crediti: chi siamo, e i due bottoni che servono davvero */
   .cred-top{ padding:.9rem 1.1rem; border-bottom:1px solid var(--line); font-size:12px; line-height:1.6; }
   .cred-top b{ font-size:13px; }
-  .cred-azioni{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); align-items:center; margin-top:.6rem; }
+  .cred-azioni{ display:flex; flex-wrap:wrap; gap:var(--spazio-tra-gruppi); align-items:center; margin-top:.6rem; }
   .cred-cerca{ flex:1 1 220px; min-width:180px; }
   /* gli obblighi: la parte che si legge prima di ridistribuire */
   .cred-obb{ margin:0; padding:.2rem 0 .6rem; list-style:none; }
@@ -2827,7 +2827,7 @@
   .setrow:not(:empty), .set-dash{ width:fit-content; max-width:100%;
     background:var(--hover); border:1px solid var(--line-weak); }
   .set-sec-h{ font-size:11px; text-transform:uppercase; letter-spacing:.16em; color:var(--muted); font-weight:700; margin:.1rem 0 .8rem; }
-  .keyrow{ display:flex; align-items:center; gap:var(--spazio-campi); padding:.55rem 0; border-bottom:1px solid var(--line-weak); }
+  .keyrow{ display:flex; align-items:center; gap:var(--spazio-tra-gruppi); padding:.55rem 0; border-bottom:1px solid var(--line-weak); }
   .keyrow:last-child{ border-bottom:0; }
   .keyrow .kr-dot{ width:9px; height:9px; border-radius:50%; background:var(--line); flex:0 0 auto; }
   .keyrow.set .kr-dot{ background:var(--teal-strong); }
@@ -2839,7 +2839,7 @@
      due bottoni di una riga di chiave. Adesso sono `.tbtn` (+ `.acc` quello che
      salva) e le classi `kr-*` restano solo come appiglio per il JS. */
   .set-note{ font-size:11px; color:var(--muted); margin-top:.9rem; line-height:1.55; }
-  .vaultrow{ display:flex; align-items:center; gap:var(--spazio-campi); }
+  .vaultrow{ display:flex; align-items:center; gap:var(--spazio-tra-gruppi); }
   .vaultrow .vr-path{ flex:1; min-width:0; font-size:12px; color:var(--ink); background:var(--hover); border:1px solid var(--line);
     padding:.5rem .6rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; direction:rtl; text-align:left; }
   .vaultrow .tbtn{ flex:0 0 auto; }
@@ -2992,7 +2992,7 @@
   #composer .nome, #composer th, .wz-body code, .wz-body button, .wz-body label.f{ hyphens:none; -webkit-hyphens:none; }
   #composer{ position:fixed; inset:0; z-index:240; background:var(--bg); display:flex; flex-direction:column; overflow:hidden; }
   #composer[hidden]{ display:none!important; }
-  .cmp-top{ display:flex; flex-wrap:wrap; gap:var(--spazio-campi); align-items:center; padding:.5rem 1.1rem;
+  .cmp-top{ display:flex; flex-wrap:wrap; gap:var(--spazio-tra-gruppi); align-items:center; padding:.5rem 1.1rem;
     border-bottom:1px solid var(--line); background:var(--bg); flex:0 0 auto; }
   .cmp-top .tbtn{ white-space:nowrap; }
   .cmp-brand{ display:flex; align-items:baseline; gap:.5rem; margin-right:auto; min-width:0; }

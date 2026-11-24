@@ -100,7 +100,7 @@ body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,sel
 
 /* Nell'editor di stile la riga può andare a capo; ogni campo conserva la sua misura. */
 #presentaPane .navbar-impostazioni{
- --tb-h:var(--ctl-h,40px);--nb-gap:var(--spazio-campi,4px);
+ --tb-h:var(--ctl-h,40px);--nb-gap:var(--spazio-campi,0px);
  display:flex;flex-flow:row wrap;align-items:flex-start;gap:18px 20px;min-width:0}
 #presentaPane .navbar-impostazioni .presenta-navbar-gruppo{
  margin:0;padding:0;min-width:0;max-width:100%;border:0}
@@ -115,7 +115,7 @@ body[data-demo=slide] #presentaPane .presenta-colori .presenta-bar :is(input,sel
 #presentaPane .navbar-impostazioni .presenta-navbar-opzioni{
  display:flex;flex-flow:row wrap;align-items:flex-end;gap:8px var(--nb-gap);padding:0;max-width:100%}
 #presentaPane .navbar-impostazioni [data-gruppo=colori] .presenta-navbar-opzioni{
- display:grid;grid-template-columns:repeat(3,max-content);align-items:end}
+ display:grid;grid-template-columns:repeat(3,max-content);column-gap:12px;align-items:end}
 #presentaPane .navbar-impostazioni .presenta-navbar-stati{grid-column:1/-1;justify-self:start;display:flex;align-items:center;flex-wrap:nowrap;gap:0;height:var(--tb-h);padding:0;margin:0}
 #presentaPane .navbar-impostazioni :is(.presenta-navbar-stati>.tbtn,[data-gruppo=separatori] .presenta-navbar-opzioni>.tbtn){box-sizing:border-box;width:150px;height:var(--tb-h);padding-inline:4px;white-space:nowrap;margin:0}
 #presentaPane .navbar-impostazioni [data-gruppo=separatori] .presenta-navbar-opzioni{flex-direction:column;align-items:flex-start}

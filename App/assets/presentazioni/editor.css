@@ -307,7 +307,7 @@
 .presenta-navbar-grafica .presenta-aspetto-campi .presenta-campo{max-width:192px}
 .presenta-navbar-colore .presenta-altri{flex:none;padding:0;width:var(--tb-h);justify-content:center}
 .presenta-navbar-colore .presenta-altri[hidden]{display:none}
-.presenta-aspetto-azioni{flex-wrap:nowrap;gap:var(--spazio-campi);justify-content:flex-start;padding:0}
+.presenta-aspetto-azioni{flex-wrap:nowrap;gap:var(--spazio-tra-gruppi);justify-content:flex-start;padding:0}
 .presenta-aspetto-azioni>.tbtn{flex:none;white-space:nowrap}
 .presenta-bianco-nero.tbtn{border:0;padding-inline:var(--tb-pad-x)}
 .presenta-bianco-nero.tbtn:hover{background:var(--hover)}
@@ -330,7 +330,7 @@
 .presenta-navbar-gruppo{min-width:0}
 .presenta-navbar-gruppo>summary{cursor:pointer;display:inline-flex;max-width:100%;text-align:left;white-space:normal;justify-content:flex-start}
 .presenta-navbar-gruppo>summary>.ui-icon{flex:none}
-.presenta-navbar-opzioni{display:flex;flex-direction:column;gap:var(--spazio-campi);padding:4px 0 0 32px}
+.presenta-navbar-opzioni{display:flex;flex-direction:column;gap:var(--spazio-tra-gruppi);padding:4px 0 0 32px}
 .presenta-navbar-opzioni>.tbtn{align-self:flex-start}
 .presenta-navbar-opzioni .presenta-aspetto-campi{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
 .presenta-navbar-gruppo[open]{padding-bottom:8px}
@@ -373,7 +373,7 @@
 .presenta-navbar-bubble-titolo strong{font-weight:600;line-height:1.3}
 .presenta-navbar-bubble .presenta-navbar-grafica{display:block}
 .presenta-navbar-bubble .presenta-navbar-palette{width:100%;max-height:none;overflow:auto}
-.presenta-navbar-bubble .presenta-navbar-opzioni{padding:0;gap:var(--spazio-campi)}
+.presenta-navbar-bubble .presenta-navbar-opzioni{padding:0;gap:var(--spazio-tra-gruppi)}
 .presenta-navbar-bubble .presenta-navbar-stati{order:2;gap:0;margin:0;flex-wrap:wrap}
 .presenta-navbar-bubble>[aria-label="Tutti i comandi"]{margin-top:8px}
 .presenta-navbar-dock{position:static;max-width:100%;box-shadow:none;flex:none}

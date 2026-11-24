@@ -586,7 +586,20 @@
    return field;}
   function colore(parent,nome,key,prop='color',{opacita,senza,aiuto='Il colore segue il testo di questi step.'}={}){
    const row=E('div',null,'presenta-navbar-colore'),val=key==='text'?block.style?.color:prop?g[key][prop]:g[key],alpha=opacita?(opacita[1]?g[opacita[0]][opacita[1]]:g[opacita[0]]):1;
-   function scegli(v){menuAperto?.hidePopover();if(key==='text'){const b=corrente(),style={...b.style,navbar:M.graficaNavbar(b.style?.navbar)};if(v)style.color=v;else delete style.color;cambiaBlocco(b.id,{style});}else modificaGrafica(g=>{if(prop)g[key][prop]=v;else g[key]=v;if(opacita){const [k,p]=opacita;if((p?g[k][p]:g[k])===0){if(p)g[k][p]=1;else g[k]=1;}if(senza==='Senza bordo'&&!g.border.width)g.border.width=1;}});aggiorna();}
+   const origine=g.independentColors||key==='text'?'Dalla slide':key==='activeBackground'?'Dal bordo':key==='activeTextColor'?'Da non selezionati':'Dal testo';
+   const guida=g.independentColors?'Il colore automatico si adatta allo sfondo della slide.':aiuto;
+   const etichetta=a=>a===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):origine;
+   function scegli(v){
+    menuAperto?.hidePopover();
+    const b=corrente(),navbar=M.separaColoriNavbar(b.style||{}),style={...b.style,navbar};
+    if(key==='text'){if(v)style.color=v;else delete style.color;}
+    else{
+     if(prop)navbar[key][prop]=v;else navbar[key]=v;
+     if(opacita){const [k,p]=opacita;if((p?navbar[k][p]:navbar[k])===0){if(p)navbar[k][p]=1;else navbar[k]=1;}}
+     if(senza==='Senza bordo'&&!navbar.border.width)navbar.border.width=1;
+    }
+    cambiaBlocco(b.id,{style});aggiorna();
+   }
    const scelta=E('div',null,'presenta-campo presenta-colori'),campione=b(nome,null,()=>{
     // Il campione senza colore spegne bordo o riempimento tramite la loro opacità.
     const senzaFn=senza?()=>{menuAperto?.hidePopover();modificaGrafica(g=>{const [k,p]=opacita;if(p)g[k][p]=0;else g[k]=0;});aggiorna();}:null;
@@ -594,8 +607,8 @@
     // La palette resta nello stesso riquadro libero: non deve coprire la navbar.
     if(rapido){const aperta=box.querySelector('.presenta-navbar-palette');aperta?.remove();if(!aperta){contenuto.classList.add('presenta-navbar-palette');row.after(contenuto);contenuto.scrollIntoView({block:'nearest'});}return;}
     const r=campione.getBoundingClientRect();popup('presenta-palette presenta-navbar-palette',contenuto,r.left,r.bottom+4);
-   }),sw=E('i',null,'presenta-campione');sw.style.background=alpha===0?'transparent':val||'transparent';campione.classList.add('presenta-navbar-campione');if(inTuning){campione.classList.add('zaino-colore');sw.classList.add('zaino-campione');}campione.setAttribute('aria-haspopup',rapido?'true':'dialog');campione.title=nome+' · '+(val||aiuto);campione.replaceChildren(sw,E('span',alpha===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):'Dal tema'));scelta.append(E('span',inTuning?(nomiBrevi[key]||(block.variant==='progress'?'Linea':'Bordo')):nome),campione);row.append(scelta);
-   if(opacita){const [k,p,label]=opacita,range=E('div',null,'presenta-navbar-opacita');range.append(numero(label,k,p,0,100,v=>{sw.style.background=v===0?'transparent':val||'transparent';campione.querySelector('span').textContent=v===0?(senza==='Senza bordo'?'Senza bordo':'Trasparente'):val?C.etichetta(val):'Dal tema';}));row.append(range);}parent.append(row);
+   }),sw=E('i',null,'presenta-campione');sw.style.background=alpha===0?'transparent':val||'transparent';campione.classList.add('presenta-navbar-campione');if(inTuning){campione.classList.add('zaino-colore');sw.classList.add('zaino-campione');}campione.setAttribute('aria-haspopup',rapido?'true':'dialog');campione.title=nome+' · '+(val||guida);campione.replaceChildren(sw,E('span',etichetta(alpha)));scelta.append(E('span',inTuning?(nomiBrevi[key]||(block.variant==='progress'?'Linea':'Bordo')):nome),campione);row.append(scelta);
+   if(opacita){const [k,p,label]=opacita,range=E('div',null,'presenta-navbar-opacita');range.append(numero(label,k,p,0,100,v=>{sw.style.background=v===0?'transparent':val||'transparent';campione.querySelector('span').textContent=etichetta(v);}));row.append(range);}parent.append(row);
   }
   const colori=gruppo('Colori degli step','colori'),stati=E('div',null,'tbar presenta-navbar-stati');stati.setAttribute('role','group');stati.setAttribute('aria-label','Aspetto degli step');
   for(const [key,nome]of [['normal','Non selezionati'],['selected','Selezionato']]){const bt=b(nome,null,()=>{statoColoriNavbar=key;aggiorna(nome);});bt.setAttribute('aria-pressed',String(statoColoriNavbar===key));if(stati.children.length)stati.append(E('span',null,'tbsep'));stati.append(bt);}colori.append(stati);

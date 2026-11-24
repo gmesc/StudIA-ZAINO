@@ -5,7 +5,7 @@
 .stili-campione{margin-block:12px;border:1px solid var(--line);max-height:200px;overflow:auto}
 .stili-campione svg{display:block;width:100%;height:155px}
 .stili-community output{display:block;margin-block:8px}
-.stili-metadati{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--spazio-campi)}
-.stili-azioni{display:flex;flex-wrap:wrap;gap:var(--spazio-campi)}
+.stili-metadati{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--spazio-tra-gruppi)}
+.stili-azioni{display:flex;flex-wrap:wrap;gap:var(--spazio-tra-gruppi)}
 .stili-community .tbtn:not(.zaino-modale-barra>.tbtn){width:auto;padding-inline:8px}/* non la x e la spunta in alto a destra: quelle sono della barra di tutte le finestre */
 .stili-community [hidden]{display:none}

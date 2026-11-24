@@ -19,6 +19,26 @@ op({tipo:'inserisciComune',type:'navbar'});op({tipo:'aggiungiSlide',direzione:'d
 const n=d.stacks[0].slides[0].blocks[0],patch=S.bloccoNavbar({...n,scope:'main'},sentiero.stile);assert.deepEqual(n.style.box,patch.style.box);assert.equal(patch.id,n.id);assert.equal(patch.scope,'main');
 op({tipo:'blocco',blockId:n.id,block:patch});assert(M.posizioni(d).every(p=>p.slide.blocks[0].style.navbar.markerSize===36));
 const nav=S.navbar(patch);leggi(JSON.stringify({...sentiero,stile:nav}),'navbar');assert.deepEqual(S.bloccoNavbar(patch,nav),patch);
+// La prima tinta esplicita separa i canali conservando le tinte storiche già visibili.
+const storico={color:'#113355',navbar:{activeTextColor:'#557799'}};
+const separati=M.separaColoriNavbar(storico);
+for(const k of ['line','border','background','separator'])assert.equal(separati[k].color,storico.color);
+assert.equal(separati.activeGraphicColor,'#557799');
+assert.equal(separati.activeBackground.color,'#557799');
+assert.deepEqual(M.separaColoriNavbar({color:'#ff0000',navbar:separati}),separati);
+const automatici=M.separaColoriNavbar({});
+for(const contrasto of ['#16181d','#fbfbfa']){
+ const css=M.graficaNavbarCSS({...automatici,activeTextColor:'#2244ff'},'#cc0011',contrasto);
+ for(const parte of ['border-color','bg-color','active-graphic','active-bg-color','line-color','separator-color'])
+  assert(css.includes('--nav-'+parte+':'+contrasto+';'),parte+' conserva il contrasto della slide');
+ assert(css.includes('--nav-active-text:#2244ff;'));
+}
+const modificato={...nav,grafica:separati},vColori=S.versione('navbar',modificato);
+assert.equal(vColori,3);
+assert.deepEqual(leggi(JSON.stringify({...sentiero,versione:vColori,stile:modificato}),'navbar').stile,modificato);
+const dColori=M.applica(d,{tipo:'blocco',slideId:sid,blockId:patch.id,block:S.bloccoNavbar(patch,modificato)});
+assert.equal(dColori.schemaVersion,6);
+assert(require('../lib/validate').validatePresentazione(dColori).ok);
 op({tipo:'stilePresentazione',community:true,tema:{...ardesia.stile,nome:ardesia.nome}});
 assert.equal(M.sfondoSlide(d,d.stacks[0].slides[0]).background,ardesia.stile.sfondo);assert.equal(M.sfondoSlide(d,d.stacks[1].slides[0]).backgroundPattern,'cotone');
 op({tipo:'stilePresentazione',community:true,tutte:true,tema:{...ardesia.stile,nome:ardesia.nome}});

@@ -10,7 +10,8 @@
     "versione": {
       "enum": [
         1,
-        2
+        2,
+        3
       ]
     },
     "tipo": {
@@ -100,80 +101,108 @@
     },
     {
       "if": {
-        "anyOf": [
-          {
+        "properties": {
+          "tipo": {
+            "const": "navbar"
+          },
+          "stile": {
+            "required": [
+              "grafica"
+            ],
             "properties": {
-              "tipo": {
-                "const": "mappa"
-              },
-              "stile": {
-                "anyOf": [
-                  {
-                    "required": [
-                      "pesoNodo"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "interlineaNodo"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "allineamentoNodo"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "pesoLink"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "spessoreLink"
-                    ]
-                  },
-                  {
-                    "required": [
-                      "testoLink"
-                    ]
-                  }
+              "grafica": {
+                "required": [
+                  "independentColors"
                 ]
               }
             }
-          },
-          {
-            "properties": {
-              "tipo": {
-                "const": "navbar"
-              },
-              "stile": {
-                "required": [
-                  "grafica"
-                ],
-                "properties": {
-                  "grafica": {
-                    "required": [
-                      "stepExtra"
-                    ]
-                  }
-                }
-              }
-            }
           }
-        ]
+        }
       },
       "then": {
         "properties": {
           "versione": {
-            "const": 2
+            "const": 3
           }
         }
       },
       "else": {
-        "properties": {
-          "versione": {
-            "const": 1
+        "if": {
+          "anyOf": [
+            {
+              "properties": {
+                "tipo": {
+                  "const": "mappa"
+                },
+                "stile": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "pesoNodo"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "interlineaNodo"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "allineamentoNodo"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "pesoLink"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "spessoreLink"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "testoLink"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "properties": {
+                "tipo": {
+                  "const": "navbar"
+                },
+                "stile": {
+                  "required": [
+                    "grafica"
+                  ],
+                  "properties": {
+                    "grafica": {
+                      "required": [
+                        "stepExtra"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "then": {
+          "properties": {
+            "versione": {
+              "const": 2
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "versione": {
+              "const": 1
+            }
           }
         }
       }
@@ -735,6 +764,9 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 960
+            },
+            "independentColors": {
+              "const": true
             }
           }
         },

@@ -18,7 +18,7 @@
 .zaino-palette:popover-open{display:block}
 /* Il corpo del menu (ZainoPalette.contenuto): nel popover di `apri` e nella bolla della navbar di PRESENTA. */
 .zaino-palette-corpo{display:flex;flex-direction:column;gap:8px}
-.zaino-palette-azioni{gap:var(--spazio-campi)}
+.zaino-palette-azioni{gap:var(--spazio-tra-gruppi)}
 
 .zaino-palette-corpo .tbar{position:static;inset:auto;flex:none;display:flex;flex-wrap:wrap;padding:0;border:0;background:transparent;}
 .zaino-palette-corpo .tbtn{font-family:var(--font-ui,Arial);font-size:12px;cursor:pointer;color:var(--ink);background:transparent;}

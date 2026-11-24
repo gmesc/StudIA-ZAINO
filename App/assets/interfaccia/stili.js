@@ -32,6 +32,7 @@
   return {...b,style,variant:s.variant||'steps',orientation:s.orientation||'horizontal',activeZoom:s.activeZoom??1};
  }
  function versione(tipo,stile){
+  if(tipo==='navbar'&&stile?.grafica?.independentColors)return 3;
   if(tipo==='navbar'&&stile?.grafica?.stepExtra)return 2;
   return tipo==='mappa'&&['pesoNodo','interlineaNodo','allineamentoNodo','pesoLink','spessoreLink','testoLink'].some(k=>Object.hasOwn(stile||{},k))?2:1;}
  return {versione,mappa,vista,slide,slideCompleta,navbar,bloccoNavbar};

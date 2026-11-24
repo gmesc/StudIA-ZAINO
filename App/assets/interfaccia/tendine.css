@@ -1,7 +1,7 @@
 /* Il rientro delle tendine è un token dell’interfaccia, come quello dei campi
  * numerici: prevale sui padding locali di barre, modali e singoli editor. */
 /* Distanza tra i controlli che regolano la stessa funzione, anche quando vanno a capo. */
-:root{--spazio-campi:4px;--menu-pad-x:4px;--menu-gap:2px;--menu-larghezza-max:24ch;--menu-field-fs:14px;
+:root{--spazio-campi:0px;--spazio-tra-gruppi:4px;--menu-pad-x:4px;--menu-gap:2px;--menu-larghezza-max:24ch;--menu-field-fs:14px;
  /* ⚠️ UN SOLO CHEVRON in tutta ZAINO (decisione dell'utente, 18 novembre 2026: «Uno solo ovunque»).
     Tutto ciò che apre un menu o una tendina porta questo: l'icona Lucide «chevron-down» di UiIcone
     (griglia 24, tratto 1,75), 10 px, nel colore --muted del tema. ⚠️ 10 e non 12: l'utente l'ha
