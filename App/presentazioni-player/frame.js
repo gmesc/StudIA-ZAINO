@@ -4,7 +4,7 @@
  const pubblico=window.top===window&&!!window.presentaPubblico,root=document.querySelector('.reveal');
  let testi={},clip=null,clipGiro=0,intervalloClip={start:0,end:0};
  const scrittura=PresentaScrittura({invia,metadati:()=>({...modificaFoglio,testi}),pronto:()=>!modificaFoglio?.soloStile&&!pubblico&&pronto&&!modificaFoglio?.bloccato,seleziona:b=>{termina(true);selezione({...modificaFoglio,selezionato:b.dataset.blockId});invia('seleziona',{blockId:b.dataset.blockId});},bubble:aggiornaBubble});
- let animazioni=null,navbar=null,sfondo=null,frecce=null,richiestaFonte=null,menuFonte=null,mediaSospesi=[];
+ let clipSfondi=null,animazioni=null,navbar=null,sfondo=null,frecce=null,richiestaFonte=null,menuFonte=null,mediaSospesi=[];
  const fonte=pubblico?PresentaFonte.crea({
   leggi:async o=>{
    const r=await conferma();if(o!==richiestaFonte)return {ok:false,error:'Apertura annullata.'};
@@ -46,6 +46,7 @@
   else{deck.configure(config);deck.sync();}
   // Anche un salvataggio o una ricompilazione dell'editor conserva il playback.
   if(!sfondo||sfondo.firma!==root.querySelector('.presenta-sfondo-template')?.innerHTML){sfondo?.destroy();sfondo=PresentaNavigazione.sfondoComune(deck,root,{passivo:()=>!pubblico&&!prova,errore:error=>invia('errore',{error})});}
+  if(!clipSfondi)clipSfondi=PresentaNavigazione.collegaClipSfondi(deck,root,()=>!pubblico&&!prova);else clipSfondi.aggiorna();
   await document.fonts.ready;pronto=true;root.dataset.pronto='true';deck.slide(o.posizione?.h||0,o.posizione?.v||0,o.posizione?.fragmentIndex??-1);deck.layout();silenzia();sfondo?.aggiorna?.();
   if(!navbar)navbar=PresentaNavigazione.navbar(deck,root,{attiva:()=>pubblico||prova||!!modificaFoglio?.pulita});else navbar.aggiorna();
   if(pubblico){if(!frecce)frecce=PresentaNavigazione.frecce(deck,root,{esegui:comando});else frecce.aggiorna();}
@@ -187,11 +188,11 @@
    const o=e.data;if(canale&&o.presenta!==canale)return;
    if(o.tipo==='apriClip'&&['audio','video'].includes(o.mediaType)&&/^presenta:\/\//.test(o.src)){
     canale=o.presenta;root.hidden=true;clipGiro++;clip?.pause();clip?.remove();clip=document.createElement(o.mediaType);clip.controls=true;clip.className='presenta-clip';clip.preload='metadata';clip.src=o.src;document.body.append(clip);
-    clip.addEventListener('loadedmetadata',()=>invia('durataClip',{duration:clip.duration}));clip.addEventListener('error',()=>invia('errore',{error:'Impossibile riprodurre questo media. Verifica file e codec.'}));clip.addEventListener('timeupdate',()=>{if(intervalloClip.end&&clip.currentTime>=intervalloClip.end)clip.pause();});
+    clip.addEventListener('loadedmetadata',()=>invia('durataClip',{duration:clip.duration}));clip.addEventListener('error',()=>invia('errore',{error:'Impossibile riprodurre questo media. Verifica file e codec.'}));clip.addEventListener('timeupdate',()=>{if(!intervalloClip.mode&&intervalloClip.end&&clip.currentTime>=intervalloClip.end)clip.pause();});
    }
-   else if(o.tipo==='intervalloClip'&&clip&&Number.isFinite(o.start)&&Number.isFinite(o.end)&&o.start>=0&&o.end>o.start&&o.end<=clip.duration){clipGiro++;clip.pause();intervalloClip={start:o.start,end:o.end};clip.currentTime=o.start;}
+   else if(o.tipo==='intervalloClip'&&clip&&Number.isFinite(o.start)&&Number.isFinite(o.end)&&o.start>=0&&o.end>o.start&&o.end<=clip.duration){clipGiro++;clip.pause();intervalloClip={start:o.start,end:o.end,...(o.clip||{})};PresentaNavigazione.configuraClip(clip,o.clip||null);clip.currentTime=o.start;}
    else if(o.tipo==='riproduciClip'&&clip){const n=++clipGiro,media=clip;media.currentTime=intervalloClip.start;media.play().catch(e=>{if(n===clipGiro&&clip===media)invia('errore',{error:e.message});});}
-   else if(o.tipo==='pausaClip'&&clip){clipGiro++;clip.pause();}
+   else if(o.tipo==='pausaClip'&&clip){clipGiro++;clip.pause();if(intervalloClip.mode)PresentaNavigazione.configuraClip(clip,intervalloClip)?.ferma();}
    else if(o.tipo==='quadro')esegui(()=>aggiorna({...o,canale:o.presenta}));
    else if(o.tipo==='guide'){if(modificaFoglio){modificaFoglio.griglia=[0,2,3,4].includes(o.griglia)?o.griglia:0;modificaFoglio.magnetiche=!!o.magnetiche;modificaFoglio.passoFrecce=PresentaModello.passoFrecce(o.passoFrecce);disegnaGuide();}}
    else if(o.tipo==='geometriaApplicata'){
@@ -225,5 +226,5 @@
  root.addEventListener('play',e=>{if(!pubblico&&!prova){e.target.pause();e.target.muted=true;}},true);
  root.addEventListener('input',segnalaIngombro);root.addEventListener('load',segnalaIngombro,true);
  new ResizeObserver(()=>{if(pronto){deck.layout();segnalaIngombro();aggiornaBubble(elementi().find(b=>b.dataset.blockId===modificaFoglio?.selezionato));}}).observe(root);
- window.addEventListener('pagehide',()=>{animazioni?.destroy();navbar?.destroy();sfondo?.destroy();frecce?.destroy();pronto=false;for(const m of root.querySelectorAll('audio,video'))m.pause();deck?.destroy();});
+ window.addEventListener('pagehide',()=>{clipSfondi?.destroy();animazioni?.destroy();navbar?.destroy();sfondo?.destroy();frecce?.destroy();pronto=false;for(const m of root.querySelectorAll('audio,video'))m.pause();deck?.destroy();});
 })();

@@ -125,8 +125,9 @@ async function riordinaMiniature(da,a,dentro=false){
   {await click('PRESENTAZIONE');const m=await c.val(`({voci:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.getAttribute('aria-label')),testi:[...document.querySelectorAll('#presentaPane .presenta-voci-menu button')].map(b=>b.textContent.trim().toLowerCase()),barra:[...document.querySelectorAll('#presentaPane .presenta-bar > *')].map(e=>(e.getAttribute('aria-label')||e.textContent).trim()),play:!!document.querySelector('.bhead [aria-label="Presenta le slide a schermo intero"]')})`);
    assert.deepEqual(m.voci,['Nuova','Rinomina','Salva','Esporta HTML','Elimina','Chiudi'],'voci del menu Documento');assert(m.testi.every(t=>!/presentazione/.test(t)),'nessuna voce ripete «presentazione»: '+JSON.stringify(m.testi));
    assert(!m.barra.some(n=>/^presenta\b/i.test(n)),'il bottone «Presenta» non sta più nella barra: '+JSON.stringify(m.barra));assert(m.play,'resta il play dell’intestazione del banco');await c.val('document.querySelector("#presentaPane .presenta-voci-menu").closest("[popover]").hidePopover()');}
+  const precedente=await c.val('ZainoPresenta.documento?.id');
   await click('Nuova');await wait('document.getElementById("uiModal").hasAttribute("open")');
-  await c.val(`document.getElementById('umInput').value='Lezione della foglia';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento');id=await c.val('ZainoPresenta.documento.id');
+  await c.val(`document.getElementById('umInput').value='Lezione della foglia';document.getElementById('umOk').click()`);await wait('!!ZainoPresenta.documento&&ZainoPresenta.documento.id!=='+q(precedente));id=await c.val('ZainoPresenta.documento.id');
   await scrivi('Titolo della slide','Una foglia al sole');
   await c.val(`document.querySelector('.presenta-stato').click();bancoAttivaBlocco('A')`);
   assert(await c.val(`(()=>{const b=document.querySelector('.presenta-slide-mini[aria-pressed="true"]'),s=getComputedStyle(b);return s.outlineStyle==='none'&&s.backgroundColor!=='rgba(0, 0, 0, 0)';})()`),'miniatura selezionata: solo highlight, senza cornice verde');
@@ -261,20 +262,31 @@ async function riordinaMiniature(da,a,dentro=false){
   const gifId=await c.val(`(()=>{const r=window.vault.album.salva('biologia',{origine:'foto',materiale:'sfondo.gif',didascalia:'Sfondo animato',dati:'data:image/gif;base64,${Fsfondo.gif.toString('base64')}'});fotoAggiorna();return r.voce.id;})()`);if(!albumPrima.has(gifId))albumProva.add(gifId);
   const videoDir=path.join(v,'Zaini/biologia/MATERIALI/Video');fs.mkdirSync(videoDir,{recursive:true});const videoFile=path.join(videoDir,'04 Sfondo.webm');materialiProva.set(videoFile,fs.existsSync(videoFile)?fs.readFileSync(videoFile):null);fs.writeFileSync(videoFile,Fsfondo.video);
   const blocchiPrimaSfondo=await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks');
-  const scegliSfondo=async(tipo,label)=>{const prima=await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia?.assetId');await click(tipo);await wait('!!document.querySelector(".presenta-materiali[open]")');await c.clicca('.presenta-materiali [aria-label='+q(label)+']');await wait('!!ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia&&ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId!=='+q(prima));};
-  await scegliSfondo('Immagine/GIF di sfondo','Immagine · Foglia sintetica');
+  const scegliSfondo=async(label)=>{
+   const prima=await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia?.assetId');
+   await click('Album dello zaino');await wait('!!document.querySelector(".presenta-album-sfondi[open]")');
+   await c.clicca('.presenta-album-sfondi [aria-label='+q(label)+']');
+   await wait('!!document.querySelector(".presenta-album-vista img,.presenta-album-vista video")');
+   await c.clicca('.presenta-album-sfondi [aria-label="Usa come sfondo"]');
+   await wait('!!ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia&&ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId!=='+q(prima));
+  };
+  await scegliSfondo('Immagine · Foglia sintetica');
   await frameWait(`!!document.querySelector('section.present[data-background-image^="presenta://"]')&&getComputedStyle(document.querySelector('section.present>.presenta-slide')).backgroundColor==='rgba(0, 0, 0, 0)'`);
   await frameWait(`(()=>{const s=document.querySelector('.slide-background.present .slide-background-content');return !!s&&getComputedStyle(s).backgroundImage.includes('presenta://');})()`);
   assert.deepEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks'),blocchiPrimaSfondo);
   await c.val(`(()=>{const e=document.querySelector('[aria-label="Visualizzazione sfondo"]');e.value='contain';e.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   await frameWait(`document.querySelector('section.present').dataset.backgroundSize==='contain'`);fs.writeFileSync('/private/tmp/presenta-sfondo-immagine.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-  await scegliSfondo('Immagine/GIF di sfondo','Immagine · Sfondo animato');await c.val('ZainoPresenta.flush()');
+  await scegliSfondo('Immagine · Sfondo animato');await c.val('ZainoPresenta.flush()');
   const gifAsset=await c.val('ZainoPresenta.documento.assets[ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.assetId]');assert.equal(gifAsset.mimeType,'image/gif');assert.deepEqual(fs.readFileSync(path.join(P.directory(v,'biologia',id),gifAsset.path)),Fsfondo.gif,'GIF originale conservata senza conversione in immagine statica');
   await frameWait(`(()=>{const el=document.querySelector('section.present');return el.dataset.backgroundImage?.endsWith('.gif')&&document.querySelector('.slide-background.present .slide-background-content').style.backgroundImage.includes('.gif');})()`);
-  await scegliSfondo('Video di sfondo','Video · 04 Sfondo.webm');
+  await scegliSfondo('Video · 04 Sfondo.webm');
   await frameWait(`(()=>{const m=document.querySelector('.slide-background.present video');return !!m&&m.readyState>=2&&m.paused&&m.muted&&m.loop;})()`);
   await click('Audio dello sfondo');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.muted'),false);await click('Audio dello sfondo');
-  await click('Ripeti video di sfondo');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.loop'),false);await click('Ripeti video di sfondo');
+  await click('Modifica tratto video');await wait('!!document.querySelector(".presenta-clip-dialog .presenta-clip-sfondo")');
+  await c.val(`(()=>{const e=document.querySelector('.presenta-clip-dialog [aria-label="Riproduzione"]');e.value='bounce';e.dispatchEvent(new Event('change'));})()`);
+  await c.clicca('.presenta-clip-dialog [aria-label="Applica tratto video"]');await wait('ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia.clip?.mode==="bounce"');
+  assert.equal(await c.val('ZainoPresenta.documento.schemaVersion'),7);await click('Annulla nella presentazione');
+
   await c.val('document.querySelector(".presenta-sfondo-comandi").scrollIntoView({block:"center",behavior:"instant"})');fs.writeFileSync('/private/tmp/presenta-sfondo-video.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));{const prova=await c.val(`(()=>{const e=document.querySelector('.presenta-sfondo-comandi [aria-label="Prova sfondo"]');return e&&{visibile:e.textContent.trim(),etichetta:e.getAttribute('aria-label'),titolo:e.title};})()`);
   assert(prova,'il bottone di prova dello sfondo c’è');assert.equal(prova.visibile,'Prova','il testo A SCHERMO del bottone è «Prova», non «Prova sfondo»');
   assert.equal(prova.etichetta,'Prova sfondo','il nome accessibile dice che cosa prova, per chi non vede il contesto');assert.equal(prova.titolo,'Prova sfondo');}
@@ -295,7 +307,7 @@ async function riordinaMiniature(da,a,dentro=false){
   await click('Alto destra');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="text").style.box.y'),7);
   const layoutProva=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await click('Layout');await click('Immagine a sinistra');await click('Sfondo');await click('Testo');
   await c.val('document.querySelector("#presentaPane iframe").scrollIntoView({block:"start",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-  await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return Math.abs(f.clientWidth-(p.clientWidth-24))<2 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima a tutta larghezza e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
+  await c.val('ZainoPresenta.flush()');await wait('!document.querySelector("#toast")?.classList.contains("show")');await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:20,y:20});await frameWait('document.querySelector(".reveal").dataset.bloccato==="false"');assert(await c.val('(()=>{const f=document.querySelector("#presentaPane iframe"),p=f.parentElement;return f.clientWidth>0 && f.clientWidth<=p.clientWidth+1 && f.clientHeight<=p.clientHeight+1 && Math.abs(f.clientWidth/f.clientHeight-16/9)<.01})()'),'anteprima contenuta nello spazio sopra le impostazioni e proporzioni conservate');assert(await frameVal('(()=>{const r=document.querySelector(".slides").getBoundingClientRect();return Math.abs(r.width-innerWidth)<2 && Math.abs(r.height-innerHeight)<2})()'),'Reveal riempie davvero il frame senza margini laterali');const foglioShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/private/tmp/presenta-sul-foglio.png',Buffer.from(foglioShot.result.data,'base64'));
   await click('Sfondo');
   await c.val(`document.querySelector('[aria-label="Nuovo colore dello sfondo"]').scrollIntoView({block:"center",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))`);
   assert(await c.val(`(()=>{const r=document.querySelector('[aria-label="Nuovo colore dello sfondo"]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()`),'il «Nuovo colore» dello sfondo è visibile');
@@ -503,7 +515,7 @@ async function riordinaMiniature(da,a,dentro=false){
   fs.writeFileSync('/private/tmp/presenta-stile-compatto.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   const layoutCompatto=await c.val('bancoStato()');await c.val('bancoForma("uno");bancoAssegna("A","presenta")');await wait('!document.querySelector("#toast")?.classList.contains("show")');
   for(const tab of ['Stile','Layout','Testo','Titolo','Immagine','Righelli']){
-   await click(tab);await c.val('document.querySelector(".presenta-proprieta-foglio").scrollIntoView({block:"end",behavior:"instant"});new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+   await click(tab);await c.val('document.querySelector(".presenta-campi").scrollTop=0;new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
    assert(await c.val(`(()=>{const tabs=document.querySelector('.presenta-tabs').getBoundingClientRect(),p=document.querySelector('.presenta-proprieta-foglio').firstElementChild.getBoundingClientRect();return p.top-tabs.bottom>=0&&p.top-tabs.bottom<=12;})()`),tab+' con opzioni vicine ai tab');
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro");return p.scrollWidth<=p.clientWidth+1;})()'),tab+' senza overflow orizzontale');
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro"),c=document.querySelector(".presenta-campi");return getComputedStyle(p).borderLeftWidth==="1px"&&p.getBoundingClientRect().bottom>=c.getBoundingClientRect().bottom;})()'),'il separatore prosegue fino sotto le proprietà');

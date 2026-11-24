@@ -11,7 +11,8 @@
         3,
         4,
         5,
-        6
+        6,
+        7
       ]
     },
     "id": {
@@ -778,7 +779,9 @@
                                   "squig"
                                 ]
                               },
-                              "independentColors": { "const": true },
+                              "independentColors": {
+                                "const": true
+                              },
                               "stepExtra": {
                                 "type": "integer",
                                 "minimum": 1,
@@ -1257,30 +1260,7 @@
                   "pattern": "^#[a-fA-F0-9]{6}$"
                 },
                 "backgroundMedia": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "assetId": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9_-]{1,100}$"
-                    },
-                    "fit": {
-                      "enum": [
-                        "cover",
-                        "contain"
-                      ]
-                    },
-                    "loop": {
-                      "type": "boolean"
-                    },
-                    "muted": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "assetId",
-                    "fit"
-                  ]
+                  "$ref": "#/$defs/backgroundMedia"
                 },
                 "backgroundPattern": {
                   "enum": [
@@ -1370,30 +1350,7 @@
           "pattern": "^#[a-fA-F0-9]{6}$"
         },
         "backgroundMedia": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "assetId": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9_-]{1,100}$"
-            },
-            "fit": {
-              "enum": [
-                "cover",
-                "contain"
-              ]
-            },
-            "loop": {
-              "type": "boolean"
-            },
-            "muted": {
-              "type": "boolean"
-            }
-          },
-          "required": [
-            "assetId",
-            "fit"
-          ]
+          "$ref": "#/$defs/backgroundMedia"
         },
         "backgroundPattern": {
           "enum": [
@@ -1582,8 +1539,12 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
-                  "bold": { "type": "boolean" },
-                  "italic": { "type": "boolean" }
+                  "bold": {
+                    "type": "boolean"
+                  },
+                  "italic": {
+                    "type": "boolean"
+                  }
                 }
               }
             }
@@ -1803,6 +1764,69 @@
           }
         }
       }
+    },
+    "backgroundMedia": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assetId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,100}$"
+        },
+        "fit": {
+          "enum": [
+            "cover",
+            "contain"
+          ]
+        },
+        "loop": {
+          "type": "boolean"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "clip": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "start",
+            "end",
+            "rate",
+            "mode"
+          ],
+          "properties": {
+            "start": {
+              "type": "number",
+              "minimum": 0
+            },
+            "end": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "rate": {
+              "enum": [
+                0.25,
+                0.5,
+                1,
+                1.5,
+                2,
+                4
+              ]
+            },
+            "mode": {
+              "enum": [
+                "once",
+                "loop",
+                "bounce"
+              ]
+            }
+          }
+        }
+      },
+      "required": [
+        "assetId",
+        "fit"
+      ]
     }
   }
 }

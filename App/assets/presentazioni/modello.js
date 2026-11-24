@@ -6,7 +6,7 @@
 
  // La versione minima dipende dai campi realmente salvati. Un lettore più
  // vecchio riconosce una versione futura prima di normalizzare i dati.
- const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -14,7 +14,8 @@
  const CHIAVI_SFONDO=['background','backgroundMedia','backgroundPattern','backgroundCustom'];
  const sfondoCondiviso=(d,s)=>!!d.backgroundCommon&&!s.backgroundIndependent;
  function sfondoSlide(d,s){const origine=sfondoCondiviso(d,s)?d.backgroundCommon:s;return Object.fromEntries(CHIAVI_SFONDO.filter(k=>origine[k]!==undefined).map(k=>[k,copia(origine[k])]));}
- function sfondoValido(s,d){const b=s.backgroundMedia;return (s.background===undefined||/^#[a-fA-F0-9]{6}$/.test(s.background))&&(s.backgroundPattern===undefined||Object.hasOwn(CARTE,s.backgroundPattern))&&(s.backgroundCustom===undefined||F.valido(s.backgroundCustom)&&s.backgroundCustom.modo==='immagine')&&[b,s.backgroundPattern,s.backgroundCustom].filter(Boolean).length<=1&&(b===undefined||!!b&&!Array.isArray(b)&&Object.keys(b).every(k=>['assetId','fit','loop','muted'].includes(k))&&ID.test(b.assetId||'')&&['cover','contain'].includes(b.fit)&&['image','video'].includes(d.assets?.[b.assetId]?.kind)&&['loop','muted'].every(k=>b[k]===undefined||typeof b[k]==='boolean'));}
+ function clipValida(c){return !!c&&Object.keys(c).every(k=>['start','end','rate','mode'].includes(k))&&Number.isFinite(c.start)&&c.start>=0&&Number.isFinite(c.end)&&c.end>c.start&&[0.25,0.5,1,1.5,2,4].includes(c.rate)&&['once','loop','bounce'].includes(c.mode);}
+ function sfondoValido(s,d){const b=s.backgroundMedia;return (s.background===undefined||/^#[a-fA-F0-9]{6}$/.test(s.background))&&(s.backgroundPattern===undefined||Object.hasOwn(CARTE,s.backgroundPattern))&&(s.backgroundCustom===undefined||F.valido(s.backgroundCustom)&&s.backgroundCustom.modo==='immagine')&&[b,s.backgroundPattern,s.backgroundCustom].filter(Boolean).length<=1&&(b===undefined||!!b&&!Array.isArray(b)&&Object.keys(b).every(k=>['assetId','fit','loop','muted','clip'].includes(k))&&(b.clip===undefined||d.assets?.[b.assetId]?.kind==='video'&&clipValida(b.clip))&&ID.test(b.assetId||'')&&['cover','contain'].includes(b.fit)&&['image','video'].includes(d.assets?.[b.assetId]?.kind)&&['loop','muted'].every(k=>b[k]===undefined||typeof b[k]==='boolean'));}
  const MODELLI=Object.freeze({vuota:'Vuota',titolo:'Solo titolo',testo:'Titolo e testo',colonne:'Due colonne',domanda:'Domanda'});
  const STILI=Object.freeze({essenziale:{nome:'Essenziale',sfondo:'#ffffff',colore:'#000000',font:'zaino',accento:'#0f766e'},leggibile:{nome:'Leggibile',sfondo:'#fffbeb',colore:'#1e293b',font:'atkinson',accento:'#0f766e'},lavagna:{nome:'Lavagna',sfondo:'#0f172a',colore:'#ffffff',font:'testme',accento:'#5eead4'}});
  const TIPI=['title','text','list','math','image','audio','video','shape','table','navbar','page-number','drawing'];
@@ -80,7 +81,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR,VERSIONE_CLIP_SFONDO]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -89,14 +90,16 @@
     schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
  const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
  function versione(d){
+  if(d.backgroundCommon?.backgroundMedia?.clip)return VERSIONE_CLIP_SFONDO;
   let minima=VERSIONE;
   const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
   for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
+   if(slide.backgroundMedia?.clip)return VERSIONE_CLIP_SFONDO;
    if(slide.notes?.lineHeight!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
    if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
-    if(blocco.style?.navbar?.independentColors)return VERSIONE_COLORI_NAVBAR;
-    if(blocco.style?.navbar?.stepExtra!==undefined)minima=VERSIONE_ESTENSIONE_NAVBAR;
+    if(blocco.style?.navbar?.independentColors)minima=Math.max(minima,VERSIONE_COLORI_NAVBAR);
+    if(blocco.style?.navbar?.stepExtra!==undefined)minima=Math.max(minima,VERSIONE_ESTENSIONE_NAVBAR);
     if(blocco.drawing?.drawably?.proprieta?.interlinea!==undefined||blocco.drawing?.squig?.proprieta?.interlinea!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
     if(metadatiNuovi(blocco)||(Array.isArray(blocco.items)&&blocco.items.some(metadatiNuovi)))minima=Math.max(minima,VERSIONE_ENFASI_E_TITOLI);
     if(blocco.tabella!==undefined||senzaColore(blocco))minima=Math.max(minima,VERSIONE_TABELLE);

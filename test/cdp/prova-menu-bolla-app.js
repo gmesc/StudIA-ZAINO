@@ -402,8 +402,8 @@ async function supPresenta(){
   await scegli('');
   S.album=await c.val(`(()=>{const k=document.createElement('canvas');k.width=320;k.height=180;const g=k.getContext('2d');g.fillStyle='#e7f3f1';g.fillRect(0,0,320,180);g.fillStyle='#0f766e';g.fillRect(20,20,120,70);
    const r=window.vault.album.salva('biologia',{origine:'foto',materiale:'giro-sfondo.png',didascalia:'Giro sfondo',dati:k.toDataURL('image/png')});fotoAggiorna();return r.voce.id;})()`);
-  await comando('Immagine/GIF di sfondo');await wait(`!!document.querySelector('.presenta-materiali[open]')`,'il dialogo dei materiali',40);
-  await c.clicca('.presenta-materiali [aria-label="Immagine · Giro sfondo"]');await wait(`!!ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia`,'il media di sfondo',60);await c.pausa(300);
+  await comando('Album dello zaino');await wait(`!!document.querySelector('.presenta-album-sfondi[open]')`,'il dialogo dei materiali',40);
+  await c.clicca('.presenta-album-sfondi [aria-label="Immagine · Giro sfondo"]');await c.clicca('.presenta-album-sfondi [aria-label="Usa come sfondo"]');await wait(`!!ZainoPresenta.documento.stacks[0].slides[0].backgroundMedia`,'il media di sfondo',60);await c.pausa(300);
   await c.val(`ZainoPresenta.selezionaOggetto('')`);
   await wait(`!!document.querySelector('#presentaPane .presenta-campi select[aria-label="Visualizzazione sfondo"]')`,'il campo «Dimensione»',40);
   await campiPresenta(N+' · Sfondo (immagine di sfondo)');

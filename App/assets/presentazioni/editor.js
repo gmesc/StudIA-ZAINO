@@ -122,7 +122,7 @@
   bottoni.salva.disabled=disabled||!d;bottoni.nuova.disabled=disabled||!corso;
   const messaggio=listaErrore||D.errore;stato.textContent=messaggio?'Non salvato: '+messaggio:D.salvando?'Salvataggio…':D.sporco?'Modifiche da salvare':d?'Salvato':'';stato.dataset.errore=String(!!messaggio);stato.hidden=!stato.textContent;
   for(const e of campi.querySelectorAll('input,textarea,select,button'))e.disabled=disabled||!d||e.dataset.vuoto==='true';const eliminaSlide=campi.querySelector('[aria-label="Elimina slide"]');if(eliminaSlide)eliminaSlide.disabled=disabled||!d||M.posizioni(d).length===1;
-  if(d&&p){frame.style.aspectRatio=d.settings.width+'/'+d.settings.height;frame.dataset.sfondoBianco=String(!M.sfondoSlide(d,p.slide).backgroundMedia&&!M.sfondoSlide(d,p.slide).backgroundPattern&&!M.sfondoSlide(d,p.slide).backgroundCustom&&C.sfondoBianco(M.sfondoSlide(d,p.slide).background,d.settings.theme));if(avviso.dataset.slideId!==p.slide.id)avviso.hidden=true;}
+  if(d&&p){frame.style.aspectRatio=d.settings.width+'/'+d.settings.height;frame.style.setProperty('--rapporto-slide',d.settings.width/d.settings.height);frame.dataset.sfondoBianco=String(!M.sfondoSlide(d,p.slide).backgroundMedia&&!M.sfondoSlide(d,p.slide).backgroundPattern&&!M.sfondoSlide(d,p.slide).backgroundCustom&&C.sfondoBianco(M.sfondoSlide(d,p.slide).background,d.settings.theme));if(avviso.dataset.slideId!==p.slide.id)avviso.hidden=true;}
   disegnaScaletta();
   oggetti();ricorda();sidebar();anteprima();sincronizzaSelezione();disegnaGobbo();
  }
@@ -233,7 +233,7 @@
  }
  function scegliCarta(anchor){
   const documento=D.documento.id,sid=posizione().slide.id,fondo=M.sfondoSlide(D.documento,posizione().slide),grid=E('div',null,'presenta-carte-griglia');grid.setAttribute('role','group');grid.setAttribute('aria-label','Carte disponibili');
-  function restituisciFocus(){const bt=campi.querySelector('[aria-label="Carta"]'),dest=bt?.getBoundingClientRect().width?bt:campi.querySelector('[aria-label="Altri sfondi"]');dest?.focus({preventScroll:true});}
+  function restituisciFocus(){campi.querySelector('[aria-label="Carta"]')?.focus({preventScroll:true});}
   for(const [tipo,nome]of Object.entries(M.CARTE)){
    const bt=b(nome,null,()=>{pop.hidePopover();if(D.documento?.id!==documento||posizione()?.slide.id!==sid)return;op({tipo:'sfondoPattern',pattern:tipo},{struttura:true});restituisciFocus();}),img=E('img');img.src=new URL('assets/presentazioni/carte/'+tipo+'.png',document.baseURI).href;img.alt='';bt.classList.add('presenta-carta-scelta');bt.setAttribute('aria-pressed',String(fondo.backgroundPattern===tipo));bt.replaceChildren(img,E('span',nome));grid.append(bt);
   }
@@ -383,7 +383,7 @@
   const a=o?.slideRect?{x:f.x+o.slideRect.x*k,y:f.y+o.slideRect.y*k,width:o.slideRect.width*k,height:o.slideRect.height*k}:f,x=Math.max(a.x,lim.x,8),y=Math.max(a.y,lim.y,8),right=Math.min(a.x+a.width,lim.right,innerWidth-8),bottom=Math.min(a.y+a.height,lim.bottom,innerHeight-8);
   const r=PresentaBarra.pannelloNavbar({x,y,width:Math.max(0,right-x),height:Math.max(0,bottom-y)},nav,{width:360,height:220});
   if(r){if(!bubble.hasAttribute('popover')){host.append(bubble);bubble.popover='manual';bubble.showPopover();}bubble.classList.remove('presenta-navbar-dock');Object.assign(bubble.style,{left:r.x+'px',top:r.y+'px',width:r.width+'px',maxHeight:r.height+'px'});}
-  else{if(bubble.matches(':popover-open'))bubble.hidePopover();bubble.removeAttribute('popover');frame.after(bubble);bubble.classList.add('presenta-navbar-dock');Object.assign(bubble.style,{left:'',top:'',width:'',maxHeight:'240px'});}
+  else{if(bubble.matches(':popover-open'))bubble.hidePopover();bubble.removeAttribute('popover');(frame.closest('.presenta-area-slide')||frame).after(bubble);bubble.classList.add('presenta-navbar-dock');Object.assign(bubble.style,{left:'',top:'',width:'',maxHeight:'240px'});}
  }
  function menuOggetto(o){
   if(scrittura){menuScrittura();posizionaBubble(o.rect);return;}nascondiBubble();if(!posizione()?.slide.blocks.some(b=>b.id===o.blockId))return;scegliBlocco(o.blockId);const bar=E('div',null,'tbar'),voce=(nome,icona,fn)=>bar.append(b(nome,icona,()=>{nascondiBubble();return fn();}));
@@ -453,18 +453,37 @@
  }
  /* I campi dello Sfondo: nella scheda Sfondo e, in TUNING, nella sezione Sfondo accanto alle altre. */
  function campiSfondo(props,s){
-   const fondo=M.sfondoSlide(D.documento,s),media=fondo.backgroundMedia,risorsa=media&&D.documento.assets[media.assetId],bar=E('div',null,'tbar presenta-bar presenta-sfondo-tipi');bar.setAttribute('role','group');bar.setAttribute('aria-label','Tipo di sfondo');
-   const colore=testoBottone('Colore','palette',()=>op({tipo:'sfondoColore',background:fondo.background||'#ffffff'},{struttura:true})),immagine=testoBottone('Immagine/GIF di sfondo','image',()=>scegliMateriale(null,'image')),video=testoBottone('Video di sfondo','video',()=>scegliMateriale(null,'video'));
-   const carta=testoBottone('Carta','image',()=>scegliCarta(carta));carta.setAttribute('aria-haspopup','dialog');carta.setAttribute('aria-expanded','false');carta.title=fondo.backgroundPattern?'Carta: '+M.CARTE[fondo.backgroundPattern]:'Scegli una texture di carta';
-   immagine.lastElementChild.textContent='Immagine/GIF';video.lastElementChild.textContent='Video';for(const [bt,attivo]of [[colore,!media&&!fondo.backgroundPattern&&!fondo.backgroundCustom],[immagine,risorsa?.kind==='image'||!!fondo.backgroundCustom],[video,risorsa?.kind==='video'],[carta,!!fondo.backgroundPattern]]){bt.setAttribute('aria-pressed',String(attivo));bar.append(bt);}video.title=tooltipMedia();const carica=testoBottone('Carica dal PC','plus',()=>importaFile(null,true));carica.lastElementChild.textContent='Dal PC';/* a schermo «Dal PC»; il nome accessibile resta «Carica dal PC» */carica.title=tooltipMedia();bar.append(carica);/* ⚠️ Non è .presenta-azioni-comuni (le azioni compatte, a 10 px): qui il bottone ha il corpo di tutti gli altri bottoni dello Sfondo. */const azioni=E('div',null,'tbar presenta-azioni-sfondo'),tutte=testoBottone('Applica a tutte le slide','layers',()=>op({tipo:'sfondoTutte'},{struttura:true}));tutte.lastElementChild.textContent='A tutte le slide';/* a schermo «A tutte le slide»; il nome accessibile resta «Applica a tutte le slide» */tutte.title='Usa lo sfondo corrente su tutte le slide, anche quelle nuove. Sfondo autonomo nel menu di una miniatura permette un’eccezione.';azioni.append(tutte);bar.append(azioni);props.append(bar);
-   if(!media&&!fondo.backgroundPattern&&!fondo.backgroundCustom){const sfondo=sceltaColore('Sfondo della slide',M.coloreSfondo(D.documento,fondo),v=>op({tipo:'sfondoColore',background:v},{struttura:true}));sfondo.setAttribute('role','group');sfondo.setAttribute('aria-label','Sfondo della slide');props.append(sfondo);}
-   else if(fondo.backgroundCustom){
-    const attuale=fondo.backgroundCustom,comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi');comandi.append(E('span',attuale.nome,'presenta-sfondo-nome'),campo('Visualizzazione sfondo',attuale.adatta,adatta=>op({tipo:'sfondoPersonale',sfondo:{...attuale,adatta}},{struttura:true}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]}),b('Rimuovi sfondo personale','trash-2',()=>op({tipo:'sfondoPersonale',sfondo:null},{struttura:true})));props.append(comandi);
+   const fondo=M.sfondoSlide(D.documento,s),media=fondo.backgroundMedia,risorsa=media&&D.documento.assets[media.assetId];
+   const gruppi=E('div',null,'presenta-sfondo-gruppi'),aspetto=E('div'),campi=E('div',null,'presenta-sfondo-riga');
+   if(!window.ZainoTuningDemo?.sezioni)aspetto.append(E('strong','Sfondo','note-tabella-titoletto'));
+   const colore=bottoneColore('Nuovo colore dello sfondo',M.coloreSfondo(D.documento,fondo),v=>op({tipo:'sfondoColore',background:v},{struttura:true}));
+   const carta=b('Carta',null,()=>scegliCarta(carta));carta.classList.add('presenta-carta-campo','apre-menu');
+   carta.textContent=M.CARTE[fondo.backgroundPattern]||'Carta';carta.title='Carta · '+(M.CARTE[fondo.backgroundPattern]||'Nessuna');
+   carta.setAttribute('aria-haspopup','dialog');carta.setAttribute('aria-expanded','false');
+   campi.append(colore,carta);aspetto.append(campi);gruppi.append(aspetto);
+   if(!window.ZainoTuningDemo?.sezioni){
+    const aggiungi=E('div'),fonti=E('div',null,'presenta-sfondo-riga');
+    aggiungi.append(E('strong','Aggiungi da:','note-tabella-titoletto'),fonti);
+    for(const [nome,icona,fn] of [['Album dello zaino','zaino',()=>scegliMateriale(null,true)],['Carica dal PC','pc',()=>importaFile(null,true)]]){
+     const bt=b(nome,null,fn),segno=E('span',null,'presenta-fonte-'+icona);
+     segno.setAttribute('aria-hidden','true');bt.replaceChildren(segno);bt.classList.add('presenta-fonte');fonti.append(bt);
+    }
+    const tutte=testoBottone('Applica a tutte le slide','layers',()=>op({tipo:'sfondoTutte'},{struttura:true}));
+    tutte.lastElementChild.textContent='A tutte le slide';tutte.title='Usa questo sfondo su tutte le slide, anche quelle nuove.';
+    gruppi.append(aggiungi,tutte);
+   }
+   props.append(gruppi);
+   if(fondo.backgroundCustom){
+    const attuale=fondo.backgroundCustom,comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi');const nome=E('span',attuale.nome,'presenta-sfondo-nome');nome.title=attuale.nome;comandi.append(nome,campo('Visualizzazione sfondo',attuale.adatta,adatta=>op({tipo:'sfondoPersonale',sfondo:{...attuale,adatta}},{struttura:true}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]}),b('Rimuovi sfondo personale','trash-2',()=>op({tipo:'sfondoPersonale',sfondo:null},{struttura:true})));comandi.querySelector('.presenta-campo>span').textContent='Adatta';props.append(comandi);
    }
    else if(media){
     const comandi=E('div',null,'tbar tbar-ctl presenta-bar presenta-sfondo-comandi'),nome=E('span',risorsa.source?.title|| (risorsa.mimeType==='image/gif'?'GIF animata':risorsa.kind==='video'?'Video':'Immagine'),'presenta-sfondo-nome');nome.title=nome.textContent;
-    const aggiorna=patch=>op({tipo:'sfondoMedia',backgroundMedia:{...media,...patch}},{struttura:true}),fit=campo('Visualizzazione sfondo',media.fit,v=>aggiorna({fit:v}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]});fit.firstElementChild.textContent='Dimensione';fit.title='Riempi slide: copre tutto, ritagliando i bordi. Mostra tutto: mantiene visibile l’intero media.';comandi.append(nome,fit);
-    if(risorsa.kind==='video'){comandi.title=tooltipMedia();const audio=testoBottone('Audio dello sfondo','volume-2',()=>aggiorna({muted:media.muted===false})),ripeti=testoBottone('Ripeti video di sfondo','refresh-cw',()=>aggiorna({loop:media.loop===false}));audio.lastElementChild.textContent='Audio';ripeti.lastElementChild.textContent='Ripeti';audio.setAttribute('aria-pressed',String(media.muted===false));ripeti.setAttribute('aria-pressed',String(media.loop!==false));comandi.append(audio,ripeti);}
+    const aggiorna=patch=>op({tipo:'sfondoMedia',backgroundMedia:{...media,...patch}},{struttura:true}),fit=campo('Visualizzazione sfondo',media.fit,v=>aggiorna({fit:v}),{opzioni:[['cover','Riempi slide'],['contain','Mostra tutto']]});fit.firstElementChild.textContent='Adatta';fit.title='Riempi slide: copre tutto, ritagliando i bordi. Mostra tutto: mantiene visibile l’intero media.';comandi.append(nome,fit);
+    if(risorsa.kind==='video'){
+     const audio=testoBottone('Audio dello sfondo','volume-2',()=>aggiorna({muted:media.muted===false}));
+     audio.lastElementChild.textContent='Audio';audio.setAttribute('aria-pressed',String(media.muted===false));
+     comandi.append(audio,testoBottone('Modifica tratto video','scissors',()=>frammentoMedia(null)));
+    }
     const prova=testoBottone('Prova sfondo','play',provaAnimazioni);prova.lastElementChild.textContent='Prova';/* a schermo «Prova»; nome accessibile e tooltip restano «Prova sfondo», come Audio e Ripeti accanto */comandi.append(prova,b('Rimuovi media di sfondo','trash-2',()=>op({tipo:'sfondoMedia',backgroundMedia:null},{struttura:true})));props.append(comandi);
    }
   /* «Carica sfondo…» di TUNING (18 novembre 2026): sta qui, non nella testata della finestra. */
@@ -488,7 +507,7 @@
   else if(bloccoId==='@stile'){props.append(stiliPronti());}
   else if(bloccoId==='@disposizione'){props.append(layoutPronti());}
   else campiSfondo(props,s);
-  campi.append(props);for(const key of aperti){const el=campi.querySelector('details[data-pannello="'+key+'"]');if(el)el.open=true;}for(const [key,open]of gruppiNavbar){const el=campi.querySelector('[data-pannello="'+key+'"]');if(el)el.open=open;}adattaBarra(campi.querySelector('.presenta-tipografia'));adattaBarra(campi.querySelector('.presenta-navbar-controlli'),{nome:'Altri comandi della navbar'});adattaBarra(campi.querySelector('.presenta-sfondo-tipi'),{nome:'Altri sfondi'});adattaAspetto(campi);oggetti();
+  campi.append(props);for(const key of aperti){const el=campi.querySelector('details[data-pannello="'+key+'"]');if(el)el.open=true;}for(const [key,open]of gruppiNavbar){const el=campi.querySelector('[data-pannello="'+key+'"]');if(el)el.open=open;}adattaBarra(campi.querySelector('.presenta-tipografia'));adattaBarra(campi.querySelector('.presenta-navbar-controlli'),{nome:'Altri comandi della navbar'});adattaAspetto(campi);oggetti();
  }
  /* ---- STILE (richiesta dell'utente del 18 novembre 2026) ----------------------------------------------------------------
     Nella galleria solo gli stili della raccolta di TUNING, i preinstallati e quelli fatti dall'utente: via le tessere
@@ -792,10 +811,35 @@
    applica:t=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');op({tipo:'blocco',blockId:id,block:T.aBlocco(t,blocco,M.CARATTERI)});campiSlide();}});
  }
  async function frammentoMedia(id){
-  fineScrittura();const d=D.documento,s=posizione().slide,block=s.blocks.find(b=>b.id===id),z=corso,r=await call({azione:'vista',documento:d});if(corso!==z||D.documento?.id!==d.id)return;
-  const dom=new DOMParser().parseFromString(r.documento.html,'text/html'),src=dom.querySelector('[data-block-id="'+id+'"] '+block.type)?.getAttribute('src')?.split('#')[0];if(!src)throw Error('Media non disponibile.');
+  fineScrittura();const d=D.documento,s=posizione().slide,bg=!id&&M.sfondoSlide(d,s).backgroundMedia,block=bg?{type:'video',assetId:bg.assetId,...bg.clip}:s.blocks.find(b=>b.id===id),z=corso,r=await call({azione:'vista',documento:d});if(corso!==z||D.documento?.id!==d.id)return;
+  const dom=new DOMParser().parseFromString(r.documento.html,'text/html'),src=bg?(M.sfondoCondiviso(d,s)?dom.querySelector('.presenta-sfondo-template')?.content.querySelector('video')?.getAttribute('src'):[...dom.querySelectorAll('[data-background-video]')].find(el=>el.getAttribute('data-background-video')?.endsWith('/'+d.assets[bg.assetId].path))?.getAttribute('data-background-video')):dom.querySelector('[data-block-id="'+id+'"] '+block.type)?.getAttribute('src')?.split('#')[0];if(!src)throw Error('Media non disponibile.');
   const dialog=E('dialog',null,'presenta-materiali presenta-clip-dialog zaino-modale tbar-ctl'),bar=E('div',null,'tbar'),vista=E('iframe',null,'presenta-clip-anteprima'),controlli=E('div',null,'presenta-clip-controlli'),stato=E('output',null,'presenta-stato'),token=crypto.randomUUID();let durata=0;
   const invia=o=>vista.contentWindow.postMessage({presenta:token,...o},'*');vista.setAttribute('sandbox','allow-scripts');vista.title='Anteprima del frammento';vista.src=frame.src;
+  if(bg){
+   let tratto=bg.clip||null;
+   const salva=bottoneIcona('Applica tratto video','check',()=>{
+    if(D.documento?.id!==d.id||corso!==z||posizione()?.slide.id!==s.id)throw Error('La slide è cambiata.');
+    const attuale=M.sfondoSlide(D.documento,posizione().slide).backgroundMedia;
+    if(attuale?.assetId!==bg.assetId)throw Error('Lo sfondo è cambiato.');
+    if(tratto)op({tipo:'sfondoMedia',backgroundMedia:{...attuale,clip:tratto,loop:tratto.mode!=='once'}},{struttura:true});
+    dialog.close();
+   });salva.disabled=true;
+   const ricevi=e=>{
+    if(e.source!==vista.contentWindow)return;
+    if(e.data?.tipo==='presenta-caricato'){invia({tipo:'apriClip',src,mediaType:'video'});return;}
+    if(e.data?.presenta!==token)return;
+    if(e.data.tipo==='errore'){stato.textContent=e.data.error;return;}
+    if(e.data.tipo!=='durataClip'||!Number.isFinite(e.data.duration)||e.data.duration<=0)return;
+    const modifica=v=>{tratto=v;invia({tipo:'intervalloClip',...v,clip:v});};
+    const iniziale=tratto||{start:0,end:e.data.duration,rate:1,mode:bg.loop===false?'once':'loop'};
+    controlli.replaceChildren(regolazioniVideo(e.data.duration,iniziale,modifica),
+     testoBottone('Prova il tratto','play',()=>invia({tipo:'riproduciClip'})),testoBottone('Pausa','pause',()=>invia({tipo:'pausaClip'})));
+    invia({tipo:'intervalloClip',...iniziale,clip:iniziale});salva.disabled=false;
+   };
+   window.addEventListener('message',ricevi);ZainoFinestra.barra({dentro:bar,titolo:'Tratto video',chiudi:bottoneIcona('Chiudi tratto video','x',()=>dialog.close()),conferma:salva});
+   dialog.append(bar,vista,controlli,stato);document.body.append(dialog);
+   dialog.addEventListener('close',()=>{window.removeEventListener('message',ricevi);dialog.remove();},{once:true});dialog.showModal();ZainoFinestra.fuoco(dialog);return;
+  }
   const inizio=campo('Inizio del frammento',block.start||0,()=>aggiorna(),{tipo:'range',min:0,max:1,step:.1}),fine=campo('Fine del frammento',block.end||1,()=>aggiorna(),{tipo:'range',min:0,max:1,step:.1});
   const a=inizio.querySelector('input'),b=fine.querySelector('input');a.disabled=b.disabled=true;
   function aggiorna(){if(!durata)return;const start=Number(a.value),end=Number(b.value);applica.disabled=!(start<end);stato.textContent=start.toFixed(1)+' s → '+end.toFixed(1)+' s · durata '+Math.max(0,end-start).toFixed(1)+' s';if(start<end)invia({tipo:'intervalloClip',start,end});}
@@ -937,12 +981,12 @@
  async function elimina(){if(!confirm('Spostare questa presentazione e i suoi media nel Cestino di sistema?'))return;const {d,z}=await pronta();await call({azione:'lascia'},z);await call({azione:'elimina',id:d.id},z);if(z!==corso)return;D.svuota();await ricaricaLista();}
  function tooltipMedia(){return 'Massimo '+(M.LIMITE_MEDIA/1024/1024)+' MiB per file ('+M.LIMITE_MEDIA.toLocaleString('it-IT')+' byte). Immagini, GIF e video; la riproduzione video dipende dal codec. Come sfondo, il video parte in loop e senza audio.';}
  async function importaFile(sostituisci=null,sfondo=false){if(!(await call({azione:'strumenti'})).importaFile)throw Error('Riavvia ZAINO per caricare dal computer.');return importa(null,sostituisci,sfondo,true);}
- async function importa(trasporto,sostituisci=null,sfondo=null,locale=false){
+ async function importa(trasporto,sostituisci=null,sfondo=null,locale=false,clip=null){
   if(typeof trasporto==='string')trasporto=JSON.parse(trasporto);
   if(!D.documento)throw Error('Crea o apri prima una presentazione.');const z=corso,id=D.documento.id,sid=posizione().slide.id,n=selezioneGiro;
   await salvaTutto();const r=await call({azione:locale?'file':'materiale',id,...(locale?{}:{trasporto}),baseRevision:D.documento.revision},z);if(r.annullato)return;
   if(z!==corso||id!==D.documento?.id||sid!==posizione()?.slide.id||n!==selezioneGiro)throw Error('La slide è cambiata durante il caricamento. Ripeti l’inserimento.');
-  if(sfondo){if(!r.asset||!['image','video'].includes(r.asset.kind)||sfondo!==true&&r.asset.kind!==sfondo)throw Error('Scegli un’immagine, una GIF o un video del tipo richiesto.');op({tipo:'sfondoMedia',asset:r.asset,assetId:r.assetId,backgroundMedia:{assetId:r.assetId,fit:'cover',loop:true,muted:true}},{struttura:true});scegliBlocco('');return;}
+  if(sfondo){if(!r.asset||!['image','video'].includes(r.asset.kind)||sfondo!==true&&r.asset.kind!==sfondo)throw Error('Scegli un’immagine, una GIF o un video del tipo richiesto.');op({tipo:'sfondoMedia',asset:r.asset,assetId:r.assetId,backgroundMedia:{assetId:r.assetId,fit:'cover',loop:clip?clip.mode!=='once':true,muted:true,...(clip?{clip}:{})}},{struttura:true});scegliBlocco('');return;}
   const doc=op({tipo:sostituisci?'sostituisciMedia':'inserisciBlocco',...(sostituisci?{blockId:sostituisci}:{}),block:r.block,...(r.asset?{asset:r.asset,assetId:r.assetId}:{})},{struttura:true});scegliBlocco(sostituisci||M.trova(doc,sid).slide.blocks.at(-1).id);
  }
  function scegliFonte(anchor){
@@ -956,23 +1000,80 @@
    }});
   })});
  }
+ function regolazioniVideo(durata,iniziale,cambia){
+  const box=E('div',null,'presenta-clip-sfondo'),dati={start:0,end:durata,rate:1,mode:'loop',...iniziale};
+  const tempi=E('output'),inizio=campo('Inizio',dati.start,scorri,{tipo:'range',min:0,max:durata,step:'any'});
+  const fine=campo('Fine',dati.end,scorri,{tipo:'range',min:0,max:durata,step:'any'});
+  function scorri(_,input){
+   const a=inizio.querySelector('input'),b=fine.querySelector('input'),passo=Math.min(.05,durata);
+   if(input===a)a.value=Math.min(+a.value,+b.value-passo);else b.value=Math.max(+b.value,+a.value+passo);
+   dati.start=+a.value;dati.end=+b.value;mostra();cambia({...dati});
+  }
+  function mostra(){tempi.textContent=dati.start.toFixed(2)+' s – '+dati.end.toFixed(2)+' s';}
+  box.append(inizio,fine,tempi,campo('Riproduzione',dati.mode,v=>{dati.mode=v;cambia({...dati});},{opzioni:[['once','Una volta'],['loop','Loop'],['bounce','Andata e ritorno']]}),
+   campo('Velocità',dati.rate,v=>{dati.rate=Number(v);cambia({...dati});},{opzioni:[.25,.5,1,1.5,2,4].map(v=>[v,v+'×'])}));
+  mostra();return box;
+ }
+ function albumSfondi(voci,z){
+  return new Promise(resolve=>{
+   const dialog=E('dialog',null,'zaino-modale tbar-ctl presenta-album-sfondi'),corpo=E('div',null,'presenta-album-corpo');
+   const lista=E('div',null,'presenta-album-lista'),vista=E('div',null,'presenta-album-vista');
+   dialog.setAttribute('aria-label','Sfondi dello zaino');let indice=null,esito=null,clip=null,lettore=null;
+   const applica=b('Usa come sfondo','check',()=>{if(indice!==null){esito={indice,clip};dialog.close();}});
+   applica.disabled=true;
+   function svuota(){
+    lettore?.destroy();lettore=null;clip=null;const video=vista.querySelector('video');if(video){video.pause();video.removeAttribute('src');video.load();}
+    vista.replaceChildren();
+   }
+   function seleziona(i,bt){
+    const v=voci[i];svuota();indice=i;applica.disabled=false;
+    for(const altro of lista.querySelectorAll('button'))altro.setAttribute('aria-pressed',String(altro===bt));
+    const video=v.t.tipo==='video',media=E(video?'video':'img');
+    if(video){
+     media.controls=true;media.preload='metadata';media.playsInline=true;media.muted=true;media.loop=true;
+     media.addEventListener('loadedmetadata',()=>{
+      if(!vista.contains(media)||!Number.isFinite(media.duration)||media.duration<=0)return;
+      vista.append(regolazioniVideo(media.duration,{},v=>{
+       media.pause();clip=v;lettore=PresentaNavigazione.configuraClip(media,clip);media.currentTime=clip.start;
+      }));
+     },{once:true});
+    }
+    else media.alt=v.nome;
+    media.addEventListener('error',()=>{if(vista.contains(media)){vista.replaceChildren(E('p','Anteprima non disponibile per questo formato.'));}});
+    vista.append(media,E('strong',v.nome));media.src=video?window.vault.srcUrl(v.t.file,z):window.vault.album.srcUrl(z,v.t.id);
+   }
+   const comuni=voci.findIndex(v=>v.raccolta);
+   const {barra}=ZainoFinestra.barra({titolo:'Sfondi dello zaino',chiudi:b('Chiudi album','x',()=>dialog.close()),conferma:applica});
+   for(const [i,v] of voci.entries()){
+    if(!['album','video'].includes(v.t?.tipo))continue;
+    const bt=b(v.label,null,()=>seleziona(i,bt));bt.title=v.nome;bt.classList.add('presenta-album-voce');
+    bt.replaceChildren(E('span',v.nome),E('small',v.formato||v.tipo));lista.append(bt);
+   }
+   if(!lista.childElementCount)lista.append(E('p','Nessuna immagine o video in questo zaino.'));
+   corpo.append(lista,vista);dialog.append(barra,corpo);
+   if(comuni>=0)dialog.append(testoBottone('Sfondi del vault','image',()=>{esito={indice:comuni};dialog.close();}));
+   dialog.addEventListener('close',()=>{svuota();dialog.remove();resolve(esito);},{once:true});
+   document.body.append(dialog);dialog.showModal();lista.querySelector('button')?.click();ZainoFinestra.fuoco(dialog);
+  });
+ }
  async function scegliMateriale(sostituisci=null,sfondo=null){
   if(sfondo&&!(await call({azione:'strumenti'})).sfondiMedia)throw Error('Riavvia ZAINO per usare immagini e video come sfondo.');
   /* Ogni voce: il tipo, il nome e, per le immagini, da dove vengono (il materiale e la pagina o il secondo). Gesti 2 (19 novembre
      2026): nella finestra il nome sta su UNA riga, un po' più grande, e la fonte più piccola accanto; un nome troppo lungo si
      taglia coi puntini, col nome intero nel suggerimento. */
   const punto=e=>e.t!=null&&Number.isFinite(+e.t)?Math.floor(e.t/60)+':'+String(Math.floor(e.t%60)).padStart(2,'0'):Number.isInteger(+e.pagina)&&+e.pagina>0?'p. '+e.pagina:'';
-  const voci=[];for(const e of (window.vault.evidenze.leggi(corso)?.evidenze||[]).filter(e=>window.kwEParolaChiave(e)))voci.push({tipo:'Parola',nome:(e.exact||e.id).slice(0,80),t:LimModello.trasporto('keyword',e.id,corso)});
-  for(const e of window.vault.album.elenco(corso)?.voci||[])voci.push({tipo:'Immagine',nome:e.didascalia||e.titolo||e.title||e.id,fonte:[e.materiale,punto(e)].filter(Boolean).join(' · '),t:LimModello.trasporto('album',e.id,corso)});
+  const docId=D.documento?.id,sid=posizione()?.slide.id,z=corso;
+  const voci=[];if(!sfondo)for(const e of (window.vault.evidenze.leggi(corso)?.evidenze||[]).filter(e=>window.kwEParolaChiave(e)))voci.push({tipo:'Parola',nome:(e.exact||e.id).slice(0,80),t:LimModello.trasporto('keyword',e.id,corso)});
+  for(const e of window.vault.album.elenco(corso)?.voci||[])voci.push({tipo:'Immagine',formato:/\.gif$/i.test(e.file)?'GIF':'Immagine',nome:e.didascalia||e.titolo||e.title||e.materiale||e.id,fonte:[e.materiale,punto(e)].filter(Boolean).join(' · '),t:LimModello.trasporto('album',e.id,corso)});
   const media=await window.vault.media.elenco(corso);for(const e of Array.isArray(media)?media:media?.elenco||[])voci.push({tipo:e.tipo==='audio'?'Audio':'Video',nome:e.nome||e.name||e.file,t:{version:1,tipo:e.tipo,file:e.file||e.nome||e.name,corso}});
   for(const v of voci)v.label=v.tipo+' · '+v.nome;
   for(const v of voci)if(typeof v.t==='string')v.t=JSON.parse(v.t);
   if(sostituisci){const tipo=posizione().slide.blocks.find(b=>b.id===sostituisci)?.type;for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(tipo==='image'?'album':tipo))voci.splice(i,1);}
-  if(sfondo)for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(sfondo==='image'?'album':'video'))voci.splice(i,1);
-  if(sfondo==='image')voci.push({tipo:'Raccolta',nome:'Sfondi del vault…',label:'Sfondi del vault',raccolta:true});
-  const docId=D.documento?.id,sid=posizione()?.slide.id,z=corso;
+  if(sfondo && sfondo!==true)for(let i=voci.length-1;i>=0;i--)if(voci[i].t.tipo!==(sfondo==='image'?'album':'video'))voci.splice(i,1);
+  if(sfondo===true||sfondo==='image')voci.push({tipo:'Raccolta',nome:'Sfondi del vault…',label:'Sfondi del vault',raccolta:true});
+  if(docId!==D.documento?.id||sid!==posizione()?.slide.id||z!==corso)return;
   if(!voci.length){window.toast?.(sfondo==='video'?'Aggiungi prima un video a MEDIA → Video.':'Non ci sono ancora parole chiave o media in questo zaino.',false);return;}
-  const scelta=await new Promise(resolve=>{
+  const selezione=sfondo===true?await albumSfondi(voci,z):await new Promise(resolve=>{
    const dialog=E('dialog',null,'lim-menu presenta-materiali zaino-modale tbar-ctl'),bar=E('div',null,'tbar'),title=E('strong',sfondo==='image'?'Scegli immagine o GIF di sfondo':sfondo==='video'?'Scegli video di sfondo':'Inserisci dallo zaino');let scelta=null;
    ZainoFinestra.barra({dentro:bar,titolo:title,chiudi:b('Chiudi inserimento','x',()=>dialog.close())});dialog.append(bar);
    for(const [i,v]of voci.entries()){const button=E('button',null,'lim-menu-voce presenta-materiale-voce');button.type='button';button.setAttribute('aria-label',v.label);button.title=v.label+(v.fonte?' — '+v.fonte:'');
@@ -980,13 +1081,15 @@
     button.onclick=()=>{scelta=i;dialog.close();};dialog.append(button);}
    dialog.addEventListener('close',()=>{dialog.remove();resolve(scelta);},{once:true});document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
   });
-  if(scelta===null)return;
+  if(selezione===null)return;
+  const scelta=sfondo===true?selezione.indice:selezione;
+  if(docId!==D.documento?.id||sid!==posizione()?.slide.id||z!==corso)throw Error('La slide è cambiata. Riapri l’album.');
   if(voci[scelta].raccolta){
    ZainoSfondiUI.apri({tipo:'slide',conferma:immagine=>{
     if(D.documento?.id!==docId||posizione()?.slide.id!==sid||corso!==z)throw Error('La slide aperta è cambiata.');
     op({tipo:'sfondoPersonale',sfondo:immagine},{struttura:true});
    }});
-  }else await importa(voci[scelta].t,sostituisci,sfondo);
+  }else await importa(voci[scelta].t,sostituisci,sfondo,false,selezione.clip);
  }
  async function presenta(){const {d,z,impronta}=await pronta();const r=await call({azione:'presenta',id:d.id,baseRevision:d.revision,baseImpronta:impronta},z);regia=r.regia;disegnaGobbo();}
  async function sessione(comando,extra={}){if(!regia)throw Error('Avvia prima una presentazione.');const r=await call({azione:'sessione',sessionId:regia.stato.sessionId,comando,...extra});regia=r.regia;disegnaGobbo();}
@@ -1037,7 +1140,13 @@
   stato=E('div',null,'presenta-stato');stato.setAttribute('role','status');corpo=E('div',null,'presenta-corpo');vuoto=E('div',null,'presenta-vuoto');vuoto.append(b('+ Nuova presentazione',null,nuova));
   editor=E('div',null,'presenta-editor');scaletta=E('nav',null,'presenta-scaletta');scaletta.setAttribute('aria-label','Slide della presentazione');
   const lavoro=E('div',null,'presenta-lavoro');frame=E('iframe',null,'presenta-anteprima');frame.title='Anteprima della slide';frame.setAttribute('sandbox','allow-scripts');call({azione:'frame'}).then(r=>{frame.src=r.url;}).catch(e=>window.toast?.(e.message,false));
-  campi=E('div',null,'presenta-campi');avviso=E('p',null,'presenta-aiuto');avviso.setAttribute('role','status');avviso.hidden=true;oggettiNav=E('div',null,'tbar presenta-tabs');oggettiNav.setAttribute('role','group');oggettiNav.setAttribute('aria-label','Impostazioni di titolo, oggetti o sfondo');lavoro.append(frame,oggettiNav,avviso,campi);const sinistra=E('aside',null,'presenta-navigazione');sinistra.append(scaletta);editor.append(sinistra,lavoro);corpo.append(vuoto,editor);host.append(bar,stato,corpo);
+  campi=E('div',null,'presenta-campi');avviso=E('p',null,'presenta-aiuto');avviso.setAttribute('role','status');avviso.hidden=true;oggettiNav=E('div',null,'tbar presenta-tabs');oggettiNav.setAttribute('role','group');oggettiNav.setAttribute('aria-label','Impostazioni di titolo, oggetti o sfondo');if(window.ZainoTuningDemo)lavoro.append(frame);
+  else{
+   const area=E('div',null,'presenta-area-slide');area.append(frame);lavoro.append(area);editor.classList.add('presenta-banco-editor');
+   // La larghezza guadagnata chiudendo la sidebar è disponibile per le proprietà.
+   new ResizeObserver(()=>{if(area.clientWidth&&document.documentElement.dataset.sidebar!=='collapsed')area.style.setProperty('--larghezza-con-sidebar',area.clientWidth+'px');}).observe(area);
+  }
+  lavoro.append(oggettiNav,avviso,campi);const sinistra=E('aside',null,'presenta-navigazione');sinistra.append(scaletta);editor.append(sinistra,lavoro);corpo.append(vuoto,editor);host.append(bar,stato,corpo);
   appuntiPopup=E('div',null,'popmenu presenta-menu presenta-appunti');appuntiPopup.popover='auto';host.append(appuntiPopup);
   bar.append(b('Appunti privati','pencil',()=>{
    const slide=posizione()?.slide;if(!slide)return;const doc=D.documento.id;

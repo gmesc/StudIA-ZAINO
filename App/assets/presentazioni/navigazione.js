@@ -43,6 +43,51 @@
   const osserva=new root.ownerDocument.defaultView.MutationObserver(pianifica);for(const c of root.querySelectorAll('.controls'))osserva.observe(c,{subtree:true,attributes:true,attributeFilter:['disabled','class']});aggiorna();
   return {aggiorna,destroy(){chiuso=true;osserva.disconnect();root.removeEventListener('click',foglio);root.removeEventListener('click',click,true);root.removeEventListener('touchstart',touch,true);root.removeEventListener('touchend',touch,true);for(const ev of eventi)deck.off(ev,pianifica);}};
  }
+ // Il tratto in andata usa il decoder del browser. In ritorno si chiede un fotogramma
+ // alla volta, saltando quelli in ritardo invece di accumulare richieste di seek.
+ const tratti=new WeakMap();
+ function configuraClip(video,clip){
+  const prima=tratti.get(video),firma=JSON.stringify(clip);
+  if(prima?.firma===firma)return prima;
+  prima?.destroy();if(!clip)return;
+  const w=video.ownerDocument.defaultView,abort=new AbortController(),opzioni={signal:abort.signal};
+  const loopOriginale=video.loop;
+  let raf=0,ritorno=false,completo=false,partenza=0,tempo=0;
+  function ferma(){w.cancelAnimationFrame(raf);raf=0;ritorno=false;}
+  function prepara(){if(Number.isFinite(video.duration)){video.playbackRate=clip.rate;video.currentTime=Math.min(clip.start,video.duration);}}
+  function avvia(){ferma();completo=false;if(video.currentTime<clip.start||video.currentTime>=fine()-.01)video.currentTime=clip.start;raf=w.requestAnimationFrame(passo);}
+  function fine(){return Math.min(clip.end,video.duration);}
+  function passo(ora){
+   raf=0;if(!video.isConnected){ferma();return;}
+   if(ritorno){
+    const t=Math.max(clip.start,partenza-(ora-tempo)*clip.rate/1000);
+    if(!video.seeking){video.currentTime=t;if(t===clip.start){ritorno=false;video.play().catch(ferma);return;}}
+   }else if(video.currentTime>=fine()-.015||video.ended){
+    if(clip.mode==='once'){completo=true;video.pause();return;}
+    if(clip.mode==='loop'){video.currentTime=clip.start;if(video.paused)video.play().catch(ferma);}
+    else{video.pause();ritorno=true;partenza=fine();tempo=ora;}
+   }else if(video.paused)return;
+   raf=w.requestAnimationFrame(passo);
+  }
+  function termine(){if(!raf&&!ritorno&&clip.mode!=='once')passo(w.performance.now());}
+  const stato={firma,ferma,get mantieniPausa(){return ritorno||completo;},destroy(){ferma();abort.abort();video.loop=loopOriginale;video.playbackRate=1;tratti.delete(video);}};
+  tratti.set(video,stato);video.loop=false;video.addEventListener('loadedmetadata',prepara,opzioni);
+  video.addEventListener('play',avvia,opzioni);video.addEventListener('ended',termine,opzioni);
+  if(video.readyState>=1)prepara();if(!video.paused)avvia();return stato;
+ }
+ function collegaClipSfondi(deck,root,passivo){
+  let corrente=null;
+  function aggiorna(){
+   const slide=deck.getCurrentSlide(),p=deck.getIndices();
+   const video=slide?.dataset.sfondoComune==='true'?root.querySelector('.presenta-sfondo-comune video'):deck.getSlideBackground(p.h,p.v)?.querySelector('video');
+   if(corrente!==video){tratti.get(corrente)?.destroy();corrente=video;}
+   if(!video)return;
+   const clip=slide?.dataset.clipVideo,stato=configuraClip(video,clip?JSON.parse(clip):null);
+   if(passivo())stato?.ferma();
+  }
+  root.addEventListener('play',aggiorna,true);deck.on('slidechanged',aggiorna);aggiorna();
+  return {aggiorna,destroy(){tratti.get(corrente)?.destroy();root.removeEventListener('play',aggiorna,true);deck.off('slidechanged',aggiorna);}};
+ }
  function sincronizzaMedia(deck,root,passivo){
   const slide=deck?.getCurrentSlide(),p=deck?.getIndices(),sfondo=p&&deck.getSlideBackground(p.h,p.v);
   for(const m of root.querySelectorAll('audio,video')){const dietro=!!m.closest('.slide-background'),comune=!!m.closest('.presenta-sfondo-comune');if(passivo||!(slide?.contains(m)||sfondo?.contains(m)||comune&&slide?.dataset.sfondoComune==='true'))m.pause();m.muted=passivo||(comune?m.dataset.silenzioso!=='false':dietro&&!!slide?.hasAttribute('data-background-video-muted'));}
@@ -51,7 +96,7 @@
  function sfondoComune(deck,root,{passivo=()=>false,errore=()=>{}}={}){
   const template=root.querySelector('.presenta-sfondo-template');if(!template)return {destroy(){}};
   const layer=template.content.firstElementChild.cloneNode(true),video=layer.querySelector('video');root.append(layer);
-  function aggiorna(){layer.hidden=deck.getCurrentSlide()?.dataset.sfondoComune!=='true';if(video){video.muted=passivo()||video.dataset.silenzioso!=='false';if(layer.hidden||passivo())video.pause();else if(video.paused)video.play().catch(e=>{if(e.name!=='AbortError'&&video.isConnected)errore('Video di sfondo non riproducibile. Verifica il formato e il codec.');});}}
+  function aggiorna(){layer.hidden=deck.getCurrentSlide()?.dataset.sfondoComune!=='true';if(video){video.muted=passivo()||video.dataset.silenzioso!=='false';if(layer.hidden||passivo())video.pause();else if(video.paused&&!tratti.get(video)?.mantieniPausa)video.play().catch(e=>{if(e.name!=='AbortError'&&video.isConnected)errore('Video di sfondo non riproducibile. Verifica il formato e il codec.');});}}
   deck.on('slidechanged',aggiorna);aggiorna();return {firma:template.innerHTML,aggiorna,destroy(){video?.pause();deck.off('slidechanged',aggiorna);layer.remove();}};
  }
  // I frammenti e gli approfondimenti dello stesso argomento non rilanciano lo zoom.
@@ -104,5 +149,5 @@
   return {aggiorna,elementi:()=>presenti.slice(),destroy(){ferma();root.removeEventListener('click',click,true);deck.off('slidechanged',aggiorna);deck.off('resize',dimensiona);layer.remove();for(const b of root.querySelectorAll('.presenta-comune-sorgente')){b.classList.remove('presenta-comune-sorgente');b.inert=false;b.removeAttribute('aria-hidden');}}};
  }
 
- return {destinazione,tasti,avanzaAlClic,frecce,stato,comando,sincronizzaMedia,sfondoComune,passaggioComuni,navbar};
+ return {configuraClip,collegaClipSfondi,destinazione,tasti,avanzaAlClic,frecce,stato,comando,sincronizzaMedia,sfondoComune,passaggioComuni,navbar};
 });
