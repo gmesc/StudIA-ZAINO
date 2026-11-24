@@ -15,7 +15,7 @@ try{
   }
   await c.val('document.documentElement.dataset.theme='+q(tema));await esc();
  }
- for(const k of ['carta','segno','nodo','testo','bordo','legame']){const prima=await c.val(`MAPPA.vista.aspetto.${k}`);await scegli('[data-aspetto='+q(k)+']','#8b5cf6');A.equal(await c.val(`MAPPA.vista.aspetto.${k}`),'#8b5cf6');await c.val('mappaAnnulla()');A.equal(await c.val(`MAPPA.vista.aspetto.${k}`),prima);}
+ for(const k of ['carta','segno','nodo','testo','testoLink','bordo','legame']){const prima=await c.val(`MAPPA.vista.aspetto.${k}`);await scegli('[data-aspetto='+q(k)+']','#8b5cf6');A.equal(await c.val(`MAPPA.vista.aspetto.${k}`),'#8b5cf6');await c.val('mappaAnnulla()');A.equal(await c.val(`MAPPA.vista.aspetto.${k}`),prima);}
  await clicca('[data-aspetto="nodo"]');
  /* I COLORI RECENTI: il titoletto nel corpo del nome delle famiglie; le tessere grandi, distanti e incolonnate come quelle
     della griglia; il colore appena scelto in testa (sopra: #8b5cf6, scelto e annullato sei volte, resta il più recente). */

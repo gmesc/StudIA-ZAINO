@@ -45,17 +45,29 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-finestra .media-head button")].filter(b=>!b.hidden).map(b=>[b.getAttribute("aria-label")||b.textContent,b.textContent.trim(),!!b.querySelector("svg")])'),[['Chiudi','',true],['Salva stile','',true]]);
   // La copia si chiama «… (copia)», e finché non la salvi non c'è: chiudere chiede se scartarla.
   A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia)');A.equal(await scarta(true),1,'una copia mai salvata chiede conferma');A(await c.val('!settingsModal.hidden&&document.querySelector(".tuning-tipi [data-tipo=mappa]").getAttribute("aria-pressed")==="true"'),'D6 Esc conserva Mappe');A.equal(await c.val('ZainoRaccolta.elenco(null,true).length'),quanti,'scartata, la copia non entra nella raccolta');
-  await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await input('[data-aspetto=pesoNodo]',800);await input('[data-aspetto=interlineaNodo]',1.5);await input('[data-aspetto=allineamentoNodo]','right');
-  A(await c.val(W+`.document.querySelector('[data-id="foresta"] text[font-weight="800"][text-anchor="end"]')!==null`));
+  await clona('mappa-lavagna');A.equal(await c.val(W+'.ZainoTuningAmbiente.demo.nodi.length'),7);A.equal(await c.val(W+'.document.querySelectorAll("#mappaSvg image").length'),2);await input('[data-aspetto=raggio]',18);await input('[data-aspetto=font]','atkinson-next');
+  const pesi=k=>c.val(`[...${W}.document.querySelector('[data-aspetto='+${q(k)}+']').options].map(o=>[o.text,o.disabled])`);
+  const nomi=['Dallo stile','ExtraLight','Light','Regular','Medium','SemiBold','Bold','ExtraBold'];
+  for(const k of ['pesoNodo','pesoLink'])A.deepEqual(await pesi(k),nomi.map(n=>[n,false]));
+  await input('[data-aspetto=pesoNodo]',200);
+  await input('[data-aspetto=font]','patrick-hand');
+  A.deepEqual(await pesi('pesoNodo'),[['Dallo stile',false],['ExtraLight · non disponibile',true],['Regular',false]]);
+  A.deepEqual(await pesi('pesoLink'),[['Dallo stile',false],['Regular',false]]);
+  await input('[data-aspetto=font]','atkinson-next');await input('[data-aspetto=interlineaNodo]',1.5);await input('[data-aspetto=allineamentoNodo]','right');
+  A(await c.val(W+`.document.querySelector('[data-id="foresta"] text[font-weight="200"][text-anchor="end"]')!==null`));
   const stileDemo=()=>c.val(W+'.MAPPA.vista.aspetto');
   A.equal((await stileDemo()).testoLink,undefined,'i colori delle relazioni dello stile esistente restano invariati');
   await input('[data-aspetto=pesoLink]',600);await input('[data-aspetto=spessoreLink]',3);
   const primaColore=await stileDemo();
-  const scelto=await c.val(`(()=>{const w=${W},d=w.document;d.querySelector('[data-aspetto=testo]').click();
-   const voce=d.querySelector('.zaino-palette button[aria-label="red-600"]');voce.click();return voce.dataset.colore;})()`);
+  const colore=async(campo,tinta)=>c.val(`(()=>{const d=${W}.document;d.querySelector('[data-aspetto='+${q(campo)}+']').click();
+   const voce=d.querySelector('.zaino-palette button[aria-label="'+${q(tinta)}+'"]');voce.click();return voce.dataset.colore;})()`);
+  const nodoRosso=await colore('testo','red-600');
+  A.equal((await stileDemo()).testoLink,undefined);
+  const nessoBlu=await colore('testoLink','blue-600');
   const dopoColore=await stileDemo();
-  A.equal(dopoColore.testo,scelto);A.equal(dopoColore.testoLink,scelto);A.equal(dopoColore.legame,primaColore.legame);
-  A(await c.val(`[...${W}.document.querySelectorAll('#mappaSvg text')].some(t=>t.textContent==='comprende'&&t.getAttribute('fill')===${q(scelto)}&&t.getAttribute('font-weight')==='600')`));
+  A.equal(dopoColore.testo,nodoRosso);A.equal(dopoColore.testoLink,nessoBlu);A.equal(dopoColore.legame,primaColore.legame);
+  A.equal(await c.val(W+`.document.querySelector('[data-id="foresta"] text').getAttribute('fill')`),nodoRosso);
+  A(await c.val(`[...${W}.document.querySelectorAll('#mappaSvg text')].some(t=>t.textContent==='comprende'&&t.getAttribute('fill')===${q(nessoBlu)}&&t.getAttribute('font-weight')==='600')`));
   await foto('tuning-mappa');await salva();
   await wait('document.querySelector(".tuning-stato").textContent===""&&!document.querySelector(".tuning-salvato")');
   const mia=await c.val(dalNome(lavagna.nome+' (copia)')+'?.id');A(mia,'la copia salvata è nella raccolta');A.equal(await c.val(riga(mia)+'.pacchetto.versione'),2);A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna,'il preinstallato resta com’era');
@@ -63,7 +75,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   // Aperto da fuori (ZainoTuning.apri, «Personalizza in TUNING»), un preinstallato dà la sua copia, col primo nome libero.
   await c.val('ZainoTuning.apri("mappa","mappa-lavagna")');await pronto();A.equal(await c.val(NOME+'.value'),lavagna.nome+' (copia) 2');A.equal(await scarta(),1);
   await apri(mia);
-  const riaperto=await stileDemo();A.equal(riaperto.testoLink,scelto);A.equal(riaperto.pesoLink,600);A.equal(riaperto.spessoreLink,3);
+  const riaperto=await stileDemo();A.equal(riaperto.testo,nodoRosso);A.equal(riaperto.testoLink,nessoBlu);A.equal(riaperto.pesoNodo,200);A.equal(riaperto.pesoLink,600);A.equal(riaperto.spessoreLink,3);
   /* L'errore del demo è un TESTO d'errore: --err-ink, come figure.css, tabelle.css e la chat, chiaro e
      scuro, e diverso dal testo normale. Prima usava --accent, mai definito, e usciva nel colore del testo. */
   for(const tema of ['chiaro','scuro']){
@@ -75,7 +87,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   await premi('Chiudi');await c.clicca('.zaino-conferma [aria-label=Annulla]');A(await c.val('!!document.querySelector(".tuning-finestra[open]")'));await scarta();A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);
   await menu(mia);await premi('Rinomina');await wait('document.querySelector("#uiModal[open]")');
   await c.val('document.getElementById("umInput").value="Mappa personale rinominata";document.getElementById("umOk").click()');await wait(riga(mia)+'.pacchetto.nome==="Mappa personale rinominata"');
-  A.equal(await c.val(riga(mia)+'.pacchetto.stile.pesoNodo'),800);
+  A.equal(await c.val(riga(mia)+'.pacchetto.stile.pesoNodo'),200);
   await click('.tuning-tipi [data-tipo=navbar]');const steps=await c.val(riga('navbar-steps')+'.pacchetto');await clona('navbar-steps');await wait(W+'.document.querySelectorAll(".presenta-slide-mini").length===3');
   // La navbar si prova su un giro: una slide principale e due di approfondimento (18 novembre 2026).
   A.equal(await c.val(W+'.ZainoPresenta.documento.stacks.length'),1);await input('[aria-label="Diametro dei cerchi"]',48);await input('[aria-label="Estensione dello step"]',80);await foto('tuning-navbar');await salva();

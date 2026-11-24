@@ -12,6 +12,7 @@
  box-sizing:border-box;height:var(--tb-h);font:400 var(--menu-field-fs)/1 var(--font-text),sans-serif;
  text-transform:none;letter-spacing:normal;color:var(--ink);border:1px solid var(--line);background-color:var(--campo-fondo,var(--panel))}
 #mAspetto .tipo-scelta>.tbtn{height:var(--tb-h)}
+.mappa-sezione[data-sezione=font]{--campo-colore-larghezza:112px}
 .mappa-aspetto-campi .tipo-scelta{align-self:start}
 
 /* La fusione dei contenuti resta dentro la tela della mappa. */

@@ -55,6 +55,15 @@
   select.value=valore;select.onchange=()=>fn(select.value);
   const box=veste(select,'allineamento');box.classList.add('presenta-campo','presenta-allineamento');return box;
  }
+ const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
+ /* I pesi sono quelli che i disegni del font includono (PresentaTesto.pesi); se quello in uso non è
+    fra loro resta in elenco, spento e marcato «non disponibile» (ZainoMenu.opzioni), invece di lasciare
+    il campo vuoto. Ogni voce porta il suo peso e il suo font: il menu a bolla li mostra. */
+ const nomePeso=v=>nomiPesi[v]||String(v);
+ function aggiornaPesi(select,font,peso,ereditato){
+  const voci=ZainoMenu.opzioni(PresentaTesto.pesi(font),peso,nomePeso),famiglia=PresentaModello.CARATTERI[font]?.css;
+  select.replaceChildren(...(ereditato||peso==null?[new Option(ereditato||'Misto','')]:[]),...voci.map(v=>{const o=new Option(v.testo,String(v.valore));o.style.fontWeight=v.valore;if(famiglia)o.style.fontFamily=famiglia;o.disabled=!!v.spenta;return o;}));select.value=peso??'';select.title=select.selectedOptions[0]?.textContent||'';aggiornaScelta(select);
+ }
  function crea({popup,contesto=()=>()=>true,bottone}){
  const M=PresentaModello,E=(t,txt,cls)=>{const e=document.createElement(t);if(txt)e.textContent=txt;if(cls)e.className=cls;return e;};
  const b=bottone||((nome,icona,fn)=>{const x=E('button',nome,'tbtn');x.type='button';x.title=nome;x.setAttribute('aria-label',nome);x.onclick=fn;return x;});let aperto;
@@ -79,18 +88,9 @@
   });
   bt.dataset.valore=valore;bt.replaceChildren(E('span',scelto.nome,'presenta-carattere-nome'));bt.title=scelto.nome;bt.setAttribute('aria-description',scelto.nome);bt.style.fontFamily=scelto.css;bt.setAttribute('aria-haspopup','menu');bt.setAttribute('aria-expanded','false');box.append(label,bt);return box;
  }
- const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
- /* I pesi sono quelli che i disegni del font includono (PresentaTesto.pesi); se quello in uso non è
-    fra loro resta in elenco, spento e marcato «non disponibile» (ZainoMenu.opzioni), invece di lasciare
-    il campo vuoto. Ogni voce porta il suo peso e il suo font: il menu a bolla li mostra. */
- const nomePeso=v=>nomiPesi[v]||String(v);
- function aggiornaPesi(select,font,peso){
-  const voci=ZainoMenu.opzioni(PresentaTesto.pesi(font),peso,nomePeso),famiglia=PresentaModello.CARATTERI[font]?.css;
-  select.replaceChildren(...(peso==null?[new Option('Misto','')]:[]),...voci.map(v=>{const o=new Option(v.testo,String(v.valore));o.style.fontWeight=v.valore;if(famiglia)o.style.fontFamily=famiglia;o.disabled=!!v.spenta;return o;}));select.value=peso??'';select.title=select.selectedOptions[0]?.textContent||'';aggiornaScelta(select);
- }
  function sceltaPeso(nome,font,peso,fn){const box=campo(nome,peso,v=>{if(v)fn(Number(v));},{opzioni:[]});box.classList.add('presenta-peso');const select=box.querySelector('select');aggiornaPesi(select,font,peso);box.append(veste(select,'peso'));return box;}
 
  return {sceltaBordi,sceltaCarattere,sceltaPeso,sceltaAllineamento,aggiornaPesi,nomePeso};
  }
- window.ZainoTipografia={crea,sceltaAllineamento,iconaAllineamento,iconaFreccia,iconaBordi,veste,aggiornaScelta,interlinea,scegliInterlinea,valoriInterlinea};
+ window.ZainoTipografia={crea,aggiornaPesi,sceltaAllineamento,iconaAllineamento,iconaFreccia,iconaBordi,veste,aggiornaScelta,interlinea,scegliInterlinea,valoriInterlinea};
 }());

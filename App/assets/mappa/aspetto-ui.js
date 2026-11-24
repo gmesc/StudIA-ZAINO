@@ -6,7 +6,6 @@
  function cambia(fn){if(!mappaMie()||!MAPPA.mia.grafo)return;try{mappaAnnullabile('Aspetto della mappa');MAPPA.vista=fn(MAPPA.vista);mappaVistaCambiata();mappaTocca();mappaSincronizzaComandi();mappaRidisegna();}catch(e){toast(e.message,false);}}
  function valore(k,v){cambia(vista=>{
   const prima=A.normalizza(vista.aspetto),mod={...prima,[k]:v};
-  if(k==='testo')mod.testoLink=v;
   if(k==='spessore' && prima.spessoreLink===undefined && +v!==prima.spessore)mod.spessoreLink=prima.spessore;
   return {...vista,aspetto:A.normalizza(mod)};
  });}
@@ -24,8 +23,9 @@
  galleria();window.addEventListener('zaino-stili-cambiati',()=>{galleria();sincronizza();});
  const form=E('div',null,'mappa-aspetto-campi');
  function select(k,nome,voci){const tipo=({font:'font',pesoNodo:'peso',pesoLink:'peso',interlineaNodo:'interlinea'})[k];const lab=E('label',nome),s=E('select');s.setAttribute('aria-label',nome);s.dataset.aspetto=k;for(const [v,n]of voci)s.append(new Option(n,v));s.onchange=()=>valore(k,s.value);lab.append(tipo?ZainoTipografia.veste(s,tipo):s);campi[k]=s;}
- select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig'],['drawably','Drawably']]);select('font','Font dei nodi',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));select('pesoNodo','Peso testo dei nodi',[['','Dallo stile del nodo'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
- select('pesoLink','Peso del testo dei nessi',[['','Dallo stile'],...[300,400,500,600,700,800,900].map(n=>[n,String(n)])]);
+ select('tratto','Tratto dei riquadri',[['regolare','Regolare'],['squig','Squig'],['drawably','Drawably']]);select('font','Font della mappa',Object.entries(PresentaModello.CARATTERI).map(([k,v])=>[k,v.nome]));
+ select('pesoNodo','Peso testo dei nodi',[]);
+ select('pesoLink','Peso del testo dei nessi',[]);
  select('interlineaNodo','Interlinea dei nodi',[[1.25,'1,25'],...[1,1.15,1.5,2].map(n=>[n,String(n).replace('.',',')])]);
  const allineamento=ZainoTipografia.sceltaAllineamento('Allineamento dei nodi','center',false,v=>valore('allineamentoNodo',v));
  const etichettaAllineamento=E('label','Allineamento dei nodi');
@@ -45,7 +45,7 @@
    cambia(v=>({...v,aspetto:A.normalizza({...v.aspetto,sfondo:'personale',sfondoPersonale:sfondo})}));
   }});
  };
- for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Colore del testo di nodi e nessi'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
+ for(const [k,n]of [['carta','Colore dello sfondo'],['segno','Puntini e linee'],['nodo','Fondo dei nodi'],['testo','Colore del testo dei nodi'],['testoLink','Colore del testo dei nessi'],['bordo','Bordi dei nodi neutri'],['legame','Collegamenti']]){const lab=E('label',n),i=E('button',null,'tbtn zaino-colore');i.type='button';i.setAttribute('aria-label',n);i.setAttribute('aria-haspopup','dialog');i.dataset.aspetto=k;i.onclick=()=>{const file=MAPPA.mia.file,corso=corsoAttivo();ZainoPalette.apri({ancora:i,nome:n,valore:i.value,azioni:k==='testoLink'?[['Dalla relazione',()=>valore(k,''),!i.value]]:[],nessuno:k==='nodo'?'Senza sfondo':k==='bordo'?'Senza bordo':null,valido:()=>MAPPA.mia.file===file&&corsoAttivo()===corso,onSelect:v=>valore(k,v)});};lab.append(i);campi[k]=i;}
  for(const [k,n,min,max,step]of [['raggio','Smusso angoli',0,24,1],['spessore','Spessore dei riquadri',.5,4,.5],['spessoreLink','Spessore delle freccie',.5,4,.5],['freccia','Frecce',3,20,1],['passo','Distanza del pattern',12,64,2]]){
   const i=E('input'),lab=ZainoCampi.numeroPx(i,n,min,max,step);
   i.dataset.aspetto=k;i.onchange=()=>{if(i.value&&i.reportValidity())valore(k,+i.value);};
@@ -65,8 +65,8 @@
   const titolo=E('h3',nome);sezione.setAttribute('aria-label',nome);sezione.append(titolo,...gruppi);form.append(sezione);
  }
  sezione('Testi','font',
-  gruppo('Testi','comune',[['font',''],['allineamentoNodo',''],['interlineaNodo',''],['testo','']]),
-  gruppo('Nodi','nodi',[['pesoNodo','Peso']]),gruppo('Nessi','testo-link',[['pesoLink','Peso']]));
+  gruppo('Testi','comune',[['font',''],['allineamentoNodo',''],['interlineaNodo','']]),
+  gruppo('Nodi','nodi',[['pesoNodo','Peso'],['testo','Colore']]),gruppo('Nessi','testo-link',[['pesoLink','Peso'],['testoLink','Colore']]));
  sezione('Nodi','forme',
   gruppo('Nodi','riquadri',[['tratto','Tratto'],['raggio','Smusso'],['spessore','Spessore'],['bordo','Neutri'],['nodo','Sfondo'],['fusione','Fusione']]),
   gruppo('Freccie','link',[['spessoreLink','Spessore'],['freccia','Freccia'],['legame','Colore']]));
@@ -78,6 +78,26 @@
    valido:()=>mappaMie()&&!!MAPPA.mia.grafo&&MAPPA.mia.file===file&&corsoAttivo()===z,applica:p=>cambia(v=>ZainoStili.vista(v,p.stile))});};
  const tuning=E('button','Gestisci in TUNING','tbtn');tuning.type='button';tuning.onclick=()=>{closePops();ZainoTuning.apri('mappa');};
  dettagli.append(titolo,griglia,form,community,tuning);host.append(dettagli);
- function sincronizza(){const v=A.normalizza(MAPPA.vista.aspetto),t=A.tema(v,mappaTema()),fallback={carta:t.bg,segno:'#d4d7dc',nodo:t.panel,testo:t.ink,bordo:t.line,legame:t.muted},attiva=mappaMie()&&!!MAPPA.mia.grafo;community.disabled=!attiva;campi.sfondo.querySelector('[value=personale]').disabled=!v.sfondoPersonale;for(const b of preset){b.disabled=!attiva;b.setAttribute('aria-pressed',String(v.preset===b.dataset.preset));}for(const [k,c]of Object.entries(campi)){const valore=k==='spessoreLink'?(v.spessoreLink??v.spessore):v[k]===''?(fallback[k]||''):v[k];if(c.tagName==='BUTTON')ZainoPalette.campione(c,valore);else c.value=valore??(k==='allineamentoNodo'?'center':k==='interlineaNodo'?1.25:'');c.disabled=!attiva||(k==='carta'&&v.sfondo.startsWith('carta-'))||(['segno','passo'].includes(k)&&!['punti','linee'].includes(v.sfondo));if(c.tagName==='SELECT')ZainoTipografia.aggiornaScelta(c);} }
+ function sincronizza(){
+  const v=A.normalizza(MAPPA.vista.aspetto),t=A.tema(v,mappaTema()),attiva=mappaMie()&&!!MAPPA.mia.grafo;
+  const fallback={carta:t.bg,segno:'#d4d7dc',nodo:t.panel,testo:t.ink,bordo:t.line,legame:t.muted};
+  community.disabled=!attiva;
+  campi.sfondo.querySelector('[value=personale]').disabled=!v.sfondoPersonale;
+  for(const b of preset){b.disabled=!attiva;b.setAttribute('aria-pressed',String(v.preset===b.dataset.preset));}
+  for(const [k,c] of Object.entries(campi)){
+   c.disabled=!attiva||(k==='carta'&&v.sfondo.startsWith('carta-'))||(['segno','passo'].includes(k)&&!['punti','linee'].includes(v.sfondo));
+   const valore=k==='spessoreLink'?(v.spessoreLink??v.spessore):v[k]===''?(fallback[k]||''):v[k];
+   if(k==='pesoNodo'||k==='pesoLink'){
+    ZainoTipografia.aggiornaPesi(c,v.font,v[k],'Dallo stile');
+   }else if(k==='testoLink'&&!valore){
+    c.value='';delete c.dataset.colore;c.textContent='Dalla relazione';c.title='Colore definito dal tipo di relazione';
+   }else if(c.tagName==='BUTTON'){
+    ZainoPalette.campione(c,valore);
+   }else{
+    c.value=valore??(k==='allineamentoNodo'?'center':k==='interlineaNodo'?1.25:'');
+    if(c.tagName==='SELECT')ZainoTipografia.aggiornaScelta(c);
+   }
+  }
+ }
  window.MappaAspettoUI={sincronizza};sincronizza();
 }());
