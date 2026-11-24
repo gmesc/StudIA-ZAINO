@@ -134,6 +134,9 @@
 :root .campo-pixel>input{appearance:auto;box-sizing:border-box;width:100%;height:var(--ctl-h,40px);
  margin:0;padding:0 var(--lato-numero);border:1px solid var(--line);border-radius:0;
  background:var(--campo-fondo,var(--panel));color:var(--ink);font:inherit;font-variant-numeric:inherit;text-align:start}
+@media (forced-colors:none){
+ :root[data-theme=scuro] input[type=number]::-webkit-inner-spin-button{color-scheme:light;filter:invert(1)}
+}
 .campo-pixel>input::-webkit-inner-spin-button{opacity:1;width:var(--frecce-numero);margin:0}
 .campo-pixel>span{position:absolute;inset-block:0;inset-inline-start:calc(1px + var(--lato-numero) + var(--larghezza-valore) + .25em);
  display:flex;align-items:center;pointer-events:none;color:var(--muted)}
