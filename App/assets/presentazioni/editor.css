@@ -406,7 +406,8 @@
  display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:max-content;max-width:100%}
 .presenta-riga-colore .zaino-colore,.presenta-font-bubble .zaino-colore{
  box-sizing:border-box;width:var(--campo-colore-larghezza,138px);height:var(--ctl-h);border:1px solid var(--line)}
-:is(.presenta-proprieta-foglio,.presenta-controlli-popup) .presenta-campo>select{
+.presenta-voci-menu>.presenta-campo{width:176px;max-width:100%}
+:is(.presenta-proprieta-foglio,.presenta-controlli-popup,.presenta-voci-menu) .presenta-campo>select{
  flex:none;box-sizing:border-box;height:var(--ctl-h);padding-block:0;min-width:0;max-width:100%;
  font:400 var(--menu-field-fs,14px)/1.25 var(--font-text),sans-serif;text-transform:none;letter-spacing:normal}
 :is(.presenta-proprieta-foglio,.presenta-tipografia-popup,.presenta-controlli-popup,.presenta-font-bubble) .presenta-campo:has(>.campo-pixel){

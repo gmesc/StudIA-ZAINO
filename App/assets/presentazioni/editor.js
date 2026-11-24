@@ -309,7 +309,12 @@
   if(p.h>0)voce('Rendi approfondimento della slide precedente','arrow-down',()=>op({tipo:'approfondisciSlide',destinazione:D.documento.stacks[p.h-1].slides[0].id},{struttura:true}));
   if(p.v>0)voce('Rendi slide principale','arrow-up',()=>op({tipo:'riordinaSlide',destinazione:p.stack.slides[0].id,dopo:true},{struttura:true}));
   const autonomo=voce('Sfondo autonomo','image',()=>op({tipo:'sfondoAutonomo',autonomo:!p.slide.backgroundIndependent},{struttura:true}),!D.documento.backgroundCommon);autonomo.setAttribute('aria-pressed',String(!!p.slide.backgroundIndependent));autonomo.title='Sgancia questa slide dallo sfondo comune per modificarla separatamente.';
-  voce('Copia stile','copy',()=>{stileCopiato=M.stileSlide(posizione().slide,D.documento);});voce('Incolla stile','palette',()=>op({tipo:'incollaStile',stile:stileCopiato},{struttura:true}),!stileCopiato);voce('Sistema la slide','bacchetta',sistemaSlide);voce('Stato successivo animato','layers',()=>aggiungi('statoSuccessivo',p.v?'sotto':'destra'));voce('Sposta prima','chevron-up',()=>sposta(-1),p.v?p.v===1:p.h===0);voce('Sposta dopo','chevron-down',()=>sposta(1),p.v?p.v===p.stack.slides.length-1:p.h===D.documento.stacks.length-1);voce('Elimina slide','trash-2',()=>{if(confirm('Eliminare questa slide? Puoi ripristinarla con Annulla.'))op({tipo:'eliminaSlide'},{struttura:true});},M.posizioni(D.documento).length===1);popup('',bar,x,y);
+  voce('Copia stile','copy',()=>{stileCopiato=M.stileSlide(posizione().slide,D.documento);});voce('Incolla stile','palette',()=>op({tipo:'incollaStile',stile:stileCopiato},{struttura:true}),!stileCopiato);voce('Sistema la slide','bacchetta',sistemaSlide);voce('Stato successivo animato','layers',()=>aggiungi('statoSuccessivo',p.v||p.stack.slides.length>1?'sotto':'destra'));
+  if(p.slide.autoAnimate.enabled){
+   const transizione=campo('Tra gli stati',p.slide.autoAnimate.transition||'move',modo=>op({tipo:'transizioneStati',modo},{struttura:true}),{opzioni:[['move','Movimento continuo'],['fade','Dissolvenza']]});
+   bar.append(transizione);
+  }
+  voce('Sposta prima','chevron-up',()=>sposta(-1),p.v?p.v===1:p.h===0);voce('Sposta dopo','chevron-down',()=>sposta(1),p.v?p.v===p.stack.slides.length-1:p.h===D.documento.stacks.length-1);voce('Elimina slide','trash-2',()=>{if(confirm('Eliminare questa slide? Puoi ripristinarla con Annulla.'))op({tipo:'eliminaSlide'},{struttura:true});},M.posizioni(D.documento).length===1);popup('',bar,x,y);
  }
  function nascondiBubble(){bubble?.remove();bubble=null;bubbleRect=null;}
  function posizionaBubble(a){

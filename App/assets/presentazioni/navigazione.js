@@ -5,11 +5,15 @@
  // Reveal misura l'oggetto una sola volta: animare anche i paragrafi o le immagini
  // sommerebbe il loro spostamento a quello del riquadro che li contiene.
  function coppieStati(prima,dopo){
-  const selettore=':scope > .presenta-slide > .presenta-blocco[data-id]:not([hidden])';
-  const origini=new Map(Array.from(prima.querySelectorAll(selettore),b=>[b.dataset.id,b]));
+  if(dopo.dataset.transizioneStati==='fade')return [];
+  const selettore=':scope > .presenta-slide > .presenta-blocco:not([hidden])';
+  // Le viste già compilate possono portare l'identità sul contenuto interno.
+  const identita=b=>b.dataset.id||b.querySelector('.presenta-contenuto[data-id]')?.dataset.id;
+  const origini=new Map(Array.from(prima.querySelectorAll(selettore),b=>[identita(b),b]));
+  origini.delete(undefined);
   const coppie=[];
   for(const to of dopo.querySelectorAll(selettore)){
-   const from=origini.get(to.dataset.id);
+   const from=origini.get(identita(to));
    if(!from)continue;
    coppie.push({from,to});
    const a=from.querySelector('.presenta-contenuto'),b=to.querySelector('.presenta-contenuto');

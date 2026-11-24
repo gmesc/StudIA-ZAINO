@@ -6,7 +6,7 @@
 
  // La versione minima dipende dai campi realmente salvati. Un lettore più
  // vecchio riconosce una versione futura prima di normalizzare i dati.
- const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, VERSIONE_TRANSIZIONE_STATI=8, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -82,7 +82,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR,VERSIONE_CLIP_SFONDO]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR,VERSIONE_CLIP_SFONDO,VERSIONE_TRANSIZIONE_STATI]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -91,11 +91,11 @@
     schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
  const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
  function versione(d){
-  if(d.backgroundCommon?.backgroundMedia?.clip)return VERSIONE_CLIP_SFONDO;
-  let minima=VERSIONE;
+  let minima=d.backgroundCommon?.backgroundMedia?.clip?VERSIONE_CLIP_SFONDO:VERSIONE;
   const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
   for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
-   if(slide.backgroundMedia?.clip)return VERSIONE_CLIP_SFONDO;
+   if(slide.autoAnimate?.transition!==undefined)return VERSIONE_TRANSIZIONE_STATI;
+   if(slide.backgroundMedia?.clip)minima=Math.max(minima,VERSIONE_CLIP_SFONDO);
    if(slide.notes?.lineHeight!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
    if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
@@ -302,6 +302,7 @@
      const tipo=s.blocks.find(b=>b.id===a.targetId)?.type||(s.blocks.some(b=>b.items?.some(i=>i.id===a.targetId))?'text':null);const errore=A.errore(a,tipo);if(errore)errors.push(errore);
     }
     const passi=[...new Set(s.animations.map(a=>a.step))].sort((a,b)=>a-b);if(passi.some((n,i)=>n!==i+1))errors.push('I passaggi devono essere consecutivi a partire da 1.');
+    if(s.autoAnimate?.transition!==undefined&&s.autoAnimate.transition!=='fade')errors.push('Transizione tra stati non valida.');
     if(s.autoAnimate?.enabled&&!ID.test(s.autoAnimate.groupId||''))errors.push('Gruppo Auto-Animate mancante.');
    }
   }
@@ -390,6 +391,15 @@
     inserisci(nuova);break;
    }
    case 'duplicaSlide':inserisci(duplicata(s,id,false));break;
+   case 'transizioneStati':{
+    if(!s.autoAnimate.enabled||!['move','fade'].includes(o.modo))throw Error('Transizione tra stati non disponibile.');
+    for(const {slide} of posizioni(d)){
+     if(!slide.autoAnimate.enabled||slide.autoAnimate.groupId!==s.autoAnimate.groupId)continue;
+     if(o.modo==='fade')slide.autoAnimate.transition='fade';
+     else delete slide.autoAnimate.transition;
+    }
+    break;
+   }
    case 'statoSuccessivo':{
     const gruppo=s.autoAnimate.enabled?s.autoAnimate.groupId:id();s.autoAnimate={...s.autoAnimate,enabled:true,groupId:gruppo};
     for(const b of s.blocks)if(!b.matchId)b.matchId=id();inserisci(duplicata(s,id,true));break;
@@ -519,7 +529,7 @@
   esigi(d);const assets={};for(const id of risorseUsate(d)){const a=d.assets[id];assets[id]={kind:a.kind,path:a.path,mimeType:a.mimeType,size:a.size,sha256:a.sha256};}
   // Lista consentita: note, provenienza e identità del vault non arrivano al pubblico.
   const scegli=(o,chiavi)=>Object.fromEntries(chiavi.filter(k=>Object.hasOwn(o,k)).map(k=>[k,copia(o[k])]));
-  return {schemaVersion:d.schemaVersion,title:d.title,...(d.backgroundCommon?{backgroundCommon:copia(d.backgroundCommon)}:{}),settings:scegli(d.settings,['width','height','theme','navigationMode','reducedMotion','fontFamily']),assets,stacks:d.stacks.map(p=>({slides:p.slides.map(s=>({title:s.title,layout:s.layout,...(s.backgroundIndependent!==undefined?{backgroundIndependent:s.backgroundIndependent}:{}),...sfondoSlide(d,s),autoAnimate:scegli(s.autoAnimate,['enabled','groupId','duration']),animations:s.animations.map(a=>scegli(a,['targetId','step','effect','start','duration','delay','distance','sequenceOrder','sequenceOverlap'])),blocks:s.blocks.map(b=>{
+  return {schemaVersion:d.schemaVersion,title:d.title,...(d.backgroundCommon?{backgroundCommon:copia(d.backgroundCommon)}:{}),settings:scegli(d.settings,['width','height','theme','navigationMode','reducedMotion','fontFamily']),assets,stacks:d.stacks.map(p=>({slides:p.slides.map(s=>({title:s.title,layout:s.layout,...(s.backgroundIndependent!==undefined?{backgroundIndependent:s.backgroundIndependent}:{}),...sfondoSlide(d,s),autoAnimate:scegli(s.autoAnimate,['enabled','groupId','duration','transition']),animations:s.animations.map(a=>scegli(a,['targetId','step','effect','start','duration','delay','distance','sequenceOrder','sequenceOverlap'])),blocks:s.blocks.map(b=>{
    const n=scegli(b,['id','type','slot','hidden','variant','scope','orientation','activeZoom','drawing','markdown','latex','display','assetId','alt','caption','matchId','autoplay','start','end','crop','richText','shape','table','tabella']);
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
