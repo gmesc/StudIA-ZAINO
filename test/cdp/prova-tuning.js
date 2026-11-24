@@ -57,6 +57,7 @@ async function reload(){const t=await c.val('performance.timeOrigin');await c.in
   A.equal(dopoColore.testo,scelto);A.equal(dopoColore.testoLink,scelto);A.equal(dopoColore.legame,primaColore.legame);
   A(await c.val(`[...${W}.document.querySelectorAll('#mappaSvg text')].some(t=>t.textContent==='comprende'&&t.getAttribute('fill')===${q(scelto)}&&t.getAttribute('font-weight')==='600')`));
   await foto('tuning-mappa');await salva();
+  await wait('document.querySelector(".tuning-stato").textContent===""&&!document.querySelector(".tuning-salvato")');
   const mia=await c.val(dalNome(lavagna.nome+' (copia)')+'?.id');A(mia,'la copia salvata è nella raccolta');A.equal(await c.val(riga(mia)+'.pacchetto.versione'),2);A.equal(await c.val(riga(mia)+'.pacchetto.stile.raggio'),18);A.deepEqual(await c.val(riga('mappa-lavagna')+'.pacchetto'),lavagna,'il preinstallato resta com’era');
   await menu(mia);A.deepEqual(await c.val('[...document.querySelectorAll(".tuning-menu button")].map(b=>b.textContent)'),['Modifica','Clona','Esporta','Rinomina','Elimina'],'uno stile dell’utente: Modifica ed Elimina');await c.val('document.querySelector(".tuning-menu:popover-open")?.hidePopover()');
   // Aperto da fuori (ZainoTuning.apri, «Personalizza in TUNING»), un preinstallato dà la sua copia, col primo nome libero.

@@ -37,7 +37,13 @@
     (squig/ui.js, `icona`): un .tbtn con l'icona di UiIcone, il nome in aria-label e tooltip. */
  function icona(nome,simbolo,fn){const b=bottone('',fn);UiIcone.imposta(b,simbolo,nome);b.setAttribute('aria-label',nome);return b;}
  async function verifica(p){const r=await vault.stili.verifica(p.tipo,JSON.stringify(p));if(!r.stile)throw Error(r.error||'Stile non valido.');return r.stile;}
- function messaggio(s,salvato=false){stato.classList.toggle('tuning-salvato',salvato);stato.textContent=s;}
+ let timerConferma;
+ function messaggio(s,salvato=false){
+  clearTimeout(timerConferma);
+  stato.classList.toggle('tuning-salvato',salvato);
+  stato.textContent=s;
+  if(salvato)timerConferma=setTimeout(()=>messaggio(''),3400);
+ }
  /* Una tessera della galleria: anteprima che apre, nome, provenienza e il menu «…». La prima voce del menu
     è anche il clic sull'anteprima. Stili della community e preset passano tutti da qui. */
  function tessera({id,nome,personale,voci,disegna,errore}){
