@@ -409,7 +409,21 @@
    const gap=parseFloat(getComputedStyle(row).columnGap)||0,larghezzaAltri=altri.offsetWidth;
    let quanti;
    if(griglia){const g=PresentaBarra.griglia(nodi.length,spazio,gap,larghezzaAltri);quanti=g.visibili;row.style.gridTemplateColumns=(g.colonne?'repeat('+g.colonne+',minmax(0,1fr))':'')+(quanti<nodi.length?(g.colonne?' ':'')+larghezzaAltri+'px':'');altri.style.gridColumn=quanti<nodi.length?String(g.colonne+1):'';altri.style.gridRow='1 / span 2';}
-   else{quanti=PresentaBarra.visibili(nodi.map(n=>n.offsetWidth),spazio,gap,larghezzaAltri);if(nodi[quanti-1]?.classList.contains('tbsep'))quanti--;}
+   else{
+    const conColore=row.nextElementSibling?.classList.contains('presenta-colori');
+    const larghezze=nodi.map(n=>{
+     if(!conColore)return n.offsetWidth;
+     const css=getComputedStyle(n);
+     return n.getBoundingClientRect().width+parseFloat(css.marginLeft)+parseFloat(css.marginRight);
+    });
+    if(conColore){
+     // Anche i comandi che nello split finiranno in «Altri» contano per la larghezza a banco intero.
+     const totale=larghezze.reduce((a,b)=>a+b,0)+Math.max(0,nodi.length-1)*gap;
+     row.parentElement.style.setProperty('--larghezza-tipografia',Math.ceil(totale)+'px');
+    }
+    quanti=PresentaBarra.visibili(larghezze,spazio,gap,larghezzaAltri);
+    if(nodi[quanti-1]?.classList.contains('tbsep'))quanti--;
+   }
 
    for(const n of nodi.slice(quanti))pop.append(n);
    altri.hidden=quanti===nodi.length;

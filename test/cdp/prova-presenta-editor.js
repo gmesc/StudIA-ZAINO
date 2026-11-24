@@ -156,6 +156,12 @@ async function riordinaMiniature(da,a,dentro=false){
   await c.invia('Emulation.setDeviceMetricsOverride',{width:1900,height:1100,deviceScaleFactor:1,mobile:false});
   await wait('document.querySelector(".presenta-altri").hidden');
   assert(await c.val('__campiFont.every(e=>e.isConnected&&!e.closest(".presenta-tipografia-popup"))'),'i controlli originali tornano nella riga senza copie');
+  const distanzaColore=await c.val(`(()=>{
+   const posizione=__rigaFont.querySelector('[aria-label="Posizione"]').getBoundingClientRect();
+   const colore=__rigaFont.nextElementSibling.querySelector('.zaino-colore').getBoundingClientRect();
+   return {spazio:colore.left-posizione.right,dislivello:Math.abs(colore.bottom-posizione.bottom)};
+  })()`);
+  assert(distanzaColore.spazio>=0&&distanzaColore.spazio<=10&&distanzaColore.dislivello<1,'dopo lo split il colore torna accanto ai campi del titolo');
   fs.writeFileSync('/private/tmp/presenta-overflow-largo.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
   await c.invia('Emulation.clearDeviceMetricsOverride');await c.val('bancoForma("due-col");bancoAssegna("A","presenta");bancoAssegna("C","gobbo")');
   // L’avviso segue la slide corrente, anche quando Reveal riusa il documento compilato.
