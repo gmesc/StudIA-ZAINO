@@ -2,6 +2,23 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.PresentaNavigazione=factory();})(typeof window==='undefined'?this:window,function(){
  'use strict';
  const FRECCE=[[37,'left','argomentoPrecedente','Slide principale precedente'],[39,'right','argomentoSuccessivo','Slide principale successiva'],[38,'up','risali','Slide precedente nel percorso completo'],[40,'down','approfondisci','Slide successiva nel percorso completo']];
+ // Reveal misura l'oggetto una sola volta: animare anche i paragrafi o le immagini
+ // sommerebbe il loro spostamento a quello del riquadro che li contiene.
+ function coppieStati(prima,dopo){
+  const selettore=':scope > .presenta-slide > .presenta-blocco[data-id]:not([hidden])';
+  const origini=new Map(Array.from(prima.querySelectorAll(selettore),b=>[b.dataset.id,b]));
+  const coppie=[];
+  for(const to of dopo.querySelectorAll(selettore)){
+   const from=origini.get(to.dataset.id);
+   if(!from)continue;
+   coppie.push({from,to});
+   const a=from.querySelector('.presenta-contenuto'),b=to.querySelector('.presenta-contenuto');
+   if(a&&b&&a.style.transform!==b.style.transform){
+    coppie.push({from:a,to:b,options:{translate:false,scale:false,styles:['transform']}});
+   }
+  }
+  return coppie;
+ }
  function destinazione(p,quante,azione){
   let {h,v}=p;if(!quante[h])return null;
   switch(azione){
@@ -149,5 +166,5 @@
   return {aggiorna,elementi:()=>presenti.slice(),destroy(){ferma();root.removeEventListener('click',click,true);deck.off('slidechanged',aggiorna);deck.off('resize',dimensiona);layer.remove();for(const b of root.querySelectorAll('.presenta-comune-sorgente')){b.classList.remove('presenta-comune-sorgente');b.inert=false;b.removeAttribute('aria-hidden');}}};
  }
 
- return {configuraClip,collegaClipSfondi,destinazione,tasti,avanzaAlClic,frecce,stato,comando,sincronizzaMedia,sfondoComune,passaggioComuni,navbar};
+ return {coppieStati,configuraClip,collegaClipSfondi,destinazione,tasti,avanzaAlClic,frecce,stato,comando,sincronizzaMedia,sfondoComune,passaggioComuni,navbar};
 });

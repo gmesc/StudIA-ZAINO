@@ -41,7 +41,7 @@
   const ridotto=s.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const config={width:s.width,height:s.height,navigationMode:s.navigationMode,embedded:!pubblico,hash:false,history:false,center:true,margin:0,minScale:.01,maxScale:100,view:'slide',scrollActivationWidth:null,
    keyboard:pubblico?{83:null,70:null,27:null,...PresentaNavigazione.tasti(o=>{if(pronto)comando(o);})}:false,controls:pubblico,progress:pubblico,overview:false,help:false,showNotes:false,autoPlayMedia:pubblico||prova?null:false,
-   transition:ridotto?'none':'slide',autoAnimate:!ridotto};
+   transition:ridotto?'none':'slide',autoAnimateMatcher:PresentaNavigazione.coppieStati,autoAnimate:!ridotto};
   if(!deck){deck=new Reveal(root,config);await deck.initialize();for(const n of ['slidechanged','fragmentshown','fragmenthidden'])deck.on(n,conferma);}
   else{deck.configure(config);deck.sync();}
   // Anche un salvataggio o una ricompilazione dell'editor conserva il playback.
