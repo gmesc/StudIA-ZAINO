@@ -20,12 +20,21 @@ fonti.sincronizza=(...args)=>{if(fs.existsSync(path.join(app.getPath('userData')
 const appunti=require('../lib/appunti'),salvaReale=appunti.saveAsync;
 appunti.saveAsync=async(...args)=>{
  const marker=path.join(app.getPath('userData'),'appunti-salvataggio-lento');
- if(fs.existsSync(marker)){
+ const trattenuto=path.join(app.getPath('userData'),'appunti-salvataggio-trattenuto');
+ const rallentato=fs.existsSync(marker);
+ if(rallentato){
   registra('appunti-salvataggi.jsonl',{fase:'inizio',file:args[2]});
-  await new Promise(r=>setTimeout(r,1000));
+  // Il driver può tenere aperta la scrittura finché ha osservato input e fotogramma.
+  if(fs.existsSync(trattenuto)){
+   const scadenza=Date.now()+15000;
+   while(fs.existsSync(trattenuto)){
+    if(Date.now()>=scadenza)throw Error('La prova non ha rilasciato il salvataggio trattenuto.');
+    await new Promise(r=>setTimeout(r,20));
+   }
+  }else await new Promise(r=>setTimeout(r,1000));
  }
  const r=await salvaReale(...args);
- if(fs.existsSync(marker))registra('appunti-salvataggi.jsonl',{fase:'fine',file:args[2]});
+ if(rallentato)registra('appunti-salvataggi.jsonl',{fase:'fine',file:args[2]});
  return r;
 };
 const pianoSchede=require('../App/assets/chat/schede-piano'),tariffaReale=pianoSchede.tariffa;

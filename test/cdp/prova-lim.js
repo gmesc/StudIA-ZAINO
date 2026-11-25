@@ -101,17 +101,32 @@ async function menuContestuale(client,host,tema){
  await c.val(`bancoAssegna('A','album')`);assert.equal(await c.val(`document.querySelectorAll('#zs-lim .attivo, #zs-lim .znumero').length`),0,'LIM nascosta senza indicatori residui');
  await c.val(`bancoAssegna('A','lim')`);
 
- assert(await c.val("!!document.querySelector('.lim-scegli')"),'selettore LIM compatto con bubble menu');
- assert.equal(await c.val("!!document.querySelector('#limPane .lim-bar select')"),false,'nessun select nativo nella barra LIM');
- await c.clicca('.lim-scegli');
- await wait("!!document.querySelector('#limPane .lim-menu:popover-open')");
- assert.equal(await c.val("document.querySelector('#limPane .lim-menu [aria-checked=true]').dataset.limId"),id);
+ const lavagnate='.bhead button.lim-scegli[aria-haspopup="menu"]';
+ const menuLavagnate='#limPane .lim-menu[aria-label="Lavagnate salvate"]:popover-open';
+ await c.clicca(lavagnate);
+ await wait(`!!document.querySelector(${JSON.stringify(menuLavagnate)})`);
+ assert(await c.val(`document.querySelector(${JSON.stringify(lavagnate)}).getAttribute('aria-controls')===document.querySelector(${JSON.stringify(menuLavagnate)}).id`),'il selettore della testata apre il menu delle lavagnate');
+ assert.equal(await c.val(`document.querySelector(${JSON.stringify(menuLavagnate+' [aria-checked=true]')}).dataset.limId`),id);
  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape'});
  await wait("!document.querySelector('#limPane .lim-menu:popover-open')");
  assert(await c.val("document.activeElement===document.querySelector('.lim-scegli')"),'Esc restituisce il fuoco al nome');
+ // Il campo Interlinea è un altro controllo: agisce sul testo selezionato e apre la bolla comune.
+ const interlinea='#limPane .lim-bar .tipo-interlinea select[aria-label="Interlinea del testo"]';
+ const menuInterlinea='.menu-bolla:popover-open [aria-label="Interlinea del testo"]';
+ const testoIniziale="ZainoLim.editor.api.getSceneElements().find(e=>e.text==='Prima del salvataggio')";
+ assert.notEqual(await c.val(testoIniziale+'.lineHeight'),1.6);
+ await c.val(`ZainoLim.editor.api.updateScene({appState:{selectedElementIds:{[${testoIniziale}.id]:true}}})`);
+ await wait(`document.querySelector(${JSON.stringify(interlinea)})?.getClientRects().length>0`);
+ await c.clicca(interlinea);
+ await wait(`!!document.querySelector(${JSON.stringify(menuInterlinea)})`);
+ assert.equal(await c.val("!!document.querySelector('#limPane select:open')"),false,'Interlinea usa la bolla di ZAINO');
+ await c.clicca(menuInterlinea+' button[data-valore="1.6"]');
+ await wait(testoIniziale+'.lineHeight===1.6');
+ assert.equal(await c.val(`document.querySelector(${JSON.stringify(interlinea)}).value`),'1.6');
  await c.val("ZainoLim.editor.inserisci({testo:'Nucleo e membrana',titolo:'Botanica.pdf; p. 1',link:'pdf:01#p=1'})");
  await wait("ZainoLim.editor.api.getSceneElements().some(e=>e.text?.includes('Nucleo'))");
  const file=path.join(vault,'Zaini/biologia/LIM',id+'.excalidraw');assert(fs.existsSync(file));assert(JSON.parse(fs.readFileSync(file)).elements.some(e=>e.text?.includes('Nucleo')));
+ assert.equal(JSON.parse(fs.readFileSync(file)).elements.find(e=>e.text==='Prima del salvataggio')?.lineHeight,1.6,'interlinea del testo salvata nella lavagnata');
  assert.equal(JSON.parse(fs.readFileSync(file)).appState.viewBackgroundColor,'#000000','sfondo salvato nel file della lavagnata');
  // Menu e drag delle parole chiave usano lo stesso inserimento modificabile, con fonte e colore.
  const keyword=await c.val("(()=>{const r=window.vault.evidenze.aggiungi('biologia',{exact:'Clorofilla',prefix:'La ',suffix:' assorbe luce',materiale:'01 Botanica.pdf',pagina:1,colore:'#ffd966'});if(r.error)throw Error(r.error);evidenzeCarica();bancoAssegna('C','keyword');keywordDisegna();return r.evidenze.find(e=>e.exact==='Clorofilla').id;})()");
@@ -209,7 +224,9 @@ async function menuContestuale(client,host,tema){
  assert(await peer.val("ProiezioneLavagna.editor.api.getSceneElements().some(e=>e.type==='freedraw')&&ProiezioneLavagna.editor.api.getSceneElements().some(e=>e.type==='image')"),'riapertura conserva segni e ritagli');
  await peer.val('window.confirm=window.__confermaOriginale');
  await c.val('BancoPresentazione.chiudiProiezione()');peer.ws.close();peer=null;
- await c.val("cambiaZaino('storia',true)");await c.pausa(350);assert.equal(await c.val("!!document.getElementById('zs-lim')"),false);
+ await c.val("cambiaZaino('storia',true)");
+ await wait("zainoAttivo()==='storia'&&document.getElementById('zainoNav').dataset.zaino==='storia'");
+ assert.equal(await c.val("!!document.getElementById('zs-lim')"),false,'Storia non mostra la sezione LIM di Biologia');
  await c.val("cambiaZaino('biologia',true)");await wait("!!document.getElementById('zs-lim')");await c.val(`ZainoLim.apri(${JSON.stringify(id)})`);await wait('!!ZainoLim.editor.api');assert(await c.val("ZainoLim.editor.api.getSceneElements().some(e=>e.text?.includes('Disegnato'))"));
  await c.val("(async()=>{const r=document.querySelector('#limPane .lim-editor').getBoundingClientRect();return (await ZainoLim.editor.immagine({x:r.x,y:r.y,width:r.width,height:r.height},{width:800,height:600,dpr:2})).slice(0,22);})()");await c.val("BancoPresentazione.apriProiezione('lim')");peer=await collega();await wait("document.body.dataset.tipo==='immagine'",peer);assert(await peer.val("document.getElementById('immagine').naturalWidth>=document.getElementById('vista').clientWidth"));await shot('lavagna-proiettata',peer);
  await c.val('BancoPresentazione.chiudiProiezione()');peer.ws.close();peer=null;

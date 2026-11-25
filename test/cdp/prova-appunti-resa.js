@@ -10,7 +10,8 @@
  * questa prova confronta renderNoteMd — con e senza mappa dei blocchi — su
  * tutto il corpus di parità e su casi limite (figura e tabella illeggibili,
  * riquadri attaccati, righe vuote, insecabile) con l'HTML registrato PRIMA
- * dell'estrazione, in test/fixtures/appunti-parita/resa-renderNoteMd.json.
+ * dell'estrazione, in test/fixtures/appunti-parita/resa-renderNoteMd.json. Gli elenchi da
+ * spuntare riportano la resa approvata con il marcatore grafico e gli stessi confini di riga.
  *
  *   STUDIA_RESA_REGISTRA=1 …  riscrive il riferimento (solo a codice vecchio, apposta)
  */
@@ -39,7 +40,7 @@ Object.assign(casi, {
   } else {
     const rif = JSON.parse(fs.readFileSync(RIF, 'utf8'));
     A.deepEqual(Object.keys(resa).sort(), Object.keys(rif).sort(), 'gli stessi casi del riferimento');
-    for (const k of Object.keys(rif)) for (const m of ['mappa', 'semplice']) A.equal(resa[k][m], rif[k][m], 'resa diversa da prima: ' + k + ' (' + m + ')');
+    for (const k of Object.keys(rif)) for (const m of ['mappa', 'semplice']) A.equal(resa[k][m], rif[k][m], 'resa diversa dal riferimento: ' + k + ' (' + m + ')');
     // Il difetto corretto con l'estrazione: una riga «> [!…» che non è un riquadro bloccava
     // renderNoteMd in un ciclo senza fine. Ora diventa testo, e la resa finisce.
     const finita = await c.val(`(()=>{const t0=performance.now(),h=renderNoteMd('Testo\\n> [!nota2] Titolo\\n> corpo\\n\\n> [!] vuoto',{mappa:true});return {ms:performance.now()-t0,blocchi:(h.match(/class="mdb"/g)||[]).length};})()`);
@@ -81,7 +82,7 @@ Object.assign(casi, {
         A(!storto, 'blocco .mdb ' + da + '-' + a + ' di «' + k + '» accavallato a metà col blocco del codec ' + JSON.stringify(storto));
       }
     }
-    console.log('✓ Resa degli appunti identica a prima su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa; una resa di figura o tabella che fallisce resta «non leggibile»; ' + coppie + ' blocchi .mdb mai accavallati coi blocchi del codec');
+    console.log('✓ Resa degli appunti conforme al riferimento su ' + Object.keys(rif).length + ' casi (con e senza mappa dei blocchi); «> [!…» non blocca più la resa; una resa di figura o tabella che fallisce resta «non leggibile»; ' + coppie + ' blocchi .mdb mai accavallati coi blocchi del codec');
   }
   c.ws().close();
 })().catch(e => { console.error(e); c.ws()?.close(); process.exitCode = 1; });

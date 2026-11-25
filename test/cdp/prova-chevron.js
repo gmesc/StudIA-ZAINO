@@ -8,12 +8,13 @@
    modi: sfondo (<select>, bottoni-menu bordati, `.apre-menu`), `.tendina::after`, e
    `<span class="menu-chevron">` dove prima c'era un SVG o un «▾».
    La prova percorre i posti (Impostazioni, testate e barre del banco, appunti, FONTI, MEDIA, ALBUM, LIM,
-   dialogo delle tabelle) nel tema chiaro e in quello scuro, e confronta ogni chevron col token;
+   dialogo delle tabelle, editor TUNING) nel tema chiaro e in quello scuro, e confronta ogni chevron col token;
    poi cerca chevron FUORI dal token: un SVG chevron-down, un «▾», un ::after con un disegno suo; e il
    verso opposto: nessun bottone di sola icona che apre un menu ha il chevron. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
-const ESAME=`(()=>{
+const ESAME=`((w)=>{
+ const {document,UiIcone}=w,getComputedStyle=(...a)=>w.getComputedStyle(...a);
  const root=getComputedStyle(document.documentElement),tok=root.getPropertyValue('--menu-chevron').trim(),mis=root.getPropertyValue('--menu-chevron-misura').trim(),err=[];
  const colore=v=>{const d=document.createElement('i');d.style.color=v;document.body.append(d);const x=getComputedStyle(d).color;d.remove();return x;};
  const svgTok=decodeURIComponent(tok.replace(/^url\\(["']?/,'').replace(/["']?\\)$/,'').replace(/^data:image\\/svg\\+xml,/,'')),u=UiIcone.svg('chevron-down');
@@ -23,11 +24,11 @@ const ESAME=`(()=>{
  if(mis!=='10px')err.push('token: misura '+mis);
  const norm=s=>String(s).replace(/^url\\((["']?)(.*)\\1\\)$/,'$2'),T=norm(tok),nome=e=>(e.id?'#'+e.id:'')+(e.getAttribute('aria-label')?'['+e.getAttribute('aria-label')+']':'')||e.className||e.tagName,posti={sfondo:0,after:0,span:0};
  /* Il rientro riserva quattro pixel al bordo, dieci al chevron e due fra freccia e testo. */
- const spazio='16px',misure=window.__misureChevron||(window.__misureChevron={});
+ const spazio='16px',misure=w.__misureChevron||(w.__misureChevron={});
  const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);
   if(s.paddingRight!==spazio)err.push(etichetta+': rientro destro '+s.paddingRight+' invece di '+spazio+' (il testo passa sotto il chevron)');
   const r=e.getBoundingClientRect();if(r.width)misure[etichetta]=Math.round(r.width);};
- for(const e of document.querySelectorAll('select:not([multiple]):is(:not([size]),[size="1"])')){if(e.closest('.tipo-interlinea,.tipo-allineamento,.tipo-bordi')){if(getComputedStyle(e).backgroundImage!=='none')err.push(nome(e)+': chevron su comando a icona');}else sfondo(e,'select '+nome(e));}
+ for(const e of document.querySelectorAll('select:not([multiple]):is(:not([size]),[size="1"])')){if(e.closest('.tipo-interlinea,.tipo-allineamento,.tipo-bordi,.tipo-freccia')){if(getComputedStyle(e).backgroundImage!=='none')err.push(nome(e)+': chevron su comando a icona');}else sfondo(e,'select '+nome(e));}
  for(const e of document.querySelectorAll('.presenta-carattere>button.tbtn,button.apre-menu'))sfondo(e,'bottone-menu '+nome(e));
  for(const e of document.querySelectorAll('.tendina')){const a=getComputedStyle(e,'::after');posti.after++;if(norm(a.backgroundImage)!==T||a.maskImage!=='none'||a.width!==mis||a.height!==mis||a.content!=='""')err.push('tendina '+nome(e)+': ::after '+[a.content,a.backgroundImage.slice(0,30),a.maskImage.slice(0,30),a.width,a.height].join(' | '));}
  for(const e of document.querySelectorAll('.menu-chevron')){const s=getComputedStyle(e),r=e.getBoundingClientRect();posti.span++;if(norm(s.backgroundImage)!==T||s.width!==mis||s.height!==mis)err.push('span '+nome(e.parentElement)+': '+[s.backgroundImage.slice(0,30),s.width,s.height].join(' | '));}
@@ -53,7 +54,7 @@ const ESAME=`(()=>{
    if(Math.abs(prima?r.left-t.right:t.left-r.right)>1)err.push(nome(b)+': spazio accanto al divisore');
   }
  }
- return {err,posti};})()`;
+ return {err,posti,misure};})`;
 (async()=>{
  await c.collega();await wait(`typeof UiIcone!=='undefined'&&typeof AppuntiTabelleUI!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'`);const vault=await c.val('window.vault.path');A(vault.includes('studia-zaino-prova-'));await c.partiPulito();
  const prima=await c.val(`({banco:bancoStato(),tema:document.documentElement.dataset.theme,memoria:{...localStorage}})`);let file;
@@ -66,21 +67,40 @@ const ESAME=`(()=>{
   const esiti={};
   for(const tema of ['chiaro','scuro']){
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);
-   const r=await c.val(ESAME);esiti[tema]=r;
+   const r=await c.val(`${ESAME}(window)`);esiti[tema]=r;
    await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-   for(const sez of ['testo','bordi']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(80);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'dialogo '+sez+': '+x));
+   for(const sez of ['testo','bordi']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(80);const d=await c.val(`${ESAME}(window)`);esiti[tema].err.push(...d.err.map(x=>'dialogo '+sez+': '+x));
     if(process.env.CHEVRON_FOTO&&sez==='bordi'){const r=await c.val(`(()=>{const l=document.querySelector('.note-tabella-dialog select[aria-label="Bordi"]').closest('label')||document.querySelector('.note-tabella-dialog select[aria-label="Bordi"]'),r=l.getBoundingClientRect();return {x:r.x-12,y:r.y-12,width:r.width+24,height:r.height+24,scale:2};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});require('node:fs').writeFileSync(process.env.CHEVRON_FOTO+'-'+tema+'-bordi.png',Buffer.from(f.result.data,'base64'));}}
    await c.val(`document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close())`);await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   }
-  /* Impostazioni › TUNING (la tendina «Mostra» e le altre del pannello): si apre la scheda, si esamina, e le Impostazioni
-     tornano sulla scheda di prima, chiuse come le si è trovate (una prova lascia tutto come l'ha trovato). */
+  /* Si apre «Tratto dei riquadri» nell'editor Mappe. L'iframe prende il tema al suo avvio. */
   {const scheda=await c.val(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab||'utente'`),chiuse=await c.val(`document.getElementById('settingsModal').hidden`);
-   await c.val(`(()=>{const b=document.getElementById('settingsBtn');b.hidden=false;b.click();})()`);await wait(`!document.getElementById('settingsModal').hidden`);
-   await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=tuning]').click()`);await wait(`!!document.querySelector('#settingsModal [data-pane=tuning] select')`);await c.pausa(300);
-   for(const tema of ['chiaro','scuro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'Impostazioni › TUNING: '+x));
-    if(process.env.CHEVRON_FOTO){const r=await c.val(`(()=>{const s=[...document.querySelectorAll('#settingsModal [data-pane=tuning] select')].find(s=>s.closest('label')?.textContent.includes('Mostra'))||document.querySelector('#settingsModal [data-pane=tuning] select'),l=s.closest('label')||s,r=l.getBoundingClientRect();return {x:r.x-12,y:r.y-12,width:r.width+24,height:r.height+24,scale:2};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});require('node:fs').writeFileSync(process.env.CHEVRON_FOTO+'-'+tema+'-mostra.png',Buffer.from(f.result.data,'base64'));}}
-   await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=${scheda}]').click()`);await wait(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab===${q(scheda)}`);
-   if(chiuse)await c.val(`document.getElementById('settingsClose').click()`);}
+   const G='#tuningPane',F='.tuning-finestra[open]>iframe',S='select[aria-label="Tratto dei riquadri"]';
+   const W=`document.querySelector(${q(F)})?.contentWindow`,campo=`(${W}?.document.querySelector(${q(S)}))`;
+   try{
+    if(chiuse)await c.val(`document.getElementById('settingsBtn').click()`);
+    await wait(`!document.getElementById('settingsModal').hidden`);
+    await c.clicca('#settingsModal .set-tab[data-tab=tuning]');await wait(`!!document.querySelector('${G} .tuning-tipi [data-tipo=mappa]')`);
+    await c.clicca(`${G} .tuning-tipi [data-tipo=mappa]`);
+    const carta=`${G} .tuning-card .tuning-apri`;
+    await wait(`!!document.querySelector(${q(carta)})`);
+    A(await c.val(`!document.querySelector('${G} select')`),'la galleria TUNING non ha tendine');
+    for(const tema of ['chiaro','scuro']){
+     await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);
+     const galleria=await c.val(`${ESAME}(window)`);esiti[tema].err.push(...galleria.err.map(x=>'TUNING · galleria: '+x));
+     await c.clicca(carta);
+     await wait(`!!${W}?.ZainoTuningAmbiente&&!!${campo}?.getBoundingClientRect().width`);
+     A.equal(await c.val(`${W}.document.documentElement.dataset.theme`),tema,'l’editor Mappe eredita il tema');
+     const d=await c.val(`${ESAME}(${W})`);esiti[tema].err.push(...d.err.map(x=>'TUNING · Mappe: '+x));
+     A(d.misure['select [Tratto dei riquadri]']>0,'controllato il chevron nel campo visibile «Tratto dei riquadri»');
+     if(process.env.CHEVRON_FOTO){const r=await c.val(`(()=>{const s=${campo},l=s.closest('label')||s,r=l.getBoundingClientRect(),f=document.querySelector(${q(F)}).getBoundingClientRect();return {x:f.x+r.x-12,y:f.y+r.y-12,width:r.width+24,height:r.height+24,scale:2};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});require('node:fs').writeFileSync(process.env.CHEVRON_FOTO+'-'+tema+'-tuning-tratto.png',Buffer.from(f.result.data,'base64'));}
+     await c.val(`document.querySelector(${q(F)}).parentElement.close()`);await wait(`!document.querySelector('.tuning-finestra')`);
+    }
+   }finally{
+    await c.val(`document.querySelector(${q(F)})?.parentElement.close()`);
+    await c.val(`document.querySelector(${q('#settingsModal .set-tab[data-tab='+scheda+']')})?.click()`);
+    if(chiuse)await c.val(`document.getElementById('settingsClose').click()`);
+   }}
   if(process.env.CHEVRON_MISURE)require('node:fs').writeFileSync(process.env.CHEVRON_MISURE,JSON.stringify(await c.val('window.__misureChevron'),null,1));
   A.deepEqual(esiti.chiaro.err,[],'tema chiaro: un solo chevron');A.deepEqual(esiti.scuro.err,[],'tema scuro: un solo chevron');
   A(esiti.chiaro.posti.sfondo>0&&esiti.chiaro.posti.after>0&&esiti.chiaro.posti.span>=4,'la prova ha davvero guardato i tre modi: '+q(esiti.chiaro.posti));

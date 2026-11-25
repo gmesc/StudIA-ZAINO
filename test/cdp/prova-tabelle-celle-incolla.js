@@ -47,7 +47,7 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   // Gesti 2 («Sì, ovunque»): all'apertura il fuoco è sulla finestra, non sul pallino dell'angolo come prima.
   A.equal(await c.val(`document.activeElement===document.querySelector(${q(D)})`),true,'all’apertura il fuoco è sulla finestra');
   // La scheda Testo: UN blocco su una riga, senza titoletto; un Font solo; niente «Applica a» (17 novembre, sera).
-  const TESTO=`(()=>{const o=document.querySelector(${q(D+' .note-tabella-opzioni')});return {titoletti:[...o.querySelectorAll('.note-tabella-cella-attiva>strong')].map(x=>x.textContent),etichette:[...o.querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.textContent),font:[...o.querySelectorAll('.presenta-carattere>.tbtn')].map(x=>x.getAttribute('aria-label')),testo:o.textContent.includes('Tutta la tabella'),scorre:o.scrollHeight>o.clientHeight+1,righe:new Set([...o.querySelectorAll('.presenta-tipografia>*')].map(e=>Math.round(e.getBoundingClientRect().bottom))).size};})()`;
+  const TESTO=`(()=>{const o=document.querySelector(${q(D+' .note-tabella-opzioni')});return {titoletti:[...o.querySelectorAll('.note-tabella-cella-attiva>strong')].map(x=>x.textContent),etichette:[...o.querySelectorAll('.presenta-campo>span:first-child,.note-tabella-titoletto')].map(x=>x.innerText?.trim()).filter(Boolean),font:[...o.querySelectorAll('.presenta-carattere>.tbtn')].map(x=>x.getAttribute('aria-label')),testo:o.textContent.includes('Tutta la tabella'),scorre:o.scrollHeight>o.clientHeight+1,righe:new Set([...o.querySelectorAll('.presenta-tipografia>*')].map(e=>Math.round(e.getBoundingClientRect().bottom))).size};})()`;
   A.deepEqual(await c.val(TESTO),{titoletti:[],etichette:['Font','Peso','Dimensione'],font:['Font'],testo:false,scorre:false,righe:1},'scheda Testo: niente «Tutta la tabella», niente font della cella, niente «Applica a», tutto su una riga');
   await wait("document.fonts.status==='loaded'",'font pronti');
   const font=await c.val(`(()=>{const b=document.querySelector(${q(D+' [aria-label="Font"]')});return {nome:b.textContent,intero:b.title,width:b.offsetWidth};})()`);
@@ -165,11 +165,14 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   A.equal((await c.val(MISURE)).larghezza,true,'una cella: la larghezza della sua colonna');await altezza('');
   await conTasto(D+' [aria-label="Riga 3 · Colonna 2"]',MULTI);A.equal((await c.val(MISURE)).larghezza,false,'più celle in colonne diverse: larghezza spenta');
   await spegni();
-  /* I campi tarati sul contenuto: Spessore e Distanza larghi quanto il numero più lungo («5,5», «20» o «auto») più
-     l'unità e le freccine, non più 96 px fissi. */
+  /* Le misure fino a due cifre condividono il campo da 76 px, con l’unità interna e le freccine. */
   await c.val(`document.querySelector(${q(D+' [data-sezione="bordi"]')}).click()`);await c.pausa(200);
-  const tarati=await c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-opzioni .note-tabella-valore')})].map(l=>{const i=l.querySelector('input'),r=i.getBoundingClientRect();return {nome:i.getAttribute('aria-label'),larga:Math.round(r.width),misurata:!!i.style.width};})`);
-  A(tarati.length===2&&tarati.every(t=>t.misurata&&t.larga<96&&t.larga>=48),'Distanza e Spessore tarati sul loro numero più lungo, con l’unità e le freccine: '+q(tarati));
+  const tarati=await c.val(`[...document.querySelectorAll(${q(D+' .note-tabella-opzioni .note-tabella-valore')})].map(l=>{
+   const i=l.querySelector('input'),r=i.getBoundingClientRect(),u=l.querySelector('.note-tabella-unita'),b=u?.getBoundingClientRect();
+   return {nome:i.getAttribute('aria-label'),larga:Math.round(r.width),unita:u?.textContent,
+    unitaInterna:!!b&&b.left>=r.left&&b.right<=r.right&&b.top>=r.top-1&&b.bottom<=r.bottom+1,
+    frecce:getComputedStyle(i,'::-webkit-inner-spin-button').appearance==='auto'};})`);
+  A.deepEqual(tarati,[{nome:'Distanza fra i tratti in pixel',larga:76,unita:'px',unitaInterna:true,frecce:true},{nome:'Spessore',larga:76,unita:'px',unitaInterna:true,frecce:true}],'Distanza e Spessore a 76 px con l’unità interna e le freccine');
   // I campi colore: TUTTI larghi quanto l'etichetta Tailwind più larga (il token --campo-colore-larghezza), e l'etichetta ci sta.
   await c.val(`document.querySelector(${q(D+' [data-sezione="colore"]')}).click()`);
   const colori=await c.val(`(()=>{const t=getComputedStyle(document.documentElement).getPropertyValue('--campo-colore-larghezza').trim();return {token:t,campi:[...document.querySelectorAll(${q(D+' .zaino-colore')})].map(b=>Math.round(b.getBoundingClientRect().width)+'px'),stanno:[...document.querySelectorAll(${q(D+' .zaino-colore span')})].every(s=>s.scrollWidth<=s.clientWidth+1)};})()`);

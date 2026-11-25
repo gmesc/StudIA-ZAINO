@@ -9,7 +9,7 @@
  * Che cosa si promette qui:
  *   · la stessa grammatica della mappa — documento a sinistra · strumenti ·
  *     spazio elastico · stampa e chiudi a destra;
- *   · lo stesso vestito — bottoni nudi alti 30, barrette da 1×16, niente
+ *   · lo stesso vestito — bottoni nudi alti quanto il token della barra, barrette da 1×16, niente
  *     angoli tondi, acceso = fondo teal;
  *   · la PARITÀ di righe. Non «una riga sempre»: in un riquadro da 480 pixel
  *     diciassette strumenti non ci stanno, e nemmeno la barra della mappa ci
@@ -80,8 +80,9 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
 
   console.log('\n== I bottoni di EasyMDE parlano la lingua della barra');
   const b = await stile('#noteHost .editor-toolbar button.bold');
-  ok('alti quanto quelli della mappa', 30, b.h);
-  ok('larghi almeno quanto l\'area cliccabile del token', true, b.largo >= 30);
+  const [hMappa,minAppunti]=await val(`['.mtoolbar','#noteHost .editor-toolbar'].map((sel,i)=>parseFloat(getComputedStyle(document.querySelector(sel)).getPropertyValue(i?'--tb-min':'--tb-h')))`);
+  ok('alti quanto quelli della mappa', hMappa, b.h);
+  ok('larghi almeno quanto l\'area cliccabile del token', true, b.largo >= minAppunti);
   ok('senza cornice', '0px0px0px0px', b.bordo);
   ok('e senza angoli tondi', '0px', b.raggio);
   ok('niente fondo a riposo', 'rgba(0, 0, 0, 0)', b.fondo);

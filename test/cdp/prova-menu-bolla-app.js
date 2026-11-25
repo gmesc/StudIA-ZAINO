@@ -12,8 +12,8 @@
      altezza, corpo, rientro, peso, maiuscolo e spaziatura della voce, margini e bordo della bolla;
    - una foto ritagliata (campo e bolla) finisce in FOTO, col nome tema-superficie-tendina.png;
    - Esc chiude: il fuoco torna al campo, il valore è quello di prima, nessun change;
-   - dove è innocuo e reversibile si sceglie un'altra voce con un clic vero e poi si rimette quella
-     di prima, sempre con un clic.
+   - dove è innocuo e reversibile si sceglie un'altra voce con un clic vero, oppure frecce e Invio
+     nei gruppi a icone, e poi si rimette quella di prima con un clic.
    In PRESENTA, con un oggetto scelto sulla slide, una freccia a bolla aperta non sposta l'oggetto.
 
    ⚠️ È un giro: non si ferma al primo rosso. Raccoglie tutto in ESITI, scrive esiti.json e tabella.md
@@ -38,12 +38,14 @@ const FOTO=process.env.MENU_BOLLA_FOTO||'/private/tmp/zaino-menu-bolla/app';
 const TEMI=['chiaro','scuro'];
 const ESITI=[],NON_RAGGIUNTE=[],NOTE=[];
 const RIF={};
+const ELENCO=':scope > :is(.menu-bolla-voci,.tbar)';
+const VOCI=ELENCO+' > button[data-valore]';
 
 async function wait(s,che,giri=120){for(let i=0;i<giri;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+(che||s));}
 const TASTI={ArrowDown:40,ArrowUp:38,ArrowLeft:37,ArrowRight:39,Home:36,End:35,Escape:27,Enter:13,Tab:9};
 async function tasto(key){const lettera=key.length===1,p={key,code:lettera?'Key'+key.toUpperCase():key,windowsVirtualKeyCode:lettera?key.toUpperCase().charCodeAt(0):TASTI[key]};
  await c.invia('Input.dispatchKeyEvent',{type:'keyDown',...p,...(key==='Enter'?{text:'\r'}:{})});await c.invia('Input.dispatchKeyEvent',{type:'keyUp',...p});}
-async function clicIn(x,y){for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x,y,button:'left',clickCount:1});}
+async function clicIn(x,y){for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1});}
 const due=()=>c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');
 const pezzo=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'x';
 
@@ -67,22 +69,26 @@ const OCCHI=`(()=>{
   return {nome:nome(s),chi:dico(s),spento:s.disabled,visibile:!!(r.width&&r.height)&&s.checkVisibility({visibilityProperty:true}),
    inFinestra:cx>=0&&cy>=0&&cx<=innerWidth&&cy<=innerHeight,rect:R(r),centro:{x:Math.round(cx),y:Math.round(cy)},sotto:dico(sotto),colpito:sotto===s,
    valore:s.value,indice:s.selectedIndex,testo:s.selectedOptions[0]?s.selectedOptions[0].label:null,
+   etichetta:s.getAttribute('aria-label'),tipo:s.dataset.menuAllineamento?'allineamento':s.parentElement.dataset.tipo,
    opzioni:[...s.options].map(o=>({v:o.value,t:o.label,nascosta:o.hidden,spenta:o.disabled||!!o.parentElement.disabled,scelta:o.selected,gruppo:o.parentElement instanceof HTMLOptGroupElement?o.parentElement.label:''})),
    radice:dico(s.closest('dialog,[popover]')),guscio:g?R(g.getBoundingClientRect()):null,nativo:s.matches(':open'),espanso:s.getAttribute('aria-expanded'),fuoco:document.activeElement===s,
    attivo:dico(document.activeElement)};
  }
  function bolla(s){
   const b=document.querySelector('.menu-bolla:popover-open');if(!b)return null;
-  const l=b.querySelector('.menu-bolla-voci'),voci=[...b.querySelectorAll('[role=menuitemradio]')],r=b.getBoundingClientRect(),cb=getComputedStyle(b),cl=getComputedStyle(l);
-  const v0=voci.find(v=>v.getAttribute('aria-checked')!=='true'&&v.getAttribute('aria-disabled')!=='true')||voci[0],cv=getComputedStyle(v0),scelta=voci.find(v=>v.getAttribute('aria-checked')==='true');
+  const l=b.querySelector(${q(ELENCO)}),voci=[...b.querySelectorAll(${q(VOCI)})];
+  if(!l||!voci.length)throw Error('La bolla di «'+(s?nome(s):'?')+'» è aperta senza voci');
+  const r=b.getBoundingClientRect(),cb=getComputedStyle(b),cl=getComputedStyle(l);
+  const stato=v=>v.getAttribute(s?.dataset.menuAllineamento?'aria-pressed':'aria-checked');
+  const scelta=voci.find(v=>stato(v)==='true'),v0=voci.find(v=>v!==scelta&&v.getAttribute('aria-disabled')!=='true')||voci[0],cv=getComputedStyle(v0);
   /* Una voce coperta: al suo centro, se sta nella parte di bolla che si vede, deve esserci lei. */
   const coperte=voci.filter(v=>{const q=v.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2;if(y<r.top||y>r.bottom||y<0||y>innerHeight||x<0||x>innerWidth)return false;const e=document.elementFromPoint(x,y);return !e||!b.contains(e);}).map(v=>v.textContent);
   const attivo=document.activeElement;
   return {nativo:s?s.matches(':open'):null,classi:b.className,popover:b.getAttribute('popover'),dove:dico(b.parentElement),ruolo:l.getAttribute('role'),etichetta:l.getAttribute('aria-label'),espanso:s?s.getAttribute('aria-expanded'):null,
    soloScelta:v0===scelta,titoli:[...b.querySelectorAll('.ctx-head')].map(e=>{const k=getComputedStyle(e);return {t:e.textContent,'font-size':k.fontSize,'font-weight':k.fontWeight,'text-transform':k.textTransform,'letter-spacing':k.letterSpacing,'padding-left':k.paddingLeft,colore:k.color,h:n2(e.getBoundingClientRect().height)};}),
-   iconeBordi:l.classList.contains('menu-bolla-bordi'),voci:voci.map(v=>({t:v.getAttribute('aria-label')||v.textContent,iconaSola:!!v.querySelector('svg')&&!v.textContent.trim(),larghezza:n2(v.getBoundingClientRect().width),v:v.dataset.valore,scelta:v.getAttribute('aria-checked')==='true',spenta:v.getAttribute('aria-disabled')==='true',h:n2(v.getBoundingClientRect().height)})),
+   voci:voci.map(v=>({t:v.getAttribute('aria-label')||v.textContent,ruolo:v.getAttribute('role')||'button',stato:stato(v),iconaSola:!!v.querySelector('svg')&&!v.textContent.trim(),larghezza:n2(v.getBoundingClientRect().width),v:v.dataset.valore,scelta:stato(v)==='true',spenta:v.getAttribute('aria-disabled')==='true',h:n2(v.getBoundingClientRect().height)})),
    gruppi:[...b.querySelectorAll('.ctx-head')].map(e=>e.textContent),rect:R(r),campo:s?R(s.getBoundingClientRect()):null,finestra:{w:innerWidth,h:innerHeight},
-   scorre:b.scrollHeight>b.clientHeight+1,coperte,anello:!!(attivo&&b.contains(attivo)&&attivo.matches(':focus-visible')),fuoco:attivo&&attivo.getAttribute('role')==='menuitemradio'?voci.indexOf(attivo):dico(attivo),animazioni:b.getAnimations({subtree:true}).length,
+   scorre:b.scrollHeight>b.clientHeight+1,coperte,anello:!!(attivo&&b.contains(attivo)&&attivo.matches(':focus-visible')),fuoco:voci.includes(attivo)?voci.indexOf(attivo):dico(attivo),animazioni:b.getAnimations({subtree:true}).length,
    vestito:{'voce: altezza':n2(v0.getBoundingClientRect().height)+'px','voce: font-size':cv.fontSize,'voce: padding-left':cv.paddingLeft,'voce: font-weight':cv.fontWeight,'voce: text-transform':cv.textTransform,'voce: letter-spacing':cv.letterSpacing,
     'bolla: padding':cb.padding,'bolla: bordo':cb.borderTopWidth+' '+cb.borderTopStyle,'elenco: padding':cl.padding,'elenco: gap':cl.rowGap},
    contorno:{'voce: font-family':cv.fontFamily,'voce: line-height':cv.lineHeight,'voce: padding':cv.padding,'voce: raggio':cv.borderTopLeftRadius,'voce: colore':cv.color,'voce: fondo':cv.backgroundColor,'scelta: fondo':scelta?getComputedStyle(scelta).backgroundColor:'nessuna voce scelta','scelta: colore':scelta?getComputedStyle(scelta).color:'nessuna voce scelta',
@@ -124,13 +130,20 @@ function attese(opzioni){
   voci.push({t:o.nascosta&&!o.t.endsWith(' · non disponibile')?o.t+' · non disponibile':o.t,v:o.v,spenta:o.spenta||o.nascosta,gruppo:o.gruppo});}
  return {voci,scelta};
 }
+const aIcone=campo=>['allineamento','bordi','freccia'].includes(campo.tipo);
 function confronta(esito,temaOra,campo,bolla){
  const D=(tipo,che,atteso,trovato)=>esito.differenze.push({tipo,tema:temaOra,che,atteso,trovato});
+ const allineamento=campo.tipo==='allineamento';
  if(bolla.nativo!==false)D('funzione','elenco nativo del select (:open)',false,bolla.nativo);
- if(bolla.classi!=='popmenu presenta-menu menu-bolla tbar-ctl')D('funzione','classi della bolla','popmenu presenta-menu menu-bolla tbar-ctl',bolla.classi);
- if(bolla.ruolo!=='menu')D('funzione','ruolo dell’elenco','menu',bolla.ruolo);
+ const classi='popmenu presenta-menu menu-bolla tbar-ctl'+(allineamento?' presenta-menu-allineamento':''),ruolo=allineamento?'group':'menu';
+ if(bolla.classi!==classi)D('funzione','classi della bolla',classi,bolla.classi);
+ if(bolla.ruolo!==ruolo)D('funzione','ruolo dell’elenco',ruolo,bolla.ruolo);
+ if(campo.etichetta&&bolla.etichetta!==campo.etichetta)D('funzione','nome accessibile dell’elenco',campo.etichetta,bolla.etichetta);
+ const ruoloVoce=allineamento?'button':'menuitemradio';
+ if(bolla.voci.some(v=>v.ruolo!==ruoloVoce||!['true','false'].includes(v.stato)))D('funzione','ruolo e stato accessibile delle voci',ruoloVoce+' con '+(allineamento?'aria-pressed':'aria-checked'),bolla.voci.map(v=>[v.ruolo,v.stato]));
  if(bolla.espanso!=='true')D('funzione','aria-expanded sul campo a bolla aperta','true',bolla.espanso);
  const a=attese(campo.opzioni);
+ if(allineamento)a.voci.forEach(v=>{v.t=campo.etichetta+' · '+v.t;});
  const testi=x=>x.map(v=>v.t.trim()),valori=x=>x.map(v=>String(v.v));
  if(q(testi(a.voci))!==q(testi(bolla.voci)))D('voci','testi delle voci, in ordine',testi(a.voci),testi(bolla.voci));
  else if(q(valori(a.voci))!==q(valori(bolla.voci)))D('voci','valori delle voci, in ordine',valori(a.voci),valori(bolla.voci));
@@ -164,8 +177,8 @@ function confronta(esito,temaOra,campo,bolla){
  if(bolla.fuoco!==vuole&&!(scelte.length&&bolla.fuoco===scelte[0]))D('funzione','fuoco all’apertura','voce '+vuole,bolla.fuoco);
  /* Il vestito, contro il riferimento nello stesso tema. */
  const rif=RIF[temaOra];
- if(bolla.iconeBordi){
-  if(!bolla.voci.every(v=>v.iconaSola&&v.h===v.larghezza))D('vestito','voci Bordi','pulsanti quadrati di sola icona','forma o contenuto diversi');
+ if(aIcone(campo)){
+  if(!bolla.voci.every(v=>v.iconaSola&&Math.abs(v.h-v.larghezza)<=1))D('vestito','voci a icone','pulsanti quadrati di sola icona',bolla.voci.map(v=>[v.larghezza,v.h,v.iconaSola]));
  }else if(rif){
   /* L'altezza della voce è la scala dei comandi (--tb-h): la si tiene distinta dal resto del vestito. */
   for(const [che,v] of Object.entries(rif.vestito))if(bolla.vestito[che]!==v)D(che==='voce: altezza'?'scala':'vestito',che,v,bolla.vestito[che]);
@@ -237,33 +250,48 @@ async function provaTendina(superficie,E,opz={}){
    if(opz.riapri&&(!dopo.campo||!dopo.campo.visibile)){await opz.riapri();}
   }
   esito.gesto='Esc';
-  /* La scelta, dove è innocua: un clic vero su un'altra voce, e poi di nuovo su quella di prima. */
+  /* Scelta da tastiera nelle liste a icone, col mouse nelle altre. Si rimette la voce di prima col mouse. */
   if(opz.scegli){
    await tema('chiaro');campo=await vedi();
-   const a=attese(campo.opzioni),qui=a.scelta,altra=[...a.voci.keys()].find(i=>i!==qui&&!a.voci[i].spenta&&(!opz.salta||!opz.salta(a.voci[i])));
+   const a=attese(campo.opzioni),qui=a.scelta,icone=aIcone(campo);
+   const vive=[...a.voci.keys()].filter(i=>!a.voci[i].spenta),daQui=vive.indexOf(qui);
+   const inOrdine=icone?[...vive.slice(daQui+1),...vive.slice(0,daQui+1)]:vive;
+   const altra=inOrdine.find(i=>i!==qui&&(!opz.salta||!opz.salta(a.voci[i])));
    if(altra===undefined)esito.note.push('nessun’altra voce viva da scegliere: chiusa con Esc e basta');
    else{
-    const scelgo=async(i,che)=>{
+    const scelgo=async(i,che,tastiera=false)=>{
      const k=await vedi();await c.val('__mb.cambi.length=0');await clicIn(k.centro.x,k.centro.y);
      if(!await bollaAperta()){esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'la bolla per '+che,atteso:'aperta',trovato:'non si è aperta'});return false;}
      await fermo();
-     const p=await c.val(`(()=>{const v=${BOLLA}.querySelectorAll('[role=menuitemradio]')[${i}];v.scrollIntoView({block:'nearest'});const r=v.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),sotto:${BOLLA}.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
-     if(!p.sotto)esito.differenze.push({tipo:'posto',tema:'chiaro',che:'la voce da cliccare per '+che,atteso:'sotto il puntatore',trovato:'coperta'});
-     await clicIn(p.x,p.y);
-     if(!await bollaChiusa()){esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'un clic su una voce chiude la bolla ('+che+')',atteso:'bolla tolta',trovato:'ancora aperta'});await tasto('Escape');await bollaChiusa();return false;}
+     if(tastiera){
+      let fuoco=await c.val(`__mb.bolla(${E}).fuoco`);
+      if(!vive.includes(fuoco))throw Error('nessuna icona ha il fuoco all’apertura della bolla');
+      while(fuoco!==i){
+       const prossima=vive[(vive.indexOf(fuoco)+1)%vive.length];
+       await tasto('ArrowRight');await due();
+       fuoco=await c.val(`__mb.bolla(${E})?.fuoco`);
+       if(fuoco!==prossima)throw Error('la freccia destra doveva portare il fuoco a «'+a.voci[prossima].t+'»: trovato '+fuoco);
+      }
+      await tasto('Enter');
+     }else{
+      const p=await c.val(`(()=>{const v=${BOLLA}.querySelectorAll(${q(VOCI)})[${i}];v.scrollIntoView({block:'nearest'});const r=v.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),sotto:v.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};})()`);
+      if(!p.sotto)esito.differenze.push({tipo:'posto',tema:'chiaro',che:'la voce da cliccare per '+che,atteso:'sotto il puntatore',trovato:'coperta'});
+      await clicIn(p.x,p.y);
+     }
+     if(!await bollaChiusa()){esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'la scelta chiude la bolla ('+che+')',atteso:'bolla tolta',trovato:'ancora aperta'});await tasto('Escape');await bollaChiusa();return false;}
      await due();if(opz.dopo)await opz.dopo();else await c.pausa(200);return true;
     };
-    if(await scelgo(altra,'scegliere «'+a.voci[altra].t+'»')){
+    if(await scelgo(altra,'scegliere «'+a.voci[altra].t+'»',icone)){
      const d={cambi:await c.val('[...__mb.cambi]'),campo:await c.val(`__mb.campo(${E})`)};let riaperta=false;
      if((!d.campo||!d.campo.visibile)&&opz.porta){riaperta=true;esito.note.push('dopo la scelta il campo non è più a schermo (la superficie si è richiusa o ridisegnata): riaperta per leggere il valore');await opz.porta();d.campo=await leggi(E);}
      if(!d.campo)esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'dopo la scelta il campo c’è ancora',atteso:'select',trovato:'sparito'});
      else{
-      if(String(d.campo.valore)!==String(a.voci[altra].v))esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'il clic su «'+a.voci[altra].t+'» scrive il valore nel select',atteso:a.voci[altra].v,trovato:d.campo.valore});
+      if(String(d.campo.valore)!==String(a.voci[altra].v))esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'scegliere «'+a.voci[altra].t+'» scrive il valore nel select',atteso:a.voci[altra].v,trovato:d.campo.valore});
       if(d.cambi.length!==1)esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'la scelta fa partire UN change',atteso:1,trovato:d.cambi});
       if(d.campo.visibile&&!d.campo.fuoco&&!riaperta){if(opz.fuocoAltrove)esito.note.push('dopo la scelta il fuoco non torna al campo ma va su '+d.campo.attivo+': '+opz.fuocoAltrove);else esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'dopo la scelta il fuoco torna al campo',atteso:d.campo.chi,trovato:d.campo.attivo});}
-      esito.gesto='scelta «'+a.voci[altra].t+'» e ritorno a «'+(qui>=0?a.voci[qui].t:'—')+'»';
+      esito.gesto=(icone?'→ e Invio su «':'clic su «')+a.voci[altra].t+'», poi clic su «'+(qui>=0?a.voci[qui].t:'—')+'»';
      }
-     /* Si rimette la voce di prima, con lo stesso gesto; se non si può, a mano, e lo si dice. */
+     /* Si rimette la voce di prima col mouse; se non si può, a mano, e lo si dice. */
      let tornata=false;
      if(qui>=0&&d.campo&&d.campo.visibile&&!d.campo.spento){
       const ora=attese(d.campo.opzioni),i=ora.voci.findIndex(v=>String(v.v)===String(prima)&&!v.spenta);
@@ -515,24 +543,32 @@ async function supCaricaSfondo(){
  }catch(e){nonRaggiunta(N,'Comportamento, Adattamento','il dialogo non si è lasciato provare: '+String(e&&e.message||e).slice(0,300));}
  await c.val(`document.querySelectorAll('dialog.tuning-sfondo,dialog.tuning-finestra').forEach(d=>d.close())`);
 }
-/* L'iframe di TUNING è un altro documento: lì si guarda soltanto, e si riferisce. */
+/* L'iframe di TUNING è un altro documento: si registra ciò che apre ogni campo senza cambiare valori. */
 async function supTuningIframe(){
- const N='Iframe di TUNING (tuning-ambiente.html)',W=`document.querySelector('.tuning-finestra>iframe')?.contentWindow`;
+ const N='Iframe di TUNING (tuning-ambiente.html)',W=`document.querySelector('.tuning-finestra[open]>iframe')?.contentWindow`;
+ const temaPrima=await c.val('document.documentElement.dataset.theme');
+ const attesi={Mappe:['Tratto dei riquadri','Font della mappa','Forma delle freccie'],Slide:['Step'],Navbar:['Tipo di navbar','Step della navbar','Orientamento']};
  const rapporto=[];
  try{await apriImpostazioni('tuning');
-  for(const tipo of ['Mappe','Slide','Navbar']){
+  for(const t of TEMI)for(const tipo of Object.keys(attesi)){
    await c.val(`document.querySelectorAll('.tuning-finestra').forEach(d=>d.close())`);await due();
+   await tema(t);
    await c.val(`[...document.querySelectorAll('#tuningPane button')].find(b=>b.textContent.trim()===${q(tipo)})?.click()`);await c.pausa(500);
    const carta=await c.val(`(()=>{const b=document.querySelector('#tuningPane .tuning-card .tuning-apri');if(!b)return null;b.scrollIntoView({block:'center',behavior:'instant'});const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),nome:b.getAttribute('aria-label')};})()`);
-   if(!carta){rapporto.push({tipo,errore:'nessuna carta di stile'});continue;}
+   if(!carta){rapporto.push({tipo,errore:'nessuna carta di stile'});nonRaggiunta(N,tipo,'nessuna carta di stile');continue;}
    await clicIn(carta.x,carta.y);
-   try{await wait(`!!${W}?.ZainoTuningAmbiente&&${W}.document.readyState==='complete'`,'l’ambiente di TUNING per '+tipo,90);}catch(e){rapporto.push({tipo,errore:String(e.message)});continue;}
+   try{await wait(`!!${W}?.ZainoTuningAmbiente&&${W}.document.readyState==='complete'`,'l’ambiente di TUNING per '+tipo,90);}catch(e){rapporto.push({tipo,errore:String(e.message)});nonRaggiunta(N,tipo,e.message);continue;}
    await c.pausa(1200);
    const stato=await c.val(`(()=>{const w=${W},d=w.document,f=document.querySelector('.tuning-finestra>iframe').getBoundingClientRect();
-    return {tipo:${q(tipo)},carta:${q(carta.nome)},ZainoMenu:typeof w.ZainoMenu,tendina:typeof w.ZainoMenu?.tendina,script:[...d.scripts].map(s=>s.src.split('/').pop()).filter(s=>/menu-bolla|tendine/.test(s)),css:[...d.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href.split('/').pop()).filter(s=>/tendine|comandi/.test(s)),
-     select:[...d.querySelectorAll('select')].map((s,i)=>{const r=s.getBoundingClientRect();return {i,nome:s.id||s.getAttribute('aria-label')||s.dataset.aspetto||'select',visibile:s.checkVisibility()&&r.width>0&&r.height>0,spento:s.disabled,voci:s.options.length,x:Math.round(f.left+r.left+r.width/2),y:Math.round(f.top+r.top+r.height/2),dentro:r.top>=0&&r.bottom<=w.innerHeight};})};})()`);
+    const chevron=r=>r.style.getPropertyValue('--menu-chevron');
+    return {tipo:${q(tipo)},tema:d.documentElement.dataset.theme,carta:${q(carta.nome)},chevronEreditato:!!chevron(d.documentElement)&&chevron(d.documentElement)===chevron(document.documentElement),ZainoMenu:typeof w.ZainoMenu,tendina:typeof w.ZainoMenu?.tendina,script:[...d.scripts].map(s=>s.src.split('/').pop()).filter(s=>/menu-bolla|tendine/.test(s)),css:[...d.querySelectorAll('link[rel=stylesheet]')].map(l=>l.href.split('/').pop()).filter(s=>/tendine|comandi/.test(s)),
+     select:[...d.querySelectorAll('select')].map((s,i)=>{const r=s.getBoundingClientRect();return {i,nome:s.getAttribute('aria-label')||s.id||s.dataset.aspetto||'select',visibile:s.checkVisibility()&&r.width>0&&r.height>0,spento:s.disabled,voci:s.options.length,x:Math.round(f.left+r.left+r.width/2),y:Math.round(f.top+r.top+r.height/2),dentro:r.top>=0&&r.bottom<=w.innerHeight};})};})()`);
+   const Ntipo=N+' · '+tipo+' · '+t;
+   if(stato.tema!==t||!stato.chevronEreditato)nonRaggiunta(Ntipo,'tema e chevron','atteso '+t+' con chevron ereditato, ottenuto '+q([stato.tema,stato.chevronEreditato]));
+   const campi=stato.select.filter(s=>s.visibile&&!s.spento&&s.voci);
+   for(const nome of attesi[tipo])if(!campi.some(s=>s.nome===nome))nonRaggiunta(Ntipo,nome,'campo atteso non visibile o disabilitato');
    /* Un clic vero su ogni select visibile dell'iframe: che cosa si apre? */
-   for(const s of stato.select.filter(s=>s.visibile&&!s.spento)){
+   for(const s of campi){
     const E=`${W}.document.querySelectorAll('select')[${s.i}]`;
     /* ⚠️ Che l'elenco nativo si apra davvero dipende anche dal Mac: a finestra non in primo piano macOS
        non lo apre, e :open resta falso (visto il 17 novembre fra una corsa e l'altra). Perciò si guarda
@@ -541,24 +577,32 @@ async function supTuningIframe(){
     const p=await c.val(`(()=>{const w=${W},s=${E},f=document.querySelector('.tuning-finestra>iframe').getBoundingClientRect();s.scrollIntoView({block:'center',behavior:'instant'});const r=s.getBoundingClientRect();
      w.__mbPremuto=null;s.addEventListener('mousedown',e=>{w.__mbPremuto={fermato:e.defaultPrevented};},{once:true});return {x:Math.round(f.left+r.left+r.width/2),y:Math.round(f.top+r.top+r.height/2)};})()`);
     await clicIn(p.x,p.y);await c.pausa(450);
-    const v=await c.val(`(()=>{const w=${W},s=${E},b=w.document.querySelector('.menu-bolla:popover-open');return {bolla:!!b,nativo:s.matches(':open'),mousedownFermato:w.__mbPremuto?w.__mbPremuto.fermato:'il mousedown non è arrivato al select',finestraInPrimoPiano:document.hasFocus(),voci:b?b.querySelectorAll('[role=menuitemradio]').length:0,opzioni:[...s.options].filter(o=>!o.hidden).length,
-     spunta:b&&b.querySelector('[aria-checked=true]')?(m=>m==='none'?'none: la spunta è un quadrato pieno':m.slice(0,60))(w.getComputedStyle(b.querySelector('[aria-checked=true]'),'::before').maskImage):null,temaIframe:w.document.documentElement.dataset.theme||'(nessuno)',
+    const v=await c.val(`(()=>{const w=${W},s=${E},b=w.document.querySelector('.menu-bolla:popover-open'),l=b?.querySelector(${q(ELENCO)}),voci=b?[...b.querySelectorAll(${q(VOCI)})]:[],v0=voci[0];
+     const allineamento=!!s.dataset.menuAllineamento,attivo=allineamento?'aria-pressed':'aria-checked',scelta=voci.find(e=>e.getAttribute(attivo)==='true'),spunta=scelta&&v0?.querySelector('span')?w.getComputedStyle(scelta,'::before').maskImage:null;
+     return {bolla:!!b,nativo:s.matches(':open'),mousedownFermato:w.__mbPremuto?w.__mbPremuto.fermato:'il mousedown non è arrivato al select',finestraInPrimoPiano:document.hasFocus(),voci:voci.length,opzioni:[...s.options].filter(o=>!o.hidden||o.selected).length,
+     ruolo:l?.getAttribute('role')??null,ruoloAtteso:allineamento?'group':'menu',scelta:scelta?(scelta.getAttribute('aria-label')||scelta.textContent):null,icone:voci.some(e=>e.querySelector('svg')),spunta:spunta?.slice(0,60)??null,temaIframe:w.document.documentElement.dataset.theme||'(nessuno)',
      rit:b?(()=>{const f=document.querySelector('.tuning-finestra>iframe').getBoundingClientRect(),r=b.getBoundingClientRect(),k=s.getBoundingClientRect(),x0=f.left+Math.min(r.left,k.left)-60,y0=f.top+Math.min(r.top,k.top)-60,x1=f.left+Math.max(r.right,k.right)+60,y1=f.top+Math.max(r.bottom,k.bottom)+60;return {x:Math.max(0,Math.round(x0)),y:Math.max(0,Math.round(y0)),width:Math.round(Math.min(innerWidth,Math.max(x1,x0+420))-Math.max(0,x0)),height:Math.round(Math.min(innerHeight,y1)-Math.max(0,y0))};})():null,
-     altezzaVoce:b?Math.round(b.querySelector('[role=menuitemradio]').getBoundingClientRect().height*100)/100:null,corpo:b?w.getComputedStyle(b.querySelector('[role=menuitemradio]')).fontSize:null,classi:b?b.className:null,dentro:b?(()=>{const r=b.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=w.innerWidth&&r.bottom<=w.innerHeight;})():null};})()`);
+     altezzaVoce:v0?Math.round(v0.getBoundingClientRect().height*100)/100:null,corpo:v0?w.getComputedStyle(v0).fontSize:null,classi:b?b.className:null,dentro:b?(()=>{const r=b.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=w.innerWidth&&r.bottom<=w.innerHeight;})():null};})()`);
     const rit=v.rit;delete v.rit;Object.assign(s,v);
-    if(v.bolla){s.foto=[];for(const t of TEMI){await tema(t);s.foto.push(await foto(t+'-iframe-tuning-'+pezzo(tipo)+'-'+pezzo(s.nome)+(stato.select.filter(x=>x.nome===s.nome).length>1?'-'+s.i:''),rit));}await tema('chiaro');}
+    if(v.bolla)s.foto=[await foto(t+'-iframe-tuning-'+pezzo(tipo)+'-'+pezzo(s.nome)+(stato.select.filter(x=>x.nome===s.nome).length>1?'-'+s.i:''),rit)];
+    if(v.opzioni&&(!v.bolla||v.voci!==v.opzioni||v.ruolo!==v.ruoloAtteso))nonRaggiunta(Ntipo,s.nome,'atteso «'+v.ruoloAtteso+'» con '+v.opzioni+' voci; '+q(v));
     /* ⚠️ L'elenco nativo non sente l'Esc di CDP e non entra nella foto: lo si chiude togliendo il fuoco. */
     if(v.nativo){await c.val(`${E}.blur()`);await c.pausa(200);s.nativoChiuso=!await c.val(`${E}.matches(':open')`);continue;}
     await tasto('Escape');await c.pausa(250);
-    if(await c.val(`!document.querySelector('.tuning-finestra')`)){s.nota='Esc ha chiuso anche la finestra di TUNING';break;}
-    await c.val(`(()=>{const b=${W}?.document.querySelector('.menu-bolla:popover-open');if(b)b.hidePopover();})()`);
+    if(await c.val(`!${W}`)){s.nota='Esc ha chiuso anche la finestra di TUNING';nonRaggiunta(Ntipo,s.nome,s.nota);break;}
+    const aperta=`${W}.document.querySelector('.menu-bolla:popover-open')`;
+    if(await c.val(`!!${aperta}`)){
+     nonRaggiunta(Ntipo,s.nome,'Esc ha lasciato aperta la bolla');
+     await c.val(`${aperta}.hidePopover()`);
+    }
    }
    rapporto.push(stato);
-   console.log('   · iframe '+tipo+': ZainoMenu '+stato.ZainoMenu+', '+stato.select.length+' select, '+stato.select.filter(s=>s.visibile&&!s.spento).length+' a schermo: '+stato.select.filter(s=>s.bolla).length+' aprono la bolla, '+stato.select.filter(s=>s.mousedownFermato===false).length+' lasciano passare il mousedown all’elenco nativo (di cui '+stato.select.filter(s=>s.nativo).length+' con :open vero in questa corsa)');
+   console.log('   · iframe '+tipo+' '+t+': '+campi.length+' tendine a schermo, '+campi.filter(s=>s.bolla).length+' aprono la bolla');
   }
  }catch(e){nonRaggiunta(N,'tutte','l’ambiente non si è lasciato aprire: '+String(e&&e.message||e).slice(0,300));}
  /* La finestra di TUNING chiede conferma se la bozza è cambiata: qui non è cambiato niente. */
  await c.val(`document.querySelectorAll('.tuning-finestra').forEach(d=>d.close())`);
+ await tema(temaPrima||'chiaro');
  S.iframe=rapporto;return rapporto;
 }
 /* ---- Chat, Raccoglitore, Ripasso ------------------------------------------------------------------ */
@@ -656,31 +700,50 @@ async function collegaFoglio(){const WS=require('ws');
   return {ws,fval};
 }
 async function supFrecce(O){
- const N='PRESENTA · frecce a bolla aperta',WS=require('ws');
+ const N='PRESENTA · frecce a bolla aperta';
  const esito={superficie:N,tendina:'Peso del carattere, con l’oggetto «testo» scelto sulla slide',chi:'select[aria-label="Peso del carattere"]',esito:'',differenze:[],note:[],foto:[],posto:{},voci:0,gesto:'frecce'};ESITI.push(esito);
  let ws;
  try{
   await chiudiTutto();await c.val("bancoForma('uno');bancoAssegna('A','presenta')");await wait(`!!ZainoPresenta.documento`,'la presentazione di prova');
-  await c.val(`ZainoPresenta.selezionaOggetto(${q(O.testo)})`);await due();await c.pausa(400);
+  await wait(`!!document.querySelector('#presentaPane iframe')?.src`,'l’anteprima della slide');
+  await c.val(`document.querySelector('#presentaPane iframe').scrollIntoView({block:'center',behavior:'instant'})`);await due();
   const collegamento=await collegaFoglio();ws=collegamento.ws;const fval=collegamento.fval;
   const pronta=async()=>{for(let i=0;i<60;i++){if(await fval(`document.querySelector('.reveal')?.dataset.modificaPronta==='true'&&document.querySelector('.reveal').dataset.bloccato==='false'`))return;await c.pausa(80);}throw Error('la slide non è pronta alla modifica');};
   const box=()=>c.val(`JSON.stringify(ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.id===${q(O.testo)}).style.box)`);
-  const sulFoglio=async()=>{await pronta();await fval(`document.querySelector('[data-block-id="'+${q(O.testo)}+'"]').focus({preventScroll:true})`);await c.pausa(120);};
+  const sulFoglio=async()=>{
+   await pronta();
+   const punto=await fval(`(()=>{const b=document.querySelector(${q('section.present .presenta-slide [data-block-id="'+O.testo+'"]')});if(!b)return null;const r=b.getBoundingClientRect();
+    for(const k of [.5,.15,.85]){const x=r.left+r.width*k,y=r.top+r.height/2;if(document.elementFromPoint(x,y)?.closest('[data-block-id]')===b)return {x,y};}return null;})()`);
+   A(punto,'il riquadro di testo deve essere cliccabile nella slide corrente');
+   const f=await c.val(`(()=>{const f=document.querySelector('#presentaPane iframe'),r=f.getBoundingClientRect();return {x:r.x,y:r.y,k:r.width/f.clientWidth};})()`);
+   await clicIn(f.x+punto.x*f.k,f.y+punto.y*f.k);
+   await wait(`ZainoPresenta.bloccoSelezionato===${q(O.testo)}`,'il riquadro di testo scelto con il mouse');await due();
+   A.equal(await fval('document.activeElement?.dataset.blockId'),O.testo,'il clic porta il fuoco sul riquadro di testo');
+  };
   /* Il controllo: col fuoco sull'oggetto, la freccia lo sposta. */
   await sulFoglio();const b0=await box();await tasto('ArrowRight');let mosso=false;for(let i=0;i<30&&!mosso;i++){await c.pausa(80);mosso=await box()!==b0;}
-  if(!mosso)esito.note.push('⚠️ il controllo non è riuscito: col fuoco sull’oggetto nella slide la freccia destra NON lo ha spostato, quindi il «non si sposta» qui sotto prova meno di quanto dice');
+  if(!mosso)esito.differenze.push({tipo:'funzione',tema:'',che:'controllo, la freccia destra sul riquadro scelto nella slide lo sposta',atteso:'posizione diversa da '+b0,trovato:await box()});
   else{esito.note.push('controllo: col fuoco sull’oggetto, la freccia destra lo sposta da '+b0+' a '+await box());await sulFoglio();await tasto('ArrowLeft');for(let i=0;i<30&&await box()!==b0;i++)await c.pausa(80);}
   if(await box()!==b0){await c.val(`(()=>{const z=ZainoPresenta,s=z.documento.stacks[0].slides[0],b=s.blocks.find(b=>b.id===${q(O.testo)});z.modifica({tipo:'blocco',slideId:s.id,blockId:b.id,block:{...b,style:{...b.style,box:${b0}}}});})()`);await c.pausa(300);}
   /* La prova: oggetto scelto, fuoco sulla slide, clic vero sulla tendina, quattro frecce. */
-  await sulFoglio();const prima=await box(),E=`(document.querySelector('#presentaPane .presenta-campi select[aria-label="Peso del carattere"]'))`;
-  const k=await leggi(E);if(!k||!k.visibile)throw Error('«Peso del carattere» non è a schermo con il testo scelto');
-  await clicIn(k.centro.x,k.centro.y);if(!await bollaAperta())throw Error('la bolla di «Peso del carattere» non si è aperta (elenco nativo: '+await c.val(`${E}.matches(':open')`)+')');
+  await sulFoglio();
+  const prima=await box(),selettore='#presentaPane .presenta-campi select[aria-label="Peso del carattere"]',E=sel(selettore);
+  let k=await leggi(E);if(!k?.visibile){await portaCampo(E);k=await leggi(E);}
+  if(!k?.visibile||!k.inFinestra||!k.colpito)throw Error('«Peso del carattere» non è cliccabile con il testo scelto: '+q(k&&{rettangolo:k.rect,sotto:k.sotto,visibile:k.visibile,inFinestra:k.inFinestra}));
+  await c.punta(selettore,k.centro);
+  await clicIn(k.centro.x,k.centro.y);
+  if(!await bollaAperta()||await c.val(`${E}?.getAttribute('aria-expanded')`)!=='true'){
+   const d=await leggi(E);esito.foto.push(await foto('chiaro-presenta-frecce-peso-NON-APERTO',ritaglio(k,null,{w:await c.val('innerWidth'),h:await c.val('innerHeight')},160)));
+   throw Error('la bolla di «Peso del carattere» non si è aperta al primo clic dopo aver scelto il testo: '+q({nativo:d?.nativo,fuoco:d?.attivo,sotto:k.sotto}));
+  }
   const fuochi=[await c.val(`__mb.bolla(${E}).fuoco`)];
-  for(const t of ['ArrowDown','ArrowRight','ArrowLeft','ArrowUp']){await tasto(t);await c.pausa(260);fuochi.push(await c.val(`__mb.bolla(${E})?.fuoco`));}
-  await c.pausa(500);const dopo=await box();
-  if(dopo!==prima)esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'le frecce a bolla aperta non spostano l’oggetto scelto',atteso:prima,trovato:dopo});
-  if(fuochi[1]===fuochi[0])esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'la freccia in giù muove il fuoco fra le voci',atteso:'una voce diversa da '+fuochi[0],trovato:fuochi[1]});
-  esito.note.push('posizione dell’oggetto prima '+prima+' · dopo ↓ → ← ↑ a bolla aperta '+dopo+' · fuoco sulle voci: '+fuochi.join(' → '));
+  for(const t of ['ArrowDown','ArrowRight','ArrowLeft','ArrowUp']){
+   await tasto(t);await due();await c.pausa(260);fuochi.push(await c.val(`__mb.bolla(${E})?.fuoco`));
+   const dopo=await box();
+   if(dopo!==prima)esito.differenze.push({tipo:'funzione',tema:'chiaro',che:t+' a bolla aperta ha spostato il riquadro',atteso:prima,trovato:dopo});
+  }
+  if(!Number.isInteger(fuochi[1])||fuochi[1]===fuochi[0])esito.differenze.push({tipo:'funzione',tema:'chiaro',che:'la freccia in giù muove il fuoco fra le voci',atteso:'una voce diversa da '+fuochi[0],trovato:fuochi[1]});
+  esito.note.push('posizione dell’oggetto prima '+prima+' · dopo ↓ → ← ↑ a bolla aperta '+await box()+' · fuoco sulle voci: '+fuochi.join(' → '));
   const bolla=await c.val(`__mb.bolla(${E})`);esito.voci=bolla.voci.length;esito.foto.push(await foto('chiaro-presenta-frecce-a-bolla-aperta',ritaglio(k,bolla,bolla.finestra,160)));
   await tasto('Escape');await bollaChiusa();
   /* Dal campo chiuso, col fuoco su di lui: la freccia apre la bolla e l'oggetto resta fermo. */

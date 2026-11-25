@@ -2,6 +2,16 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
 const q=JSON.stringify;
 async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;await c.pausa(100);}throw Error('Attesa: '+expr);}
+const selettoreTestata=id=>c.val(`(()=>{
+ const e=document.getElementById(${q(id)}),g=e?.closest('.bselettore'),h=g?.closest('.bhead'),d=h?.querySelector('.bdoc');
+ if(!d||!d.contains(g))return null;
+ const r=g.getBoundingClientRect(),a=e.getBoundingClientRect(),doc=d.getBoundingClientRect();
+ const punti=[Math.ceil(r.left+2),Math.round((r.left+r.right)/2),Math.floor(r.right-2)].map(x=>({x,y:Math.round((r.top+r.bottom)/2)}));
+ return {larghezza:r.width,titolo:g.querySelector('.tlab,.ui-documento')?.textContent.trim()||g.textContent.trim(),
+  dentro:r.left>=doc.left-1&&r.right<=doc.right+1,destra:Math.abs(r.right-doc.right)<10,
+  area:Math.abs(a.left-r.left)<=1&&Math.abs(a.right-r.right)<=1,
+  punti:punti.map(p=>({...p,prende:e.contains(document.elementFromPoint(p.x,p.y))}))};
+})()`);
 (async()=>{
  await c.collega();await wait(`typeof bancoStato==='function' && !!window.zainoStudio`);
  assert((await c.val('window.vault.path')).includes('studia-zaino-prova-'));
@@ -15,7 +25,10 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
   const file=await c.val(`NOTES.list[0].file`);await c.val(`noteOpen(${q(file)},NOTES)`);
   const body=await c.val(`NOTES.mde.value()`);assert(body);
   assert(!await c.val(`document.querySelector('#noteHost .side-by-side,#noteHost2 .side-by-side')`),'icona della vista affiancata rimossa dagli Appunti');
-  assert(await c.val(`['pdfDoc','noteSelect'].every(id=>{const e=document.getElementById(id),h=e.closest('.bhead');if(!h)return false;const r=e.getBoundingClientRect(),d=h.querySelector('.bdoc').getBoundingClientRect();return r.width>0&&Math.abs(r.right-d.right)<10;})`),'Fonti e Appunti: selettori nella testata, allineati a destra');
+  for(const id of ['pdfDoc','noteSelect']){
+   const m=await selettoreTestata(id);
+   assert(m&&m.larghezza>0&&m.dentro&&m.destra,`${id}: selettore nella testata, allineato a destra: ${q(m)}`);
+  }
   await c.val(`ZNAV.organizza.fonti=true;ZNAV.organizza.media=true;zainoNavAggiorna()`);
   await wait(`!!document.querySelector('[data-sezione="fonti"] .zs-tit [data-znav="crea"]')`);
   assert(await c.val(`['fonti','media'].every(s=>Array.from(document.querySelectorAll('[data-sezione="'+s+'"] .zs-tit .zs-azioni button')).map(b=>b.dataset.znav).join(',')==='crea,ordina,organizza')`),'sidebar: + prima di A–Z, ordinamento accanto alla matita');
@@ -23,12 +36,24 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
   const quaderni=await c.val(`(()=>{ensureMde(noteStati()[1]);return ['noteSelect','noteSelect2'].map(id=>{const s=document.getElementById(id),g=s.closest('.tendina');return {id,testo:g.querySelector('.tlab').textContent,nome:s.getAttribute('aria-label'),select:s.getBoundingClientRect().width,guscio:g.getBoundingClientRect().width};});})()`);
   assert(quaderni.every(g=>g.testo.trim()&&g.nome&&Math.abs(g.select-g.guscio)<=1),'Appunti: etichetta leggibile e area cliccabile confinata: '+JSON.stringify(quaderni));
   assert(!await c.val(`document.querySelector('#noteHost .side-by-side,#noteHost2 .side-by-side')`),'vista affiancata senza pulsante in entrambi gli editor');
-  const layout=await c.val('bancoStato().col');
+  const layout=await c.val('bancoStato().col'),problemiTestata=[];
   for(const larghezza of [420,280]){
    await c.val(`BANCO.stato.col=1-${larghezza}/document.getElementById('banco').getBoundingClientRect().width;bancoDisegna()`);await c.pausa(150);
    assert(await c.val(`(()=>{const b=document.querySelector('#noteHost .ncb-more');return !!b.getClientRects().length&&!!b.querySelector('svg[data-icona="chevrons-right"]')&&getComputedStyle(b.querySelector('svg')).display!=='none'&&!b.textContent.trim()&&b.title==='Altri strumenti'&&b.getAttribute('aria-label')===b.title;})()`),'toolbar a '+larghezza+'px: solo doppio chevron con tooltip');
+   const m=await selettoreTestata('noteSelect');
+   if(!(m&&m.titolo&&m.larghezza>4&&m.dentro&&m.area&&m.punti.every(p=>p.prende))){
+    const messaggio=`titolo a ${larghezza}px: campo intero cliccabile dentro la testata: ${q(m)}`;
+    problemiTestata.push(messaggio);console.error('  KO  '+messaggio);
+    continue;
+   }
+   for(const {x,y} of [m.punti[0],m.punti.at(-1)]){
+    assert(await c.punta('#noteSelect',{x,y}),`titolo a ${larghezza}px: il puntatore raggiunge il selettore`);
+    for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x,y,button:'left',buttons:type==='mousePressed'?1:0,clickCount:1});
+    await wait(`!!document.querySelector('.menu-bolla:popover-open [role="menu"][aria-label="I tuoi appunti"]')`);
+    for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+    await wait(`!document.querySelector('#noteSelect[aria-expanded="true"]')`);
+   }
   }
-  assert(await c.val(`(()=>{const e=document.getElementById('noteSelect'),h=e.closest('.bhead'),r=e.getBoundingClientRect(),g=e.closest('.tendina').getBoundingClientRect();return h&&r.width>0&&Math.abs(r.width-g.width)<=1&&r.left>=h.getBoundingClientRect().left&&r.right<=h.getBoundingClientRect().right;})()`),'titolo nello split stretto: selettore intero cliccabile e dentro la testata');
   const compatta=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/zaino-toolbar-quaderno.png',Buffer.from(compatta.result.data,'base64'));
   await c.val(`BANCO.stato.col=${q(layout)};bancoDisegna()`);
   assert(await c.val(`['.bold','.italic','.quote','.note-elenchi','.link','.code','.preview','.ncb-undo','.ncb-redo','.ncb-callout','.ncb-emoji','.ncb-guida','.ncb-cita','.ncb-mat'].every(sel=>{const b=document.querySelector('#noteHost .editor-toolbar '+sel);return b?.querySelector('svg.ui-icon')&&b.title;})`),'Appunti: tutti i simboli sono SVG con tooltip');
@@ -144,6 +169,7 @@ async function wait(expr){for(let i=0;i<160;i++){if(await c.val(expr))return;awa
   assert.deepEqual(await c.val(`[...document.querySelectorAll('button:has(svg.ui-icon),a:has(svg.ui-icon),button.tendina')].filter(b=>!b.title&&!b.getAttribute('aria-describedby')).map(b=>b.id||b.className)`),[],'ogni comando con icona ha un tooltip');
   // La LIM può essere già montata da una prova precedente: Excalidraw conserva le proprie icone.
   assert.deepEqual(await c.val(`[...document.querySelectorAll('button svg:not(.ui-icon)')].filter(s=>!s.closest('.excalidraw')).map(s=>s.closest('button').id)`),[],'i simboli dei comandi ZAINO provengono tutti da Lucide');
+  assert.deepEqual(problemiTestata,[],'selettore APPUNTI nelle testate strette');
  }finally{
   if(evPrima)fs.writeFileSync(evFile,evPrima);else fs.rmSync(evFile,{force:true});
   await c.val(`document.getElementById('settingsClose').click();if(window.__toolbarFlush)noteFlushStato=window.__toolbarFlush;localStorage.clear();Object.entries(${q(prima.storage)}).forEach(([k,v])=>localStorage.setItem(k,v));ZNAV.organizza=${q(prima.organizza)};zainoNavAggiorna();EVIDENZE.viste=null;evidenzeCarica();KW.ordine={criterio:'alfa',verso:'asc'};keywordDisegna();BANCO.stato=${q(prima.banco)};BANCO.attivo=${q(prima.attivo)};document.documentElement.dataset.theme=${q(prima.tema)};bancoSalva();bancoDisegna()`);}

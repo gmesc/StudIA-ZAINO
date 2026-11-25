@@ -9,7 +9,9 @@ async function prova(cambio, errore) {
   let salvataggi = 0;
   function elemento(tag) {
     const el = { tag, style: {}, options: [], value: '',
+      classList: { add(nome) { el.className = [...new Set([...(el.className || '').split(/\s+/).filter(Boolean), nome])].join(' '); } },
       setAttribute(n, v) { this[n] = v; }, append() {}, prepend() {}, remove() {},
+      click() { this.cliccato = true; },
       add(opzione) { if (!this.options.length) this.value = opzione.value; this.options.push(opzione); },
       addEventListener(tipo, fn) { this['on' + tipo] = fn; },
       showModal() { this.open = true; }, close() { this.open = false; this.onclose(); },
@@ -31,6 +33,11 @@ async function prova(cambio, errore) {
   const campo = n => elementi.find(e => e['aria-label'] === n);
   const dialogo = elementi.find(e => e.tag === 'dialog'), file = elementi.find(e => e.type === 'file');
   const usa = campo('Usa sfondo'), raccolta = campo('Sfondi del vault'), stato = elementi.find(e => e.tag === 'output');
+  const pc = campo('Carica dal PC');
+  assert.equal(pc.tag, 'button');
+  assert(pc.className.split(' ').includes('presenta-fonte'));
+  pc.onclick();
+  assert.equal(file.cliccato, true, 'Il pulsante PC apre il selettore file');
   file.files = [{name: 'Primo.png', size: 70}];
   await file.onchange();
   const inCorso = usa.onclick();

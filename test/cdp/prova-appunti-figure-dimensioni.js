@@ -27,16 +27,42 @@ const box=()=>c.val(`AppuntiFigureUI.rettangolo(document.querySelector(${q(img)}
   await key('z',4);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),originale,'un solo Undo annulla il ridimensionamento');await key('z',12);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),mdGrande);
   await c.val(`AppuntiFigureUI.posiziona(document.querySelector(${q(img)}))`);await key('ArrowRight');await wait(pronto);const mossa=await figura();A.equal(mossa.style.a4.larghezza,ingrandita.style.a4.larghezza,'spostare un disegno ingrandito conserva la larghezza fisica');A(mossa.style.a4.x>ingrandita.style.a4.x);
   await key('z',4);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),mdGrande);
-  // Lo zoom e il ritorno a tutto banco non cambiano le misure fisiche.
-  await c.val("bancoZoom(bancoBloccoDi('appunti'))");await c.pausa(120);await c.val("{const z=document.querySelector('#noteHost .note-a4-zoom input');z.value=125;z.dispatchEvent(new Event('change'))}");A.deepEqual((await figura()).style.a4,ingrandita.style.a4);
-  // ⚠️ Il cambio di zoom qui sopra fa ridisegnare il foglio A4, e il ridisegno sostituisce i nodi
-  // delle figure. Aprire il menu subito voleva dire aprirlo su un'immagine che stava per sparire:
-  // a corse alterne il clic dopo trovava «non cliccabile: .note-figure-menu [data-livello=back]»
-  // (16 novembre 2026: due cadute in cinque corse della suite intera, verde da sola). La causa è
-  // letta nel codice della prova, non misurata con una sonda. Si aspetta che il
-  // foglio sia fermo, si apre il menu, e si aspetta che la voce abbia una misura prima di cliccarla.
-  await wait(pronto);
-  await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);await wait("!!document.querySelector('.note-figure-menu [data-livello=back]')?.getClientRects().length");await c.clicca('.note-figure-menu [data-livello=back]');await wait(pronto);A.deepEqual((await figura()).style.a4,ingrandita.style.a4,'cambiare livello conserva le dimensioni ottenute con le maniglie');
+  // Si ingrandisce dalla barra A4 e si prova il clic sulla figura al nuovo zoom.
+  await c.val("bancoZoom(bancoBloccoDi('appunti'))");await wait(pronto);
+  const statoZoom=`(()=>{
+    const foglio=document.querySelector('#noteHost .note-a4-paper'),vista=foglio?.closest('.note-a4');
+    const campo=document.querySelector('#noteHost [aria-label="Zoom A4 in percentuale"]');
+    const pulsante=document.querySelector('#noteHost [aria-label="Ingrandisci il foglio A4"]');
+    return {campo:campo?.value,scala:foglio?new DOMMatrixReadOnly(foglio.style.transform).a:null,
+      adattato:document.querySelector('#noteHost [aria-label="Adatta il foglio al banco"]')?.getAttribute('aria-pressed'),
+      occupato:vista?.getAttribute('aria-busy'),immagine:document.querySelector(${q(img)})?.naturalWidth,
+      ingrandisciDisabilitato:pulsante?.disabled};
+  })()`;
+  await c.clicca('#noteHost [aria-label="Adatta il foglio al banco"]');
+  await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  const base=await c.val(statoZoom);A(base.scala>0&&base.adattato==='true','zoom iniziale: '+q(base));
+  await c.clicca('#noteHost [aria-label="Ingrandisci il foglio A4"]');
+  try{
+   await wait(`(()=>{const s=${statoZoom};return s.occupato!=='true'&&s.immagine>0&&s.adattato==='false'&&Math.abs(s.scala-${base.scala+.25})<.001&&+s.campo===${Math.round(base.scala*100+25)};})()`);
+  }catch(e){throw Error('Zoom A4 dopo il clic: '+q(await c.val(statoZoom)),{cause:e});}
+  A.deepEqual((await figura()).style.a4,ingrandita.style.a4,'tutto banco e zoom lasciano intatte le misure fisiche');
+  // Lo scroll chiude la bolla: il puntatore arriva sulla figura dopo lo scroll necessario a raggiungerla.
+  await c.val(`document.querySelector(${q(img)}).scrollIntoView({block:'center',inline:'center',behavior:'instant'})`);
+  await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
+  await c.clicca(img);
+  const dietro='.note-figure-menu:popover-open [aria-label="Dietro al testo"]';
+  try{
+   await wait(`!!document.querySelector(${q(dietro)})?.getClientRects().length`);
+  }catch(e){
+   const clic=await c.val(`(()=>{const r=document.querySelector(${q(img)})?.getBoundingClientRect();if(!r)return null;
+    const x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2),hit=document.elementFromPoint(x,y);
+    return {x,y,elemento:hit?.localName,classe:hit?.getAttribute('class'),bolla:!!document.querySelector('.note-figure-menu:popover-open')};})()`);
+   throw Error('Comandi della figura dopo il clic: '+q(clic),{cause:e});
+  }
+  await c.clicca(dietro);
+  await wait(`${pronto}&&!!document.querySelector('#noteHost .note-a4-figure[data-layer="back"]')`);
+  const livello=await figura();A.equal(livello.style.layer,'back','il clic sposta la figura dietro al testo');
+  A.deepEqual(livello.style.a4,ingrandita.style.a4,'cambiare livello conserva le dimensioni ottenute con le maniglie');
   await c.val(`AppuntiFigureUI.posiziona(document.querySelector(${q(img)}))`);h=await c.val("document.querySelector('[data-ridimensiona=nw]').getBoundingClientRect().toJSON()");da={x:h.x+h.width/2,y:h.y+h.height/2};const primaEsc=await c.val('NOTES.mde.value()');
   await mouse('mousePressed',da,1);await mouse('mouseMoved',{x:da.x+30,y:da.y+20},1);await key('Escape');await mouse('mouseReleased',{x:da.x+30,y:da.y+20});await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),primaEsc,'Esc annulla il gesto senza alterare il documento');
   await c.val(`AppuntiFigureUI.posiziona(document.querySelector(${q(img)}));document.querySelector('[data-ridimensiona=se]').focus({preventScroll:true})`);await key('ArrowRight',8);await wait(pronto);A((await figura()).style.a4.larghezza>ingrandita.style.a4.larghezza,'maniglia utilizzabile da tastiera');A.equal(await c.val('document.activeElement.dataset.ridimensiona'),'se','focus conservato sulla maniglia dopo il ridisegno');await key('z',4);await wait(pronto);A.equal(await c.val('NOTES.mde.value()'),primaEsc,'Undo anche dal focus della maniglia');

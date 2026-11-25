@@ -149,7 +149,11 @@ async function tasto(key,code,modifiers=0){await c.invia('Input.dispatchKeyEvent
   await c.invia('Page.reload');await c.pausa(1000);await aspetta(`typeof bancoStato==='function'&&zainoAttivo()==='biologia'`);
   await c.val(`bancoForma('due-col');bancoAssegna('A','fonte');openPdf('01 Botanica.pdf',1,'Botanica',true)`);
   await aspetta(`document.querySelectorAll(${q(layer+' [data-segno]')}).length===6`);
-  assert.equal(await c.val(`document.querySelector(${q(layer+' text')}).textContent`),'È una nota sul PDF modificata','dopo il riavvio del renderer i segni tornano dal disco');
+  const ripreso=(await doc()).segni.find(segno=>segno.id===scritto.id);
+  assert.equal(ripreso?.testo,testoLibero,'dopo il riavvio il testo conserva entrambe le righe e la riga vuota');
+  assert.equal(ripreso.lineHeight,1.6,'interlinea salvata dopo il riavvio');
+  const righeRiprese=await c.val(`Array.from(document.querySelectorAll(${q(layer+' [data-segno="'+scritto.id+'"] tspan')}),t=>({testo:t.textContent.trim(),y:Number(t.getAttribute('y'))}))`);
+  assert.deepEqual(righeRiprese,testoLibero.split('\n').map((testo,i)=>({testo,y:i*(scritto.fontSize*1.6)})),'il testo riaperto disegna le righe alla distanza scelta');
   assert.equal((await doc()).segni[0].bidirezionale,true);assert((await doc()).segni[0].curva);assert.equal((await doc()).segni[1].forma,'triangolo');
   assert.deepEqual(await c.val(`JSON.parse(localStorage.getItem('zaino.colori.recenti')).slice(0,4)`),['#0d9488','#22c55e','#eab308','#f97316']);
   console.log('✓ segni PDF: icone, curve, due punte, Maiusc e cinque forme, colori recenti, post-it Atkinson, scorciatoie, due viste, export e riapertura');

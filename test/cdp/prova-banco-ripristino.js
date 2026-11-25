@@ -15,13 +15,13 @@
  * in memoria: un riavvio la portava via. Ora il segno di QUALE mappa sta in
  * `studia.aperto`, accanto a fonte, media e appunto.
  *
- * La riapertura è vera: `location.reload()`, così passa dal boot — è lì che sta
+ * La riapertura è vera: `Page.reload`, così passa dal boot — è lì che sta
  * il guasto, non nelle funzioni prese una per una.
  *
  *   ./test/cdp/con-vault-di-prova.sh prova-banco-ripristino.js
  */
-const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiVuoto } = require(S);
+const fs = require('node:fs'), path = require('node:path');
+const { collega, val, clicca, invia, pausa, partiVuoto } = require('./cdp');
 
 /* Il documento del vault globale, l'unico che la copia magra porta con sé
    (`con-vault-di-prova.sh` lascia fuori i `MATERIALI/`). Qui serve come
@@ -47,8 +47,31 @@ async function finoA(expr, quanto) {
   }
 }
 
+async function ricarica() {
+  const origine = await val('performance.timeOrigin');
+  await invia('Page.reload');
+  const caricata = await finoA(`performance.timeOrigin!==${origine} && typeof bancoStato==='function' && bancoStato().forma`, 20000);
+  if (!caricata) throw Error('Il banco non è ripartito dal nuovo caricamento');
+}
+
+function nodoVisibile(id, testo) {
+  return `document.querySelector(${JSON.stringify('#mappaSvg .mnodo[data-id="'+id+'"]')})?.textContent.includes(${JSON.stringify(testo)}) ? 1 : 0`;
+}
+
+async function apriDallaTendina(mappa) {
+  const voce = '.menu-bolla:popover-open button[data-valore='+JSON.stringify(mappa.file)+']';
+  await clicca('.bhead #mAmbito');
+  await finoA(`!!document.querySelector(${JSON.stringify(voce)})`);
+  await clicca(voce);
+  return finoA(nodoVisibile(mappa.id, mappa.testo));
+}
+
 (async () => {
   await collega();
+  const vault = fs.realpathSync(await val('window.vault.path'));
+  if (!/^\/(?:private\/)?(?:tmp|var\/folders\/[^/]+\/[^/]+\/T)\/.*studia-(?:prove-|zaino-prova-)/.test(vault)) {
+    throw Error('Serve un vault temporaneo di prova');
+  }
   await partiVuoto();
 
   /* ⚠️ La fonte dev'essere DEL CONTENITORE, non una del vault globale: il
@@ -72,8 +95,7 @@ async function finoA(expr, quanto) {
        vault si vede già — ma `corpus.list` elenca solo ciò che sta in MATERIALI/ del
        contenitore, e il ripristino guarda lì. La prima versione di questa riparazione era
        verde solo quando una prova prima aveva lasciato un PDF nel contenitore. */
-    const fs = require('fs'), path = require('path');
-    const vault = await val('window.vault.path'), corso = await val('corsoAttivo()');
+    const corso = await val('corsoAttivo()');
     const corsi = require(path.join(__dirname, '..', '..', 'lib', 'corsi.js'));
     const mat = require(path.join(__dirname, '..', '..', 'lib', 'materiali.js'));
     const dir = path.join(corsi.cartella(vault, corso), mat.CARTELLA, mat.nomeInCorso('Fonti'));
@@ -107,10 +129,7 @@ async function finoA(expr, quanto) {
     await val(`[bancoStato().forma, bancoStrumentoIn('A')]`));
 
   sezione('Si riapre: la disposizione è quella di prima, non una cresciuta per far posto');
-  try { await val(`(setTimeout(()=>location.reload(),80),1)`); } catch (e) {}
-  await pausa(2500);
-  await collega();
-  await finoA(`(typeof bancoStato==='function' && bancoStato().forma) ? 1 : 0`, 20000);
+  await ricarica();
   /* ⚠️ Il ripristino è asincrono (legge i segni e l'elenco dal disco): si
      aspetta che ABBIA riaperto la fonte, o si misurerebbe un banco che nessuno
      ha ancora avuto occasione di scomporre — un verde per il motivo sbagliato. */
@@ -131,53 +150,111 @@ async function finoA(expr, quanto) {
   /* ⚠️ Il banco ricorda il RIQUADRO; dentro il riquadro tornava sempre la mappa
      GENERATA anche a chi aveva lasciato a schermo una mappa sua. `MAPPA.mia.file`
      bastava dentro la sessione, ma viveva in memoria: un riavvio la portava via. */
-  sezione('E la mappa che stavi guardando è la tua, non la generata');
-  await val(`(()=>{ bancoAssegna('A','mappa'); return 1; })()`);
-  await pausa(600);
-  const mappaNata = await val(`(async()=>{
-    if(!mappaPronta()) return 'moduli non pronti';
-    let g={ nodi:[], archi:[] };
-    for(const t of ['Radice','Uno','Due']) g=MappaModifica.creaNodo(g,{ testo:t });
-    const r=await window.vault.mappe.salva(corsoAttivo(), null,
-      { titolo:'Prova ripristino', corso:corsoAttivo(), nodi:g.nodi, archi:g.archi, vista:{} });
-    if(r.error) return r.error;
-    await mappaRegistro('mie');
-    await new Promise(s=>setTimeout(s,600));
-    await mappaApriMia(r.file);
-    return r.file;
-  })()`);
-  if (!mappaNata || /error|non pronti/i.test(String(mappaNata))) {
-    console.log('  ✗ non riesco a preparare la mappa: ' + mappaNata);
-    process.exit(1);
-  }
-  await pausa(600);
-  const M = JSON.stringify(mappaNata);
-  ok('la mappa tua è aperta e segnata', ['mie', mappaNata, 'mie:' + mappaNata],
-    await val(`[MAPPA.registro, MAPPA.mia.file,
-      (JSON.parse(localStorage.getItem('studia.aperto')||'{}')[corsoAttivo()]||{}).mappa]`));
+  sezione('Riapertura di una mappa personale scelta tra due mappe');
+  const corso = await val('corsoAttivo()');
+  const prove = [];
+  const suffisso = Date.now().toString(36);
+  try {
+    await val("bancoAssegna('A','mappa')");
+    for (const [nome, testo] of [['Bosco', 'Radice del bosco'], ['Fiume', 'Radice del fiume']]) {
+      const titolo = `Prova ripristino ${nome} ${suffisso}`;
+      const nata = await val(`(async()=>{
+        if(!mappaPronta()) throw Error('Moduli MAPPE non pronti');
+        let grafo={nodi:[],archi:[]};
+        for(const testo of ${JSON.stringify([testo, 'Uno', 'Due'])}) grafo=MappaModifica.creaNodo(grafo,{testo});
+        const r=await window.vault.mappe.salva(corsoAttivo(),null,{titolo:${JSON.stringify(titolo)},
+          corso:corsoAttivo(),nodi:grafo.nodi,archi:grafo.archi,vista:{}});
+        if(!r.file) throw Error(r.error||'Mappa di prova non salvata');
+        return {file:r.file,id:grafo.nodi[0].id};
+      })()`);
+      prove.push({...nata, titolo, testo});
+      await pausa(30); // Le due date di salvataggio devono essere distinguibili nell’elenco.
+    }
+    const [bosco, fiume] = prove;
+    await val("mappaRegistro('mie')");
+    await finoA("MAPPA.registro==='mie'");
+    await val('mappaCaricaElenco().then(mappaAmbiti)');
+    ok('Fiume è più recente di Bosco nell’elenco', [fiume.titolo, bosco.titolo],
+      await val(`MAPPA.elenco.map(m=>m.titolo).filter(t=>${JSON.stringify(prove.map(m=>m.titolo))}.includes(t))`));
 
-  try { await val(`(setTimeout(()=>location.reload(),80),1)`); } catch (e) {}
-  await pausa(2500);
-  await collega();
-  await finoA(`(typeof MAPPA!=='undefined' && MAPPA) ? 1 : 0`, 20000);
-  const tornata = await finoA(`(MAPPA.registro==='mie' && MAPPA.mia.file===${M}) ? 1 : 0`, 15000);
-  ok('riaprendo si torna sulla mappa TUA, non sulla generata', 1, tornata);
-  /* ⚠️ Non «almeno tre nodi»: anche la generata ne ha, e il controllo sarebbe
-     verde pure sulla mappa sbagliata. Si cerca un nodo che solo QUESTA mappa ha. */
-  const disegnataMappa = await finoA(`[...document.querySelectorAll('#mappaSvg .mnodo')]
-    .some(g=>/Radice/.test(g.textContent||'')) ? 1 : 0`, 15000);
-  ok('ed è disegnata: a schermo ci sono i SUOI nodi', 1, disegnataMappa);
+    for (const mappa of [fiume, bosco]) {
+      ok(`il menu apre ${mappa.titolo}`, 1, await apriDallaTendina(mappa));
+    }
 
-  sezione('Pulizia: quello che questa prova ha portato dentro, questa prova lo toglie');
-  await val(`(async()=>{ try{ await window.vault.mappe.rimuovi(corsoAttivo(), ${M}); }catch(e){}
-    try{ await mappaRegistro('generata'); }catch(e){} return 1; })()`);
-  await pausa(600);
-  await val(`(()=>{ try{ closePdf(); }catch(e){} bancoForma('due-col');
-    bancoAssegna('A','capitolo'); return 1; })()`);
-  if (dentro.importata) {
-    await val(`window.vault.fonti.elimina(corsoAttivo(), ${F})`);
+    // Il segno può indicare il documento v1 conservato. Si verifica dove porta,
+    // confrontandolo con il documento che si apre dalla voce visibile.
+    const B = JSON.stringify(bosco.file);
+    const leggiSegno = "JSON.parse(localStorage.getItem('studia.aperto')||'{}')[corsoAttivo()]?.mappa";
+    const primaDelRiavvio = await val(leggiSegno);
+    ok('la mappa scelta è segnata e punta al documento di Bosco', [bosco.titolo, bosco.testo, true],
+      await val(`(async()=>{
+        const corso=corsoAttivo(),api=window.vault.mappe;
+        const segno=${JSON.stringify(primaDelRiavvio)};
+        if(!segno?.startsWith('mie:')) return null;
+        const salvata=await api.apri(corso,segno.slice(4));
+        const dallaTendina=await api.apri(corso,${B});
+        return [salvata.mappa?.titolo,salvata.mappa?.nodi.find(n=>n.id===${JSON.stringify(bosco.id)})?.testo,
+          !!salvata.impronta&&salvata.impronta===dallaTendina.impronta];
+      })()`));
+
+    await ricarica();
+    const tornata = await finoA(nodoVisibile(bosco.id, bosco.testo), 15000);
+    ok('riaprendo si torna a Bosco, la mappa scelta prima del riavvio', 1, tornata);
+    ok('la tendina mostra Bosco e la mappa più recente non è a schermo', [bosco.titolo, false],
+      await val(`[document.querySelector('#mAmbito').selectedOptions[0]?.dataset.etichetta,
+        Boolean(${nodoVisibile(fiume.id, fiume.testo)})]`));
+    if (!tornata) {
+      console.log('   riferimento prima: '+JSON.stringify(primaDelRiavvio)+
+        '; riferimento dopo: '+JSON.stringify(await val(leggiSegno))+
+        '; mappa a schermo: '+JSON.stringify(await val('MAPPA.mia.titolo')));
+    }
+
+    sezione('Modifica e salvataggio della mappa Bosco');
+    // Anche se il ripristino ha scelto Fiume, si può verificare il salvataggio
+    // richiamando Bosco dalla tendina, come farebbe chi usa l’app.
+    if (!tornata) {
+      const riaperta = await apriDallaTendina(bosco);
+      ok('Bosco si riapre esplicitamente dalla tendina', 1, riaperta);
+      if (!riaperta) throw Error('Impossibile verificare il salvataggio: la tendina non apre Bosco');
+    }
+
+    const nodo = '#mappaSvg .mnodo[data-id='+JSON.stringify(bosco.id)+'] rect';
+    const punto = await clicca(nodo);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await invia('Input.dispatchMouseEvent',{type,...punto,button:'left',buttons:type==='mousePressed'?1:0,clickCount:2});
+    }
+    const campo = await finoA("document.activeElement?.id==='mCampo'");
+    if (!campo) throw Error('Il doppio clic non ha aperto il testo del nodo');
+    const nuovoTesto = 'Radice del bosco aggiornata';
+    await invia('Input.insertText',{text:nuovoTesto});
+    for (const type of ['keyDown', 'keyUp']) {
+      await invia('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    }
+    ok('il nodo modificato è disegnato e l’autosalvataggio termina', 1,
+      await finoA(`(${nodoVisibile(bosco.id, nuovoTesto)})&&!mappaDaSalvare() ? 1 : 0`));
+    try {
+      await ricarica();
+      ok('la modifica riappare alla nuova apertura', 1, await finoA(nodoVisibile(bosco.id, nuovoTesto), 15000));
+    } finally {
+      // Una mappa scelta male a schermo non dice che i file siano andati persi.
+      const mappe = require('../../lib/mappe');
+      ok('sul disco cambia soltanto il nodo di Bosco', [nuovoTesto, fiume.testo],
+        prove.map(({file,id})=>mappe.apri(vault,corso,file).mappa?.nodi.find(n=>n.id===id)?.testo));
+    }
+  } finally {
+    sezione('Pulizia delle mappe create dalla prova');
+    const mappe = require('../../lib/mappe');
+    for (const {file} of prove) ok('rimossa la fixture '+file, true, mappe.rimuovi(vault, corso, file));
+    try {
+      await val(`(()=>{ closePdf(); bancoForma('due-col'); bancoAssegna('A','capitolo'); })()`);
+      if (dentro.importata) {
+        await val(`window.vault.fonti.elimina(corsoAttivo(), ${F})`);
+      }
+      await partiVuoto();
+    } catch (errore) {
+      ok('ripristinato lo stato del banco al termine della prova', true, errore.message);
+    }
   }
-  await partiVuoto();
 
   console.log(ko ? `\n✗ ${ko} controlli falliti` : '\n✓ tutti i controlli passati');
   process.exit(ko ? 1 : 0);

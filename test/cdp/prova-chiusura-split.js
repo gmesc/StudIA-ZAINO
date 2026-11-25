@@ -19,10 +19,19 @@ const chiudi=b=>c.clicca('.blocco[data-blocco="'+b+'"] .bchiudi');
   await c.val(`bancoForma('quattro')`);assert.equal(await c.val(`bancoVisibile('appunti')`),false,'la vista chiusa non ritorna cambiando forma');await c.val(`bancoForma('tre-sx')`);
   await chiudi('A');await wait(`bancoBlocchiVisibili().length===2`);await chiudi('C');await wait(`bancoBlocchiVisibili().length===1`);
   assert.equal(await c.val(`document.querySelector('#banco .blocco:not([hidden]) .bchiudi').disabled`),true);
-  const salvato=await c.val('bancoStato()');await c.val('location.reload()');await c.pausa(500);await c.collega();await wait(`typeof bancoStato==='function' && !!window.zainoStudio`);assert.deepEqual(await c.val('bancoStato()'),salvato);
+  const salvato=await c.val('bancoStato()'),caricamento=await c.val('performance.timeOrigin');
+  await c.invia('Page.reload');
+  await wait(`performance.timeOrigin!==${caricamento} && typeof bancoStato==='function' && !!window.zainoStudio`);
+  const testata='#banco .blocco:not([hidden]) > .bhead';
+  const comandi=[testata+' .tendina',testata+' .bchiudi','#zainoNav .zs-azioni .tbtn'];
+  // Dopo il reload testata e sidebar si montano separatamente.
+  await wait(`${q(comandi)}.every(sel=>document.querySelector(sel)?.getClientRects().length)`);
+  assert.deepEqual(await c.val('bancoStato()'),salvato);
+  await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});
   for(const tema of ['chiaro','scuro']){
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(300);
-   assert(await c.val(`['.bhead .tendina','.bhead .bchiudi','#zainoNav .zs-azioni .tbtn'].every(sel=>getComputedStyle(document.querySelector(sel)).backgroundColor==='rgba(0, 0, 0, 0)')`));
+   const fondi=await c.val(`${q(comandi)}.map(sel=>getComputedStyle(document.querySelector(sel)).backgroundColor)`);
+   assert.deepEqual(fondi,comandi.map(()=>'rgba(0, 0, 0, 0)'),`comandi a riposo in tema ${tema}`);
    assert(await c.val(`(()=>{const area=document.createElement('div');area.className='ucallout';area.innerHTML='<button class="tbtn acc">Prova</button>';document.body.append(area);const ok=getComputedStyle(area.firstChild).backgroundColor==='rgba(0, 0, 0, 0)';area.remove();return ok;})()`));
   }
  }finally{await c.val(`if(window.__chiusuraFlush)noteFlush=window.__chiusuraFlush;BANCO.stato=${q(prima.stato)};BANCO.attivo=${q(prima.attivo)};bancoZoomScrivi(${q(prima.zoom)});document.documentElement.dataset.theme=${q(prima.tema)};bancoSalva();bancoDisegna()`);}

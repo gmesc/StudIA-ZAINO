@@ -203,6 +203,8 @@ esac
 # ⚠️ `prova-crediti.js` l'ha seguita lo stesso giorno: esporta il NOTICE, e sull'app vera l'esportazione
 # apre un dialogo di sistema che nessuna prova può chiudere (è rimasta appesa un'ora). Il runner
 # sintetico al dialogo sa rispondere.
+# `prova-banco-ripristino.js` apre dalla tendina una mappa diversa dalla più recente.
+# Dopo la riapertura modifica un nodo e verifica il salvataggio nella mappa selezionata.
 PROVE_ZAINO=(
   prova-banco-avvio.js prova-banco-ripristino.js prova-banco-griglia.js
   prova-media-punto.js prova-vocabolario-zaino.js prova-appunto-riga.js prova-mappa-pallino.js

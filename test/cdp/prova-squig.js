@@ -45,11 +45,17 @@ async function frame(espressione='document.querySelector("#presentaPane iframe")
   A.equal(await pubblico.val('getComputedStyle(document.querySelector(".presenta-comuni button[aria-current] .presenta-squig-fondo")).fill'),'rgb(211, 215, 255)');
   A(await pubblico.val(`document.fonts.load('16px "Patrick Hand"').then(f=>f.length===1&&f[0].status==="loaded")`));
   await c.val('vault.presentazioni.comando({azione:"sessione",corso:"biologia",sessionId:ZainoPresenta.regia.stato.sessionId,comando:"chiudi"})');await aspetta('!ZainoPresenta.regia');
-  await c.val('ZainoPresenta.chiudi()');await c.val("ZainoTuning.apri('mappa','mappa-squig-graphite')");
+  await c.val('ZainoPresenta.chiudi()');await c.val("ZainoTuning.apri('mappa')");
+  const tessera='.tuning-card[data-stile-id="mappa-squig-graphite"] .tuning-apri';
+  const raccoltaMappe=await c.val('JSON.stringify(ZainoRaccolta.leggi())');
+  await clic(tessera);
   const W='document.querySelector(".tuning-finestra>iframe")?.contentWindow';await aspetta('!!'+W+'?.ZainoTuningAmbiente');A.equal(await c.val(W+'.document.querySelectorAll(".mcontorno-squig").length'),7);await foto('mappa');
-  // Squig è preinstallato: TUNING ne apre una copia mai salvata, e la x chiede se scartarla. Si scarta.
-  {await c.invia('Page.enable');const sì=raw=>{const m=JSON.parse(raw);if(m.method==='Page.javascriptDialogOpening')c.invia('Page.handleJavaScriptDialog',{accept:true});};c.ws().on('message',sì);
-   try{await c.val('[...document.querySelectorAll(".tuning-finestra button")].find(e=>e.getAttribute("aria-label")==="Chiudi").click()');await aspetta('!document.querySelector(".tuning-finestra")');}finally{c.ws().off('message',sì);}}
+  // Da una tessera preinstallata si apre una bozza. «Scarta» torna alla galleria senza creare una copia.
+  await clic('.tuning-finestra[open] button[aria-label="Chiudi"]');
+  const conferma='.zaino-conferma[open][aria-label="Modifiche non salvate"]';
+  await clic(conferma+' button[aria-label="Scarta"]');
+  await aspetta('!document.querySelector(".tuning-finestra,.zaino-conferma[open]")&&!!document.querySelector('+q(tessera)+')?.getClientRects().length');
+  A.equal(await c.val('JSON.stringify(ZainoRaccolta.leggi())'),raccoltaMappe,'scartare non crea una copia personale');
   await clic('#settingsClose');
   await c.val('ZainoTuning.apri("navbar")');const root=(await c.invia('DOM.getDocument')).result.root.nodeId,nodeId=(await c.invia('DOM.querySelector',{nodeId:root,selector:'#tuningFile'})).result.nodeId;
   await c.invia('DOM.setFileInputFiles',{nodeId,files:[path.resolve(__dirname,'../../App/guida-zaino/download/stili/taccuino-blu.zaino-stile.json')]});await aspetta('ZainoRaccolta.elenco("navbar").some(r=>r.pacchetto.nome==="Taccuino blu")');
@@ -57,7 +63,7 @@ async function frame(espressione='document.querySelector("#presentaPane iframe")
   A.equal(await c.val(W+'.ZainoPresenta.documento.stacks[0].slides[0].blocks.find(b=>b.type==="navbar").style.navbar.tratto'),'squig');
   await c.val(`(()=>{const d=${W}.document,e=d.querySelector('[aria-label="Step della navbar"]');e.value='main';e.dispatchEvent(new Event('change',{bubbles:true}));const w=d.defaultView,ids=w.PresentaModello.posizioni(w.ZainoPresenta.documento).map(p=>p.slide.id);w.ZainoPresenta.selezionaSlide(ids[ids.length-1]);})()`);/* La demo della navbar è un giro solo (una principale e due approfondimenti, 18 novembre 2026), senza miniature: sull'ultimo approfondimento, coi soli step principali, è attivo lo step della principale. */const demo=await frame(W+'.document.querySelector("#presentaPane iframe").src');await aspetta('document.querySelector(".reveal").dataset.modificaPronta==="true"&&!document.getAnimations().some(a=>a.playState==="running")',demo);await aspetta('document.querySelector(".presenta-comuni button[aria-current]")?.dataset.navH==="0"',demo);await demo.val('document.fonts.ready');A.equal(await demo.val('getComputedStyle(document.querySelector(".presenta-comuni button[aria-current] .presenta-squig-fondo")).fill'),'rgb(214, 218, 255)');await foto('taccuino');
   // La spunta (sola icona, nome in aria-label) salva e chiude.
-  await c.val('[...document.querySelectorAll(".tuning-finestra button")].find(e=>e.getAttribute("aria-label")==="Salva stile").click()');await aspetta('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');await clic('#settingsClose');
+  await clic('.tuning-finestra[open] button[aria-label="Salva stile"]');await aspetta('!document.querySelector(".tuning-finestra")&&document.querySelector(".tuning-stato").textContent==="Stile salvato."');await clic('#settingsClose');
   console.log('✓ Squig UI: libreria, testo e palette, rendering reale, modifica, annulla/ripeti, riapertura, player pubblico, navbar e mappa demo.');
  }finally{
   await c.val('ZainoPresenta.regia&&vault.presentazioni.comando({azione:"sessione",corso:"biologia",sessionId:ZainoPresenta.regia.stato.sessionId,comando:"chiudi"})');

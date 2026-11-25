@@ -1,23 +1,45 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),c=require('./cdp');
-const q=JSON.stringify;let marker,prima;const creati=[];
+const q=JSON.stringify;let marker,trattenuto,prima,vault;const creati=[],daRimuovere=new Set();
 async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;await c.pausa(100);}throw Error('Attesa scaduta: '+expr);}
-(async()=>{
+async function prova(){
  await c.collega();await c.partiPulito();
- const vault=await c.val('window.vault.path');assert(vault.includes('studia-zaino-prova-'),'solo vault sintetico');
+ vault=await c.val('window.vault.path');assert(vault.includes('studia-zaino-prova-'),'solo vault sintetico');
  const dati=path.join(path.dirname(vault),'dati'),d=path.join(vault,'Zaini/biologia/APPUNTI');marker=path.join(dati,'appunti-salvataggio-lento');
- prima=await c.val(`(()=>{noteFlush();return {banco:JSON.parse(JSON.stringify(bancoStato())),file:NOTES.cur?.file,zaino:corsoAttivo()};})()`);
+ trattenuto=path.join(dati,'appunti-salvataggio-trattenuto');
+ const registro=path.join(dati,'appunti-salvataggi.jsonl');
+ prima=await c.val(`(()=>{
+  if(!noteFlush())throw Error('Salvataggio preliminare di APPUNTI fallito');
+  const chiavi=['studia.aperto','studia.banco.c.biologia','studia.banco.c.biologia.zoom','studia.banco.c.biologia.appunti'];
+  return {banco:JSON.parse(JSON.stringify(bancoStato())),attivo:BANCO.attivo,zaino:corsoAttivo(),vistaA4:AppuntiA4.attiva(NOTES),
+   note:noteStati().map(s=>({id:s.id,file:s.cur?.file||'',bozza:s.cur?'':s.mde?.value()||''})),
+   memoria:Object.fromEntries(chiavi.map(k=>[k,localStorage.getItem(k)]))};
+ })()`);
  await c.val(`cambiaZaino('biologia',true);bancoForma('quattro');bancoAssegna('A','fonte');bancoAssegna('C','fonte2');bancoAssegna('B','appunti');bancoAssegna('D','lim');`);
- for(const title of ['Asincrono uno','Asincrono due'])creati.push(await c.val(`window.vault.notes.save('biologia',null,{title:${q(title)}},'Testo base').file`));
- await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);if(NOTES.mde.isPreviewActive())NOTES.mde.togglePreview();if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();NOTES.mde.codemirror.focus();NOTES.mde.codemirror.setCursor({line:0,ch:0});`);
- await c.pausa(150);fs.writeFileSync(marker,'1');
+ for(const title of ['Asincrono uno','Asincrono due']){
+  const esito=await c.val(`window.vault.notes.save('biologia',null,{title:${q(title)}},'Testo base')`);
+  assert(esito?.file,'creazione dell’appunto fittizio: '+q(esito));
+  creati.push(esito.file);daRimuovere.add(esito.file);
+ }
+ await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);AppuntiA4.scegli(NOTES,'scrittura');if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();NOTES.mde.codemirror.focus();NOTES.mde.codemirror.setCursor({line:0,ch:0});`);
+ await aspetta('NOTES.mde.codemirror.hasFocus()');
+ fs.writeFileSync(marker,'1');fs.writeFileSync(trattenuto,'1');
+ const inizioRegistro=fs.existsSync(registro)?fs.statSync(registro).size:0;
  await c.invia('Input.insertText',{text:'Prima. '});
+ assert((await c.val('NOTES.mde.value()')).includes('Prima. '),'la prima digitazione raggiunge la scrittura Markdown');
  assert(await c.val(`(()=>{window.__esito=null;var p=noteSave(true,NOTES);if(!p?.then)return false;p.then(r=>__esito=r);return true;})()`),'la porta dell’autosave deve essere asincrona');
+ const iniziata=()=>fs.existsSync(registro)&&fs.readFileSync(registro).subarray(inizioRegistro).toString('utf8').split('\n').filter(Boolean).some(riga=>{
+  const evento=JSON.parse(riga);return evento.fase==='inizio'&&evento.file===creati[0];
+ });
+ for(let i=0;i<100&&!iniziata();i++)await c.pausa(50);
+ assert(iniziata(),'il salvataggio è arrivato nel processo principale');
  await c.invia('Input.insertText',{text:'Durante. '});
- assert.equal(await c.val('__esito'),null,'il testo deve comparire PRIMA che il disco lento risponda');
- assert((await c.val('NOTES.mde.value()')).includes('Durante. '));
- assert(await c.val(`new Promise(r=>requestAnimationFrame(()=>r(__esito===null)))`),'anche il frame deve avanzare durante il salvataggio');
- await aspetta('__esito!==null');assert(await c.val('NOTES.dirty'),'i nuovi tasti restano da salvare');
+ assert((await c.val('NOTES.mde.value()')).includes('Durante. '),'la seconda digitazione entra mentre il disco è trattenuto');
+ assert(await c.val(`new Promise(r=>requestAnimationFrame(()=>r(__esito===null)))`),'il fotogramma avanza prima della risposta del disco');
+ assert(!fs.readFileSync(path.join(d,creati[0]),'utf8').includes('Prima. '),'la scrittura è ancora trattenuta');
+ fs.rmSync(trattenuto,{force:true});
+ await aspetta('__esito!==null');assert.equal(await c.val('__esito'),true,'la scrittura trattenuta si completa');
+ assert(await c.val('NOTES.dirty'),'i nuovi tasti restano da salvare');
  // Cambio documento durante la seconda scrittura: il flush aspetta e l'ack vecchio non tocca il nuovo editor.
  await c.val(`window.__secondo=noteSave(true,NOTES);true`);
  await c.invia('Input.insertText',{text:'Ultimo. '});
@@ -27,7 +49,7 @@ async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;
  // La rinomina usa la stessa coda e non lascia un file fantasma.
  await c.val(`noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.focus();NOTES.mde.codemirror.replaceRange('Rinomina. ',{line:0,ch:0});window.__rinomina=noteSave(true,NOTES);true`);
  const rinominato=await c.val(`(()=>{if(!noteFlushStato(NOTES))throw Error('flush');return window.vault.notes.rename('biologia',${q(creati[0])},'Asincrono rinominato');})()`);
- assert(!rinominato.error,q(rinominato));const vecchio=creati[0];creati[0]=rinominato.file;
+ assert(rinominato.file&&!rinominato.error,q(rinominato));const vecchio=creati[0];creati[0]=rinominato.file;daRimuovere.add(rinominato.file);
  assert(!fs.existsSync(path.join(d,vecchio)));assert(fs.readFileSync(path.join(d,creati[0]),'utf8').includes('Rinomina. '));
  await c.val(`noteSvuota(NOTES);notesReload();noteOpen(${q(creati[0])},NOTES);NOTES.mde.codemirror.replaceRange('Prima del reload. ',{line:0,ch:0});window.__reload=noteSave(true,NOTES);true`);
  await c.invia('Page.reload');await c.pausa(1800);await aspetta(`typeof NOTES!=='undefined' && window.vault?.path===${q(vault)}`);
@@ -68,8 +90,46 @@ async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;
  assert(await c.val('NOTES.dirty'),'l’appunto resta da salvare');
  await c.val('NOTES.mde.codemirror.undo();NOTES.dirty=false;noteSvuota(NOTES)');
  console.log('✓ testo e frame durante disco lento; ultimo testo al cambio, rinomina, reload e rimozione ordinata; l’intestazione che ZAINO non conosce resta, quella illeggibile non si riscrive');
-})().then(async()=>{
- fs.rmSync(marker,{force:true});
- for(const f of creati)await c.val(`window.vault.notes.remove('biologia',${q(f)})`);
- await c.val(`noteSvuota(NOTES);notesReload();if(${q(prima.file||'')})noteOpen(${q(prima.file||'')},NOTES);BANCO.stato=${q(prima.banco)};bancoSalva();bancoDisegna();`);process.exit(0);
-}).catch(e=>{if(marker)fs.rmSync(marker,{force:true});console.error(e);process.exit(1);});
+}
+
+async function ripristina(){
+ const errori=[];
+ const tenta=async azione=>{try{await azione();return true;}catch(e){errori.push(e);return false;}};
+ // La rimozione usa la stessa coda del salvataggio: i marker vanno tolti prima di aspettarla.
+ for(const f of [trattenuto,marker].filter(Boolean))await tenta(()=>fs.rmSync(f,{force:true}));
+ if(prima&&await tenta(()=>aspetta(`typeof noteSvuota==='function'&&window.vault?.path===${q(vault)}`))){
+  const generati=[...daRimuovere];
+  await tenta(()=>c.val(`{
+   const generati=${q(generati)};
+   noteStati().filter(s=>s.courseId==='biologia'&&generati.includes(s.cur?.file)).forEach(noteSvuota);
+  }`));
+  for(const f of generati)await tenta(async()=>{
+   await c.val(`window.vault.notes.remove('biologia',${q(f)})`);
+   assert(!fs.existsSync(path.join(vault,'Zaini/biologia/APPUNTI',f)),`appunto fittizio ancora presente: ${f}`);
+  });
+  await tenta(()=>c.val(`(async()=>{
+   const prima=${q(prima)};
+   const memoria=()=>Object.entries(prima.memoria).forEach(([k,v])=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v));
+   memoria();
+   if(corsoAttivo()!==prima.zaino)await cambiaZaino(prima.zaino,true);
+   if(corsoAttivo()!==prima.zaino)throw Error('Ripristino dello zaino fallito');
+   BANCO.stato=prima.banco;BANCO.attivo=prima.attivo;bancoDisegna();
+   notesReload();
+   for(const n of prima.note){
+    const s=noteStati().find(s=>s.id===n.id);
+    if(n.file){if(s.cur?.file!==n.file&&!noteOpen(n.file,s,{ripristina:true}))throw Error('Ripristino dell’appunto fallito: '+n.file);}
+    else if(s.cur||(s.mde?.value()||'')!==n.bozza){noteSvuota(s);if(n.bozza)noteCaricaCorpo(n.bozza,s);}
+   }
+   if(AppuntiA4.attiva(NOTES)!==prima.vistaA4&&!AppuntiA4.scegli(NOTES,prima.vistaA4?'a4':'scrittura'))throw Error('Ripristino della vista APPUNTI fallito');
+   memoria();
+  })()`));
+ }
+ if(errori.length)throw new AggregateError(errori,'Ripristino della prova APPUNTI asincroni');
+}
+
+(async()=>{
+ let esito=0;
+ try{await prova();}catch(e){console.error(e);esito=1;}
+ try{await ripristina();}catch(e){console.error(e);esito=1;}
+ process.exit(esito);
+})();
