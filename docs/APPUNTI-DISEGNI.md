@@ -63,4 +63,6 @@ Verifica del posizionamento libero: `test/appunti-figure.js` controlla coordinat
 
 Il motore `fonti/annotazioni-ui.js` espone `AnnotazioniUI.monta` per una superficie non PDF. `appunti/annotazioni-ui.js` gestisce il compositore e la conferma; `appunti/annotazioni.js` valida la scena; `figure-ui.js` sceglie l’editor in base ai dati salvati. Nessuna nuova dipendenza.
 
+L’interlinea personalizzata di un testo salvato da ZAINO segue il segno anche quando la 1.5 crea una nuova figura modificando un altro testo. La versione aggiornata la recupera nell’editor, nell’anteprima dell’appunto e nel vettore usato dal DOCX. `test/appunti-interlinea-disegni.js` segue il riferimento corrente dell’appunto e verifica anche un ritorno volontario all’interlinea predefinita.
+
 Verifica finale: 107 programmi Node superati (suite principale e prosecuzione dopo la correzione del contesto VM), sei prove UI mirate verdi. Log: `/private/tmp/zaino-annota-node.log`, `/private/tmp/zaino-annota-node-restanti.log`, `/private/tmp/zaino-annota-regressioni.log`, `/private/tmp/zaino-annota-conferma.log`. La prova sui nove editor è nel log `/private/tmp/zaino-annota-finale.log`; il caso inizialmente fallito Annota è risolto e verificato nel log di conferma.
