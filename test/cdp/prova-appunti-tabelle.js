@@ -315,13 +315,21 @@ async function click(nome){const s=(nome==='Copia oggetto'?'.presenta-bubble':'#
   await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Colonna 1"]');await allinea('Allineamento del testo','Destra');
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea[data-colonna="0"]')].map(x=>getComputedStyle(x).textAlign).filter((v,k,a)=>a.indexOf(v)===k)`),['right'],'tutta la colonna a destra, senza «Applica a» (la tabella era al centro: un valore nuovo)');
   A.equal(await c.val(`getComputedStyle(document.querySelector('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]')).textAlign`),'center','e il resto resta com’era');
-  // Toccata una cella fuori dalla colonna, il blocco torna a valere per tutta la tabella.
-  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await wait(`[...document.querySelectorAll('.note-tabella-titoletto')].some(x=>x.textContent==='Allineamento')`);
-  await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
+  // Una cella fuori dalla colonna sostituisce la scelta. Le due icone mostrano i valori di quella cella.
+  const cellaMisure='.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]';
+  await c.clicca(cellaMisure);
+  await wait(`document.querySelector(${q(cellaMisure)})?.classList.contains('attiva')`);
+  const sceltaCella=await c.val(`(()=>{const d=document.querySelector('.note-tabella-dialog[open]');
+   return {celle:[...d.querySelectorAll('.note-tabella-cella.attiva textarea')].map(e=>e.getAttribute('aria-label')),
+    pallini:d.querySelectorAll('.note-tabella-pallino[aria-pressed=true]').length,
+    valori:[...d.querySelectorAll('.note-tabella-allineamenti select')].map(e=>e.value),
+    titoletti:d.querySelectorAll('.note-tabella-allineamenti .note-tabella-titoletto').length};
+  })()`);
+  A.deepEqual(sceltaCella,{celle:['Riga 2 · Colonna 2'],pallini:0,valori:['center','end'],titoletti:0},'clic fuori dalla colonna: solo la cella è scelta e le icone ne mostrano l’allineamento');
   /* ⚠️ L'altezza minima (sesta tornata, 18 novembre): una riga di testo più 1 mm sopra e 1 sotto.
      Sotto, il campo lo dice (prima ignorava in silenzio, e sotto i 10 mm l'anteprima non cambiava);
      al minimo la riga è alta proprio così e il testo ci sta; un font più grande la alza, e lo dice. */
-  await c.clicca('.note-tabella-celle textarea[data-riga="1"][data-colonna="1"]');await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="tabella"]').click()`);
+  await c.clicca('.note-tabella-dialog [data-sezione="tabella"]');
   const altezza=`document.querySelector('.note-tabella-dialog [aria-label="Altezza in millimetri"]')`,messaggio=`document.querySelector('.note-tabella-dialog>output').textContent`;
   A(!/\(/.test(await c.val(`[...document.querySelectorAll('.note-tabella-misura>span:first-child')].map(x=>x.textContent).join()`)),'le etichette senza l’unità fra parentesi');
   A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-misura .note-tabella-unita')].map(x=>x.textContent)`),['mm','%'],'l’unità dentro i campi');

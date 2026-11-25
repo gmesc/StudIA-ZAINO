@@ -729,7 +729,14 @@ async function supFrecce(O){
   await sulFoglio();
   const prima=await box(),selettore='#presentaPane .presenta-campi select[aria-label="Peso del carattere"]',E=sel(selettore);
   let k=await leggi(E);if(!k?.visibile){await portaCampo(E);k=await leggi(E);}
-  if(!k?.visibile||!k.inFinestra||!k.colpito)throw Error('«Peso del carattere» non è cliccabile con il testo scelto: '+q(k&&{rettangolo:k.rect,sotto:k.sotto,visibile:k.visibile,inFinestra:k.inFinestra}));
+ if(k?.visibile&&!k.colpito){
+  await c.val(`${E}?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'})`);await due();k=await leggi(E);
+ }
+ if(!k?.visibile||!k.inFinestra||!k.colpito){
+  const contesto=await c.val(`(()=>{const rect=s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r?[Math.round(r.top),Math.round(r.bottom)]:null;};return {pannello:rect('#presentaPane .presenta-campi'),anteprima:rect('#presentaPane .presenta-anteprima')};})()`);
+  esito.foto.push(await foto('chiaro-presenta-frecce-peso-NON-CLICCABILE'));
+  throw Error('«Peso del carattere» non è cliccabile con il testo scelto: '+q({campo:k?.rect,sotto:k?.sotto,visibile:k?.visibile,contesto}));
+ }
   await c.punta(selettore,k.centro);
   await clicIn(k.centro.x,k.centro.y);
   if(!await bollaAperta()||await c.val(`${E}?.getAttribute('aria-expanded')`)!=='true'){
@@ -856,6 +863,7 @@ async function principale(){
  console.log('  scala: '+conto.scalaRiferimento+' come il riferimento (40 px) · '+conto.scalaDensaCoerente+' dense e coerenti col campo (27 px) · '+conto.scalaStonata+' con campo e voci di altezze diverse · anello di fuoco in '+conto.anelli+' aperture');
  console.log('  senza differenze: '+conto.ok+' · guasti di funzione o di voci: '+conto.rosse+' · differenze di posto: '+conto.posto+' · di vestito: '+conto.vestito+' · di sola scala (27 px invece di 40): '+conto.scala+' · non raggiunte: '+NON_RAGGIUNTE.length);
  for(const e of rosse)for(const d of e.differenze.filter(d=>d.tipo==='funzione'||d.tipo==='voci'))console.log('  ✗ '+e.superficie+' › '+e.tendina+(d.tema?' ['+d.tema+']':'')+': '+d.che+' — atteso '+q(d.atteso)+', trovato '+q(d.trovato));
+ for(const e of ESITI)for(const d of e.differenze.filter(d=>d.che==='voci a icone'))console.log('  ✗ '+e.superficie+' › '+e.tendina+' ['+d.tema+']: '+d.che+' — atteso '+q(d.atteso)+', trovato '+q(d.trovato));
  for(const n of NON_RAGGIUNTE)console.log('  – non raggiunta: '+n.superficie+' › '+n.tendine);
  const severo=process.env.MENU_BOLLA_SEVERO!=='0'&&ESITI.some(e=>e.esito==='differenza');
  /* ⚠️ Una superficie NON raggiunta fa rossa la prova (cancelletto del 18 novembre 2026): i dialoghi di Squig e Drawably
