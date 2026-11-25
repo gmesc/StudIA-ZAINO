@@ -65,8 +65,47 @@ const tmp=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zaino-segni-')))
  const fonts=out.getPage(0).node.Resources().lookup(require('pdf-lib').PDFName.of('Font'));
  assert(fonts.keys().some(k=>k.toString().includes('AtkinsonHyperlegible')),'il PDF incorpora il font scelto per il post-it');
  await assert.rejects(P.leggi(tmp,'prova','../../altro.pdf'));
- const reg=path.join(tmp,'Zaini/prova/APPUNTI/_annotazioni-pdf',a.id+'.json');fs.writeFileSync(reg,'rotto');await assert.rejects(P.leggi(tmp,'prova','02 Nuovo.pdf'));
- const ctx={vault:tmp,appDir:path.dirname(__dirname),userData:tmp,temporanei:tmp};const priv=require('../lib/sicurezza-app').privilegi('pdfsegni:salva',{corso:'prova'},ctx);assert.deepEqual(priv.scrittura,[path.dirname(reg)]);
+ const reg=path.join(tmp,'Zaini/prova/APPUNTI/_annotazioni-pdf',a.id+'.json');
+ const stili=path.join(tmp,'Zaini/prova/APPUNTI/_interlinee-pdf',a.id+'.json');
+ const ctx={vault:tmp,appDir:path.dirname(__dirname),userData:tmp,temporanei:tmp};
+ const privilegi=azione=>require('../lib/sicurezza-app').privilegi('pdfsegni:'+azione,{corso:'prova'},ctx);
+ const priv=privilegi('salva');assert.deepEqual(priv.scrittura,[path.dirname(reg),path.dirname(stili)]);
+ const nomePdf='02 Nuovo.pdf';
+ const apri=()=>D.esegui(privilegi('leggi'),()=>P.leggi(tmp,'prova',nomePdf));
+ const salvaRegistro=d=>D.esegui(priv,()=>P.salva(tmp,'prova',nomePdf,a.id,d));
+ function riscriviConLa15(modifica){
+  // La 1.5 normalizza tutti i segni, incrementa la revisione e ignora i campi nuovi.
+  const r=JSON.parse(fs.readFileSync(reg,'utf8'));
+  const segni=r.segni.map(({lineHeight,...segno})=>segno);
+  modifica(segni);
+  scriviRegistroV1({versione:1,revisione:r.revisione+1,segni});
+ }
+ function scriviRegistroV1(documento){fs.writeFileSync(reg,JSON.stringify(documento));}
+ // Registro scritto dalle prime versioni con interlinea soltanto nel file v1.
+ const storico=JSON.parse(fs.readFileSync(reg,'utf8'));delete storico.interlineeComplete;
+ scriviRegistroV1(storico);fs.unlinkSync(stili);
+ const primaDellaLettura=fs.readFileSync(reg);await apri();assert.deepEqual(fs.readFileSync(reg),primaDellaLettura);
+ riscriviConLa15(segni=>{segni.find(s=>s.id===libero.id).testo='Altra annotazione modificata';});
+ const dopo15=await apri();
+ assert.equal(dopo15.segni.find(s=>s.id===ampio.id).lineHeight,1.75);
+ assert.equal(dopo15.segni.find(s=>s.id===libero.id).testo,'Altra annotazione modificata');
+ const modifica={...dopo15,segni:dopo15.segni.filter(s=>s.id!==libero.id).map(s=>s.id===ampio.id?{...s,lineHeight:1.2}:s)};
+ await salvaRegistro(modifica);
+ riscriviConLa15(()=>{});
+ const ripristinato=await apri();
+ assert.equal(ripristinato.segni.find(s=>s.id===ampio.id).lineHeight,undefined);
+ assert(!ripristinato.segni.some(s=>s.id===libero.id));
+ // Dopo la pubblicazione del registro v1 può mancare la seconda rinomina.
+ const incompleto={...ripristinato,revisione:ripristinato.revisione+1,interlineeComplete:true,
+  segni:ripristinato.segni.map(s=>s.id===ampio.id?{...s,lineHeight:1.8}:s)};
+ scriviRegistroV1(incompleto);
+ const ritentativo=await salvaRegistro({...incompleto,revisione:ripristinato.revisione});
+ assert.equal(ritentativo.revisione,incompleto.revisione);
+ riscriviConLa15(()=>{});
+ assert.equal((await apri()).segni.find(s=>s.id===ampio.id).lineHeight,1.8);
+ fs.writeFileSync(stili,'dati illeggibili');await assert.rejects(apri());await assert.rejects(salvaRegistro(ripristinato));
+ assert.equal(fs.readFileSync(stili,'utf8'),'dati illeggibili');
+ fs.writeFileSync(reg,'rotto');await assert.rejects(apri());
  await assert.rejects(D.esegui({...priv,scrittura:[]},()=>P.salva(tmp,'prova','02 Nuovo.pdf',a.id,b)));
  console.log('pdf-annotazioni: geometria, validazione, revisione, rinomina, export, originale e permessi OK');
 }finally{fs.rmSync(tmp,{recursive:true,force:true});}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -47,6 +47,13 @@ due split condivide le annotazioni. L'impronta segue la rinomina del file;
 una sostituzione del contenuto del PDF, compresa una riscrittura OCR, identifica
 invece un documento nuovo. I registri precedenti restano sul disco.
 
+Le interlinee personalizzate del testo e dei post-it sono conservate anche in
+`APPUNTI/_interlinee-pdf/<impronta-del-PDF>.json`, associate ai singoli segni.
+La 1.5 mostra la sua spaziatura predefinita e può modificare le annotazioni. Alla
+riapertura la nuova versione combina quelle modifiche con le interlinee salvate.
+Aprire con la versione aggiornata un PDF già annotato protegge anche i valori
+personalizzati ancora presenti nel suo registro.
+
 **Esporta PDF** salva una copia con i disegni vettoriali e le caselle di testo.
 Il PDF originale non viene modificato; la sua destinazione è rifiutata anche
 se scelta nel dialogo di esportazione, anche con una grafia diversa che sul Mac
