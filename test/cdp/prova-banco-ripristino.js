@@ -218,13 +218,25 @@ async function apriDallaTendina(mappa) {
       if (!riaperta) throw Error('Impossibile verificare il salvataggio: la tendina non apre Bosco');
     }
 
-    const nodo = '#mappaSvg .mnodo[data-id='+JSON.stringify(bosco.id)+'] rect';
-    const punto = await clicca(nodo);
+    await clicca('#mAdatta');
+    const nodo = '#mappaSvg .mnodo[data-id='+JSON.stringify(bosco.id)+']';
+    const punto = await finoA(`(()=>{
+      const g=document.querySelector(${JSON.stringify(nodo)}),rect=g?.querySelector('rect');
+      if(!rect)return null;
+      const r=rect.getBoundingClientRect(),x=Math.round(r.x+r.width/2),y=Math.round(r.y+r.height/2);
+      return g.contains(document.elementFromPoint(x,y))?{x,y}:null;
+    })()`);
+    if (!punto) throw Error('Il nodo di Bosco non è raggiungibile neppure dopo Adatta');
     for (const type of ['mousePressed', 'mouseReleased']) {
-      await invia('Input.dispatchMouseEvent',{type,...punto,button:'left',buttons:type==='mousePressed'?1:0,clickCount:2});
+      await invia('Input.dispatchMouseEvent',{type,...punto,button:'right',buttons:type==='mousePressed'?2:0,clickCount:1});
     }
-    const campo = await finoA("document.activeElement?.id==='mCampo'");
-    if (!campo) throw Error('Il doppio clic non ha aperto il testo del nodo');
+    const rinomina = '#mapMenu[data-id='+JSON.stringify(bosco.id)+'] [data-az=rinomina]';
+    if (!await finoA(`!!document.querySelector(${JSON.stringify(rinomina)})?.getClientRects().length`)) {
+      throw Error('Il menu del nodo di Bosco non mostra Rinomina');
+    }
+    await clicca(rinomina);
+    const campo = await finoA(`document.activeElement?.id==='mCampo'&&document.activeElement.value===${JSON.stringify(bosco.testo)}`);
+    if (!campo) throw Error('Rinomina non ha aperto il testo del nodo di Bosco');
     const nuovoTesto = 'Radice del bosco aggiornata';
     await invia('Input.insertText',{text:nuovoTesto});
     for (const type of ['keyDown', 'keyUp']) {
@@ -234,6 +246,7 @@ async function apriDallaTendina(mappa) {
       await finoA(`(${nodoVisibile(bosco.id, nuovoTesto)})&&!mappaDaSalvare() ? 1 : 0`));
     try {
       await ricarica();
+      if (!tornata) ok('Bosco riaperta dalla tendina dopo il secondo avvio', 1, await apriDallaTendina({...bosco,testo:nuovoTesto}));
       ok('la modifica riappare alla nuova apertura', 1, await finoA(nodoVisibile(bosco.id, nuovoTesto), 15000));
     } finally {
       // Una mappa scelta male a schermo non dice che i file siano andati persi.
