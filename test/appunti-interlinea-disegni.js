@@ -34,7 +34,10 @@ function disegno(segni, storico = false) {
 
 function prova(fase, vault) {
   const storico = fase.startsWith('modifica15');
-  const radice = storico && process.env.ZAINO_APPUNTI_LETTORE_15 || path.resolve(__dirname,'..');
+  const creaPreesistente = fase === 'crea-preesistente';
+  const da = storico ? process.env.ZAINO_APPUNTI_LETTORE_15 :
+    creaPreesistente ? process.env.ZAINO_APPUNTI_LETTORE_PRECEDENTE : '';
+  const radice = da || path.resolve(__dirname,'..');
   const sync = require(path.join(radice,'lib/vault-sincrono'));
   const disco = require(path.join(radice,'lib/permessi-disco'));
   const sicurezza = require(path.join(radice,'lib/sicurezza-app'));
@@ -63,13 +66,29 @@ function prova(fase, vault) {
     assert.equal(esito.file,nota);
     return r;
   }
-  if (fase === 'crea') {
+  if (fase === 'crea' || creaPreesistente) {
     require('../lib/zaini').crea(vault,'Ottica');
-    const r = salva(disegno([testoIntatto,creaTesto('vicino','Testo iniziale',180)]),true);
+    const dati = disegno([testoIntatto,creaTesto('vicino','Testo iniziale',180)]);
+    const r = salva(dati,true);
+    if (creaPreesistente && !da) {
+      // In assenza dello snapshot precedente si ricrea la scena preesistente
+      // con interlinea e con gli ID che usava quell'app.
+      fs.writeFileSync(path.join(percorso,r.id+'.annotazioni.json'),JSON.stringify(dati.annotazioni));
+    }
     fs.writeFileSync(collegamento,r.id);
     return;
   }
   const id = attuale();
+  if (fase === 'anteprima-preesistente') {
+    const p = path.join(percorso,id+'.annotazioni.json');
+    const url = chiama('disegni','srcUrl',zaino,id);
+    const svg = Buffer.from(url.split(',')[1],'base64').toString('utf8');
+    assert.ok(svg.includes('y="25.6">Seconda riga'));
+    const prima = fs.readFileSync(p,'utf8');
+    chiama('disegni','srcUrl',zaino,id);
+    assert.equal(fs.readFileSync(p,'utf8'),prima,'la protezione si applica una volta');
+    return;
+  }
   if (storico) {
     const originale = chiama('disegni','leggi',zaino,id);
     // In un archivio sorgente senza Git si riproduce la riscrittura della 1.5
@@ -109,11 +128,15 @@ function prova(fase, vault) {
   console.log(JSON.stringify({fase,pid:process.pid,interlinea:valore,testoVicino:vicino.testo,figuraCorrente:id}));
 }
 
-if (process.argv[2]) prova(process.argv[2],process.argv[3]);
-else {
+function esegui(fasi) {
   const vault = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'zaino-interlinea-disegni-')));
   try {
-    for (const fase of ['crea','modifica15','riapri','ripristina','modifica15-default','riapri-default'])
+    for (const fase of fasi)
       execFileSync(process.execPath,[__filename,fase,vault],{stdio:['ignore','inherit','inherit']});
   } finally { fs.rmSync(vault,{recursive:true,force:true}); }
+}
+if (process.argv[2]) prova(process.argv[2],process.argv[3]);
+else {
+  esegui(['crea','modifica15','riapri','ripristina','modifica15-default','riapri-default']);
+  esegui(['crea-preesistente','anteprima-preesistente','modifica15','riapri']);
 }

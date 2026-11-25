@@ -6,6 +6,11 @@ A.throws(()=>F.aspetto({layer:'javascript:alert(1)'}));A.throws(()=>F.aspetto({t
 A(F.html(v,'<p>Figura</p>').includes('data-layer="back"'));A(S.consentito('disegni','srcUrl'));A(!S.scrive('disegni','leggi'));A(S.scrive('disegni','salva'));
 const base={vault:'/vault',appDir:'/app',userData:'/cfg',temporanei:'/tmp'};
 const p=P.privilegi('vault:sync',{gruppo:'disegni',metodo:'salva',args:['scienze','data']},base);A(p.scrittura.includes('/vault/Zaini/scienze/APPUNTI/_disegni'));A(!p.scrittura.includes('/vault/Zaini/scienze/APPUNTI'));
+const id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+for(const metodo of ['leggi','srcUrl']){
+ const regole=P.privilegi('vault:sync',{gruppo:'disegni',metodo,args:['scienze',id]},base);
+ A.deepEqual(regole.scrittura,['/vault/Zaini/scienze/APPUNTI/_disegni/'+id+'.annotazioni.json']);
+}
 A.throws(()=>require('../lib/appunti-disegni').srcUrl('/tmp','x','../../segreto'),/non valido/);
 console.log('✓ Figure: metadata, dimensioni, allineamento/livelli, roundtrip e privilegi limitati');
 const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aF1cAAAAASUVORK5CYII=';
