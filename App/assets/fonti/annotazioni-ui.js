@@ -12,6 +12,7 @@
  const iconeLocali={seleziona:'<path d="m5 3 14 9-7 1-3 7Z"/>',linea:'<path d="m4 20 16-16"/>',ellisse:'<ellipse cx="12" cy="12" rx="9" ry="7"/>',postit:'<path d="M4 3h16v12l-5 6H4Z"/><path d="M15 21v-6h5M7 8h10M7 12h7"/>'};
  function icona(tipo){return iconeLocali[tipo]?'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconeLocali[tipo]+'</svg>':UiIcone.svg(({penna:'pencil',freccia:'arrow-right',rettangolo:'square',testo:'type'})[tipo]||tipo);}
  function iconButton(nome,tipo,fn,tasto){const b=bottone('',fn);b.innerHTML=icona(tipo);b.title=nome+(tasto?' · '+TastiNomi.perPiattaforma(tasto,TastiNomi.suMac(navigator)):'');b.setAttribute('aria-label',b.title);return b;}
+ function strumentiDisponibili(c){return Object.keys(nomi).filter(tipo=>!c.locale||tipo!=='postit');}
  function strumento(c,tipo){if(c.bloccata)return;c.tool=tipo;c.selezione='';c.bubbleNascosta='';c.preferenze=false;chiudiBubble(c);dipingi(c);statoBarra(c);}
  // I colori recenti e la pipetta sono del menu dei colori comune (interfaccia/palette.js), uguale in tutta ZAINO.
  function scegliColore(c,b,key,nome){
@@ -136,7 +137,7 @@
  function modifica(c,delta){if(c.bloccata)return;Object.assign(c.stile,delta);const sel=selezionato(c);if(sel)cambia(c,dati(c).map(s=>s.id===sel.id?{...s,...delta}:s));else statoBarra(c);}
  function cronologia(c,redo){if(c.bloccata)return;const s=c.stato,da=redo?s.dopo:s.prima,a=redo?s.prima:s.dopo;if(!da.length||s.errore)return;a.push(copia(s.documento.segni));s.documento.segni=da.pop();c.selezione='';salva(s);}
  async function testo(c,segno){
-  if(c.scrivendo)return;// un doppio clic dopo il clic che ha già aperto la finestra
+  if(c.scrivendo || (c.locale && segno.tipo==='postit'))return;
   const s=c.stato,doc=c.doc;c.scrivendo=true;chiudiBubble(c);let r;
   const titolo=segno.tipo==='postit'?'Testo':c.locale?'Testo del disegno':'Testo sul PDF';
   try{r=await chiediTesto(segno,dati(c).some(x=>x.id===segno.id),titolo);}
@@ -224,7 +225,7 @@
   if(delta&&sel){e.preventDefault();e.stopPropagation();const v=viewport(c,sel.pagina),a=v.convertToPdfPoint(0,0),b=v.convertToPdfPoint(delta[0]*(e.shiftKey?10:1),delta[1]*(e.shiftKey?10:1));cambia(c,dati(c).map(s=>s.id===sel.id?M.sposta(s,b[0]-a[0],b[1]-a[1]):s));}
  }
  function strumenti(c,bar=c.bar){
-  for(const tipo of Object.keys(nomi)){const b=iconButton(nomi[tipo],tipo,()=>strumento(c,tipo),scorciatoie[tipo]);b.dataset.tool=tipo;b.setAttribute('aria-keyshortcuts',scorciatoie[tipo]);if(['rettangolo','ellisse'].includes(tipo))b.title+=' · Maiusc mantiene le proporzioni';separa(bar,b);}
+  for(const tipo of strumentiDisponibili(c)){const b=iconButton(nomi[tipo],tipo,()=>strumento(c,tipo),scorciatoie[tipo]);b.dataset.tool=tipo;b.setAttribute('aria-keyshortcuts',scorciatoie[tipo]);if(['rettangolo','ellisse'].includes(tipo))b.title+=' · Maiusc mantiene le proporzioni';separa(bar,b);}
   c.preferenzeBtn=separa(bar,iconButton('Stile di disegno: imposta l’aspetto dei nuovi segni','settings',()=>{c.selezione='';c.bubbleNascosta='';dipingi(c);c.preferenze=!c.preferenze;c.stile.fontUi=document.documentElement.dataset.fontUi||'zaino';aggiornaBubble(c);}));c.preferenzeBtn.dataset.pdfPreferenze='';
   c.undo=separa(bar,iconButton('Annulla','undo-2',()=>cronologia(c,false),'⌘Z'));c.undo.dataset.pdfAnnulla='';
   c.redo=separa(bar,iconButton('Ripeti','redo-2',()=>cronologia(c,true),'⌘⇧Z'));c.redo.dataset.pdfRipeti='';
@@ -272,7 +273,7 @@
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey||e.target.closest?.('input,textarea,select,[contenteditable=true],.CodeMirror,dialog,[popover]'))return;
   const c=viste.find(c=>c.attivo&&c.pane.closest('.blocco')?.dataset.blocco===BANCO.attivo);if(!c)return;
-  const tipo=Object.keys(scorciatoie).find(k=>scorciatoie[k].toLowerCase()===e.key.toLowerCase());if(tipo){e.preventDefault();e.stopPropagation();strumento(c,tipo);}
+  const tipo=strumentiDisponibili(c).find(k=>scorciatoie[k].toLowerCase()===e.key.toLowerCase());if(tipo){e.preventDefault();e.stopPropagation();strumento(c,tipo);}
  });
  document.addEventListener('pointerdown',e=>{for(const c of viste)if(c.bubble&&!c.bubble.contains(e.target)&&!c.frame.contains(e.target)&&!c.bar.contains(e.target)&&!e.target.closest?.('.zaino-palette,.pdf-postit-editor,#uiModal')){nascondiBubble(c);}});
  window.PdfSegniUI={aggiorna};aggiorna();

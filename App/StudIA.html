@@ -12540,7 +12540,7 @@ function ensureMde(s){
     toolbar:[
       {name:'annulla',title:'Annulla (⌘Z)',className:'ncb-undo tbtn no-disable',action:function(){ noteCronologia(s,false); }},
       {name:'ripeti',title:'Ripeti (⌘⇧Z)',className:'ncb-redo tbtn no-disable',action:function(){ noteCronologia(s,true); }},
-      {name:'disegno',title:'Annota: disegni, forme e post-it',className:'ncb-disegno no-disable',action:function(){AppuntiFigureUI.annota(s);}},
+      {name:'disegno',title:'Annota: disegni, forme e testo',className:'ncb-disegno no-disable',action:function(){AppuntiFigureUI.annota(s);}},
       {name:'tabella',title:'Inserisci o modifica tabella',className:'ncb-tabella no-disable',action:function(){AppuntiTabelleUI.apri(s);}},
       // Il font dell'appunto (prova a mano del 18 novembre): si salva nell'intestazione (appunti/carattere.js).
       {name:'carattere',title:'Font dell’appunto',className:'ncb-carattere no-disable',action:function(){ noteScegliCarattere(s); }},
