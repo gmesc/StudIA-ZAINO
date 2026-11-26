@@ -579,13 +579,17 @@ async function supTuningIframe(){
     await clicIn(p.x,p.y);await c.pausa(450);
     const v=await c.val(`(()=>{const w=${W},s=${E},b=w.document.querySelector('.menu-bolla:popover-open'),l=b?.querySelector(${q(ELENCO)}),voci=b?[...b.querySelectorAll(${q(VOCI)})]:[],v0=voci[0];
      const allineamento=!!s.dataset.menuAllineamento,attivo=allineamento?'aria-pressed':'aria-checked',scelta=voci.find(e=>e.getAttribute(attivo)==='true'),spunta=scelta&&v0?.querySelector('span')?w.getComputedStyle(scelta,'::before').maskImage:null;
+     const quadrato=e=>{const r=e.getBoundingClientRect(),g=e.querySelector('svg')?.getBoundingClientRect();
+      return !!g&&r.width>0&&Math.abs(r.width-r.height)<.5&&Math.abs(r.left+r.right-g.left-g.right)<=1&&Math.abs(r.top+r.bottom-g.top-g.bottom)<=1;};
      return {bolla:!!b,nativo:s.matches(':open'),mousedownFermato:w.__mbPremuto?w.__mbPremuto.fermato:'il mousedown non è arrivato al select',finestraInPrimoPiano:document.hasFocus(),voci:voci.length,opzioni:[...s.options].filter(o=>!o.hidden||o.selected).length,
+     allineamentoQuadrato:allineamento?quadrato(s.parentElement.firstElementChild)&&voci.length===3&&voci.every(quadrato):null,
      ruolo:l?.getAttribute('role')??null,ruoloAtteso:allineamento?'group':'menu',scelta:scelta?(scelta.getAttribute('aria-label')||scelta.textContent):null,icone:voci.some(e=>e.querySelector('svg')),spunta:spunta?.slice(0,60)??null,temaIframe:w.document.documentElement.dataset.theme||'(nessuno)',
      rit:b?(()=>{const f=document.querySelector('.tuning-finestra>iframe').getBoundingClientRect(),r=b.getBoundingClientRect(),k=s.getBoundingClientRect(),x0=f.left+Math.min(r.left,k.left)-60,y0=f.top+Math.min(r.top,k.top)-60,x1=f.left+Math.max(r.right,k.right)+60,y1=f.top+Math.max(r.bottom,k.bottom)+60;return {x:Math.max(0,Math.round(x0)),y:Math.max(0,Math.round(y0)),width:Math.round(Math.min(innerWidth,Math.max(x1,x0+420))-Math.max(0,x0)),height:Math.round(Math.min(innerHeight,y1)-Math.max(0,y0))};})():null,
      altezzaVoce:v0?Math.round(v0.getBoundingClientRect().height*100)/100:null,corpo:v0?w.getComputedStyle(v0).fontSize:null,classi:b?b.className:null,dentro:b?(()=>{const r=b.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=w.innerWidth&&r.bottom<=w.innerHeight;})():null};})()`);
     const rit=v.rit;delete v.rit;Object.assign(s,v);
     if(v.bolla)s.foto=[await foto(t+'-iframe-tuning-'+pezzo(tipo)+'-'+pezzo(s.nome)+(stato.select.filter(x=>x.nome===s.nome).length>1?'-'+s.i:''),rit)];
     if(v.opzioni&&(!v.bolla||v.voci!==v.opzioni||v.ruolo!==v.ruoloAtteso))nonRaggiunta(Ntipo,s.nome,'atteso «'+v.ruoloAtteso+'» con '+v.opzioni+' voci; '+q(v));
+    if(v.allineamentoQuadrato===false)nonRaggiunta(Ntipo,s.nome,'attesi pulsanti quadrati con icona centrata, nel campo e nella bolla');
     /* ⚠️ L'elenco nativo non sente l'Esc di CDP e non entra nella foto: lo si chiude togliendo il fuoco. */
     if(v.nativo){await c.val(`${E}.blur()`);await c.pausa(200);s.nativoChiuso=!await c.val(`${E}.matches(':open')`);continue;}
     await tasto('Escape');await c.pausa(250);

@@ -520,11 +520,31 @@ async function riordinaMiniature(da,a,dentro=false){
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro");return p.scrollWidth<=p.clientWidth+1;})()'),tab+' senza overflow orizzontale');
    assert(await c.val('(()=>{const p=document.querySelector(".presenta-lavoro"),c=document.querySelector(".presenta-campi");return getComputedStyle(p).borderLeftWidth==="1px"&&p.getBoundingClientRect().bottom>=c.getBoundingClientRect().bottom;})()'),'il separatore prosegue fino sotto le proprietà');
    if(tab==='Stile')assert(await c.val('(()=>{const g=document.querySelector(".presenta-stili-galleria").getBoundingClientRect(),c=document.querySelector(".presenta-stili-controlli").getBoundingClientRect();return g.left>c.right&&Math.abs(g.top-c.top)<2;})()'),'galleria affiancata nello split largo');
-   if(['Testo','Titolo'].includes(tab))assert(await c.val(`(()=>{const p=document.querySelector('[aria-label="Posizione"]').getBoundingClientRect(),i=document.querySelector(".presenta-interlinea").getBoundingClientRect();return p.width<=90&&i.width<=161;})()`),'Posizione e interlinea compatti');
+   if(['Testo','Titolo'].includes(tab)){
+    const misure=await c.val(`(()=>{
+     const barra=document.querySelector('.presenta-tipografia'),lato=parseFloat(getComputedStyle(barra).getPropertyValue('--tb-h'));
+     return [...barra.querySelectorAll('.tipo-allineamento>.tbtn,.presenta-posizione-campo>.tbtn')].map(b=>{
+      const r=b.getBoundingClientRect(),i=b.querySelector('svg').getBoundingClientRect();
+      return {w:r.width,h:r.height,lato,centrata:Math.abs(r.left+r.right-i.left-i.right)<=1&&Math.abs(r.top+r.bottom-i.top-i.bottom)<=1,etichette:b.textContent.trim()};
+     });
+    })()`);
+    assert.equal(misure.length,3,'Allineamento, posizione verticale e posizione sulla slide');
+    assert(misure.every(m=>m.w>0&&Math.abs(m.w-m.lato)<.5&&Math.abs(m.h-m.lato)<.5&&m.centrata&&!m.etichette),JSON.stringify(misure));
+    assert(await c.val('document.querySelector(".presenta-interlinea").getBoundingClientRect().width<=161'),'interlinea compatta');
+    assert(!await c.val("document.querySelector('.presenta-blocco-editor .presenta-campo-breve')"),'titolo e testo si modificano con il doppio clic sul foglio');
+   }
    if(['Testo','Titolo','Immagine'].includes(tab))assert(await c.val(`(()=>{const a=document.querySelector('#presentaPane [aria-label="Carattere"]').getBoundingClientRect();return ['Grassetto','Corsivo','Sottolineato','Posizione'].every(n=>{const b=document.querySelector('#presentaPane [aria-label="'+n+'"]').getBoundingClientRect();return b.width===0||a.width===0||Math.abs(b.bottom-a.bottom)<1&&Math.abs(b.height-a.height)<1;});})()`) ,'formati e posizione nella riga del font');
-   if(tab==='Titolo')assert(!await c.val("document.querySelector('.presenta-titolo-campo')"),'il titolo si modifica con il doppio clic sul foglio');
    fs.writeFileSync('/private/tmp/presenta-'+tab.toLowerCase()+'-largo.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
-   if(tab==='Titolo'){await click('Posizione');fs.writeFileSync('/private/tmp/presenta-posizione-bubble.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));for(let n=0;n<2;n++)for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});}
+   if(tab==='Titolo'){
+    await click('Posizione');
+    const celle=await c.val(`[...document.querySelectorAll('.presenta-posizione-popup:popover-open .presenta-posizioni .tbtn')].map(b=>{
+     const r=b.getBoundingClientRect(),lato=parseFloat(getComputedStyle(b).getPropertyValue('--tb-h'));
+     return [r.width,r.height,lato];
+    })`);
+    assert(celle.length>0&&celle.every(([w,h,lato])=>Math.abs(w-lato)<.5&&Math.abs(h-lato)<.5),JSON.stringify(celle));
+    fs.writeFileSync('/private/tmp/presenta-posizione-bubble.png',Buffer.from((await c.invia('Page.captureScreenshot',{format:'png'})).result.data,'base64'));
+    for(let n=0;n<2;n++)for(const type of ['keyDown','keyUp'])await c.invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+   }
   }
   await c.val(`BANCO.stato=${q(layoutCompatto)};bancoSalva();bancoDisegna()`);await click('Stile');
   await click('Lavagna');assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#0f172a');
