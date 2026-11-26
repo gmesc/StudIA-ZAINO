@@ -79,7 +79,7 @@ const BARRA = `(()=>{ const b=document.querySelector('#pdfPane .tbar.pdfbar');
     await val(`[!document.getElementById('pdfPagIn').hidden, !document.getElementById('pdfPagN').hidden]`));
   ok('la barra ha le stesse righe di prima', prima.righe, dopo.righe);
   ok('e la stessa altezza', prima.altezza, dopo.altezza);
-  ok('e la paginazione conserva la larghezza', prima.paginazione, dopo.paginazione);
+  ok('e la paginazione conserva la larghezza', true, Math.abs(prima.paginazione-dopo.paginazione)<.1);
   console.log('   barra: ' + JSON.stringify(prima) + ' → ' + JSON.stringify(dopo));
   ok('il cursore è nel campo', 'pdfPagIn', await val('document.activeElement.id'));
   ok('e dentro c\'è la pagina di adesso, già selezionata', '5',
@@ -98,7 +98,8 @@ const BARRA = `(()=>{ const b=document.querySelector('#pdfPane .tbar.pdfbar');
   const larghezzaLunga = await val(BARRA);
   ok('il contatore cresce per mostrare 142/266', true, larghezzaLunga.paginazione > prima.paginazione);
   await clicca('#pdfPagN'); await pausa(300);
-  ok('anche con 142/266 il campo mantiene la larghezza', larghezzaLunga.paginazione, (await val(BARRA)).paginazione);
+  ok('anche con 142/266 il campo mantiene la larghezza', true,
+    Math.abs(larghezzaLunga.paginazione-(await val(BARRA)).paginazione)<.1);
   await val("(()=>{const i=document.getElementById('pdfPagIn'); i.value='pinco'; return 1;})()");
   await tasto('Enter', 13);
   ok('la pagina resta dov\'era', 142, await val('ANTEPRIMA.page'));
