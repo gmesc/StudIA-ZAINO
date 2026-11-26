@@ -140,11 +140,16 @@
   }
   function rileggi(c, testo) {
     const l = AppuntiSpecchio.leggi(c.sp, testo), cur = c.cm.getCursor();
-    const p = AppuntiSpecchio.posizioneDiRiga(l.mappa, testo.split('\n'), cur.line, cur.ch);
-    AppuntiSpecchio.rifirma(c.sp, c.ad.sostituisci(l.doc, p ? p.pos : null));
+    const p = AppuntiSpecchio.posizioneDiRiga(l.mappa, testo.split('\n'), cur.line, cur.ch, c.sp.dip);
+    // La selezione provvisoria della rilettura non deve sovrascrivere quella in Markdown.
+    const applicava = c.applicando;
+    c.applicando = true;
+    try { AppuntiSpecchio.rifirma(c.sp, c.ad.sostituisci(l.doc, p ? p.pos : null)); }
+    finally { c.applicando = applicava; }
     c.fragili = l.fragili.length; c.stantio = false;
     clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
     avvisa(c); programmaOrtografia(c);
+    if (mostrata(c)) window.AppuntiStrumenti?.aggiornaElenchi(c.s);
   }
 
   /* ---- L'ortografia nella superficie (prova a mano del 18 novembre) -----------
@@ -182,9 +187,11 @@
   }
   // Il punto del testo che qualcuno ha scelto (riapertura, doppio clic sul foglio A4) → la superficie.
   function cursoreDalTesto(c) {
-    const cur = c.cm.getCursor(), testo = c.cm.getValue();
-    const p = AppuntiSpecchio.posizioneDiRiga(c.sp.mappa, testo.split('\n'), cur.line, cur.ch);
-    if (p) c.ad.vaiA(p.pos);
+    const righe = c.cm.getValue().split('\n');
+    const posizione = ({ line, ch }) => AppuntiSpecchio.posizioneDiRiga(c.sp.mappa, righe, line, ch, c.sp.dip)?.pos;
+    const testa = posizione(c.cm.getCursor());
+    const ancora = c.cm.somethingSelected() ? posizione(c.cm.getCursor('anchor')) : testa;
+    if (testa != null) c.ad.vaiA(testa, ancora);
     c.cursoreEsterno = false;
   }
 

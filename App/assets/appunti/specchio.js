@@ -108,21 +108,52 @@
   // Ciò che sta davanti al testo in una riga: titolo, voce d'elenco, citazione.
   const PREFISSO = /^(?:\s*>\s?)*(?:#{1,6}\s+|\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?/;
   const prefisso = r => (PREFISSO.exec(String(r)) || [''])[0].length;
+  function senzaCitazioni(riga, livello) {
+    for (let i = 0; i < livello; i++) riga = riga.replace(/^>\s?/, '');
+    return riga;
+  }
 
   /**
    * Dal punto del testo (riga e colonna, come CodeMirror) a una posizione del
-   * documento visuale. ⚠️ Approssimata dentro il blocco: si tolgono il segno del
-   * titolo, della voce e della citazione, non quelli in linea (`**`, `[`), quindi
-   * il cursore può cadere qualche carattere più in là. Il blocco invece è esatto.
+   * documento visuale. Nel testo contano i caratteri che legge il codec, anche
+   * dopo un a capo, dentro una citazione o una voce d'elenco. Per gli altri
+   * nodi resta il ripiego per blocco previsto dalla mappa.
    * Chi chiama la porta dentro il documento (`TextSelection.near`).
    * @param {Array} mappa  la mappa del codec del testo ATTUALE
    * @param {string[]} righe  le righe del testo attuale
    * @returns {{pos:number, blocco:object}|null}
    */
-  function posizioneDiRiga(mappa, righe, riga, ch) {
+  function posizioneDiRiga(mappa, righe, riga, ch, dip) {
     const v = Codec.bloccoDiRiga(mappa, riga);
     if (!v) return null;
-    if (!v.esatto) return { pos: v.pos + 1, blocco: v };
+    if (!v.esatto) return { pos: riga > v.a ? Math.max(v.pos + 1, v.fine - 1) : v.pos + 1, blocco: v };
+    const livello = v.percorso.length - 1;
+    if (v.tipo === 'paragraph' || v.tipo === 'heading') {
+      let pos = v.pos + 1;
+      for (let n = v.da; n <= riga; n++) {
+        const linea = righe[n], corrente = n === riga;
+        let corpo = senzaCitazioni(linea, livello);
+        if (v.tipo === 'heading') corpo = corpo.replace(/^#{1,6}\s+/, '');
+        const colonna = corrente ? ch - (linea.length - corpo.length) : corpo.length;
+        pos += Codec.posizioneInline(corpo, colonna, dip, n < v.a) + (corrente ? 0 : 1);
+      }
+      return { pos: Math.min(pos, v.fine - 1), blocco: v };
+    }
+    if (v.tipo === 'bulletList' || v.tipo === 'orderedList' || v.tipo === 'taskList') {
+      const righeElenco = righe.slice(v.da, v.a + 1).map(r => senzaCitazioni(r, livello));
+      const colonna = ch - (righe[riga].length - righeElenco[riga - v.da].length);
+      const pos = Codec.posizioneElenco(righeElenco, riga - v.da, colonna, dip);
+      if (pos != null) return { pos: Math.min(v.pos + pos, v.fine - 1), blocco: v };
+    }
+    if (v.tipo === 'codeBlock') {
+      if (riga === v.da) return { pos: v.pos + 1, blocco: v };
+      if (riga === v.a) return { pos: v.fine - 1, blocco: v };
+      let pos = v.pos + 1;
+      for (let n = v.da + 1; n < riga; n++) pos += senzaCitazioni(righe[n], livello).length + 1;
+      const linea = righe[riga], corpo = senzaCitazioni(linea, livello);
+      pos += Math.max(0, Math.min(ch, linea.length) - (linea.length - corpo.length));
+      return { pos: Math.min(pos, v.fine - 1), blocco: v };
+    }
     let off = 0;
     for (let r = v.da; r < riga; r++) off += Math.max(0, String(righe[r] || '').length - prefisso(righe[r])) + 1;
     off += Math.max(0, Math.min(ch, String(righe[riga] || '').length) - prefisso(righe[riga]));

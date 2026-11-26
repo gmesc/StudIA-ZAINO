@@ -183,6 +183,43 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await tasto('j', 'KeyJ', 74, 4);
     A.equal(await c.val('getSelection().toString()'), 'punto', 'tornando dal foglio A4 resta selezionato lo stesso testo');
     A(await c.val('document.activeElement.classList.contains("zv-doc")'), 'il ritorno da A4 riporta il fuoco al testo');
+    const corpoCursore = 'Una **parola** [fonte](pdf:01#p=3) e bersaglio finale.\n';
+    await apri('Visuale cursore e formati', corpoCursore);
+    const ancora = () => c.val(`(() => {
+      const s=getSelection(), root=document.querySelector('#noteHost .zv-doc p');
+      if (!root?.contains(s.anchorNode) || !s.isCollapsed) return null;
+      const r=document.createRange();r.selectNodeContents(root);r.setEnd(s.anchorNode,s.anchorOffset);
+      return r.toString();
+    })()`);
+    await clic(await bottone('#noteHost .note-vista-markdown'));
+    await c.val(`NOTES.mde.codemirror.setCursor(0, ${corpoCursore.indexOf('bersaglio') + 3})`);
+    await clic(await bottone('#noteHost .note-viste [data-note-vista="scrittura"]'));
+    A.equal(await ancora(), 'Una parola fonte e ber', 'da Markdown il cursore atterra nella stessa parola');
+    await tasto('j', 'KeyJ', 74, 4);
+    await wait('!!document.querySelector("#noteHost .note-a4-paper p")');
+    const puntoA4 = await c.val(`(() => {
+      const p=document.querySelector('#noteHost .note-a4-paper p'), t=p.lastChild;
+      const da=t.textContent.indexOf('bersaglio')+3, r=document.createRange();
+      r.setStart(t,da);r.setEnd(t,da+1);
+      const b=r.getBoundingClientRect();return {x:b.left+.25,y:b.top+b.height/2};
+    })()`);
+    await clic(puntoA4);await clic(puntoA4,2);
+    A.equal(await ancora(), 'Una parola fonte e ber', 'il doppio clic da A4 apre il testo nello stesso punto');
+    const voceFiglia = '   1. Una **piccola** voce';
+    await apri('Visuale selezione Markdown', '1. Voce madre\n'+voceFiglia+'\n2. Voce seguente\n');
+    await clic(await bottone('#noteHost .note-vista-markdown'));
+    const inizioFiglia = voceFiglia.indexOf('piccola');
+    await c.val(`(() => {
+      const cm=NOTES.mde.codemirror;
+      cm.replaceRange(' aggiornata',{line:2,ch:cm.getLine(2).length});
+      cm.setSelection({line:1,ch:${inizioFiglia + 'piccola'.length}},{line:1,ch:${inizioFiglia}});
+    })()`);
+    await clic(await bottone('#noteHost .note-viste [data-note-vista="scrittura"]'));
+    A.deepEqual(await c.val(`(() => {
+      const s=getSelection(), p=s.anchorNode?.parentElement?.closest('p');
+      return [s.toString(),p?.textContent,s.anchorOffset > s.focusOffset];
+    })()`), ['piccola','Una piccola voce',true], 'da Markdown si conserva l’intervallo e il verso della selezione nella voce figlia');
+    A(await c.val('document.querySelector("#noteHost .zv-doc").textContent.includes("Voce seguente aggiornata")'), 'al ritorno si vede anche la modifica Markdown');
     // Il menu ¶ su una voce d'elenco: la voce selezionata diventa titolo (esce dall'elenco), non l'ultima.
     await apri('Visuale elenco','- uno\n- inviare via piattaforma\n- tre\n- quattro\n');
     A.equal(await c.val('getComputedStyle(document.querySelector("#noteHost .zv-doc li p")).marginBottom'),'0px','le voci d’elenco senza lo stacco dei paragrafi');

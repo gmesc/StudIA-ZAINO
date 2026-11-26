@@ -847,3 +847,8 @@ lasciando aperta la finestra. Invio ha creato il paragrafo successivo e la digit
 nella nuova riga. Il caso intermittente del cursore segnalato il 18 novembre resta da riprodurre.
 La prova Electron conserva la selezione al ritorno dal foglio A4. Sul foglio, il testo mantiene
 la posizione durante il trascinamento di un disegno libero, dopo il rilascio e con le frecce.
+
+Passando da Markdown alla Scrittura visuale, il codec calcola il punto del cursore dopo la
+sintassi di grassetto, link e codice. La mappa segue anche le voci annidate e le loro righe di
+continuazione. La prova Electron verifica il doppio clic da A4 in un paragrafo formattato e il
+ritorno da Markdown dopo una modifica con una selezione all'indietro in un sottoelenco.

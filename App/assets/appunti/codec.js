@@ -158,24 +158,32 @@
     return -1;
   }
 
-  function inline(s, dip, marks) {
+  function inline(s, dip, marks, traccia, base = 0) {
     dip = dip || {}; marks = marks || [];
     const out = [];
     let buf = '';
     const svuota = () => { out.push(...testo(buf, marks)); buf = ''; };
+    const misura = (da, a, peso = a - da) => traccia(base + da, base + a, peso);
     for (let i = 0; i < s.length;) {
       const c = s[i], resto = s.slice(i);
       let m;
-      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<-]/.test(s[i + 1])) { buf += s[i + 1]; i += 2; continue; }
+      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<-]/.test(s[i + 1])) { if (traccia) misura(i + 1, i + 2); buf += s[i + 1]; i += 2; continue; }
       if (c === '`') {
         const n = /^`+/.exec(resto)[0].length, k = s.indexOf('`'.repeat(n), i + n);
         // Come in CommonMark: uno spazio per lato si toglie, se ci sono tutti e due (serve a scrivere `` `a` ``).
-        if (k > 0) { let c = s.slice(i + n, k); if (/^ [\s\S]*\S[\s\S]* $/.test(c)) c = c.slice(1, -1); svuota(); out.push(...testo(c, [...marks, { type: 'code' }])); i = k + n; continue; }
+        if (k > 0) {
+          let da = i + n, a = k;
+          if (/^ [\s\S]*\S[\s\S]* $/.test(s.slice(da, a))) { da++; a--; }
+          if (traccia) misura(da, a);
+          svuota(); out.push(...testo(s.slice(da, a), [...marks, { type: 'code' }])); i = k + n; continue;
+        }
       }
       if ((m = /^<!--[\s\S]*?-->/.exec(resto)) || (m = /^<https?:[^>\s]+>/.exec(resto)) || (m = /^\[\^[^\]\s]+\]/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: m[0] }, ...(marks.length ? { marks } : {}) }); i += m[0].length; continue;
       }
       if ((m = /^\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'zainoWiki', attrs: { destinazione: m[1], etichetta: m[2] || null } }); i += m[0].length; continue;
       }
       if (c === '[') {
@@ -184,32 +192,46 @@
           const dentro = s.slice(i + 1, k), ref = dip.leggiRimando ? dip.leggiRimando(url[1]) : null;
           svuota();
           const ev = ref && ref.tipo === 'ev' && /^==([\s\S]*)==$/.exec(dentro);
-          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url[1].slice(3) } }]));
-          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url[1], tipo: ref ? ref.tipo : 'altro' } }]));
+          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url[1].slice(3) } }], traccia, base + i + 3));
+          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url[1], tipo: ref ? ref.tipo : 'altro' } }], traccia, base + i + 1));
           i = k + 1 + url[0].length; continue;
         }
         /* Un link con un titolo o uno spazio nell'indirizzo (`[x](pdf:03 "titolo")`) la
            resa lo disegna, il codec non sa scriverlo: lo si conserva com'è, o riscritto
            diventerebbe testo con le parentesi. */
         const altro = k > 0 ? /^\([^)\n]*\)/.exec(s.slice(k + 1)) : null;
-        if (altro) { svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i, k + 1 + altro[0].length) }, ...(marks.length ? { marks } : {}) }); i = k + 1 + altro[0].length; continue; }
+        if (altro) { if (traccia) misura(i, k + 1 + altro[0].length, 1); svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i, k + 1 + altro[0].length) }, ...(marks.length ? { marks } : {}) }); i = k + 1 + altro[0].length; continue; }
       }
       if (c === '$' && s[i + 1] !== '$' && (m = /^\$([^$\n]*[^$\s\\])\$(?!\$)/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'inlineMath', attrs: { latex: m[1] } }); i += m[0].length; continue;
       }
       const doppio = resto.startsWith('**') ? '**' : resto.startsWith('~~') ? '~~' : resto.startsWith('__') ? '__' : null;
       if (doppio) {
         const k = chiusura(s, i + 2, doppio);
-        if (k > i + 2) { svuota(); out.push(...inline(s.slice(i + 2, k), dip, [...marks, { type: doppio === '~~' ? 'strike' : 'bold' }])); i = k + 2; continue; }
+        if (k > i + 2) { svuota(); out.push(...inline(s.slice(i + 2, k), dip, [...marks, { type: doppio === '~~' ? 'strike' : 'bold' }], traccia, base + i + 2)); i = k + 2; continue; }
       }
       if ((c === '*' || (c === '_' && !/\w/.test(s[i - 1] || ''))) && s[i + 1] && !/\s/.test(s[i + 1])) {
         const k = chiusura(s, i + 1, c);
-        if (k > i + 1) { svuota(); out.push(...inline(s.slice(i + 1, k), dip, [...marks, { type: 'italic' }])); i = k + 1; continue; }
+        if (k > i + 1) { svuota(); out.push(...inline(s.slice(i + 1, k), dip, [...marks, { type: 'italic' }], traccia, base + i + 1)); i = k + 1; continue; }
       }
+      if (traccia) misura(i, i + 1);
       buf += c; i++;
     }
     svuota();
     return out;
+  }
+
+  const FINE_RIGA_INLINE = /( {2,}|\\)$/;
+
+  /** Una colonna Markdown, espressa nella misura del contenuto ProseMirror. */
+  function posizioneInline(s, indice, dip, continua) {
+    let pos = 0;
+    inline(continua ? s.replace(FINE_RIGA_INLINE, '') : s, dip, [], (da, a, peso) => {
+      if (indice >= a) pos += peso;
+      else if (indice > da && peso === a - da) pos += indice - da;
+    });
+    return pos;
   }
 
   /** Righe piene di seguito → contenuto in linea, con l'a capo nella sua forma esatta. */
@@ -218,7 +240,7 @@
     righe.forEach((r, n) => {
       let corpo = r, forma = null;
       if (n < righe.length - 1) {
-        const m = /( {2,}|\\)$/.exec(r);
+        const m = FINE_RIGA_INLINE.exec(r);
         forma = m ? m[1] : '';
         if (m) corpo = r.slice(0, -m[1].length);
       }
@@ -260,7 +282,7 @@
     return blocchi;
   }
 
-  function elenco(righe, dip) {
+  function elenco(righe, dip, paragrafi) {
     const voci = vociElenco(righe, 0, righe.length - 1), livelli = Elenchi.livelli(voci);
     let i = 0;
     function liste(profondita) {
@@ -276,12 +298,40 @@
           famiglia = nuova;
         }
         const para = { type: 'paragraph', content: righeInline([v.testo, ...v.continuazione], dip) };
+        if (paragrafi) paragrafi.push({ voce: v, nodo: para });
         const content = [para, ...(livelli[i] > profondita ? liste(profondita + 1) : [])];
         lista.content.push(compito ? { type: 'taskItem', attrs: { checked: /x/i.test(v.spunta) }, content } : { type: 'listItem', content });
       }
       return out;
     }
     return liste(0)[0];
+  }
+
+  /** Posizione nel nodo elenco, anche in una voce figlia o in una sua continuazione. */
+  function posizioneElenco(righe, riga, ch, dip) {
+    if (!Elenchi.leggi(righe[0])) return null;
+    const paragrafi = [], lista = elenco(righe, dip, paragrafi);
+    const scelto = paragrafi.find(({ voce }) => voce.riga <= riga && riga <= voce.riga + voce.continuazione.length);
+    if (!scelto) return null;
+    let pos = 0;
+    function cerca(n) {
+      if (n === scelto.nodo) return true;
+      if (n.type === 'text' || FOGLIE.has(n.type)) { pos += dimensione(n); return false; }
+      pos++;
+      for (const figlio of n.content || []) if (cerca(figlio)) return true;
+      pos++;
+      return false;
+    }
+    if (!cerca(lista)) return null;
+    const { voce } = scelto, righeVoce = [voce.testo, ...voce.continuazione];
+    const ultima = riga - voce.riga, linea = righe[riga];
+    const prefisso = linea.length - (ultima ? linea.trimStart().length : voce.testo.length);
+    pos++;
+    for (let i = 0; i <= ultima; i++) {
+      const corrente = i === ultima, corpo = righeVoce[i];
+      pos += posizioneInline(corpo, corrente ? ch - prefisso : corpo.length, dip, i < righeVoce.length - 1) + (corrente ? 0 : 1);
+    }
+    return pos;
   }
 
   /* Una tabella diventa un nodo vero, con le celle scrivibili. Il testo di ogni cella
@@ -768,5 +818,5 @@
     return { ...uscita, ...verifica(doc, stato, uscita, dip, opt) };
   }
 
-  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
+  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, posizioneInline, posizioneElenco, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
 }));

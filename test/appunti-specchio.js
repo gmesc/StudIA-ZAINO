@@ -102,6 +102,26 @@ for (const [f, md] of corpi) {
   check('posizione → riga: oltre la fine, l\'ultimo blocco', Sp.rigaDiPosizione(m, 9999) === 6);
 }
 
+{
+  const righe = ['## Un **titolo** [fonte](pdf:01#p=3) qui', '', '> Prima `a*b`,', '> quindi **qui**.'];
+  const { mappa } = Sp.crea(righe.join('\n'), dip);
+  const titolo = Sp.posizioneDiRiga(mappa, righe, 0, righe[0].lastIndexOf('qui') + 1);
+  check('cursore dopo enfasi e rimando nel titolo', titolo?.pos === 1 + 'Un titolo fonte q'.length, JSON.stringify(titolo));
+  const citazione = Sp.posizioneDiRiga(mappa, righe, 3, righe[3].lastIndexOf('qui') + 1);
+  check('cursore dopo un a capo in una citazione', citazione?.pos === citazione?.blocco.pos + 1 + 'Prima a*b,\nquindi q'.length, JSON.stringify(citazione));
+}
+
+{
+  const righe = ['1. genitore', '   1. **figlia**', '      seguito della voce', '2. ultima voce', '', '```js', 'let x = 2 * 3;', '```', ''];
+  const { mappa } = Sp.crea(righe.join('\n'), dip);
+  const figlia = Sp.posizioneDiRiga(mappa, righe, 2, righe[2].indexOf('seguito') + 3);
+  check('cursore nella continuazione di una voce annidata', figlia?.pos === 15 + 'figlia\nseg'.length, JSON.stringify(figlia));
+  const codice = Sp.posizioneDiRiga(mappa, righe, 6, 11);
+  check('cursore nel codice senza contare il recinto', codice?.pos === codice?.blocco.pos + 1 + 11, JSON.stringify(codice));
+  const ultimo = Sp.posizioneDiRiga(mappa, righe, 8, 0);
+  check('cursore dalla riga vuota finale alla fine dell’ultimo blocco', ultimo?.pos === ultimo?.blocco.fine - 1, JSON.stringify(ultimo));
+}
+
 // 6. Il rifiuto detto a parole: il blocco per nome e per le sue prime parole, niente JSON.
 {
   const md = 'Ciao.\n\n> [!nota] Nota\n> ddfdf **forte**\n';

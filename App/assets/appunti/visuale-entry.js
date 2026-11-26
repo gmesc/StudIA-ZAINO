@@ -606,9 +606,11 @@ function crea(el, op) {
       }
       return { ...n.attrs };
     },
-    vaiA(pos) {
-      const d = editor.state.doc, p = Math.max(0, Math.min(pos, d.content.size));
-      editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(d.resolve(p))).scrollIntoView());
+    vaiA(testa, ancora = testa) {
+      const { doc, tr } = editor.state;
+      const punto = pos => doc.resolve(Math.max(0, Math.min(pos, doc.content.size)));
+      const selezione = testa === ancora ? TextSelection.near(punto(testa)) : TextSelection.between(punto(ancora), punto(testa));
+      editor.view.dispatch(tr.setSelection(selezione).scrollIntoView());
     },
     seleziona(range) {
       const v = editor.view;
