@@ -24,7 +24,7 @@ ALBUM riunisce raccolte, slider delle anteprime, ricerca e ordinamento in una so
 
 - **Font e Peso** sono compatti e usano la larghezza del campo per rendere leggibile la scelta. Il menu Font mostra il nome per intero e l’anteprima «La luce e le foglie · Aa 123». Peso mostra i nomi e i pesi disponibili per il font selezionato. Font, Peso e Dimensione condividono corpo e altezza nella stessa scala.
 - **G, C, S e codice** usano pulsanti quadrati, con il segno centrato e i divisori a filo. Vale per le superfici di modifica del testo.
-- **Interlinea** ha larghezza fissa. L’icona resta ferma e il numero si centra nello spazio restante, con cifre tabulari. Titolo, punto separatore e chevron sono superflui. Nella toolbar compatta di **APPUNTI** il comando mostra la sola icona senza cornice. La bolla elenca i valori e mostra la spunta sulla scelta attiva. La regola generale con il numero vale per gli altri editor.
+- **Interlinea** ha larghezza fissa. L’icona resta ferma e il numero si centra nello spazio restante, con cifre tabulari. Titolo, punto separatore e chevron sono superflui. Nella toolbar compatta di **APPUNTI** il comando mostra la sola icona senza cornice. La bolla segue il tema del banco, elenca i valori e mostra la spunta sulla scelta attiva. La regola generale con il numero vale per gli altri editor.
 - **Allineamento e Posizione** usano pulsanti quadrati con lato `--tb-h` e icona centrata. Nelle proprietà e nelle bolle il lato è 40 px. Il comando e le opzioni seguono la stessa misura in PRESENTA (Titolo, Testo e didascalie), negli editor di TUNING che offrono questi controlli, in TABELLE e in MAPPE. I comandi a icona hanno nome accessibile e tooltip. Ogni bolla di allineamento orizzontale o verticale offre tre icone e distingue la scelta attiva in entrambi i temi. In PRESENTA il pulsante a griglia **Posizione** e tutti i pulsanti della griglia usano lo stesso lato. La stessa misura vale per le voci a icona di Bordi e per la forma delle frecce delle mappe.
 - **Scelta singola e tastiera.** Le voci testuali usano il fondo verde condiviso e la spunta accanto alla selezione. I gruppi a icone evidenziano l’opzione attiva. Il focus da tastiera è un bordo interno di 2 px, visibile su tutti e quattro i lati nei due temi. Tab raggiunge i comandi uno alla volta. Invio apre e conferma, le frecce percorrono le voci. Esc chiude la bolla superiore e restituisce il focus al comando di apertura quando si era ancora nella bolla.
 
@@ -53,6 +53,8 @@ Ogni banco APPUNTI ha il proprio comando di tema, prima di **Dimensione**. Ripre
 ## Scrittura negli split ridotti
 
 Negli APPUNTI il fattore automatico del banco riduce font e spaziatura dell’editor, mantenendo le coordinate native di CodeMirror: cursore, click e lettere rimangono sulla stessa riga. Nell’anteprima continua a ridursi l’intero contenuto, comprese immagini e tabelle. Il passaggio a schermo intero torna al 100% e il ritorno al banco ripristina il 75%. La guida alla formattazione condivide con gli appunti il rientro degli elenchi.
+
+**Stampa, Esporta e Chiudi** rimangono raggruppati a destra nella toolbar di APPUNTI anche quando il gruppo va a capo.
 
 `prova-appunti-cursore.js` misura cursore e testo a video, scrive con un click reale, controlla metà/quarto/schermo intero e ritorno, e verifica il rientro della guida. Le prove di parità editor, spostamento split, tabelle e disegni completano la verifica.
 

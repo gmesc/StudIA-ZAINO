@@ -1362,6 +1362,7 @@
      gli altri e va a capo solo se non ci sta — che è ciò che fa `.tbar`. */
   :is(#noteHost,.note-host) .editor-toolbar .notectl{ display:flex; align-items:center; gap:0;
     flex:0 0 auto; min-width:0; }
+  :is(#noteHost,.note-host) .editor-toolbar .notectl-fine{ margin-inline-start:auto; }
   /* Sotto una certa larghezza i separatori sono spazio sprecato. La soglia guarda il
      RIQUADRO, non la finestra: il dock può essere stretto con la finestra larga. */
   :is(#notePane,.note-pane){ container-type:inline-size; container-name:appunti; }
@@ -12612,6 +12613,8 @@ function ensureMde(s){
   noteCronologiaComandi(s);
   if(typeof AppuntiA4!=='undefined')AppuntiA4.installa(s);
   if(typeof AppuntiStrumenti!=='undefined')AppuntiStrumenti.installa(s);
+  // I comandi del documento chiudono la barra anche dopo l’aggiunta degli strumenti.
+  tb.append(tb.querySelector('.tbspazio'),tb.querySelector('.notectl-fine'));
   return s.mde;
 }
 function noteCronologiaComandi(s){

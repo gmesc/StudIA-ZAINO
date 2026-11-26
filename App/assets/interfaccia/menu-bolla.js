@@ -160,8 +160,9 @@
   /* ⚠️ Dove si appende. Dentro un <dialog> modale la bolla deve stare NEL dialogo: fuori sarebbe
      inerte, cioè visibile e sorda ai clic. Dentro un popover (le bolle e i pannelli di PRESENTA)
      deve stare NEL popover: un popover «auto» chiude gli altri che non lo contengono, e la bolla di
-     scrittura di PRESENTA si toglie a ogni pressione fuori da sé. */
-  const radice=s.closest('dialog,[popover]');(radice||document.body).append(bolla);
+     scrittura di PRESENTA si toglie a ogni pressione fuori da sé.
+     Nei banchi con tema proprio la bolla eredita i colori dal banco. */
+  const radice=s.closest('dialog,[popover],[data-tema-banco]');(radice||document.body).append(bolla);
   const a=s.getBoundingClientRect();bolla.style.minWidth=Math.ceil(a.width)+'px';bolla.showPopover();
   const q=bolla.getBoundingClientRect(),p=posto(a,{width:q.width,height:q.height},{width:innerWidth,height:innerHeight});
   Object.assign(bolla.style,{left:p.left+'px',top:p.top+'px',maxHeight:p.maxHeight+'px'});
