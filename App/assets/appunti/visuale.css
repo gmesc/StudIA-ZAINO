@@ -19,7 +19,7 @@
    circa dove andranno sul foglio (la stessa misura a ogni ingrandimento). */
 .note-visuale .zv-doc{ min-height:100%; box-sizing:border-box; padding:.6rem .9rem 2rem; outline:none;
   max-width:calc(40.16em + 1.8rem); margin-inline:auto;
-  font-size:calc(var(--lettura-fs, 14px) * var(--banco-zoom, 1)); line-height:1.55; font-family:var(--font-documento),var(--emoji-font),sans-serif;
+  font-size:calc(var(--lettura-fs, 14px) * var(--banco-zoom, 1)); line-height:var(--interlinea-appunto,1.55); font-family:var(--font-documento),var(--emoji-font),sans-serif;
   caret-color:var(--ink); white-space:pre-wrap; word-wrap:break-word; }
 /* ⚠️ Il font è quello dell'APPUNTO (--font-documento, messo sul riquadro da appunti/carattere.js),
    come in Scrittura in Markdown e in anteprima: prima era --font-text, il font dell'interfaccia. */

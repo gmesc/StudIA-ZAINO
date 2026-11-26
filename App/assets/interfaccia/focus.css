@@ -1,6 +1,7 @@
 /* Il focus resta dentro la superficie anche a filo di un pannello scorrevole.
- * I select trasparenti mostrano il bordo sulla loro faccia visibile. */
-:focus-visible:where(:not(html,body,#content,[data-fuoco-finestra])),
+ * I select trasparenti mostrano il bordo sulla loro faccia visibile.
+ * In Scrittura visuale il cursore indica il punto di scrittura. */
+:focus-visible:where(:not(html,body,#content,[data-fuoco-finestra],.zv-doc)),
 .tendina:focus-within,
 .tipo-scelta:has(select:focus-visible)>.tbtn{
  outline:2px solid var(--focus,Highlight)!important;

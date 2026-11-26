@@ -45,6 +45,15 @@ async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.p
  }
  await c.val(`if(root.dataset.theme!==${q(temaPrima)})document.querySelector('#themeToggle').click()`);
  console.log('✓ Interlinea con sola icona nella barra e valore 1,6 selezionato nella bolla in chiaro e scuro');
+ const visualePrima=await c.val('AppuntiVisuale.abilitato()');
+ await c.val("AppuntiVisuale.imposta(true);AppuntiA4.scegli(NOTES,'scrittura')");
+ try{
+  await wait('AppuntiVisuale.attiva(NOTES)');
+  A.equal(await c.val(`(()=>{
+   const s=getComputedStyle(document.querySelector('#noteHost .zv-doc'));
+   return Math.round(parseFloat(s.lineHeight)/parseFloat(s.fontSize)*100)/100;
+  })()`),1.6,'Scrittura visuale applica l’interlinea dell’appunto');
+ }finally{await c.val('AppuntiVisuale.imposta('+q(visualePrima)+')');}
  await c.clicca('#noteHost .note-stile-testo');
  A.equal(await c.val("document.querySelectorAll('.note-stili-menu:popover-open [data-livello]').length"),7);
  await c.clicca('.note-stili-menu:popover-open [data-livello="0"]');
