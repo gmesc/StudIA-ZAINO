@@ -22,8 +22,27 @@ async function mouse(type,p,buttons=0){await c.invia('Input.dispatchMouseEvent',
      sfogliavano le pagine), Esc non chiude, ✕ rimette com'era e ✓ tiene. */
   Object.assign(controlli,await c.val(`({dimensione:[...document.querySelectorAll('.note-figure-menu label')].map(l=>l.firstChild.textContent.trim()).join()==='Dimensione,Pagina,Didascalia',scritta:getComputedStyle(document.querySelector('.note-figure-posizione'),'::before').content==='none',chiusura:[...document.querySelectorAll('.note-figure-head button')].map(b=>b.getAttribute('aria-label')).join()==='Annulla le modifiche,Applica'})`));
   const xA4=()=>c.val("AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4.x"),md0=await c.val('NOTES.mde.value()'),x0=await xA4();
+  const testoSulFoglio = () => c.val(`Array.from(document.querySelectorAll('#noteHost .note-a4-flow p'), p => {
+    const {x,y,width,height}=p.getBoundingClientRect();
+    return {testo:p.textContent,misure:[x,y,width,height].map(v=>Math.round(v*10))};
+  })`);
+  const primaDelMovimento = await testoSulFoglio();
+  A(primaDelMovimento.some(p => p.testo.startsWith('Paragrafo 1.')), 'il primo paragrafo è sul foglio con il disegno');
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await c.pausa(100);await wait(pronto);await c.pausa(60);
   controlli.frecceMenu=(await xA4())>x0&&await c.val("document.querySelector('#noteHost .note-a4-paper').dataset.pagina==='1'&&!!document.querySelector('.note-figure-menu:popover-open')&&!!document.querySelector('.note-figure-posizione')");
+  A.deepEqual(await testoSulFoglio(), primaDelMovimento, 'spostare il disegno libero con le frecce lascia fermo il testo');
+  const partenza = await c.val(`(() => {
+    const r=document.querySelector('.note-figure-posizione').getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2};
+  })()`), arrivo = {x:partenza.x+34,y:partenza.y+23}, primaDelDrag = await xA4();
+  await mouse('mousePressed', partenza, 1);
+  try {
+    await mouse('mouseMoved', arrivo, 1);
+    A.deepEqual(await testoSulFoglio(), primaDelMovimento, 'durante il trascinamento resta fermo il testo');
+  } finally { await mouse('mouseReleased', arrivo); }
+  await wait(pronto);
+  A(await xA4() > primaDelDrag, 'il trascinamento salva la nuova posizione del disegno');
+  A.deepEqual(await testoSulFoglio(), primaDelMovimento, 'dopo il rilascio il testo resta al suo posto');
   await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await c.pausa(80);controlli.escAperto=await c.val("!!document.querySelector('.note-figure-menu:popover-open')");
   await c.clicca('.note-figure-menu [data-figura-annulla]');await wait(pronto);controlli.annulla=(await c.val('NOTES.mde.value()'))===md0&&await c.val("!document.querySelector('.note-figure-menu,.note-figure-posizione')");
   await c.val("AppuntiFigureUI.chiudi();document.querySelector('#noteHost .note-a4').focus()");await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39});await c.pausa(100);controlli.frecce=await c.val("document.querySelector('#noteHost .note-a4-paper').dataset.pagina==='2'");

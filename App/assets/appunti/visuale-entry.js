@@ -16,7 +16,7 @@
    Markdown. Lo schema però li conosce tutti, o il primo appunto con una tabella non
    si aprirebbe.
    ============================================================================ */
-import { Editor, Node, Mark, Extension, InputRule, mergeAttributes, getSchema } from '@tiptap/core';
+import { Editor, Node, Mark, Extension, InputRule, mergeAttributes, getMarkRange, getSchema } from '@tiptap/core';
 import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
@@ -627,6 +627,37 @@ function crea(el, op) {
       const inLinea = $from.sameParent($to) && $from.parent.isTextblock;
       const content = doc.slice(from, to, !inLinea).content.toJSON();
       return { type: 'doc', content: inLinea ? [{ type: 'paragraph', content }] : content };
+    },
+    preparaLink() {
+      const { doc, schema, selection } = editor.state;
+      const { $from, $to, from, to } = selection, tipo = schema.marks.zainoLink;
+      if (!(selection instanceof TextSelection) || !$from.sameParent($to) || !$from.parent.type.allowsMarkType(tipo)) return null;
+      const tratto = getMarkRange($from, tipo);
+      const esistente = tratto && tratto.to >= to ? tipo.isInSet(doc.resolve(tratto.from).nodeAfter.marks) : null;
+      if (esistente && esistente.attrs.tipo !== 'esterno') return null;
+      const protette = [tipo, schema.marks.zainoEvidenza, schema.marks.code];
+      let compatibile = !selection.empty || !protette.some(m => m.isInSet($from.marks()));
+      doc.nodesBetween(from, to, nodo => {
+        if (nodo.isInline && (!nodo.isText || protette.some(m => m.isInSet(nodo.marks)))) compatibile = false;
+      });
+      if (!esistente && !compatibile) return null;
+      const indirizzo = esistente?.attrs.href || '';
+      return { indirizzo, applica(nuovo) {
+        const v = editor.view, stato = v.state;
+        if (stato.doc !== doc) return false;
+        if (nuovo === indirizzo) return true;
+        const tr = closeHistory(stato.tr).setSelection(selection);
+        if (esistente) tr.removeMark(tratto.from, tratto.to, tipo);
+        if (nuovo) {
+          const link = tipo.create({ href: nuovo, tipo: 'esterno' });
+          if (esistente) tr.addMark(tratto.from, tratto.to, link);
+          else if (selection.empty) tr.replaceSelectionWith(schema.text(nuovo, link.addToSet($from.marks())), false);
+          else tr.addMark(from, to, link);
+        }
+        v.dispatch(tr.scrollIntoView());
+        v.dispatch(closeHistory(v.state.tr));
+        return true;
+      } };
     },
     inserisci(nodi, punto, inLinea) {
       const v = editor.view, s = v.state.selection;

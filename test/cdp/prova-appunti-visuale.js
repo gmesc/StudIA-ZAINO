@@ -175,6 +175,14 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.deepEqual(sotto,{riga:true,md:'Ciao.\n\nUltimo paragrafo.\n',sporco:false},'un clic sotto il testo mette il cursore su una riga nuova, sotto, senza cambiare il testo');
     await c.invia('Input.insertText',{text:'nuova'});await c.pausa(200);
     A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\nUltimo paragrafo.\n\nnuova\n','e ciò che si scrive va lì');
+    await apri('Visuale selezione dopo A4', 'Primo **punto** e ultimo.\n\nSecondo blocco.\n');
+    await clic(await punto('#noteHost', 'punto', true), 2);
+    A.equal(await c.val('getSelection().toString()'), 'punto');
+    await tasto('j', 'KeyJ', 74, 4);
+    await wait('!!document.querySelector("#noteHost .note-a4-paper")');
+    await tasto('j', 'KeyJ', 74, 4);
+    A.equal(await c.val('getSelection().toString()'), 'punto', 'tornando dal foglio A4 resta selezionato lo stesso testo');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'), 'il ritorno da A4 riporta il fuoco al testo');
     // Il menu ¶ su una voce d'elenco: la voce selezionata diventa titolo (esce dall'elenco), non l'ultima.
     await apri('Visuale elenco','- uno\n- inviare via piattaforma\n- tre\n- quattro\n');
     A.equal(await c.val('getComputedStyle(document.querySelector("#noteHost .zv-doc li p")).marginBottom'),'0px','le voci d’elenco senza lo stacco dei paragrafi');
@@ -226,8 +234,56 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
       await dai([m,k,cd,vk]);A.equal(await riga(),atteso,nome+': '+q(await c.val('NOTES.mde.value()')));
       await dai([m,k,cd,vk]);A.equal(await riga(),'Primo.',nome+', di nuovo: torna testo');
     }
-    await dai([4,'k','KeyK',75]);A.match(await c.val('NOTES.mde.value()'),/\]\(https?:\/\//,'⌘K: il collegamento, come il bottone');
-    await tasto('z','KeyZ',90,4);await c.pausa(80);A.equal(await c.val('NOTES.mde.value()'),'Primo.\n','e ⌘Z lo toglie');
+    await apri('Visuale collegamenti', 'Prima **la parola** dopo.\n');
+    await clic(await punto('#noteHost', 'parola', true), 2);
+    const primaLink = await c.val('NOTES.mde.value()');
+    await dai([4, 'k', 'KeyK', 75]);
+    A(await c.val('document.querySelector("#uiModal").hasAttribute("open")'),
+      '⌘K deve aprire un campo in cui scrivere l’indirizzo. Corpo: ' + q(await c.val('NOTES.mde.value()')));
+    A.equal(await c.val('NOTES.mde.value()'), primaLink, 'aprire il dialogo non cambia l’appunto');
+    await wait('document.activeElement.id === "umInput"');
+    const indirizzo = 'https://example.org/scheda';
+    await c.invia('Input.insertText', { text: indirizzo });
+    await tasto('Enter', 'Enter', 13);
+    const rimandoWeb = '#noteHost .zv-doc .zv-rimando';
+    A.deepEqual(await c.val(`(()=>{const a=document.querySelector(${q(rimandoWeb)});return [a.dataset.zref,a.textContent,!!(a.closest('strong')||a.querySelector('strong'))];})()`),
+      [indirizzo, 'parola', true], 'il link mantiene il testo al punto scelto e il grassetto');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'), 'confermando si torna a scrivere');
+    A.equal(await c.val('AppuntiVisuale.rifiutaSalvataggio(NOTES)'), null, 'il collegamento conserva la formattazione nel giro del codec');
+    await clic(await punto('#noteHost', 'parola', true));
+    await clic(await bottone('#noteHost .editor-toolbar button.link'));
+    await wait('document.activeElement.id === "umInput"');
+    A.equal(await c.val('document.activeElement.value'), indirizzo, 'il bottone modifica l’indirizzo del link al cursore');
+    await c.invia('Input.insertText', { text: indirizzo + '/nuova' });
+    await tasto('Enter', 'Enter', 13);
+    A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}).dataset.zref`), indirizzo + '/nuova');
+    await tasto('z', 'KeyZ', 90, 4);
+    A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}).dataset.zref`), indirizzo, 'Annulla ripristina l’indirizzo iniziale');
+    await tasto('z', 'KeyZ', 90, 4);
+    A.equal(await c.val('NOTES.mde.value()'), primaLink, 'un altro Annulla toglie il link e conserva il testo');
+    await clic(await punto('#noteHost', 'dopo.'));
+    await dai([4, 'k', 'KeyK', 75]);
+    await wait('document.activeElement.id === "umInput"');
+    await tasto('Escape', 'Escape', 27);
+    A.equal(await c.val('NOTES.mde.value()'), primaLink, 'Esc chiude senza cambiare il testo');
+    A(await c.val('document.activeElement.classList.contains("zv-doc")'), 'Esc restituisce il cursore al testo');
+    await dai([4, 'k', 'KeyK', 75]);
+    await wait('document.activeElement.id === "umInput"');
+    await c.invia('Input.insertText', { text: 'titolo senza indirizzo' });
+    await tasto('Enter', 'Enter', 13);
+    A.equal(await c.val('NOTES.mde.value()'), primaLink, 'un indirizzo invalido non modifica l’appunto');
+    await dai([4, 'k', 'KeyK', 75]);
+    await wait('document.activeElement.id === "umInput"');
+    await c.invia('Input.insertText', { text: indirizzo });
+    await tasto('Enter', 'Enter', 13);
+    A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}).textContent`), indirizzo, 'senza selezione l’indirizzo fa anche da etichetta');
+    await clic(await punto('#noteHost', 'scheda', true));
+    await dai([4, 'k', 'KeyK', 75]);
+    await wait('document.activeElement.id === "umInput"');
+    await tasto('Backspace', 'Backspace', 8);
+    await tasto('Enter', 'Enter', 13);
+    A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}) === null`), true, 'svuotare il campo rimuove il link');
+    A((await c.val('NOTES.mde.value()')).includes(indirizzo), 'il testo del link rimosso resta nell’appunto');
 
     /* 11h. Ciò che l'utente vuole tenere anche con la superficie (prova a mano del 18 novembre): F9,
        ⌘+clic sulla fonte, /data e /memo, il menu della selezione. Erano tutte cose di CodeMirror

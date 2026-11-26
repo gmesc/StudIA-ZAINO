@@ -837,3 +837,13 @@ e il minutaggio. Il rimando riapre lo stesso audio alla posizione registrata.
 
 La campagna di parità apre un PDF sintetico alla pagina citata, controlla il ritorno a capo
 in uno split e prova Cita, Data ed Emoji sulla selezione della prima voce di un elenco.
+
+Con ⌘K o il pulsante Collegamento si può inserire o cambiare un indirizzo web dalla superficie.
+Il dialogo mantiene il punto di scrittura e la formattazione del testo selezionato. La prova
+`prova-appunti-visuale.js` verifica anche la modifica, la rimozione e i passi di Annulla.
+
+Sul Mac, il 26 novembre, la tastiera nativa ha trasformato un paragrafo in titolo con ⌘H,
+lasciando aperta la finestra. Invio ha creato il paragrafo successivo e la digitazione è entrata
+nella nuova riga. Il caso intermittente del cursore segnalato il 18 novembre resta da riprodurre.
+La prova Electron conserva la selezione al ritorno dal foglio A4. Sul foglio, il testo mantiene
+la posizione durante il trascinamento di un disegno libero, dopo il rilascio e con le frecce.

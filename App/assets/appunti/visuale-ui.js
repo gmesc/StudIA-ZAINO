@@ -188,6 +188,26 @@
     c.cursoreEsterno = false;
   }
 
+  async function collegamento(c) {
+    if (!c.s.cur || c.cm.getOption('readOnly') || document.querySelector('#uiModal[open]')) return;
+    const link = c.ad.preparaLink();
+    if (!link) { toast('Scegli del testo per inserire un collegamento web.', false); c.ad.focus(); return; }
+    const bersaglio = noteBersaglio(c.s);
+    const titolo = link.indirizzo ? 'Modifica collegamento (svuota per rimuovere)' : 'Indirizzo del collegamento';
+    const risposta = await askText(titolo, link.indirizzo || 'https://');
+    if (stati.get(c.s) !== c || !noteBersaglioValido(bersaglio) || !mostrata(c) || c.cm.getOption('readOnly')) return;
+    c.ad.focus();
+    if (risposta === null) return;
+    let indirizzo = risposta.trim();
+    if (indirizzo === link.indirizzo) return;
+    if (indirizzo) {
+      const url = URL.parse(indirizzo);
+      if (!url || !/^https?:\/\//i.test(indirizzo)) { toast('Inserisci un indirizzo web con https:// o http://.', false); return; }
+      indirizzo = url.href.replace(/\(/g, '%28').replace(/\)/g, '%29');
+    }
+    if (!link.applica(indirizzo)) toast('L’appunto è cambiato. Scegli di nuovo il punto del collegamento.', false);
+  }
+
   /** La resa di un blocco atomico (figura, formula, sintassi conservata): quella dell'anteprima. */
   function resaBlocco(c, json) {
     try {
@@ -229,12 +249,11 @@
         /* ⚠️ I tasti della tabella dei tasti (`TASTI`) erano quelli di EasyMDE, e con la superficie in
            vista CodeMirror è nascosto: non arrivavano (prova a mano del 18 novembre: ⇧⌘H non faceva
            niente). Stessi tasti, stessa cosa del bottone della barra; ⇧⌘H e ⌘⌥C un bottone non ce
-           l'hanno, e il motore li fa come EasyMDE. Il collegamento passa dal suo bottone, che scrive
-           in CodeMirror al cursore come fa già a clic. */
+           l'hanno, e il motore li fa come EasyMDE. */
         'Mod-h': () => c.ad.comando('heading'), 'Mod-Shift-h': () => c.ad.comando('heading-bigger'),
         'Mod-l': () => AppuntiStrumenti.elenco(s, 'ul'), 'Mod-Alt-l': () => AppuntiStrumenti.elenco(s, 'ol'),
         "Mod-'": () => c.ad.comando('quote'), 'Mod-Alt-c': () => c.ad.comando('code-block'),
-        'Mod-k': () => { const b = host.querySelector('.editor-toolbar button.link'); if (b) { cursoreAlTesto(c); b.click(); } },
+        'Mod-k': () => collegamento(c),
         F9: () => { cursoreAlTesto(c); affianca(c); },
       },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
@@ -276,12 +295,13 @@
       if (c.cursoreEsterno) cursoreDalTesto(c);
       c.ad.focus();
     };
-    // I bottoni dei formati li fa la superficie; gli altri scrivono in CodeMirror al cursore.
+    // I formati e il collegamento web lavorano sulla selezione della superficie.
     c.clic = e => {
       const b = e.target.closest && e.target.closest('.editor-toolbar button');
       if (!b || !mostrata(c)) return;
       const nome = FORMATI.find(k => b.classList.contains(k));
       if (nome) { e.preventDefault(); e.stopImmediatePropagation(); c.ad.comando(nome === 'code' ? 'code-block' : nome); }
+      else if (b.classList.contains('link')) { e.preventDefault(); e.stopImmediatePropagation(); collegamento(c); }
     };
     c.giu = e => { if (mostrata(c) && e.target.closest && e.target.closest('.editor-toolbar,.note-strumenti')) cursoreAlTesto(c); };
     /* Il menu ¶ apre le sue voci fuori dal banco: si ricorda chi l'ha aperto, e le sue voci le fa
