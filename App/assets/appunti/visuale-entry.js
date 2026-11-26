@@ -534,6 +534,16 @@ function crea(el, op) {
       const d = editor.state.doc, p = Math.max(0, Math.min(pos, d.content.size));
       editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(d.resolve(p))).scrollIntoView());
     },
+    seleziona(range) {
+      const v = editor.view;
+      const da = v.posAtDOM(range.startContainer, range.startOffset);
+      const a = v.posAtDOM(range.endContainer, range.endOffset);
+      if (da < 0 || a <= da) return false;
+      const d = v.state.doc;
+      v.dispatch(v.state.tr.setSelection(TextSelection.between(d.resolve(da), d.resolve(a))).scrollIntoView());
+      v.focus();
+      return true;
+    },
     focus: () => editor.view.focus(),
     haFuoco: () => editor.isFocused,
     solaLettura(b) { editor.setEditable(!b, false); },

@@ -14938,7 +14938,7 @@ function evidenzeStile(chiavi){
          trasparenti sopra quelle del canvas. */
       var fondo=evidenzeFondo(c,pila);
       return sel+'{ background-color: '+fondo+'; }\n' +
-             ':is(#content,.editor-preview,.editor-preview-side,.note-a4) '+sel+'{ color:#111; }';
+             ':is(#content,.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc) '+sel+'{ color:#111; }';
     }
     /* La sottolineatura spessa resta il default, e la ragione è scritta in
        `evidenzeTratto`: il fondo pieno litiga col giallo della lettura vocale.

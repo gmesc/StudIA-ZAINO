@@ -798,3 +798,23 @@ diverse («Larghezza» e «Dimensione»). Fatto:
 Visto per caso, fuori da questo lavoro: a metà banco il segnale di stato della barra («●», che si
 allarga di 8 px quando l'appunto diventa modificato) fa andare a capo la barra di EasyMDE, e tutto il
 testo scende di 35 px alla prima modifica. È la barra condivisa coi rami dell'interfaccia: da guardare là.
+
+## 12. Verifica di parità della Scrittura visuale
+
+1. Integrare il `main` locale nel ramo di lavoro. Per gli elenchi, usare la stessa grammatica
+   condivisa da APPUNTI, anteprima e PDF, inclusi segno, rientro e numerazione.
+2. Provare i gesti nel banco su un vault sintetico. Inserire e riaprire una fonte PDF e un
+   minutaggio audio o video, trascinare keyword, foto e ritagli da ALBUM, creare e modificare
+   callout, tabelle e disegni. Controllare il punto di inserimento, il collegamento originale e
+   l'annullamento in un passo.
+3. Controllare mantenimento del cursore e della selezione quando si usano barra, tastiera, A4
+   e Markdown, anche con più appunti aperti. Verificare sul disco che ogni modifica conservi
+   frontmatter e blocchi intatti. Riaprire l'appunto e ripetere le verifiche.
+4. Eseguire i controlli del codec, del bundle Tiptap e delle regressioni Electron. Verificare
+   anche stampa, PDF e DOCX. Ripetere a mano i gesti segnalati il 18 novembre che dipendono
+   dalla tastiera e dal puntatore nativi, in particolare ⌘H e la comparsa del cursore.
+
+La campagna `prova-appunti-visuale-parita.js` copre l'evidenziazione di una keyword nella
+superficie, il ritorno al testo della keyword e il blocco di codice dalla barra. Il colore di una
+keyword usa gli stessi intervalli dell'anteprima. La navigazione seleziona il testo nell'editor
+visuale e la toolbar condivide il comando blocco di codice con la scorciatoia.

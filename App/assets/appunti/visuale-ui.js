@@ -66,7 +66,9 @@
     const vede = mostrata(c), scrittura = c.host.dataset.noteVista !== 'a4';
     if (vede && c.stantio) rileggi(c, c.cm.getValue());
     c.host.dataset.noteMotore = vede ? 'visuale' : 'markdown';
+    const appenaMostrata = vede && c.el.hidden;
     c.el.hidden = !vede;
+    if (appenaMostrata) window.EvidenzeAppunti?.aggiornaVisuale(c.s);
     c.markdown.setAttribute('aria-pressed', String(scrittura && c.vista === 'markdown'));
     const sc = c.host.querySelector('.note-viste [data-note-vista="scrittura"]');
     if (sc) sc.setAttribute('aria-pressed', String(scrittura && c.vista === 'visuale'));
@@ -196,6 +198,7 @@
     const cm = s.mde.codemirror, host = noteHost(s), cont = host && host.querySelector('.EasyMDEContainer');
     if (!cont) return;
     const el = E('div', 'note-visuale'), avviso = E('div', 'note-visuale-avviso');
+    el.hidden = true;
     avviso.setAttribute('role', 'status'); avviso.hidden = true;
     /* ⚠️ PRIMA di CodeMirror, non dopo: EasyMDE cerca l'anteprima affiancata (F9) nel fratello che
        segue CodeMirror (`nextSibling`). Con la superficie lì in mezzo, F9 scriveva l'anteprima
@@ -267,7 +270,7 @@
       const b = e.target.closest && e.target.closest('.editor-toolbar button');
       if (!b || !mostrata(c)) return;
       const nome = FORMATI.find(k => b.classList.contains(k));
-      if (nome) { e.preventDefault(); e.stopImmediatePropagation(); c.ad.comando(nome); }
+      if (nome) { e.preventDefault(); e.stopImmediatePropagation(); c.ad.comando(nome === 'code' ? 'code-block' : nome); }
     };
     c.giu = e => { if (mostrata(c) && e.target.closest && e.target.closest('.editor-toolbar,.note-strumenti')) cursoreAlTesto(c); };
     /* Il menu ¶ apre le sue voci fuori dal banco: si ricorda chi l'ha aperto, e le sue voci le fa
@@ -369,6 +372,10 @@
     noteStati().forEach(s => { if (!s.mde) return; if (on) installa(s); else disinstalla(s); });
   }
   function attiva(s) { const c = stati.get(s); return !!c && mostrata(c); }
+  function seleziona(s, range) {
+    const c = stati.get(s);
+    return !!c && mostrata(c) && !!range && c.ad.seleziona(range);
+  }
 
   /* Il bottone «Modifica tabella», posato sull'angolo in alto a destra della tabella del cursore.
      Le coordinate sono quelle del contenuto della superficie, che scorre: il bottone scorre con lei. */
@@ -523,5 +530,5 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();

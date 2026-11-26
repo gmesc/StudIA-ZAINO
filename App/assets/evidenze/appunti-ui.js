@@ -3,6 +3,7 @@
 (function(){
  'use strict';
  const segni=new WeakMap();
+ let timerVisuale;
  function valida(range){
   const a=range?.appunto;
   return !!a&&a.stato.cur?.file===a.file&&a.stato.courseId===corsoAttivo()&&a.stato.versione===a.versione&&a.stato.mde.value()===a.testo;
@@ -30,7 +31,12 @@
   return s?{tipo:'appunto',file:s.cur.file,stato:s,radice}:null;
  }
  function superfici(){
-  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.editor-preview-active-side,.note-a4')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
+  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.editor-preview-active-side,.note-a4,.note-visuale:not([hidden]) .zv-doc')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
+ }
+ function aggiornaVisuale(s){
+  if(!s.cur||s.courseId!==corsoAttivo()||!evidenzeDi({tipo:'appunto',file:s.cur.file}).length)return;
+  // Il motore può ricreare i nodi: si ricalcolano i Range dopo l'aggiornamento, senza modificare il testo.
+  clearTimeout(timerVisuale);timerVisuale=setTimeout(evidenzeDisegna,150);
  }
  function disegnaStato(s){
   const cm=s.mde?.codemirror;if(!cm)return;
@@ -54,6 +60,7 @@
   cm.on('changes',()=>{
    if(SELMENU.range?.appunto?.stato===s)selMenuChiudi();
    clearTimeout(timer);timer=setTimeout(()=>disegnaStato(s),150);
+   if(window.AppuntiVisuale?.attiva(s))aggiornaVisuale(s);
   });
   cm.on('scroll',()=>{if(SELMENU.range?.appunto?.stato===s)selMenuChiudi();});
   disegnaStato(s);
@@ -72,10 +79,18 @@
    return;
   }
   if(!AppuntiA4.scegli(s,'scrittura'))return;
+  if(window.AppuntiVisuale?.attiva(s)){
+   const radice=noteHost(s).querySelector('.note-visuale .zv-doc');
+   if(radice){
+    const m=evMappaDi({tipo:'appunto',radice}),t=EvidenzeAncoraggio.risolvi(m.testo,[ev]).trovate[0];
+    s.puntoRicerca=true;
+    if(t&&AppuntiVisuale.seleziona(s,rangeDaOffset(m,t.inizio,t.fine)))return;
+   }
+  }
   const cm=s.mde.codemirror,r=EvidenzeAncoraggio.risolvi(cm.getValue(),[ev]),t=r.trovate[0];
   s.puntoRicerca=true;
   if(t){cm.setSelection(cm.posFromIndex(t.inizio),cm.posFromIndex(t.fine));cm.scrollIntoView({from:cm.posFromIndex(t.inizio),to:cm.posFromIndex(t.fine)},80);cm.focus();}
   else toast('Appunto aperto: il testo della parola chiave è stato modificato.',false);
  }
- window.EvidenzeAppunti={valida,menu,superficie,superfici,disegna,installa,vai};
+ window.EvidenzeAppunti={valida,menu,superficie,superfici,disegna,aggiornaVisuale,installa,vai};
 })();
