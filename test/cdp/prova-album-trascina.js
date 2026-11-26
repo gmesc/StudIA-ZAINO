@@ -17,7 +17,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-album-trascina.js
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito, partiVuoto } = require(S);
+const { collega, val, pausa, partiPulito, partiVuoto, invia, ws } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -47,7 +47,9 @@ const TRASCINA = (selBersaglio, x, y) => `(()=>{
 
 (async () => {
   await collega();
+  if (!String(await val('vault.path')).includes('studia-zaino-prova-')) throw Error('Serve il vault fittizio');
   await partiPulito();
+  const bancoPrima = await val('bancoStato()');
 
   sezione('Si prepara il banco: album, mappa e appunti a schermo');
   await val(`(()=>{ bancoForma('tre-sx'); bancoAssegna('A','album');
@@ -109,29 +111,27 @@ const TRASCINA = (selBersaglio, x, y) => `(()=>{
   ok('e NON il percorso del file', false, /file:\/\//.test(testo || ''));
 
   sezione('Pulizia: quello che questa prova ha creato, questa prova lo toglie');
-  await val(`(async()=>{
-    try{ await window.vault.mappe.rimuovi(corsoAttivo(), MAPPA.mia.file); }catch(e){}
-    /* Da quando appunti e mappe vanno nel Cestino di sistema, remove e'
-       asincrona: senza await la prova dopo vedrebbe ancora l'appunto. E i due
-       file finiscono nel Cestino VERO di chi lancia le prove — sono briciole,
-       come gia' per zaino:elimina. (Niente apici inversi qui: siamo DENTRO un
-       template literal.) */
-    try{ await window.vault.notes.remove(corsoAttivo(), 'prova-trascina.md'); }catch(e){}
-    try{ await mappaRegistro('generata'); }catch(e){}
-    return 1; })()`);
-  await pausa(600);
-  /* ⚠️ E si rimette il BANCO com'era. Le prove girano tutte contro la stessa
-     istanza, una dopo l'altra: questa aveva lasciato a schermo album, mappa e
-     appunti al posto del capitolo e della fonte, e `prova-evidenze-pdf` — che
-     arriva dopo e vuole il documento — cadeva su un controllo che col
-     trascinamento non c'entra niente. Il difetto non era suo. */
-  await val(`(()=>{ notesReload(); bancoForma('due-col');
-    bancoAssegna('A','capitolo'); bancoAssegna('C','fonte'); return 1; })()`);
-  await pausa(500);
-  /* ⚠️ E si dichiara di voler lasciare lo SCHERMO VUOTO: questa prova apre un
-     appunto e poi lo cancella, e il segno di "che cosa era aperto" resterebbe a
-     puntare un file che non c'è più — la prova dopo ricarica la pagina e si
-     ritrova quello strascico addosso. `partiVuoto` esiste per questo. */
+  // I comandi dell'app tolgono anche le copie dagli editor e dai ripristini.
+  await invia('Page.enable');
+  const conferma = raw => {
+    const {method, params} = JSON.parse(raw);
+    if (method !== 'Page.javascriptDialogOpening') return;
+    const accept = params.type === 'confirm' && /^Eliminare (?:la mappa|l’appunto) «Prova trascina(?:»| — )/.test(params.message);
+    return invia('Page.handleJavaScriptDialog', {accept});
+  };
+  ws().on('message', conferma);
+  try {
+    const pulito = await val(`(async()=>{
+      const file=${JSON.stringify(file)};
+      if(MAPPA.mia.file!==file || NOTES.cur?.file!=='prova-trascina.md')return false;
+      await mappaEliminaMappa();
+      return MAPPA.mia.file!==file && await noteDelete(NOTES) && !NOTES.cur && !NOTES.mde.value();
+    })()`);
+    ok('mappa e appunto eliminati anche dagli editor', true, pulito);
+  } finally {
+    ws().off('message', conferma);
+  }
+  await val(`BANCO.stato=${JSON.stringify(bancoPrima)};bancoSalva();bancoDisegna()`);
   await partiVuoto();
 
   console.log(ko ? `\n✗ ${ko} controlli falliti` : '\n✓ tutti i controlli passati');
