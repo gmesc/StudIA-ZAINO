@@ -1,5 +1,7 @@
 'use strict';
 const A = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const c = require('./cdp');
 const q = JSON.stringify;
 const doc = '#noteHost .zv-doc';
@@ -21,15 +23,20 @@ async function aspetta(expr) {
   await c.partiPulito();
   const prima = await c.val(`({banco:bancoStato(), preferenza:AppuntiVisuale.abilitato(), file:NOTES.cur?.file,
     pdf:ANTEPRIMA.tipo==='pdf'?{file:ANTEPRIMA.file,page:ANTEPRIMA.page}:null})`);
-  let file, ev, ritaglio, pdfProvato = false;
+  let file, ev, ritaglio, foto, pdfProvato = false;
   const problemi = [];
   try {
     file = await c.val(`(() => {
       AppuntiVisuale.imposta(true);
       bancoForma('uno'); bancoAssegna('A','appunti');
-      const r = notesApi().save('biologia', null, {title:'Parità visuale'}, 'Una parola **importante** qui.\\n\\nSecondo paragrafo.\\n\\nTerzo paragrafo.\\n');
-      notesReload(); noteOpen(r.file, NOTES); AppuntiA4.scegli(NOTES, 'scrittura'); return r.file;
+      return notesApi().save('biologia', null, {title:'Parità visuale'}, 'Una parola **importante** qui.\\n\\nSecondo paragrafo.\\n\\nTerzo paragrafo.\\n\\n_Ultimo blocco intatto_.\\n').file;
     })()`);
+    const percorso = path.join(vault, 'Zaini/biologia/APPUNTI', file);
+    const intestazione = 'tags: [biologia, esame]\nriassunto: |\n  Due righe\n  di riassunto.\n';
+    const originale = fs.readFileSync(percorso, 'utf8');
+    A(originale.includes('\n---\n'), 'la nota di prova ha un’intestazione');
+    fs.writeFileSync(percorso, originale.replace('\n---\n', '\n'+intestazione+'---\n'));
+    await c.val(`notesReload(); noteOpen(${q(file)}, NOTES); AppuntiA4.scegli(NOTES, 'scrittura');`);
     await aspetta(`!!document.querySelector(${q(doc + ' strong')})`);
     ev = await c.val(`(() => {
       const m = testoDaRadice(document.querySelector(${q(doc)}), '');
@@ -105,13 +112,38 @@ async function aspetta(expr) {
     A.equal(await c.val('NOTES.mde.value()'),primaColore,'cambiare il colore della keyword non riscrive il corpo');
     A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),primaAnnulla,'il ridisegno non crea un passo Annulla');
     A.equal(await c.val('noteSave(false,NOTES,true)'), true, 'si salva dopo i due trascinamenti');
-    const percorso = require('node:path').join(vault, 'Zaini/biologia/APPUNTI', file);
-    const salvato = require('../../lib/appunti').parse(require('node:fs').readFileSync(percorso, 'utf8')).body;
+    const salvato = require('../../lib/appunti').parse(fs.readFileSync(percorso, 'utf8')).body;
     A(salvato.includes(testoRitaglio.trim()) && salvato.includes(testoKeyword), 'il file conserva gli ID del ritaglio e della keyword');
     await c.val('noteCronologia(NOTES,false)');
     A.equal(await c.val('NOTES.mde.value()'), dopoAlbum, 'un Annulla toglie soltanto la keyword');
     await c.val('noteCronologia(NOTES,false)');
     A.equal(await c.val('NOTES.mde.value()'), primaAlbum, 'un secondo Annulla toglie soltanto il ritaglio');
+    await c.val('noteCronologia(NOTES,true); noteCronologia(NOTES,true)');
+    foto = await c.val(`(() => {
+      const tela=document.createElement('canvas');tela.width=tela.height=16;
+      tela.getContext('2d').fillRect(0,0,16,16);
+      const r=window.vault.album.salva('biologia',{origine:'foto',materiale:'Foto sintetica.png',didascalia:'Foto sintetica',dati:tela.toDataURL('image/png')});
+      if(r.error) throw Error(r.error);
+      return r.voce.id;
+    })()`);
+    const testoFoto = await c.val(`albumMarkdown(albumVoce(${q(foto)}))`);
+    const primaFoto = await c.val('NOTES.mde.value()');
+    await posa('Secondo paragrafo.', [['application/x-studia-album', foto], ['text/plain', testoFoto.trim()]]);
+    await aspetta('!!document.querySelector("#albBolla.open [data-alb=interanulla]")');
+    await c.clicca('#albBolla [data-alb=interanulla]');
+    const conFoto = await c.val('NOTES.mde.value()');
+    const posizioneFoto = conFoto.indexOf(testoFoto.trim());
+    A(posizioneFoto > conFoto.indexOf('Secondo paragrafo.') && posizioneFoto < conFoto.indexOf('Terzo paragrafo.'), 'il riferimento alla foto è al punto di rilascio');
+    await c.val('noteCronologia(NOTES,false)');
+    A.equal(await c.val('NOTES.mde.value()'), primaFoto, 'un Annulla toglie solo la foto');
+    await c.val('noteCronologia(NOTES,true)');
+    A.equal(await c.val('noteSave(false,NOTES,true)'), true);
+    const disco = fs.readFileSync(percorso,'utf8');
+    A(disco.includes('\n'+intestazione+'---\n'), 'il salvataggio visuale conserva il frontmatter estraneo');
+    A(disco.includes('_Ultimo blocco intatto_.'), 'si conserva la sintassi del blocco intatto');
+    await c.val(`noteMolla(); noteOpen(${q(file)},NOTES); AppuntiA4.scegli(NOTES,'scrittura');`);
+    await aspetta(`document.querySelectorAll(${q(doc+' .zv-zainoFigura img')}).length===2 && !!document.querySelector(${q(citazioneKeyword)})`);
+    A.equal(await c.val('NOTES.mde.value()'), conFoto, 'riaprendo la nota si ritrovano foto, ritaglio e keyword');
     const elenchi = '10. prima\n    1. figlia\n   11. alla pari\n+ trattino\n* pallino\n- [x] compito\n';
     await c.val(`NOTES.mde.value(${q(elenchi)})`);
     const stili = await c.val(`(() => {
@@ -233,6 +265,7 @@ async function aspetta(expr) {
       await c.val('notesReload()');
     }
     if (ritaglio) require('../../lib/album').rimuovi(vault, 'biologia', ritaglio);
+    if (foto) require('../../lib/album').rimuovi(vault, 'biologia', foto);
     c.ws().close();
   }
 })().catch(e => { console.error(e); c.ws()?.close(); process.exitCode = 1; });

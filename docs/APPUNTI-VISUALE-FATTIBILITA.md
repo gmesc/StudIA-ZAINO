@@ -711,8 +711,9 @@ ritorno); due banchi; la formattazione Markdown resta nel file com'era.
   sottolivello niente margine in più (`prova-appunti-a4.js`: livelli e «11.» nel rientro, misurato
   con le cifre a larghezza fissa dei numeri; rossi visti uno per volta). Vale anche per il PDF e per i
   capitoli generati.
-- **Il cursore non sempre compare** quando si comincia una frase o un paragrafo nuovo. Da
-  riprodurre: serve sapere dove (sotto l'ultimo blocco, dopo una figura, fra due riquadri…).
+- **Il cursore non sempre compare** quando si comincia una frase o un paragrafo nuovo.
+  Nel collaudo successivo del 18 novembre l'utente ha confermato che il cursore compare sotto
+  l'ultimo blocco. Il clic nel margine sotto l'ultimo paragrafo è coperto dalla prova Electron.
 - **Disegno libero nel foglio A4:** «sposta tutto il testo». Da riprodurre, e da vedere se
   succede anche a preferenza spenta (il disegno sul foglio è di `main`, non della superficie).
 
@@ -844,7 +845,7 @@ Il dialogo mantiene il punto di scrittura e la formattazione del testo seleziona
 
 Sul Mac, il 26 novembre, la tastiera nativa ha trasformato un paragrafo in titolo con ⌘H,
 lasciando aperta la finestra. Invio ha creato il paragrafo successivo e la digitazione è entrata
-nella nuova riga. Il caso intermittente del cursore segnalato il 18 novembre resta da riprodurre.
+nella nuova riga.
 La prova Electron conserva la selezione al ritorno dal foglio A4. Sul foglio, il testo mantiene
 la posizione durante il trascinamento di un disegno libero, dopo il rilascio e con le frecce.
 
@@ -852,3 +853,17 @@ Passando da Markdown alla Scrittura visuale, il codec calcola il punto del curso
 sintassi di grassetto, link e codice. La mappa segue anche le voci annidate e le loro righe di
 continuazione. La prova Electron verifica il doppio clic da A4 in un paragrafo formattato e il
 ritorno da Markdown dopo una modifica con una selezione all'indietro in un sottoelenco.
+
+L'incolla HTML mantiene i collegamenti HTTP, HTTPS e `mailto:` e la formattazione del testo.
+La prova controlla il corpo Markdown, i caratteri speciali nell'indirizzo e l'annullamento
+dell'intero incolla. Gli altri schemi conservano il testo dell'ancora.
+
+Dopo una formula in fondo all'appunto, la sequenza → e ↓ crea una riga scrivibile con il
+cursore. La prova parte da una selezione della formula, controlla il passaggio allo spazio
+successivo e continua a digitare dalla nuova riga.
+
+La prova di parità trascina anche una foto da ALBUM e riapre l'appunto salvato con il ritaglio,
+la foto e la keyword. Controlla l'intestazione YAML e la sintassi del blocco che non è stato
+toccato. `prova-album-unificato.js` prova Appunta e la riapertura al secondo registrato su un
+audio e un video distinti. I collaudi di stampa ed esportazione hanno prodotto i file PDF e
+DOCX usando gli appunti sintetici.

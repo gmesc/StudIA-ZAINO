@@ -208,9 +208,8 @@
     let indirizzo = risposta.trim();
     if (indirizzo === link.indirizzo) return;
     if (indirizzo) {
-      const url = URL.parse(indirizzo);
-      if (!url || !/^https?:\/\//i.test(indirizzo)) { toast('Inserisci un indirizzo web con https:// o http://.', false); return; }
-      indirizzo = url.href.replace(/\(/g, '%28').replace(/\)/g, '%29');
+      indirizzo = ZainoVisuale.indirizzoLink(indirizzo);
+      if (!indirizzo) { toast('Inserisci un indirizzo web con https:// o http://.', false); return; }
     }
     if (!link.applica(indirizzo)) toast('L’appunto è cambiato. Scegli di nuovo il punto del collegamento.', false);
   }

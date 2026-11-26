@@ -94,6 +94,22 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     const ime = await c.val('NOTES.mde.value()'); A.equal((ime.match(/perch/g) || []).length, 1, 'la composizione arriva una volta sola: ' + ime.slice(-80));
     await c.val(`(()=>{const dt=new DataTransfer();dt.setData('text/plain','Riga incollata uno\\n\\nRiga incollata due');document.querySelector('#noteHost .zv-doc').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dt,bubbles:true,cancelable:true}));})()`); await c.pausa(150);
     A(await c.val('/Riga incollata uno\\n\\nRiga incollata due/.test(NOTES.mde.value())'), 'l’incolla diventa paragrafi nel testo');
+    const primaHtml = await c.val('NOTES.mde.value()');
+    await c.pausa(500);
+    const incollato = '<p>Leggi <a href="https://example.org/voce_(test)?a=1&amp;b=2"><strong>questa fonte</strong></a> oppure <a href="mailto:info@example.org">scrivi</a>. <a href="javascript:void(0)">testo semplice</a>.</p><script>script estraneo</script>';
+    await c.val(`(() => {
+      const dati=new DataTransfer();dati.setData('text/html',${q(incollato)});
+      document.querySelector('#noteHost .zv-doc').dispatchEvent(new ClipboardEvent('paste',{clipboardData:dati,bubbles:true,cancelable:true}));
+    })()`);
+    const indirizzoIncollato = 'https://example.org/voce_%28test%29?a=1&b=2';
+    A.deepEqual(await c.val(`Array.from(document.querySelectorAll('#noteHost .zv-doc [data-zref]')).filter(a=>['questa fonte','scrivi'].includes(a.textContent)).map(a=>[a.textContent,a.dataset.zref,!!(a.closest('strong')||a.querySelector('strong'))])`),
+      [['questa fonte',indirizzoIncollato,true],['scrivi','mailto:info@example.org',false]], 'l’incolla HTML conserva collegamenti e grassetto');
+    const dopoHtml = await c.val('NOTES.mde.value()');
+    A(dopoHtml.includes(indirizzoIncollato) && dopoHtml.includes('[scrivi](mailto:info@example.org)'), 'i collegamenti sono scritti nel corpo');
+    A(dopoHtml.includes('testo semplice') && !dopoHtml.includes('javascript:') && !dopoHtml.includes('script estraneo'), 'un indirizzo non supportato conserva il testo e lo script viene scartato');
+    A.equal(await c.val('AppuntiVisuale.rifiutaSalvataggio(NOTES)'), null, 'il corpo incollato passa il giro del codec');
+    await tasto('z', 'KeyZ', 90, 4);
+    A.equal(await c.val('NOTES.mde.value()'), primaHtml, 'Annulla toglie tutto il contenuto incollato');
     await wait('!NOTES.dirty');
 
     // 9. Due banchi: ognuno il suo testo e il suo annulla.
@@ -161,6 +177,19 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await apri('Visuale freccia','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
     await clic(await punto('#noteHost','ddfdf'));await tasto('ArrowDown','ArrowDown',40);await c.invia('Input.insertText',{text:'sotto'});await c.pausa(200);
     A.match(await c.val('NOTES.mde.value()'),/> ddfdf\n\nsotto\n$/,'freccia giù dall’ultimo riquadro crea la riga sotto');
+    const formulaFinale = '$$\nx^2\n$$\n';
+    await apri('Visuale cursore dopo la formula', formulaFinale);
+    await clic(await bottone('#noteHost .zv-blockMath'));
+    await tasto('ArrowRight', 'ArrowRight', 39);
+    await wait('!!document.querySelector("#noteHost .zv-doc .ProseMirror-gapcursor")');
+    await tasto('ArrowDown', 'ArrowDown', 40);
+    A(await c.val(`(() => {
+      const doc=document.querySelector('#noteHost .zv-doc'), p=doc.lastElementChild, s=getSelection();
+      return document.activeElement===doc && p.matches('p') && p.contains(s.anchorNode) && s.isCollapsed;
+    })()`), 'freccia giù dallo spazio dopo la formula apre una riga scrivibile con il cursore');
+    A.equal(await c.val('NOTES.mde.value()'), formulaFinale, 'la riga vuota non modifica il sorgente');
+    await c.invia('Input.insertText', {text:'Dopo la formula.'});
+    A.equal(await c.val('NOTES.mde.value()'), formulaFinale+'\nDopo la formula.\n');
     await apri('Visuale clic sotto','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
     const giu=await c.val(`(()=>{const d=document.querySelector('#noteHost .zv-doc'),u=d.lastElementChild.getBoundingClientRect(),b=document.querySelector('#noteHost .note-visuale').getBoundingClientRect();return {x:u.left+40,y:Math.min(b.bottom-10,u.bottom+60)};})()`);
     await clic(giu);await c.invia('Input.insertText',{text:'giu'});await c.pausa(200);

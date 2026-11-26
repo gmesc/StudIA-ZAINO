@@ -29,6 +29,14 @@ const VERSIONE = '3.32.2';
 const CHIAVE_ORTOGRAFIA = new PluginKey('zainoOrtografia');
 const E = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
+function indirizzoLink(testo, email = false) {
+  const indirizzo = (testo || '').trim();
+  if (!/^https?:\/\//i.test(indirizzo) && !(email && /^mailto:/i.test(indirizzo))) return null;
+  const url = URL.parse(indirizzo);
+  // Il codec legge la destinazione fino alla prima parentesi di chiusura.
+  return url?.href.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, c => encodeURIComponent(c)) ?? null;
+}
+
 /* ---------------------------------------------------------------------------
    Lo schema ZAINO
    --------------------------------------------------------------------------- */
@@ -124,8 +132,20 @@ function estensioni(op) {
   // Senza href: in Scrittura un clic mette il cursore, non apre la fonte (fase 3).
   const Rimando = Mark.create({
     name: 'zainoLink', inclusive: false,
-    addAttributes() { return { href: { default: null }, tipo: { default: 'altro' } }; },
-    parseHTML() { return [{ tag: 'a[data-zref]', getAttrs: el => ({ href: el.getAttribute('data-zref'), tipo: el.dataset.tipo }) }]; },
+    addAttributes() {
+      // Gli attributi vengono dalle regole qui sotto. Tiptap altrimenti rilegge
+      // l'href originale e sovrascrive la destinazione normalizzata.
+      return { href: { default: null, parseHTML: () => null }, tipo: { default: 'altro', parseHTML: () => null } };
+    },
+    parseHTML() {
+      return [
+        { tag: 'a[data-zref]', getAttrs: el => ({ href: el.getAttribute('data-zref'), tipo: el.dataset.tipo }) },
+        { tag: 'a[href]', getAttrs: el => {
+          const href = indirizzoLink(el.getAttribute('href'), true);
+          return href ? { href, tipo: href.startsWith('mailto:') ? 'altro' : 'esterno' } : false;
+        } },
+      ];
+    },
     renderHTML({ mark }) { return ['a', { class: 'zv-rimando', 'data-zref': mark.attrs.href, 'data-tipo': mark.attrs.tipo, title: mark.attrs.href }, 0]; },
   });
   const Wiki = Node.create({
@@ -287,8 +307,10 @@ function estensioni(op) {
       return {
         ArrowDown: ({ editor }) => {
           const { state, view } = editor, { $from, empty } = state.selection, ultimo = state.doc.lastChild;
-          if (!empty || !ultimo || ultimo.type.name === 'paragraph' || !view.endOfTextblock('down')) return false;
-          if (Selection.findFrom(state.doc.resolve($from.after()), 1, true)) return false;
+          if (!empty || !ultimo || ultimo.type.name === 'paragraph') return false;
+          if ($from.parent.isTextblock) {
+            if (!view.endOfTextblock('down') || Selection.findFrom(state.doc.resolve($from.after()), 1, true)) return false;
+          } else if ($from.pos !== state.doc.content.size) return false;
           const tr = state.tr.insert(state.doc.content.size, state.schema.nodes.paragraph.create());
           tr.setSelection(TextSelection.create(tr.doc, tr.doc.content.size - 1)).scrollIntoView();
           view.dispatch(tr);
@@ -688,4 +710,4 @@ function crea(el, op) {
 
 /* Il pacchetto è un IIFE con `globalName: 'ZainoVisuale'`: nel browser diventa la variabile
    globale, in Node la riga in coda del build lo esporta (come Pretext). */
-export { VERSIONE as versione, crea, schema, normalizza };
+export { VERSIONE as versione, crea, schema, normalizza, indirizzoLink };
