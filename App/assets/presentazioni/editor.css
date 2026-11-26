@@ -182,7 +182,6 @@
 :is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-carattere{width:136px;max-width:100%}
 :is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-peso{width:90px}
 :is(.presenta-tipografia,.presenta-tipografia-popup)>.presenta-dimensione{width:64px}
-.presenta-campo-breve.presenta-titolo-campo{width:160px;align-self:end}
 .presenta-celle-comando{width:max-content;height:var(--tb-h);align-self:end;gap:8px}
 .presenta-punto-posizione{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.35;pointer-events:none}
 .presenta-posizioni [aria-pressed=true] .presenta-punto-posizione{width:10px;height:10px;opacity:1}
