@@ -42,7 +42,7 @@ const call = (name, data, id = 1) => handlers.get('chat:' + name)(event(id), dat
   assert.deepEqual(sent, [['chat:list', { zaino: 'primo' }], ['chat:read', { zaino: 'primo', id: 'abc' }], ['chat:cancel'], ['keys:set', { provider: 'openai', value: 'temporary-test-key' }], ['chat:rename', { zaino: 'primo', id: 'abc', title: 'La mia chat' }], ['chat:branch', { zaino: 'primo', id: 'abc', messageId: 'reply-1' }]]);
 
   assert.deepEqual(await call('settings'), { provider: 'openai', model: 'model-a' });
-  const saved = await call('saveSettings', { provider: 'kimi', model: 'model-k', apiKey: 'must-not-be-saved', other: true });
+  const saved = await call('saveSettings', { provider: 'kimi', model: 'model-k', apiKey: 'finta-save', other: true });
   assert.equal(saved.ok, true);
   assert.deepEqual(cfg.chat, { provider: 'kimi', model: 'model-k' });
   assert.equal(cfg.keys.openai.data, secret, 'salvare preferenze preserva il contenitore chiavi');
@@ -60,7 +60,7 @@ const call = (name, data, id = 1) => handlers.get('chat:' + name)(event(id), dat
   await call('saveSettings',{provider:'openai',model:'model-a',infomaniakProductId:''});
   assert.equal(cfg.chat.infomaniakProductId,undefined);
 
-  const models = await call('models', { provider: 'openai', apiKey: 'renderer-cannot-override-key' });
+  const models = await call('models', { provider: 'openai', apiKey: 'finta-list' });
   assert.deepEqual(listed, [{ id: 'openai', key: secret, options:{productId:undefined} }]);
   assert.equal(models.ok, true);
   assert.ok(!JSON.stringify(models).includes(secret));

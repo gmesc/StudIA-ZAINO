@@ -6,7 +6,13 @@ const permessi = require('../lib/permessi-disco');
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'zaino-scanner-')));
 const sorgenti = path.join(tmp, 'sorgenti'), strumenti = path.join(tmp, 'strumenti'), temporanei = path.join(tmp, 'temporanei');
 for (const p of [sorgenti, strumenti, temporanei]) fs.mkdirSync(p, { mode: 0o700 });
-const scrivi = (nome, testo = 'normale') => { const p = path.join(sorgenti, nome); fs.writeFileSync(p, '%PDF-1.7\n' + testo + '\n%%EOF\n'); return p; };
+// Il parser è simulato. Alla verifica preliminare interessa la firma binaria.
+const firmaPdf = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a]);
+function scrivi(nome, testo = 'normale') {
+  const p = path.join(sorgenti, nome);
+  fs.writeFileSync(p, Buffer.concat([firmaPdf, Buffer.from(testo + '\n%%EOF\n')]));
+  return p;
+}
 const qpdf = path.join(strumenti, 'qpdf'), clamav = path.join(strumenti, 'clamscan'), database = path.join(strumenti, 'database'), certificati = path.join(strumenti, 'certificati');
 fs.writeFileSync(qpdf, 'eseguibile qpdf'); fs.writeFileSync(clamav, 'eseguibile clamav'); fs.mkdirSync(database); fs.writeFileSync(path.join(database, 'daily.cvd'), 'firme'); fs.mkdirSync(certificati); fs.writeFileSync(path.join(certificati, 'ca.pem'), 'certificato');
 let preferenze = { qpdf: true, clamav: true }, firmaDatabase = 'firma-1', aggiornatoAl = Date.now(), modo = '', chiamate = [], durante;
