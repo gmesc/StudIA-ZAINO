@@ -108,17 +108,15 @@ di ogni cella. Prove: `test/appunti-tabelle.js`, `test/appunti-docx.js`.
 
 ## Barre e controlli
 
-Il dialogo è centrato nel viewport dell’app, anche quando APPUNTI occupa uno split piccolo. La prima barra contiene il titolo e **Stile** (l'aspetto di tutta la tabella): aggiungere, togliere e spostare righe e colonne sta nel menu **Tabella**. La seconda barra: **Tabella · Testo · Bordi · Colore · Allineamenti**. **Annulla** e **Applica** stanno nel piede, a destra. I bottoni di barra sono separati da linee verticali. Le celle scorrono all’interno del dialogo; l’aiuto Markdown appare nel tooltip della cella.
+Il dialogo è centrato nel viewport. La testata della finestra comune contiene titolo e **Stile**, con × per **Annulla** e ✓ per **Applica** a destra. Le schede sono **Tabella**, **Testo**, **Bordi** e **Colore**, secondo le opzioni disponibili nella superficie. Righe e colonne si scelgono con i pallini. **Fondi** si attiva per celle contigue, **Separa** per una cella già fusa. I comandi valgono sulla selezione e, quando il comando prevede un ambito, su tutta la tabella in assenza di selezione. Le celle scorrono all’interno del dialogo e l’aiuto Markdown è nel tooltip.
 
 Stile riusa i temi **Essenziale, Leggibile e Lavagna** del catalogo di PRESENTA, adattando accento, intestazione e font alla tabella. Il cambio di preset conserva il contenuto. Font con anteprima, Peso, Dimensione, G/C/S, allineamenti e Interlinea usano le classi e i controlli condivisi con PRESENTA (`interfaccia/tipografia.js`). Il catalogo comune comprende Atkinson, Atkinson Next, TestMe e TestMe Alternate, oltre ai font di sistema. I font interni della tela Excalidraw hanno un catalogo della libreria distinto: non sono modificati da questo selettore.
 
 G/C/S impostano lo stile dell’intera tabella; **Grassetto nella cella**, **Corsivo nella cella** e **Codice nella cella** inseriscono invece i delimitatori Markdown intorno alla selezione della cella attiva (oppure al cursore, senza selezione). Codice usa il carattere monospaziato. I pulsanti di formato sono quadrati e il separatore coincide con il bordo del pulsante successivo, anche in PRESENTA.
 
-In tutta l’app i campi che regolano la stessa funzione usano `--spazio-campi` (4 px) tra controlli adiacenti e tra le righe quando il gruppo va a capo. I pulsanti di formattazione con divisore restano a filo.
+Nella scheda **Testo**, allineamento orizzontale e posizione verticale aprono le bolle a tre icone dalla stessa riga di Interlinea. Campi contigui e divisori seguono le [regole comuni](ASPETTO.md#misure-dei-comandi). I titoletti rimangono sul campo che descrivono anche quando la riga va a capo.
 
-Il contratto condiviso `interfaccia/tendine.css` allinea tendine e bottoni che aprono menu con un rientro di 4 px, compresi i select nativi di macOS. Nei campi tipografici il nome del font usa 14 px come Peso e Dimensione: viene troncato con ellissi senza rimpicciolire il testo. Font e Peso conservano il nome completo nel tooltip. I controlli dei bubble mantengono la propria scala compatta.
-
-Bordi offre righe/griglia/nessuno, tratto continuo/tratteggiato/puntinato, spessore e colore. Colore regola testo, fondo e intestazione. I dati passano nel Markdown e negli export; Word usa il proprio motore di impaginazione e deve avere disponibile il font scelto. I pesi intermedi delle famiglie variabili sono resi nel DOCX mediante normale/grassetto, come nelle formattazioni Word standard.
+**Bordi** apre una bolla di sole icone per Righe, Griglia o Nessuno. **Tratto** ha larghezza fissa e mostra un campione di linea. L’anteprima della tabella riflette il tratto prima di Applica. Tab raggiunge **Tratto** e **Colore** e raggiunge entrambi i campi di colore nella scheda **Colore**. In Tratto le frecce percorrono le voci, Invio applica il tratto ed Esc chiude la bolla. Le scelte passano nel Markdown e negli export. Word usa il suo motore di impaginazione e i font disponibili.
 
 I campioni dei preset non sono appunti: il gestore delegato apre l’editor solo per una tabella dentro un blocco dell’appunto. Questo evita l’apertura di un secondo dialogo quando si seleziona il campione di stile.
 

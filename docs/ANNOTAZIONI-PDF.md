@@ -17,15 +17,14 @@ selezione del testo del documento.
   la curva. Le punte seguono la tangente e le curve restano Bézier nell'export.
 - Il menu **Forma** usa cinque icone: triangolo, rettangolo/quadrato,
   pentagono, esagono e ottagono. Il cambio conserva posizione, dimensioni e stile.
-- Fare doppio clic su testo o post-it per modificarli. Il post-it accetta più righe;
-  ⌘/Ctrl Invio conferma il testo.
-- Il bubble dell'oggetto mostra soltanto i parametri pertinenti: colore, quattro
-  spessori (1/2/4/8 pt), quattro punte (pallino, due lati, triangolo pieno, T),
-  opacità e dimensione del testo. Il post-it ha anche il colore di sfondo.
-- La palette Tailwind offre quattro colori recenti, conservati fra riaperture,
-  e la pipetta a icona in cima. In Annota non ci sono i pulsanti separati
-  Bianco e Nero. La pipetta richiede il supporto del browser; Esc annulla
-  il prelievo. Se non supportata, il comando è disabilitato con spiegazione.
+- Un clic seleziona il post-it e mostra le maniglie. Il doppio clic apre la
+  finestra **Testo** con scrittura multiriga, interlinea, dimensione, colori
+  e opacità. Le impostazioni stanno sotto il testo. ⌘/Ctrl Invio conferma.
+- Le bolle di penna, forma o testo mostrano i parametri pertinenti, come
+  spessore, terminali e colore. La bolla segue il segno nella pagina visibile
+  e si chiude quando il segno esce dal riquadro del PDF.
+- I colori si scelgono nella [palette comune](ASPETTO.md#palette-condivisa).
+  Esc annulla il prelievo con la pipetta. La disponibilità dipende dal browser.
 - L'ingranaggio apre **Stile di disegno**, cioè i parametri dei nuovi segni:
   non modifica quelli già presenti. Il tooltip della testata lo spiega.
 - Testo e post-it usano il font scelto in Impostazioni → Aspetto al momento

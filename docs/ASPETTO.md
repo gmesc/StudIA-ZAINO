@@ -1,16 +1,54 @@
-# Aspetto dell’interfaccia e delle mappe
+# Aspetto di ZAINO
 
 ## Interfaccia
 
-L’interfaccia usa Atkinson Hyperlegible, incluso nell’app. Il token dell’interfaccia è distinto da quello dei documenti: APPUNTI, stampa ed export mantengono il carattere del documento, PRESENTA e MAPPE mantengono le proprie scelte.
+Queste regole comprendono le decisioni grafiche consolidate dal 19 al 26 novembre 2026. I dettagli delle superfici sono in [PRESENTA](PRESENTAZIONI.md), [Tabelle](APPUNTI-TABELLE.md), [APPUNTI](APPUNTI-SPLIT.md), [Disegni](APPUNTI-DISEGNI.md), [Annotazioni PDF](ANNOTAZIONI-PDF.md) ed [Esportazione Word](EXPORT-DOCX.md).
+
+L’interfaccia usa Atkinson Hyperlegible, incluso nell’app. APPUNTI, stampa ed export usano il carattere del documento. PRESENTA e MAPPE usano le proprie scelte tipografiche.
 
 ## Misure dei comandi
 
-Le toolbar degli split condividono `--tb-h` (27 px per bottoni e campi) e `--tb-bar-h` (35,1 px per riga, con il bordo). Padding verticale e distanza fra righe derivano dai due token: anche andando a capo rimane lo stesso passo, senza maggiorazioni specifiche per MAPPE, GOBBO o Raccoglitore. Testate, tavolozze e anteprime conservano i propri token dedicati.
+Le toolbar degli split condividono `--tb-h` (27 px per bottoni e campi) e `--tb-bar-h` (35,1 px per riga, con il bordo). In caso di ritorno a capo il passo rimane quello della barra comune. Le testate dei banchi, compresa APPUNTI, usano la stessa altezza e il bordo inferiore allineato.
 
-Fuori dalle toolbar, i campi di ricerca, testo e scelta usano `--ctl-h` (40 px). Vale anche per Cerca/Tipo del Raccoglitore e Cerca/Mostra di STILI. Lo zoom di lettura modifica i contenuti testuali, mantenendo i filtri alla scala dell’interfaccia. Nei menu di scelta la voce corrente usa il fondo verde condiviso e gli attributi accessibili di selezione, senza un visto aggiuntivo.
+Fuori dalle toolbar compatte, i campi di impostazione e le voci dei menu a bolla seguono `--ctl-h` (40 px). Nelle righe di impostazioni si allineano i bordi superiore e inferiore di tendine, misure e campioni di colore. I titoletti delle proprietà usano la scala condivisa di Posizione (13 px, peso 700). Le sezioni usano titoli brevi su una riga e raggruppano i controlli vicino all’elemento a cui si riferiscono. Se serve spazio, il gruppo va a capo mantenendo l’associazione tra campo e titoletto.
+
+I campi di uno stesso elemento sono contigui. Per una coppia come **Bordo** e **Opacità**, i bordi da 1 px si sovrappongono di 1 px e la separazione resta sottile come il contorno. I gruppi di elementi distinti hanno spazio fra loro. Tra pulsanti separati da una barretta verticale, la barretta è a filo su entrambi i lati. La grammatica è comune a tutte le superfici.
+
+I selettori e i campi di misura hanno larghezza fissa per tipo. Il valore selezionato usa tutto lo spazio utile, con `...` in caso di troncamento e nome intero nella bolla o nel tooltip. Le voci delle tendine di Impostazioni → Utente e Zaino usano il corpo comune dell’app. Il chevron dei campi testuali è l’icona condivisa da 10 px. I comandi a icona e il campo Interlinea usano la propria icona come indicatore di apertura.
+
+Il campo numerico dispone in ordine valore, unità e frecce native. Lo spazio per il valore si basa sul massimo ammesso e unità e frecce restano ferme. Per i valori con massimo di due cifre fino a 99, anche con passo decimale, la larghezza del campo completo è **76 px**. Le frecce mantengono la stessa forma in chiaro e in scuro, con colori invertiti. Il riferimento è `interfaccia/tendine.css` con `ZainoCampi`.
 
 ALBUM riunisce raccolte, slider delle anteprime, ricerca e ordinamento in una sola riga. I separatori sono ravvicinati e lo slider è lungo al massimo 72 px; negli spazi molto stretti la riga rimane scorribile orizzontalmente.
+
+## Tipografia e menu a bolla
+
+- **Font e Peso** sono compatti e usano la larghezza del campo per rendere leggibile la scelta. Il menu Font mostra il nome per intero e l’anteprima «La luce e le foglie · Aa 123». Peso mostra i nomi e i pesi disponibili per il font selezionato. Font, Peso e Dimensione condividono corpo e altezza nella stessa scala.
+- **G, C, S e codice** usano pulsanti quadrati, con il segno centrato e i divisori a filo. Vale per le superfici di modifica del testo.
+- **Interlinea** ha larghezza fissa. L’icona resta ferma e il numero si centra nello spazio restante, con cifre tabulari. Titolo, punto separatore e chevron sono superflui. Nella toolbar compatta di **APPUNTI** il comando mostra la sola icona senza cornice. La bolla elenca i valori e mostra la spunta sulla scelta attiva. La regola generale con il numero vale per gli altri editor.
+- **Allineamento orizzontale e posizione verticale nel riquadro** usano due comandi a icona con nome accessibile, privi di titoletto. Ciascuna bolla offre tre scelte a icona, con segni centrati, pulsanti quadrati alla propria scala e stato selezionato riconoscibile nei due temi. La stessa grammatica vale per **Bordi** e per la forma delle frecce delle mappe.
+- **Scelta singola e tastiera.** Le voci testuali usano il fondo verde condiviso e la spunta accanto alla selezione. I gruppi a icone evidenziano l’opzione attiva. Il focus da tastiera è un bordo interno di 2 px, visibile su tutti e quattro i lati nei due temi. Tab raggiunge i comandi uno alla volta. Invio apre e conferma, le frecce percorrono le voci. Esc chiude la bolla superiore e restituisce il focus al comando di apertura quando si era ancora nella bolla.
+
+I componenti di riferimento sono `interfaccia/tipografia.js`, `interfaccia/menu-bolla.js` e `interfaccia/tendine.css`. Per dimensioni, focus e selezione si confrontano i comandi dello stesso tipo nei due temi.
+
+## Finestre
+
+Rinomina, conferme, Impostazioni ed editor usano `ZainoFinestra`. Il titolo è a 17 px, con il margine del contenuto. Il nome intero è nel tooltip quando occorre troncarlo. × annulla o chiude e ✓ conferma in alto a destra. Il focus iniziale è sulla finestra. I selettori di materiali con ricerca immediata, come **Cita un materiale**, danno il focus alla ricerca. Esc risale al livello di provenienza. Da un editor aperto in Impostazioni torna a TUNING sulla scheda d’origine. Da un editor aperto nel banco MAPPE torna a MAPPE.
+
+## Gallerie ed editor TUNING
+
+Le tessere di Slide, Navbar, Tabelle, Layout e Mappe condividono il bordo grigio chiaro del tema, l’anteprima e la riga con nome e menu «…» allineati. Il contrassegno «Personale» identifica gli stili dell’utente, raccolti sotto **Personali**. Il titolo di sezione è più vicino alle sue tessere che al gruppo precedente. L’editor usa la finestra comune, con × e ✓ in alto a destra. «Stile salvato.» appare nella galleria e scompare dopo circa quattro secondi.
+
+Le impostazioni occupano il minor numero di righe compatibile con titoli brevi e gruppi riconoscibili. In Navbar i campi di Colori, Riquadri o Linea e Separatori si allineano sulle stesse righe. I campi dei separatori restano visibili, disabilitati quando «Mostra separatori» è spento. Colori e opacità restano accanto all’elemento corrispondente. **Selezionato** e **Non selezionati** hanno colori indipendenti per testo, bordo e sfondo. L’anteprima occupa il 40% nella direzione interessata. Con orientamento verticale è a sinistra, con le impostazioni a destra. Con orientamento orizzontale è sopra le impostazioni. [PRESENTA e Navbar](PRESENTAZIONI.md)
+
+In **Slide** i testi dimostrativi hanno lunghezze diverse, anche su più righe. L’editor ne regola lo stile, il foglio e i righelli. In **Tabelle** e **Layout** i controlli sono centrati. In Layout, Titolo, Immagini e Testi sono vicini alle rispettive righe. Le zone si esprimono in percentuale e **Spazio fra gli oggetti** in pixel.
+
+La raccolta **Sfondi del vault** rende uno sfondo disponibile per più zaini dello stesso vault. La cartella `SFONDI/` è accanto a `TUNING/`. La finestra segue il componente comune e il comando **Usa sfondo** applica la scelta al documento o allo stile in lavorazione.
+
+## Anteprime e tema
+
+Le anteprime di mappe e presentazioni usano i colori del documento anche quando cambia il tema dell’app. Per i colori impliciti delle mappe il riferimento è la resa chiara. Gli stili espliciti come Lavagna mantengono i loro colori. In PRESENTA il foglio conserva la misura quando si nascondono le miniature laterali. L’area delle impostazioni conserva l’altezza e il contenuto scorre al suo interno.
+
+Ogni banco APPUNTI ha il proprio comando di tema, prima di **Dimensione**. Riprende la grafica del comando principale, mostra il sole quando il banco è scuro e la luna quando è chiaro. La scelta vale per il singolo banco. [APPUNTI su più banchi](APPUNTI-SPLIT.md)
 
 ## Scrittura negli split ridotti
 
@@ -20,9 +58,12 @@ Negli APPUNTI il fattore automatico del banco riduce font e spaziatura dell’ed
 
 ## Mappe
 
-**MAPPE → ingranaggio → Stile e sfondo** contiene i preset **ZAINO, Essenziale, Leggibile, Lavagna e Pastello**, con campioni visivi. I preset coordinano font, dimensioni dei testi, stile dei collegamenti, colori, angoli e spessore. Non modificano contenuti, rimandi, posizioni manuali, zoom o rami chiusi. I colori manuali che identificano i nodi e i segni della loro origine restano distinguibili.
+**MAPPE → Impostazioni** e **TUNING → Mappe** condividono l’impaginazione dei campi di aspetto. I preset, tra cui **ZAINO, Essenziale, Leggibile, Lavagna e Pastello**, coordinano font, dimensioni, collegamenti, colori, angoli e spessore. I campioni mostrano il risultato dello stile.
 
-Si possono poi regolare font (catalogo comune di ZAINO), fondo dei nodi, testo, bordi, collegamenti, angoli e spessore. Lo sfondo offre tinta piena, puntini e linee con colori e distanza regolabili, oltre a **Carta cotone, Carta naturale e Carta chiarissima**, le stesse texture locali di PRESENTA. Le carte hanno solo fibre e imperfezioni naturali, senza righe o quadretti. Restano ferme sul contenitore durante pan e zoom della mappa; sono incluse anche nella stampa/PDF. Colore di fondo e controlli del pattern sono disabilitati quando non si applicano alla scelta corrente. La griglia di sfondo non è una griglia di aggancio dei nodi. Le altre leve di disposizione rimangono sotto il pannello richiudibile.
+- **Testi** raccoglie Font, allineamento e interlinea sulla riga dei campi, allineati con i gruppi tipografici **Nodi** e **Nessi**. Peso e colore sono indipendenti per i due gruppi. Nell’editor TUNING si regola anche la dimensione di ciascuno.
+- **Nodi** contiene Tratto, Smusso, Spessore, Neutri, Sfondo e Fusione. Tratto mostra **Regolare**, **Squig** e **Drawably**. Neutri indica il colore del bordo dei nodi neutri. In Fusione la voce si chiama **Moltiplica**.
+- **Freccie** offre **Curve**, **Dritte** e **A squadra** con tre segni centrati nella bolla, senza punta. A squadra ha due angoli retti. Sul foglio il tratto si ferma sotto la punta e le curve arrivano con un tratto finale più vicino alla perpendicolare al nodo. Sulle rette il nesso è a metà del collegamento e il suo contorno è sempre bianco.
+- **Sfondo** riunisce Tipo, Distanza, Sfondo e Pattern. Le carte cotone, naturale e chiarissima sono le texture locali di PRESENTA. Rimangono ferme durante pan e zoom e compaiono in stampa. I campi di colore e distanza sono abilitati secondo il tipo scelto.
 
 **Senza sfondo** rende trasparente il fondo dei nodi; **Senza bordo** elimina la cornice. Sono scelte indipendenti nelle rispettive palette. Le barre che identificano i rami rimangono visibili e contenute nella sagoma; la cornice temporanea di selezione e l’area cliccabile rimangono disponibili. Anche i ritagli e la stampa conservano la scelta. I collegamenti non scompaiono quando si elimina il bordo dei nodi.
 
@@ -44,13 +85,15 @@ Verifiche: 97 programmi Node verdi; `mappa-immagini.js` include validazione, rif
 
 ## Fusione dei contenuti
 
-In **MAPPE → ingranaggio → Stile e sfondo → Fusione dei contenuti** si sceglie **Normale** oppure **Moltiplica (Multiply)**. La scelta fonde l’intera mappa (nodi, foto/ritagli, testi, bordi, barre e collegamenti) con lo sfondo: il bianco lascia emergere carta o tinta sottostante. Lo sfondo rimane fermo e i controlli dell’interfaccia mantengono il proprio aspetto. La fusione è una proprietà della mappa, salvata in `vista.aspetto.fusione`, annullabile e ripristinabile con Undo/Redo. Normale è il valore predefinito; i preset completi includono questa scelta.
+In **MAPPE → Impostazioni → Nodi → Fusione** si sceglie **Normale** oppure **Moltiplica**. La scelta fonde l’intera mappa, compresi i nodi e i collegamenti, con lo sfondo. Il bianco lascia emergere carta o tinta sottostante. Lo sfondo rimane fermo e i controlli dell’interfaccia mantengono il proprio aspetto. La fusione è una proprietà della mappa, salvata in `vista.aspetto.fusione`, annullabile e ripristinabile con Undo/Redo. Normale è il valore predefinito ed è incluso nei preset completi.
 
 A schermo la fusione si applica allo SVG sopra il contenitore dello sfondo, isolato nella tela. In stampa/miniature si applica al gruppo dei contenuti sopra lo sfondo SVG. Viene applicata una sola volta in ciascuna resa. La stampa/PDF conserva l’effetto. Verifiche: normalizzazione e persistenza in `test/aspetto-svg.js`; controllo UI, Undo/Redo, riapertura, PDF reale e campionamento raster (foto bianca su foglio grigio: 255 → 128) in `prova-aspetto-mappe.js`, log `/private/tmp/zaino-multiply-ui.log`.
 
 ## Palette condivisa
 
-I selettori di colore usano la stessa palette locale Tailwind: **22 famiglie × 11 gradazioni**, più Bianco e Nero. Vale per MAPPE (sfondo, pattern, nodi, testi, bordi e collegamenti), PRESENTA, APPUNTI (callout e tabelle), evidenziatore, parole chiave, tinta dei PDF e disegni Excalidraw in LIM, proiezione e APPUNTI. I pulsanti rapidi e gli slot personali restano disponibili; la scelta di un nuovo colore apre sempre Tailwind. I colori già salvati conservano il valore originale: `≈` indica soltanto il nome Tailwind più vicino.
+I selettori di colore usano la stessa palette locale Tailwind con **22 famiglie × 11 gradazioni**. Nei gruppi di impostazioni il comando mostra il campione e il codice Tailwind, alla stessa altezza dei campi vicini. I colori già salvati conservano il valore originale. `≈` indica il nome Tailwind più vicino.
+
+La bolla apre direttamente sulla palette. La pipetta è in cima alla colonna dei nomi delle famiglie, allineata alla riga iniziale con il titolo **Recenti:**. La riga ha tre campioni fissi (**Senza colore**, **Bianco**, **Nero**) e otto recenti condivisi. Gli slot vuoti sono disabilitati. La diagonale di **Senza colore** è leggibile anche in scuro. Quando la trasparenza è indisponibile, il campione è disabilitato con il messaggio «Impossibile rendere l’oggetto invisibile.».
 
 La griglia comune ha campioni da 24 px, 2 px fra le colonne e 6 px fra le righe. È scorrevole e rimane nel viewport, anche dentro un dialogo. Le frecce spostano il focus fra i campioni, Invio sceglie il colore; Esc chiude la palette lasciando aperto il pannello sottostante. La selezione da evidenziare viene conservata mentre si sceglie il colore.
 
