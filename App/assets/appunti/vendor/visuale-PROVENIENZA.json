@@ -1,0 +1,218 @@
+{
+  "motore": "Tiptap 3.32.2",
+  "sorgente": "App/assets/appunti/visuale-entry.js",
+  "lock": "docs/esperimenti/tiptap-appunti/package-lock.json",
+  "sha256": "960e7fd776494b46752c3d5315d0b2674f76b528e2f472fe0149fed0e224197a",
+  "pacchetti": [
+    {
+      "nome": "@tiptap/core",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-EitM8KY3agYfnp/bqhfxcaReVq4CUqVzMqoSIl7xSfYABTGYoTDtVXUdYSGutcCBFjc86BbXjrOlDlqkgC8BsQ=="
+    },
+    {
+      "nome": "@tiptap/extension-blockquote",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-VLcdnbOm7G52NpUhgbyo3XIOz6Eky7/DyGYuYnCpEUe0TE5xk7Qs6ukrh9vaf2XhyeLDHsmVZuzybGrdtqoC0w=="
+    },
+    {
+      "nome": "@tiptap/extension-bold",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-5Q8bScZEZbIBB2tBgnc7Cr6XuH2Nt/6l1HP3FO0wWO7nqXPOcodEbjslePI3v1iag+LNWX16BZ8fDrJr/PbxXA=="
+    },
+    {
+      "nome": "@tiptap/extension-code",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-jm7qXuDmBzQYPemm/9chLepQjCNVtZhaoU9N2f4GxdUi8u/fi3AQLP7xlXjRCQUyam50FVqIIWgD567mLQ3sMg=="
+    },
+    {
+      "nome": "@tiptap/extension-code-block",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-KFkPMMgXEgXImGpbUsrHNaERtvOGbJ/JiWn0zHNGSJCf6frn44OLeRFPpEMptmwMqtJxftBVFbEbcPOlATYqDw=="
+    },
+    {
+      "nome": "@tiptap/extension-document",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-zKWj8jh1kpckfSwle+kqFn0ZnYvkhb7nz89nrNvpnnsQMbbGU2/+bUAfYU3XSEKZr3VBvW176FtlMPD8ggC3Cg=="
+    },
+    {
+      "nome": "@tiptap/extension-hard-break",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-oIdXmya2XBzp3Cw9Nr36agPvr9ZXP3p2fQXaFflxYYBKOG3UUzw38CId7J6K1jYxBf8c1zodbiKFEL7rttJ6fQ=="
+    },
+    {
+      "nome": "@tiptap/extension-heading",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-AE2WNA3jVnPV/cVyTwTmtmGZqX8LiiGicDHXX4bdvfzv+Aez4sgzdkuFjOGWtnEy43NnXdoI1UX7y/984NM0iA=="
+    },
+    {
+      "nome": "@tiptap/extension-horizontal-rule",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-Pl0YRS60R339yHrAWGhPT9WHIlD72BO6SGVdj8lBs2OAaYw5RQL/1BGZi+7UvAyc2yJxaRC4XN9X4jdQHDUq9A=="
+    },
+    {
+      "nome": "@tiptap/extension-italic",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-aqk8OK4Xo59qZni7YSy42/ltQFb2IOmli3YERIq1XPQ4vl5sxoYhL+sFoOPmvbjHvaHZpK6n8vPh1SmAnB570A=="
+    },
+    {
+      "nome": "@tiptap/extension-link",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-EwQtMXsU1Vc03n+yud7lfaR+RjHTPwFyI/hcEylvJba7iIXDSLA/ey4mnpwt2od8CEx/ZcOutIryORKVR9Py/Q=="
+    },
+    {
+      "nome": "@tiptap/extension-list",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-rLYk3GXSswrCakyZwo8VW0+yjnYhLJSBRvzClneIrlPhqQ2r/oDUjeqkpm8lGvwREw1lDSh7wefGhkhTRcQkAw=="
+    },
+    {
+      "nome": "@tiptap/extension-paragraph",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-3bqC//4GEhUiux3dhW/TJuveBp9ADv4nHlqBdVQa3A+USGbaBvE9YvXxA32wZL0leSRykxEnHbNHZ1J4KjIynQ=="
+    },
+    {
+      "nome": "@tiptap/extension-strike",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-i3d4vCrZySS9g5nGa5W0LS6LPMKxcAnJO6uADTnGVlKK0ewklcWWZbZ9GB/Fpx/IjKAvXWeayjfsNpTae/yVZg=="
+    },
+    {
+      "nome": "@tiptap/extension-table",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-CIFQaKOwdNFPaApymZRNhAnpGpl3Y53V1sqTgQV9FtI4qi6H3mAR032GtasUzo7DpBaOHpNNbMgph0yyVCJF9g=="
+    },
+    {
+      "nome": "@tiptap/extension-text",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-W6G7UbQ71TyvZvORDdj6u8By8B/Dymy8KoaKGaNHqB82SpM42ZK2TmeFBHI0Lo4wTkZJL3LuI+QthaDvh0USsA=="
+    },
+    {
+      "nome": "@tiptap/extension-underline",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-kY7B5ocKx3JzqIl2kLXGvnLGZRxuYEFzMkpgJ6Vh6/VTTK+JCeOVItYEQGFrAxrodIMmhIrXpi1jF57s6iZswg=="
+    },
+    {
+      "nome": "@tiptap/extensions",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-TUE1JedPjYQ/T527f2a4xz+4Xi1a5nIgW8KwC0DjmqbaHirlz0eCNI2nMEN70pu5WPpqgXmki3lCF3LScQxIGw=="
+    },
+    {
+      "nome": "@tiptap/pm",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-4cuUbYf55NnYBIvDBK/K1VFVQ4pocKwAZC5TAy4s9dptvazxVHkQVMbiQsyhwfIbM4rxmHWkM/6omaFfTB++/g=="
+    },
+    {
+      "nome": "@tiptap/starter-kit",
+      "versione": "3.32.2",
+      "licenza": "MIT",
+      "integrita": "sha512-6K+oOMF4orhnOxivgUTKiSpNAEftHyWOcfFIvIEMUP044b34obBUogzMTfM3RjtewZtQXVafO9zmGU30IllC1g=="
+    },
+    {
+      "nome": "linkifyjs",
+      "versione": "4.4.0",
+      "licenza": "MIT",
+      "integrita": "sha512-InTexvtbai+2c+dEVGcc6O6P2DMVIiwD9a/i4zFroazOIYLOS6FSVmAJ7kFeumnCMx6/gQqNAkbUvgMubV4+MA=="
+    },
+    {
+      "nome": "orderedmap",
+      "versione": "2.1.1",
+      "licenza": "MIT",
+      "integrita": "sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g=="
+    },
+    {
+      "nome": "prosemirror-commands",
+      "versione": "1.7.2",
+      "licenza": "MIT",
+      "integrita": "sha512-q6Q6szxqdu9Xd6EcdKsqXghu5nQdZTpB4Q9yd04WRc7/jt763e/rT60Owh0L1GYY+T46o5rD+9lEN36dZS43tw=="
+    },
+    {
+      "nome": "prosemirror-dropcursor",
+      "versione": "1.8.4",
+      "licenza": "MIT",
+      "integrita": "sha512-VmKxhcA6a+h5oPSYmfF1ZNeQqPbyYaIxqZsKqeYCyTlPtrjUgNaHL3P8vVaO19oqAV0zuaM/axkowZHrB1P3Tg=="
+    },
+    {
+      "nome": "prosemirror-gapcursor",
+      "versione": "1.4.1",
+      "licenza": "MIT",
+      "integrita": "sha512-pMdYaEnjNMSwl11yjEGtgTmLkR08m/Vl+Jj443167p9eB3HVQKhYCc4gmHVDsLPODfZfjr/MmirsdyZziXbQKw=="
+    },
+    {
+      "nome": "prosemirror-history",
+      "versione": "1.5.1",
+      "licenza": "MIT",
+      "integrita": "sha512-onlwnqKvgtFg6srZOmDOAhlAy1FIHQpOExORybX0S+DvJepE5tPALrB9iGet/2sqqqrelSnB10OoiOJqAvu2DA=="
+    },
+    {
+      "nome": "prosemirror-keymap",
+      "versione": "1.2.3",
+      "licenza": "MIT",
+      "integrita": "sha512-4HucRlpiLd1IPQQXNqeo81BGtkY8Ai5smHhKW9jjPKRc2wQIxksg7Hl1tTI2IfT2B/LgX6bfYvXxEpJl7aKYKw=="
+    },
+    {
+      "nome": "prosemirror-model",
+      "versione": "1.25.12",
+      "licenza": "MIT",
+      "integrita": "sha512-Ue2gTmXMa7EhpLNhC7J+h4+ykD8ha12K6rrZFFKKJHBForfIStw5gJ6Zrf1mqqAa9NmpmEB4wp9bKmA4eUVjWg=="
+    },
+    {
+      "nome": "prosemirror-schema-list",
+      "versione": "1.6.0",
+      "licenza": "MIT",
+      "integrita": "sha512-G1srDtan+VqWn+qpmWFj/6j0YsZ5zMU+ZIlGVIW41a5JF2jAI3jzfMRWmSABmEH2Qoq1PmAG/o2mucMMdLOsLg=="
+    },
+    {
+      "nome": "prosemirror-state",
+      "versione": "1.4.4",
+      "licenza": "MIT",
+      "integrita": "sha512-6jiYHH2CIGbCfnxdHbXZ12gySFY/fz/ulZE333G6bPqIZ4F+TXo9ifiR86nAHpWnfoNjOb3o5ESi7J8Uz1jXHw=="
+    },
+    {
+      "nome": "prosemirror-tables",
+      "versione": "1.8.5",
+      "licenza": "MIT",
+      "integrita": "sha512-V/0cDCsHKHe/tfWkeCmthNUcEp1IVO3p6vwN8XtwE9PZQLAZJigbw3QoraAdfJPir4NKJtNvOB8oYGKRl+t0Dw=="
+    },
+    {
+      "nome": "prosemirror-transform",
+      "versione": "1.12.4",
+      "licenza": "MIT",
+      "integrita": "sha512-2/WuPum3pn+O/Vi2vzpi8210ICUe2kIPXdLYjQ09Pv5DtT5bcKWMJhAKPBwvpPjpp5iOYUVwVEr0gOM1BY1Mgw=="
+    },
+    {
+      "nome": "prosemirror-view",
+      "versione": "1.42.9",
+      "licenza": "MIT",
+      "integrita": "sha512-bKbfzeKZOu2H2JQU2TaJmYu6EBcor3VnGIR4jR31cbEt1ztUnfUB6bKGV1+fJzOJdrVWR+tRU0208zM3oQx4wA=="
+    },
+    {
+      "nome": "rope-sequence",
+      "versione": "1.3.4",
+      "licenza": "MIT",
+      "integrita": "sha512-UT5EDe2cu2E/6O4igUr5PSFs23nvvukicWHx6GnOPlHAiiYbzNuCRQCuiUdHJQcqKalLKlrYJnjY0ySGsXNQXQ=="
+    },
+    {
+      "nome": "w3c-keyname",
+      "versione": "2.2.8",
+      "licenza": "MIT",
+      "integrita": "sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ=="
+    }
+  ]
+}

@@ -34,15 +34,15 @@
    La segmentazione e l'oracolo sono moduli fratelli, puri, e li prende da sé.
    ============================================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'));
-  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita);
-}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'));
+  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi);
+}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi) {
   'use strict';
 
   const CALLOUT = /^>\s*\[!([A-Za-zàèéìòù-]+)\]\s*(.*)$/;
   const QUASI_CALLOUT = /^>\s*\[!/;
   const RECINTO = /^(\s*)(`{3,}|~{3,})\s*(.*)$/;
-  const VOCE = /^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
+  const SPUNTA = /^\[([ xX])\](?:[ \t]+|$)/;
   const LINEA = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
   const OPACO_RIGA = /^(%%.*%%|<!--.*-->|\[\^[^\]\s]+\]:.*)\s*$/;
   const vuota = Segmenti.vuota;
@@ -55,6 +55,7 @@
   /* Token dell'oracolo che dicono la FORMA, non il contenuto: una riscrittura li può
      cambiare senza perdere niente (il bianco fra blocchi lo tengono i `sep`). */
   const FORMALI = new Set(['vuote', 'a-capo-semplice', 'spazi', 'nbsp', 'escape']);
+  const TOKEN_ELENCO = new Set(['elenco', 'elenco-annidato', 'compito']);
 
   /* ---------------------------------------------------------------------------
      1. I BLOCCHI: righe del sorgente, con il bianco esatto che li separa
@@ -67,7 +68,7 @@
   function iniziaBlocco(righe, i, dip) {
     const r = righe[i];
     return RECINTO.test(r) || r.trim() === '$$' || /^>/.test(r) || /^#{1,6}\s/.test(r) || LINEA.test(r) ||
-      VOCE.test(r) || OPACO_RIGA.test(r) || /^:::/.test(r) || !!figura(righe, i, dip) || !!tabellaGfm(righe, i, dip);
+      !!Elenchi.leggi(r) || OPACO_RIGA.test(r) || /^:::/.test(r) || !!figura(righe, i, dip) || !!tabellaGfm(righe, i, dip);
   }
   /** Dove si chiude un recinto aperto alla riga i: la riga che lo chiude, o l'ultima del testo. */
   function chiusa(righe, i, chiude) {
@@ -120,9 +121,11 @@
       else if (OPACO_RIGA.test(r)) tipo = 'opaco';
       else if (figura(righe, i, dip) && figura(righe, i, dip).fine <= limite) { a = figura(righe, i, dip).fine; tipo = 'figura'; }
       else if (tabellaGfm(righe, i, dip) && tabellaGfm(righe, i, dip).fine <= limite) { a = tabellaGfm(righe, i, dip).fine; tipo = 'tabellaGfm'; }
-      else if (VOCE.test(r)) {
-        while (a + 1 <= limite && (VOCE.test(righe[a + 1]) || /^\s+\S/.test(righe[a + 1]))) a++;
-        tipo = 'elenco';
+      else if (Elenchi.leggi(r)) {
+        while (a + 1 <= limite && (Elenchi.leggi(righe[a + 1]) || /^[ \t]+\S/.test(righe[a + 1]))) a++;
+        out.push(...blocchiElenco(righe, i, a));
+        i = a + 1;
+        continue;
       } else {
         while (a + 1 <= limite && !iniziaBlocco(righe, a + 1, dip)) a++;
         tipo = 'paragrafo';
@@ -155,24 +158,32 @@
     return -1;
   }
 
-  function inline(s, dip, marks) {
+  function inline(s, dip, marks, traccia, base = 0) {
     dip = dip || {}; marks = marks || [];
     const out = [];
     let buf = '';
     const svuota = () => { out.push(...testo(buf, marks)); buf = ''; };
+    const misura = (da, a, peso = a - da) => traccia(base + da, base + a, peso);
     for (let i = 0; i < s.length;) {
       const c = s[i], resto = s.slice(i);
       let m;
-      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<-]/.test(s[i + 1])) { buf += s[i + 1]; i += 2; continue; }
+      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<-]/.test(s[i + 1])) { if (traccia) misura(i + 1, i + 2); buf += s[i + 1]; i += 2; continue; }
       if (c === '`') {
         const n = /^`+/.exec(resto)[0].length, k = s.indexOf('`'.repeat(n), i + n);
         // Come in CommonMark: uno spazio per lato si toglie, se ci sono tutti e due (serve a scrivere `` `a` ``).
-        if (k > 0) { let c = s.slice(i + n, k); if (/^ [\s\S]*\S[\s\S]* $/.test(c)) c = c.slice(1, -1); svuota(); out.push(...testo(c, [...marks, { type: 'code' }])); i = k + n; continue; }
+        if (k > 0) {
+          let da = i + n, a = k;
+          if (/^ [\s\S]*\S[\s\S]* $/.test(s.slice(da, a))) { da++; a--; }
+          if (traccia) misura(da, a);
+          svuota(); out.push(...testo(s.slice(da, a), [...marks, { type: 'code' }])); i = k + n; continue;
+        }
       }
       if ((m = /^<!--[\s\S]*?-->/.exec(resto)) || (m = /^<https?:[^>\s]+>/.exec(resto)) || (m = /^\[\^[^\]\s]+\]/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: m[0] }, ...(marks.length ? { marks } : {}) }); i += m[0].length; continue;
       }
       if ((m = /^\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'zainoWiki', attrs: { destinazione: m[1], etichetta: m[2] || null } }); i += m[0].length; continue;
       }
       if (c === '[') {
@@ -181,32 +192,46 @@
           const dentro = s.slice(i + 1, k), ref = dip.leggiRimando ? dip.leggiRimando(url[1]) : null;
           svuota();
           const ev = ref && ref.tipo === 'ev' && /^==([\s\S]*)==$/.exec(dentro);
-          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url[1].slice(3) } }]));
-          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url[1], tipo: ref ? ref.tipo : 'altro' } }]));
+          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url[1].slice(3) } }], traccia, base + i + 3));
+          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url[1], tipo: ref ? ref.tipo : 'altro' } }], traccia, base + i + 1));
           i = k + 1 + url[0].length; continue;
         }
         /* Un link con un titolo o uno spazio nell'indirizzo (`[x](pdf:03 "titolo")`) la
            resa lo disegna, il codec non sa scriverlo: lo si conserva com'è, o riscritto
            diventerebbe testo con le parentesi. */
         const altro = k > 0 ? /^\([^)\n]*\)/.exec(s.slice(k + 1)) : null;
-        if (altro) { svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i, k + 1 + altro[0].length) }, ...(marks.length ? { marks } : {}) }); i = k + 1 + altro[0].length; continue; }
+        if (altro) { if (traccia) misura(i, k + 1 + altro[0].length, 1); svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i, k + 1 + altro[0].length) }, ...(marks.length ? { marks } : {}) }); i = k + 1 + altro[0].length; continue; }
       }
       if (c === '$' && s[i + 1] !== '$' && (m = /^\$([^$\n]*[^$\s\\])\$(?!\$)/.exec(resto))) {
+        if (traccia) misura(i, i + m[0].length, 1);
         svuota(); out.push({ type: 'inlineMath', attrs: { latex: m[1] } }); i += m[0].length; continue;
       }
       const doppio = resto.startsWith('**') ? '**' : resto.startsWith('~~') ? '~~' : resto.startsWith('__') ? '__' : null;
       if (doppio) {
         const k = chiusura(s, i + 2, doppio);
-        if (k > i + 2) { svuota(); out.push(...inline(s.slice(i + 2, k), dip, [...marks, { type: doppio === '~~' ? 'strike' : 'bold' }])); i = k + 2; continue; }
+        if (k > i + 2) { svuota(); out.push(...inline(s.slice(i + 2, k), dip, [...marks, { type: doppio === '~~' ? 'strike' : 'bold' }], traccia, base + i + 2)); i = k + 2; continue; }
       }
       if ((c === '*' || (c === '_' && !/\w/.test(s[i - 1] || ''))) && s[i + 1] && !/\s/.test(s[i + 1])) {
         const k = chiusura(s, i + 1, c);
-        if (k > i + 1) { svuota(); out.push(...inline(s.slice(i + 1, k), dip, [...marks, { type: 'italic' }])); i = k + 1; continue; }
+        if (k > i + 1) { svuota(); out.push(...inline(s.slice(i + 1, k), dip, [...marks, { type: 'italic' }], traccia, base + i + 1)); i = k + 1; continue; }
       }
+      if (traccia) misura(i, i + 1);
       buf += c; i++;
     }
     svuota();
     return out;
+  }
+
+  const FINE_RIGA_INLINE = /( {2,}|\\)$/;
+
+  /** Una colonna Markdown, espressa nella misura del contenuto ProseMirror. */
+  function posizioneInline(s, indice, dip, continua) {
+    let pos = 0;
+    inline(continua ? s.replace(FINE_RIGA_INLINE, '') : s, dip, [], (da, a, peso) => {
+      if (indice >= a) pos += peso;
+      else if (indice > da && peso === a - da) pos += indice - da;
+    });
+    return pos;
   }
 
   /** Righe piene di seguito → contenuto in linea, con l'a capo nella sua forma esatta. */
@@ -215,7 +240,7 @@
     righe.forEach((r, n) => {
       let corpo = r, forma = null;
       if (n < righe.length - 1) {
-        const m = /( {2,}|\\)$/.exec(r);
+        const m = FINE_RIGA_INLINE.exec(r);
         forma = m ? m[1] : '';
         if (m) corpo = r.slice(0, -m[1].length);
       }
@@ -228,29 +253,85 @@
   /* ---------------------------------------------------------------------------
      2b. DAL TESTO AL DOCUMENTO
      --------------------------------------------------------------------------- */
-  function elenco(righe, dip) {
-    const voci = righe.map(r => { const m = VOCE.exec(r); return m ? { rientro: m[1].length, segno: m[2], spunta: m[3], testo: m[4], riga: r } : { cont: r }; });
-    function livello(da, a) {
-      const base = voci[da].rientro, ordinato = /\d/.test(voci[da].segno), compiti = voci.slice(da, a).filter(v => v.rientro === base).every(v => v.spunta !== undefined);
-      const items = [];
-      for (let i = da; i < a;) {
-        const v = voci[i];
-        let j = i + 1;
-        while (j < a && (voci[j].cont !== undefined || voci[j].rientro > base)) j++;
-        const cont = [], figli = [];
-        let k = i + 1;
-        while (k < j && voci[k].cont !== undefined) { cont.push(voci[k].cont.trim()); k++; }
-        if (k < j) figli.push(livello(k, j));
-        const para = { type: 'paragraph', content: righeInline([v.testo, ...cont], dip) };
-        items.push(compiti ? { type: 'taskItem', attrs: { checked: /x/i.test(v.spunta || '') }, content: [para, ...figli] }
-          : { type: 'listItem', content: [para, ...figli] });
-        i = j;
-      }
-      if (compiti) return { type: 'taskList', attrs: { segno: voci[da].segno }, content: items };
-      if (ordinato) return { type: 'orderedList', attrs: { start: parseInt(voci[da].segno, 10), segno: voci[da].segno.slice(-1) }, content: items };
-      return { type: 'bulletList', attrs: { segno: voci[da].segno }, content: items };
+  function vociElenco(righe, da, a) {
+    const voci = [];
+    for (let i = da; i <= a; i++) {
+      const v = Elenchi.leggi(righe[i]);
+      if (!v) { voci.at(-1).continuazione.push(righe[i].trim()); continue; }
+      const spunta = v.tipo === 'ul' && SPUNTA.exec(v.testo);
+      voci.push({ ...v, riga: i, continuazione: [], spunta: spunta ? spunta[1] : null,
+        testo: spunta ? v.testo.slice(spunta[0].length) : v.testo });
     }
-    return livello(0, voci.length);
+    return voci;
+  }
+
+  const famigliaElenco = v => v.tipo === 'ol' ? 'ol' : (v.spunta === null ? 'ul-' : 'check-') + v.tipoSegno;
+
+  function blocchiElenco(righe, da, a) {
+    const voci = vociElenco(righe, da, a), livelli = Elenchi.livelli(voci);
+    const blocchi = [{ tipo: 'elenco', da, a }];
+    let famiglia = famigliaElenco(voci[0]);
+    for (const [i, v] of voci.entries()) {
+      if (livelli[i] !== 0) continue;
+      const nuova = famigliaElenco(v);
+      if (nuova === famiglia) continue;
+      blocchi.at(-1).a = v.riga - 1;
+      blocchi.push({ tipo: 'elenco', da: v.riga, a });
+      famiglia = nuova;
+    }
+    return blocchi;
+  }
+
+  function elenco(righe, dip, paragrafi) {
+    const voci = vociElenco(righe, 0, righe.length - 1), livelli = Elenchi.livelli(voci);
+    let i = 0;
+    function liste(profondita) {
+      const out = [];
+      let lista, famiglia;
+      while (livelli[i] === profondita) {
+        const v = voci[i++], nuova = famigliaElenco(v), compito = v.spunta !== null;
+        if (famiglia !== nuova) {
+          lista = v.tipo === 'ol'
+            ? { type: 'orderedList', attrs: { start: v.numero, segno: v.segno.slice(-1) }, content: [] }
+            : { type: compito ? 'taskList' : 'bulletList', attrs: { segno: v.segno }, content: [] };
+          out.push(lista);
+          famiglia = nuova;
+        }
+        const para = { type: 'paragraph', content: righeInline([v.testo, ...v.continuazione], dip) };
+        if (paragrafi) paragrafi.push({ voce: v, nodo: para });
+        const content = [para, ...(livelli[i] > profondita ? liste(profondita + 1) : [])];
+        lista.content.push(compito ? { type: 'taskItem', attrs: { checked: /x/i.test(v.spunta) }, content } : { type: 'listItem', content });
+      }
+      return out;
+    }
+    return liste(0)[0];
+  }
+
+  /** Posizione nel nodo elenco, anche in una voce figlia o in una sua continuazione. */
+  function posizioneElenco(righe, riga, ch, dip) {
+    if (!Elenchi.leggi(righe[0])) return null;
+    const paragrafi = [], lista = elenco(righe, dip, paragrafi);
+    const scelto = paragrafi.find(({ voce }) => voce.riga <= riga && riga <= voce.riga + voce.continuazione.length);
+    if (!scelto) return null;
+    let pos = 0;
+    function cerca(n) {
+      if (n === scelto.nodo) return true;
+      if (n.type === 'text' || FOGLIE.has(n.type)) { pos += dimensione(n); return false; }
+      pos++;
+      for (const figlio of n.content || []) if (cerca(figlio)) return true;
+      pos++;
+      return false;
+    }
+    if (!cerca(lista)) return null;
+    const { voce } = scelto, righeVoce = [voce.testo, ...voce.continuazione];
+    const ultima = riga - voce.riga, linea = righe[riga];
+    const prefisso = linea.length - (ultima ? linea.trimStart().length : voce.testo.length);
+    pos++;
+    for (let i = 0; i <= ultima; i++) {
+      const corrente = i === ultima, corpo = righeVoce[i];
+      pos += posizioneInline(corpo, corrente ? ch - prefisso : corpo.length, dip, i < righeVoce.length - 1) + (corrente ? 0 : 1);
+    }
+    return pos;
   }
 
   /* Una tabella diventa un nodo vero, con le celle scrivibili. Il testo di ogni cella
@@ -313,8 +394,13 @@
    *
    * @param {string} md   il corpo, senza frontmatter
    * @param {object} dip  vedi la testata
-   * @param {{fragili?:boolean}} [opt]  fragili:false salta il controllo dei blocchi
-   *        che il serializer non saprebbe riscrivere (lo usa la verifica, che rilegge)
+   * @param {{fragili?:boolean, prefisso?:string}} [opt]  fragili:false salta il controllo
+   *        dei blocchi che il serializer non saprebbe riscrivere (lo usa la verifica, che
+   *        rilegge); prefisso: davanti all'identità di ogni blocco. ⚠️ Chi rilegge lo
+   *        stesso appunto più volte nella stessa sessione (l'editor dell'app, dopo un
+   *        inserimento fatto da fuori) dà un prefisso diverso a ogni lettura: senza,
+   *        due letture darebbero «s3» a due blocchi diversi, e l'annulla che riporta un
+   *        blocco della lettura di prima troverebbe il sorgente sbagliato.
    * @returns {{doc, originali:Map, coda:string, sorgente:string, mappa:Array, fragili:Array}}
    *   originali: per ogni `sid` il sorgente del blocco e la sua forma di quando è stato
    *   letto; coda: il bianco in fondo; mappa: vedi la sezione 3; fragili: i blocchi
@@ -340,7 +426,7 @@
           const persi = perditeRiscrivendo(src, json, dip);
           if (persi.length) { fragili.push({ riga: base + b.da, tipo: json.type, persi }); json = { type: 'zainoOpaco', attrs: { sorgente: src } }; }
         }
-        const sid = 's' + (++n);
+        const sid = (opt.prefisso || '') + 's' + (++n);
         json.attrs = { ...(json.attrs || {}), sid, sep: testo.slice(fine, da) };
         originali.set(sid, { sorgente: src, forma: firma(json), primo: k === 0, precedente: prima });
         prima = sid;
@@ -409,18 +495,33 @@
     chiudiDa(0);
     return out;
   }
+  /* ⚠️ Gli a capo in testa e in fondo a un paragrafo (Invio con le maiuscole, o un Invio per
+     uscire da un riquadro) il Markdown non li sa scrivere: rileggendo spariscono. Sono bianco, non
+     contenuto: si tolgono scrivendo, e la verifica li tratta come forma (`contenuto`). Prima un
+     solo a capo in fondo a un riquadro rendeva l'appunto non salvabile. */
+  function senzaACapiAiBordi(content) {
+    const c = (content || []).slice();
+    while (c.length && c[0].type === 'hardBreak') c.shift();
+    while (c.length && c[c.length - 1].type === 'hardBreak') c.pop();
+    return c;
+  }
+  /* In una voce d'elenco una riga vuota chiuderebbe l'elenco (il dialetto non ha paragrafi di
+     continuazione dopo una riga vuota): due a capo di fila si scrivono come uno. */
+  function unACapo(content) {
+    return (content || []).filter((x, i, c) => !(x.type === 'hardBreak' && c[i - 1] && c[i - 1].type === 'hardBreak'));
+  }
   function prefissa(testo, prefisso, seguito) {
     return testo.split('\n').map((r, i) => (i ? seguito : prefisso) + r).join('\n');
   }
   function scriviElenco(n, ctx) {
     return (n.content || []).map((item, i) => {
       let segno;
-      if (n.type === 'orderedList') segno = ((n.attrs && n.attrs.start) || 1) + i + ((n.attrs && n.attrs.segno) || '.');
+      if (n.type === 'orderedList') segno = (n.attrs?.start ?? 1) + i + (n.attrs?.segno || '.');
       else segno = (n.attrs && n.attrs.segno) || '-';
       const spunta = n.type === 'taskList' ? (item.attrs && item.attrs.checked ? '[x] ' : '[ ] ') : '';
       const rientro = ' '.repeat(segno.length + 1);
       const [primo, ...altri] = item.content || [];
-      let s = segno + ' ' + spunta + prefissa(primo ? scriviInline(primo.content) : '', '', rientro);
+      let s = segno + ' ' + spunta + prefissa(primo ? scriviInline(unACapo(senzaACapiAiBordi(primo.content))) : '', '', rientro);
       for (const f of altri) s += '\n' + prefissa(scriviBlocco(f, ctx), rientro, rientro);
       return s;
     }).join('\n');
@@ -482,8 +583,8 @@
   /* `percorso` e `riga` servono alla mappa: dove finisce il blocco nel testo scritto. */
   function scriviBlocco(n, ctx, percorso, riga) {
     switch (n.type) {
-      case 'paragraph': return scriviInline(n.content);
-      case 'heading': return '#'.repeat(n.attrs.level) + ' ' + scriviInline(n.content);
+      case 'paragraph': return scriviInline(senzaACapiAiBordi(n.content));
+      case 'heading': return '#'.repeat(n.attrs.level) + ' ' + scriviInline(senzaACapiAiBordi(n.content));
       case 'zainoCallout': {
         const testa = '> [!' + n.attrs.tipo + ']' + (n.attrs.titolo ? ' ' + n.attrs.titolo : '');
         const corpo = scriviFigli(n.content, ctx, percorso, (riga || 0) + 1);
@@ -521,6 +622,9 @@
          uno (o si incollerebbe alla riga di prima); un blocco portato in cima lo lascia. */
       let sep = sid && !doppione && n.attrs.sep != null ? n.attrs.sep : (i ? '\n\n' : '');
       if (i && !sep.includes('\n')) sep = '\n\n';
+      const precedente = figli[i - 1];
+      if (/List$/.test(n.type) && precedente?.type === n.type &&
+          (precedente.attrs?.segno === '+') === (n.attrs?.segno === '+') && aCapo(sep) < 2) sep = '\n\n';
       if (!i && orig && !orig.primo) sep = '';
       const intatto = !!orig && orig.forma === firma(n);
       out += sep; riga += aCapo(sep);
@@ -619,9 +723,14 @@
     let fresco;
     try { fresco = scriviBlocco(json, { originali: new Map(), visti: new Set(), dip, intatti: 0, riscritti: 0, intattiSid: new Set(), spostati: new Set(), avvisi: [], righe: {} }); }
     catch (e) { return [{ tipo: 'errore', testo: e.message }]; }
-    const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi.filter(t => !FORMALI.has(t.tipo)).map(t => t.tipo + ': ' + t.testo);
     // Anche senza token persi: riletto, il blocco riscritto deve essere lo stesso blocco.
     const riletto = JSON.stringify(blocchiPieni(leggi(fresco, dip, { fragili: false }).doc.content)), letto = JSON.stringify(blocchiPieni([json]));
+    // Un rientro superfluo in un elenco è solo forma se tutte le righe e i livelli coincidono.
+    const soloRientri = /List$/.test(json.type) && riletto === letto &&
+      src.replace(/^[ \t]+/gm, '') === fresco.replace(/^[ \t]+/gm, '');
+    const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi
+      .filter(t => !FORMALI.has(t.tipo) && !(soloRientri && TOKEN_ELENCO.has(t.tipo)))
+      .map(t => t.tipo + ': ' + t.testo);
     if (riletto !== letto) persi.push('rilettura: ' + JSON.stringify(fresco).slice(0, 120));
     return persi;
   }
@@ -630,10 +739,25 @@
      tabella a barre che diventa zaino-tabella è la stessa tabella; gli allineamenti
      stanno in `aligns`), i testi vicini con gli stessi segni e i paragrafi vuoti (sono
      bianco) non dicono niente di perso. */
+  /* Per la verifica un paragrafo con due a capo di fila è DUE paragrafi: nel file la riga vuota
+     li divide, ed è lo stesso stacco a schermo. Gli a capo ai bordi sono forma. */
+  function paragrafiVeri(n) {
+    if (!n || n.type !== 'paragraph' || !(n.content || []).some(x => x.type === 'hardBreak')) return [n];
+    const out = [], c = senzaACapiAiBordi(n.content);
+    let cur = [];
+    for (let i = 0; i < c.length; i++) {
+      if (c[i].type === 'hardBreak' && c[i + 1] && c[i + 1].type === 'hardBreak') {
+        while (c[i + 1] && c[i + 1].type === 'hardBreak') i++;
+        out.push({ ...n, content: cur }); cur = [];
+      } else cur.push(c[i]);
+    }
+    out.push({ ...n, content: cur });
+    return out.map(p => (p.content.length ? p : { ...p, content: undefined }));
+  }
   function contenuto(n) {
     if (Array.isArray(n)) {
       const out = [];
-      for (const x of n.map(contenuto)) {
+      for (const x of n.flatMap(paragrafiVeri).map(contenuto)) {
         if (x.type === 'paragraph' && !(x.content || []).length && out.length) continue;
         const prima = out[out.length - 1];
         if (prima && prima.type === 'text' && x.type === 'text' && JSON.stringify(prima.marks || []) === JSON.stringify(x.marks || [])) prima.text += x.text;
@@ -642,6 +766,7 @@
       return out;
     }
     const o = { ...n };
+    if (/^(listItem|taskItem)$/.test(o.type) && o.content && o.content[0] && o.content[0].type === 'paragraph') o.content = [{ ...o.content[0], content: unACapo(o.content[0].content) }, ...o.content.slice(1)];
     if (o.attrs) {
       const a = {};
       for (const [k, v] of Object.entries(o.attrs)) if (!['sid', 'sep', 'forma', 'allineamenti', 'formato'].includes(k) && v != null) a[k] = v;
@@ -677,12 +802,13 @@
     const n = Math.max(scritti.length, riletti.length);
     for (let i = 0; i < n; i++) {
       const a = scritti[i] ? JSON.stringify(scritti[i]) : '(nessun blocco)', b = riletti[i] ? JSON.stringify(riletti[i]) : '(nessun blocco)';
-      if (a !== b) { problemi.push({ tipo: 'rilettura', dettaglio: 'blocco ' + (i + 1) + ': nel documento ' + a.slice(0, 160) + ', riletto ' + b.slice(0, 160) }); break; }
+      // `blocco`: il blocco del documento, perché chi lo dice all'utente possa nominarlo a parole.
+      if (a !== b) { problemi.push({ tipo: 'rilettura', blocco: scritti[i] || riletti[i], dettaglio: 'blocco ' + (i + 1) + ': nel documento ' + a.slice(0, 160) + ', riletto ' + b.slice(0, 160) }); break; }
     }
     const fonti = [...stato.originali].filter(([sid]) => !uscita.intattiSid.has(sid) || (uscita.spostati && uscita.spostati.has(sid))).map(([, o]) => o.sorgente);
     const spiegato = t => String(t.testo).split('\n').some(r => r.trim() && fonti.some(s => s.includes(r)));
     for (const t of Parita.confronta(stato.sorgente, uscita.testo, { leggiRimando: dip.leggiRimando }).persi) {
-      if (!FORMALI.has(t.tipo) && !spiegato(t)) problemi.push({ tipo: 'token', dettaglio: t.tipo + ' alla riga ' + t.riga + ': ' + JSON.stringify(t.testo) });
+      if (!FORMALI.has(t.tipo) && !spiegato(t)) problemi.push({ tipo: 'token', token: t, dettaglio: t.tipo + ' alla riga ' + t.riga + ': ' + JSON.stringify(t.testo) });
     }
     return { ok: !problemi.length, problemi };
   }
@@ -692,5 +818,5 @@
     return { ...uscita, ...verifica(doc, stato, uscita, dip, opt) };
   }
 
-  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
+  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, posizioneInline, posizioneElenco, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
 }));

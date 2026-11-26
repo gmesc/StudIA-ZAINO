@@ -59,11 +59,24 @@ async function misure(){return c.val(`(()=>{const p=document.querySelector('#not
   await c.val(`noteFlushStato(NOTES);closeEditor(NOTES);notesReload();noteOpen(${q(file)},NOTES);AppuntiA4.scegli(NOTES,'a4')`);await wait(pronto);
   A.deepEqual(await c.val("AppuntiFigure.leggi(NOTES.mde.value().split('\\n'),0).style.a4"),coordinate);
   // Le due viste sono indipendenti per banco.
-  secondo=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Secondo foglio A4'},'Solo il secondo documento.');notesReload();bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(n.file,noteStati()[1]);return n.file;})()`);
+  secondo=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Secondo foglio A4'},${q(['Solo il secondo documento.','','1. uno','   1. uno uno','      1. uno uno uno','2. due','3. tre','4. quattro','5. cinque','6. sei','7. sette','8. otto','9. nove','10. dieci','11. undici'].join('\n'))});notesReload();bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(n.file,noteStati()[1]);return n.file;})()`);
   A.equal(await c.val('AppuntiA4.attiva(noteStati()[1])'),false);A.equal(await c.val('AppuntiA4.attiva(NOTES)'),true);
   await c.val("AppuntiA4.scegli(noteStati()[1],'a4')");await wait("document.querySelector('#noteHost2 .note-a4-paper')&&document.querySelector('#noteHost2 .note-a4').getAttribute('aria-busy')!=='true'");
   A.equal(await c.val("document.querySelector('#noteHost2 .note-a4-nav input').max"),'1');A.equal(await c.val("document.querySelector('#noteHost .note-a4-nav input').max"),prima.numero);
   A(await c.val("document.querySelector('#noteHost2 .note-a4-paper').textContent.includes('Solo il secondo documento.')"));
+  /* Un elenco a più livelli sul foglio (18 novembre 2026: uscivano tutti allo stesso livello, e dalla
+     decima voce l'«1» del numero era tagliato dal bordo del foglio). I livelli sono elenchi dentro le
+     voci; il numero più largo, «11. » nel font della voce, sta nel rientro dell'elenco. */
+  const elenco=await c.val(`(()=>{const f=document.querySelector('#noteHost2 .note-a4-flow'),ol=f.querySelector('ol'),ultima=[...ol.children].pop(),s=document.createElement('span');
+   /* Il numero di un elenco Chrome lo disegna a cifre di larghezza fissa (::marker ha tabular-nums):
+      misurato con le cifre normali, l'«1» stretto faceva sembrare che «11.» ci stesse. */
+   s.textContent='11. ';s.style.whiteSpace='pre';s.style.fontVariantNumeric='tabular-nums';ultima.append(s);const numero=s.getBoundingClientRect().width;s.remove();
+   /* Tutte e due le misure sullo schermo: il foglio è disegnato in scala, e il rientro in px di CSS
+      contro un numero misurato a schermo darebbe un verde falso (misurato: 22,4 contro 11,6). */
+   return {livelli:f.querySelectorAll('li > ol').length,primoLivello:ol.children.length,rientro:ultima.getBoundingClientRect().left-ol.getBoundingClientRect().left,numero};})()`);
+  A.equal(elenco.livelli,2,'sul foglio A4 i sottolivelli sono elenchi dentro la voce: '+JSON.stringify(elenco));
+  A.equal(elenco.primoLivello,11,'e il primo livello conta le sue undici voci: '+JSON.stringify(elenco));
+  A(elenco.rientro>=elenco.numero,'il numero a due cifre sta nel rientro, il foglio non lo taglia: '+JSON.stringify(elenco));
   // Clic sul testo A4 non apre riquadri. Doppio clic torna alla Scrittura.
   const punto=await c.clicca('#noteHost2 .note-a4-flow p');A.equal(await c.val("document.querySelectorAll('#noteHost2 .mdb-edit').length"),0);
   for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,button:'left',clickCount:2,...punto});

@@ -243,7 +243,8 @@ function createWindow() {
   require('./lib/presentazioni-ipc').installa({win,shell,appDir:path.join(__dirname,'App'),vaultDir,leggiFonte:risolviCitazione,cestina:p=>shell.trashItem(p),dialog,BrowserWindow,screen:require('electron').screen,net:require('electron').net,app,nativeImage:require('electron').nativeImage});
   win.loadFile(appFile);
 }
-app.whenReady().then(() => { createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
+// Il menu di serie del Mac darebbe ⌘H a «Hide», e negli appunti ⌘H non arriverebbe mai.
+app.whenReady().then(() => { require('./lib/menu-app').installa({ mac: process.platform === 'darwin', app, Menu: require('electron').Menu }); createWindow(); app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 
 // ---- lettura ad alta voce con la sintesi di sistema (macOS `say`) ----

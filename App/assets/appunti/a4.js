@@ -77,6 +77,8 @@
   c.timer=setTimeout(()=>{c.pronto=prepara(s).then(layout=>{if(c.giro!==giro)return;c.layout=layout;mostra(c);c.box.removeAttribute('aria-busy');const selezione=c.riseleziona;c.riseleziona=null;if(selezione&&document.activeElement===selezione.maniglia){const img=c.paper.querySelector('.mdb[data-da="'+selezione.da+'"] .note-visual img');if(img){const box=AppuntiFigureUI.posiziona(img);if(selezione.angolo)box.querySelector('[data-ridimensiona="'+selezione.angolo+'"]')?.focus({preventScroll:true});}}}).catch(e=>{if(c.giro!==giro)return;c.box.removeAttribute('aria-busy');toast('Impaginazione A4: '+e.message,false);});},40);
  }
  function riseleziona(s,da,maniglia,angolo){const c=stati.get(s);if(c)c.riseleziona={da,maniglia,angolo};}
+ // Quando il foglio ha finito di ridisegnarsi: il menu della figura ritrova lì la figura appena scritta.
+ function pronta(s){const c=stati.get(s);return new Promise(ok=>{const guarda=()=>{if(!c||!c.box.hasAttribute('aria-busy'))ok();else setTimeout(guarda,30);};guarda();});}
  async function risorse(el){
   // L'area di misura è fuori schermo: immagini lazy non inizierebbero mai il
   // caricamento e decode() resterebbe in attesa. Anche le copie PDF sono eager.
@@ -147,19 +149,31 @@
   root.querySelectorAll('a[href^="#"]').forEach(a=>a.removeAttribute('href'));
   root.querySelectorAll('[id],[contenteditable],[tabindex]').forEach(e=>{e.removeAttribute('id');e.removeAttribute('contenteditable');e.removeAttribute('tabindex');});
  }
- async function annota(s,c,scena){
+ /* Annota sul foglio. La tela è l'intera area del testo della pagina; con «Applica» la figura si
+    stringe ai segni (AppuntiAnnotazioni.ritaglia) e prende il loro posto sulla pagina. «Modifica»
+    riapre un disegno sulla tela intera, coi segni al loro posto (`allarga`), se la figura ha ancora
+    la misura con cui è nata: una figura ridimensionata si modifica nel suo riquadro, come prima.
+    `alChiudere`: chi ha aperto Annota da un'altra vista (la Scrittura visuale) ci torna. */
+ async function annota(s,c,scena,alChiudere){
   mdbChiudi(true,s);const state=stati.get(s),cm=s.mde.codemirror,originale=cm.getValue(),versione=s.versione,file=s.cur?.file;
   function verifica(){if(cm.getValue()!==originale||s.versione!==versione||s.cur?.file!==file)throw Error('L’appunto è cambiato. Riapri il disegno.');}
   const layout=await prepara(s);verifica();
-  const fig=c&&layout.figure.find(f=>f.v.da===c.v.da),indice=fig?fig.pos.pagina-1:state.pagina,pos=fig?{...fig.pos}:{pagina:indice+1,x:0,y:0,larghezza:170};
+  const fig=c&&layout.figure.find(f=>f.v.da===c.v.da),indice=fig?fig.pos.pagina-1:state.pagina;let pos=fig?{...fig.pos}:{pagina:indice+1,x:0,y:0,larghezza:170};
+  if(scena&&fig&&Math.abs(fig.pos.larghezza*MM/scena.larghezza-1)<.01){scena=AppuntiAnnotazioni.allarga(scena,W,H,fig.pos.x*MM,fig.pos.y*MM);pos={pagina:indice+1,x:0,y:0,larghezza:170};}
   scena=scena||AppuntiAnnotazioni.valida({versione:1,larghezza:W,altezza:H,segni:[]});
-  AppuntiAnnotaUI.apri({s,scena,verifica,impaginazione:{monta(frame,foglio){
+  const tela=scena;
+  AppuntiAnnotaUI.apri({s,scena,verifica,alChiudere,impaginazione:{monta(frame,foglio){
    frame.dataset.a4='';const stage=E('div','note-a4-stage'),p=layout.foglio(indice),area=p.querySelector('.note-a4-content');
    if(c)p.querySelector('.note-a4-figure[data-da="'+c.v.da+'"]')?.remove();
    posiziona(foglio,pos);area.append(foglio);stage.append(p);frame.replaceChildren(stage);
    const resize=new ResizeObserver(()=>{const scala=state.zoomModo==='fit'?Math.max(.1,Math.min(1,(frame.clientWidth-32)/PASSO)):state.zoomLivello;stage.style.width=PASSO*scala+'px';stage.style.height=297*MM*scala+'px';p.style.transform='scale('+scala+')';});resize.observe(frame);return ()=>resize.disconnect();
-  }},conferma(src){
-   verifica();const v=c?{...c.v,src,style:{...c.v.style,a4:pos}}:{src,caption:'Disegno',percento:100,style:{align:'left',layer:'front',x:0,y:0,a4:pos}};
+  }},conferma(src,ritaglio){
+   verifica();
+   // Dalla tela al foglio: millimetri per unità della tela, poi il riquadro dei segni.
+   const k=pos.larghezza/tela.larghezza,arrotonda=n=>Math.round(n*10000)/10000;
+   const a4=ritaglio?{pagina:pos.pagina,x:arrotonda(pos.x+ritaglio.x*k),y:arrotonda(pos.y+ritaglio.y*k),larghezza:arrotonda(ritaglio.larghezza*k)}:pos;
+   const dove={x:Math.max(-100,Math.min(100,a4.x/1.7)),y:a4.y*MM/16},percento=Math.max(10,Math.min(100,Math.round(a4.larghezza/1.7)));
+   const v=c?{...c.v,src,percento,style:{...c.v.style,...(c.v.style.layer==='inline'?{}:dove),a4}}:{src,caption:'Disegno',percento,style:{align:'left',layer:'front',...dove,a4}};
    cm.changeGeneration(true);if(c)cm.replaceRange(AppuntiFigure.scrivi(v),{line:c.v.da,ch:0},{line:c.v.fine,ch:cm.getLine(c.v.fine).length},'+disegno');else cm.replaceRange(AppuntiFigure.scrivi(v)+'\n',{line:0,ch:0},undefined,'+disegno');noteAnteprimaRidisegna(s);
   }});
  }
@@ -188,6 +202,6 @@
  }
  function posizione(c){const f=figura(c);return f?{...f.pos}:null;}
  function pagine(s){return stati.get(s)?.layout?.totale||1;}
- window.AppuntiA4={installa,scegli,attiva,aggiorna,prepara,documento,stampa,geometria,muovi,riseleziona,regolaFigura,annota,pagina,posizione,pagine};
+ window.AppuntiA4={installa,scegli,attiva,aggiorna,prepara,documento,stampa,geometria,muovi,riseleziona,pronta,regolaFigura,annota,pagina,posizione,pagine};
  noteStati().filter(s=>s.mde).forEach(installa);
 }());

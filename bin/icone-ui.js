@@ -6,6 +6,9 @@ const lucide=Object.fromEntries(names.map(n=>[n,fs.readFileSync(path.join(dir,'i
 const locali={};
 locali['circle']='<circle cx="12" cy="12" r="9"/>';
 locali['laser-pointer']='<path d="m4 20 9-9m-7 8-1-1M14 4V2m4 4 2-2m0 6h2"/><circle cx="14" cy="10" r="2"/>';
+locali['figura-fra-paragrafi']="<path d=\"M3 4h18M3 20h18\"/><rect x=\"7\" y=\"8\" width=\"10\" height=\"8\" rx=\"1\"/>";
+locali['figura-davanti']="<path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/><rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\"/>";
+locali['figura-dietro']="<rect x=\"8\" y=\"7\" width=\"8\" height=\"11\" rx=\"1\" fill=\"currentColor\" fill-opacity=\".25\" stroke=\"none\"/><path d=\"M3 5h18M3 10h18M3 15h18M3 20h18\"/>";
 locali['mouse-pointer-2']='<path d="m5 3 14 9-7 1-3 7Z"/>';
 locali['pencil-draw']="<path d=\"m15 3 5 5-8 8-5 1 1-5z\"/><path d=\"m13 5 5 5\"/><path d=\"M3 21c3-5 6 3 9-1s5 3 9-1\"/>";
 // La bacchetta di «Sistema la slide» (PRESENTA, tessera del LAYOUT e menu «…» della miniatura): disegnata a mano, era un SVG dentro editor.js.

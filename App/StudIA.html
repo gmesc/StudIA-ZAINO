@@ -511,6 +511,9 @@
      mappa, appunti e chi verrà dopo. */
   .tbdirty, .mtoolbar .mdirty, :is(#noteHost,.note-host) .editor-toolbar .notectl .dirty{
     color:var(--yellow-strong); font-size:14px; line-height:1; }
+  /* Negli appunti si riserva l'ingombro del segno perché la prima modifica non allunghi la barra. */
+  :is(#noteHost,.note-host) .editor-toolbar .notectl .dirty[hidden]{
+    display:inline-block!important; visibility:hidden; }
   /* Tendine e campi di ricerca in barra: alti quanto i bottoni, o la riga si
      sfalsa. Erano tre altezze diverse scritte in tre punti (`--tb-h` nella
      mappa, `--ctl-h - 16px` in album e parole chiave). */
@@ -1466,9 +1469,9 @@
   :is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side{ background:var(--panel); color:var(--ink); }
   /* Il reset globale azzera il rientro nativo: senza spazio i marcatori esterni
      finiscono tagliati dal riquadro, anche quando il testo va a capo. */
-  :is(#noteHost,.note-host) :is(.editor-preview,.editor-preview-side) :is(ul,ol), table.guida .g-out :is(ul,ol){ padding-inline-start:2em; margin-block:.6em; }
+  :is(#noteHost,.note-host) :is(.editor-preview,.editor-preview-side,.zv-doc) :is(ul,ol), table.guida .g-out :is(ul,ol){ padding-inline-start:2em; margin-block:.6em; }
   /* I riquadri hanno già marcatori propri, disegnati dentro il testo. */
-  :is(#noteHost,.note-host) :is(.editor-preview,.editor-preview-side) .uc-body :is(ul,ol), table.guida .g-out .uc-body :is(ul,ol){ padding-inline-start:0; }
+  :is(#noteHost,.note-host) :is(.editor-preview,.editor-preview-side,.zv-doc) .uc-body :is(ul,ol), table.guida .g-out .uc-body :is(ul,ol){ padding-inline-start:0; }
   .noteempty{ padding:1.4rem 1rem; color:var(--muted); font-size:13px; line-height:1.6; }
   /* blocco "I miei appunti" iniettato nel capitolo dal reader */
   .myotes{ margin:2rem 0; padding:1rem 1.1rem; background:color-mix(in srgb, var(--yellow) 9%, var(--panel)); }
@@ -1701,26 +1704,27 @@
     --par:1.05rem;
   }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-1,
-  :is(#noteHost,.note-host) .editor-preview h1, :is(#noteHost,.note-host) .editor-preview-side h1{ font-size:var(--tit-1); }
+  :is(#noteHost,.note-host) .editor-preview h1, :is(#noteHost,.note-host) .editor-preview-side h1, .note-visuale .zv-doc h1{ font-size:var(--tit-1); }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-2,
-  :is(#noteHost,.note-host) .editor-preview h2, :is(#noteHost,.note-host) .editor-preview-side h2{ font-size:var(--tit-2); }
+  :is(#noteHost,.note-host) .editor-preview h2, :is(#noteHost,.note-host) .editor-preview-side h2, .note-visuale .zv-doc h2{ font-size:var(--tit-2); }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-3,
-  :is(#noteHost,.note-host) .editor-preview h3, :is(#noteHost,.note-host) .editor-preview-side h3{ font-size:var(--tit-3); }
+  :is(#noteHost,.note-host) .editor-preview h3, :is(#noteHost,.note-host) .editor-preview-side h3, .note-visuale .zv-doc h3{ font-size:var(--tit-3); }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-4,
-  :is(#noteHost,.note-host) .editor-preview h4, :is(#noteHost,.note-host) .editor-preview-side h4{ font-size:var(--tit-4); }
+  :is(#noteHost,.note-host) .editor-preview h4, :is(#noteHost,.note-host) .editor-preview-side h4, .note-visuale .zv-doc h4{ font-size:var(--tit-4); }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-5,
-  :is(#noteHost,.note-host) .editor-preview h5, :is(#noteHost,.note-host) .editor-preview-side h5{ font-size:var(--tit-5); }
+  :is(#noteHost,.note-host) .editor-preview h5, :is(#noteHost,.note-host) .editor-preview-side h5, .note-visuale .zv-doc h5{ font-size:var(--tit-5); }
   :is(#noteHost,.note-host) .cm-s-easymde .cm-header-6,
-  :is(#noteHost,.note-host) .editor-preview h6, :is(#noteHost,.note-host) .editor-preview-side h6{ font-size:var(--tit-6); }
+  :is(#noteHost,.note-host) .editor-preview h6, :is(#noteHost,.note-host) .editor-preview-side h6, .note-visuale .zv-doc h6{ font-size:var(--tit-6); }
   /* Il resto del vestito, uguale da tutte e due le parti: il maiuscolo e la
      spaziatura negativa dell'h1 di pagina qui non c'entrano — questo è il
      titolo di un appunto, non l'intestazione dell'app. */
   :is(#noteHost,.note-host) .editor-preview :is(h1,h2,h3,h4,h5,h6),
-  :is(#noteHost,.note-host) .editor-preview-side :is(h1,h2,h3,h4,h5,h6){
+  :is(#noteHost,.note-host) .editor-preview-side :is(h1,h2,h3,h4,h5,h6),
+  .note-visuale .zv-doc :is(h1,h2,h3,h4,h5,h6){
     font-weight:700; line-height:1.2; letter-spacing:0; text-transform:none;
     margin:.6em 0 .4em; color:var(--ink);
   }
-  :is(#noteHost,.note-host) .editor-preview h6, :is(#noteHost,.note-host) .editor-preview-side h6{ color:var(--muted); }
+  :is(#noteHost,.note-host) .editor-preview h6, :is(#noteHost,.note-host) .editor-preview-side h6, .note-visuale .zv-doc h6{ color:var(--muted); }
 
   /* ===== Gli stessi titoli, ma DENTRO qualcos'altro =====
      Un appunto reso dentro un callout, nel pannello «I miei appunti» o in una
@@ -1754,14 +1758,14 @@
      ⚠️ La citazione porta un filo SOTTILE e nessun fondo: con un bordo spesso e
      un fondo colorato sarebbe un riquadro, e i riquadri qui vogliono dire
      un'altra cosa. */
-  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .uc-body,
+  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .note-visuale .zv-doc, .uc-body,
       .myotes .nt-body, table.guida .g-out, #stampaFoglio .st-corpo) blockquote{
     margin:.7rem 0; padding:.1rem 0 .1rem .8rem; border-left:2px solid var(--line);
     color:var(--ink); font-style:normal;
   }
-  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .uc-body,
+  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .note-visuale .zv-doc, .uc-body,
       .myotes .nt-body, table.guida .g-out, #stampaFoglio .st-corpo) blockquote>*:first-child{ margin-top:0; }
-  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .uc-body,
+  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .note-visuale .zv-doc, .uc-body,
       .myotes .nt-body, table.guida .g-out, #stampaFoglio .st-corpo) blockquote>*:last-child{ margin-bottom:0; }
   /* Il codice non si manda a capo da sé: una riga spezzata dove capita è una
      riga che dice un'altra cosa. Scorre nel suo riquadro, e il resto della
@@ -1796,7 +1800,7 @@
      Con il margine da un lato solo non c'è collasso da governare né primo da
      eccettuare, e l'aria in fondo all'ultimo la toglie già chi ha un fondo da
      difendere (`.uc-body>*:last-child`). */
-  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .uc-body,
+  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .note-visuale .zv-doc, .uc-body,
       .myotes .nt-body, table.guida .g-out, #stampaFoglio .st-corpo) p{ margin:0 0 var(--par); }
   /* La riga di bianco: un paragrafo vuoto alto UNA RIGA di testo. `lh` è
      l'unità che vale l'interlinea corrente, quindi il bianco è alto come la
@@ -1808,7 +1812,7 @@
      ogni Invio in più varrebbe una riga E MEZZA invece di una. Con la stessa
      specificità vince chi viene dopo. Misurato guardando lo scatto: i bianchi
      erano il doppio di quello che dicevano le prove. */
-  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .uc-body,
+  :is(:is(#noteHost,.note-host) .editor-preview, :is(#noteHost,.note-host) .editor-preview-side, .note-visuale .zv-doc, .uc-body,
       .myotes .nt-body, table.guida .g-out, #stampaFoglio .st-corpo) p.md-vuota{
     margin:0; min-height:1.5em; min-height:1lh;
   }
@@ -7493,7 +7497,7 @@ function albumInserisci(v, dove, punto, x, y, destinazione){
     fatto=!!nodo;
   } else {
     testo=albumMarkdown(v);
-    fatto=noteScriviAlCursore(testo, destinazione);
+    fatto=noteScriviAlCursore(testo, destinazione, {punto:punto});
     if(fatto) toast('Messa nell’appunto', true);
   }
   if(!fatto) return false;
@@ -7527,11 +7531,19 @@ function noteBersaglioValido(b){
   return !!(b && b.stato && !b.stato.eliminando && b.corso===corsoAttivo() &&
     b.corso===(b.stato.courseId||corsoAttivo()) && b.file===(b.stato.cur&&b.stato.cur.file||''));
 }
-function noteScriviAlCursore(testo, destinazione){
+function noteScriviAlCursore(testo, destinazione, opzioni){
   var s=destinazione||noteStatoAttivo();
   if(s.eliminando) return false;
   if(!s.cur || !s.mde){ toast('Apri prima un appunto', false); return false; }
   mdbChiudi(true, s);
+  return noteSostituisciSelezione(testo,s,opzioni);
+}
+function noteSostituisciSelezione(testo,s,opzioni={}){
+  if(window.AppuntiVisuale?.attiva(s)){
+    var ok=AppuntiVisuale.inserisci(s,testo,opzioni.punto,opzioni.inLinea);
+    if(!ok)toast('Inserimento non riuscito in questo punto dell’appunto.',false);
+    return ok;
+  }
   s.mde.codemirror.replaceSelection(testo);
   s.mde.codemirror.focus();
   return true;
@@ -8033,6 +8045,10 @@ function albumElimina(corso, v){
        prima. Chi trascina sta indicando un posto — se il testo comparisse
        altrove, il gesto avrebbe mentito. */
     var destinazione=noteStatoDaNodo(e.target)||noteStatoAttivo();
+    if(e.target.closest('.note-visuale .zv-doc')&&window.AppuntiVisuale?.attiva(destinazione)){
+      albumInserisci(v, 'appunto', {x:e.clientX,y:e.clientY}, e.clientX, e.clientY, destinazione);
+      return;
+    }
     try{
       var cm=destinazione.mde && destinazione.mde.codemirror;
       if(cm && cm.coordsChar) cm.setCursor(cm.coordsChar({ left:e.clientX, top:e.clientY }));
@@ -8585,8 +8601,10 @@ async function playerAppunta(){
   }
   mdbChiudi(true, destinazione);
   var cm=destinazione.mde.codemirror;
-  cm.replaceSelection(Lettore.rigaAppunto({ secondo:sec, numero:numero, testo:cm.getSelection() }));
-  cm.focus();
+  var visuale=window.AppuntiVisuale?.attiva(destinazione);
+  var testo=visuale?AppuntiVisuale.markdownSelezionato(destinazione):cm.getSelection();
+  var riga=Lettore.rigaAppunto({ secondo:sec, numero:numero, testo:testo });
+  if(!noteSostituisciSelezione(riga,destinazione))return;
   if(!numero) toast('Minuto segnato. ⚠️ Questo materiale non ha un numero: il rimando non si è potuto scrivere', false);
 }
 
@@ -9456,8 +9474,7 @@ function insertEmoji(ch, destinazione){
   if(s.eliminando) return false;
   if(!s.mde) return;
   mdbChiudi(true, s);
-  s.mde.codemirror.replaceSelection(ch);
-  s.mde.codemirror.focus();
+  return noteSostituisciSelezione(ch,s,{inLinea:true});
 }
 /**
  * Posa un pannellino accanto a ciò che lo apre.
@@ -10361,11 +10378,8 @@ function inserisciLink(etichetta, schema, destinazione){
   // l'editor esiste anche senza appunto aperto (openEditor costruisce sempre la
   // toolbar): senza s.cur il link finirebbe in un buffer di nessuno e si perderebbe
   if(!s.cur || !s.mde){ toast('Apri prima un appunto',false); return false; }
-  var cm=s.mde.codemirror;
-  var sel=cm.getSelection();
-  cm.replaceSelection('['+(sel||etichetta)+']('+schema+')');
-  cm.focus();
-  return true;
+  var sel=window.AppuntiVisuale?.attiva(s)?AppuntiVisuale.markdownSelezionato(s):s.mde.codemirror.getSelection();
+  return noteSostituisciSelezione(RimandiSintassi.link(sel||etichetta,schema),s,{inLinea:true});
 }
 
 /**
@@ -12404,18 +12418,26 @@ function noteDataOdierna(){
   var mese=String(oggi.getMonth()+1).padStart(2,'0');
   return giorno+'.'+mese+'.'+String(oggi.getFullYear()).padStart(4,'0');
 }
+/** Il comando rapido che finisce al cursore (`/data`, `/memo`), o null. `prima` e `dopo` sono il
+ *  testo della riga ai due lati del cursore. Una regola sola per l'editor Markdown e per la Scrittura
+ *  visuale (AppuntiVisuale): chi la cambia la cambia per tutti e due. */
+function noteComandoDi(prima,dopo){
+  var comando=/(?:^|\s)\/(data|memo)$/.exec(prima);
+  if(!comando || /\S/.test(String(dopo||'').charAt(0))) return null;
+  if(comando[1]==='memo' && (!document.getElementById('noteMemoDialog') || document.getElementById('promemoriaBtn').hidden)) return null;
+  return comando[1];
+}
 function noteComandoRapido(cm,s){
   if(!s.cur || cm.getOption('readOnly') || cm.somethingSelected() || cm.listSelections().length!==1)
     return false;
   var cur=cm.getCursor(), riga=cm.getLine(cur.line);
-  var comando=/(?:^|\s)\/(data|memo)$/.exec(riga.slice(0,cur.ch));
-  if(!comando || /\S/.test(riga.charAt(cur.ch))) return false;
+  var nome=noteComandoDi(riga.slice(0,cur.ch), riga.slice(cur.ch));
+  if(!nome) return false;
   var tipo=cm.getTokenTypeAt(cur)||'';
   if(/\b(?:comment|formatting-code|url|link)\b/.test(tipo)) return false;
   var menu=document.getElementById('noteMemoDialog');
-  if(comando[1]==='memo' && (!menu || document.getElementById('promemoriaBtn').hidden)) return false;
-  var da={line:cur.line,ch:cur.ch-comando[1].length-1};
-  if(comando[1]==='data'){
+  var da={line:cur.line,ch:cur.ch-nome.length-1};
+  if(nome==='data'){
     cm.replaceRange(noteDataOdierna(),da,cur,'comando-appunti');
     return true;
   }
@@ -12444,17 +12466,16 @@ function ensureMde(s){
       {name:'callout',title:'Inserisci un riquadro (callout)',className:'ncb-callout',
        action:function(ed){ openCalloutMenu(host.querySelector('.ncb-callout'),ed.codemirror); }},
       {name:'emoji',title:'Inserisci un’emoji (OpenMoji)',className:'ncb-emoji',
-       action:function(ed){ var versione=s.versione; openEmojiPop(host.querySelector('.ncb-emoji'),function(ch){
+       action:function(){ var versione=s.versione; openEmojiPop(host.querySelector('.ncb-emoji'),function(ch){
          if(s.versione!==versione) return;
-         ed.codemirror.replaceSelection(ch); ed.codemirror.focus();
+         insertEmoji(ch,s);
        }); }},
       '|',
       {name:'cita',title:'Cita il punto che stai guardando (⌘⇧C)',className:'ncb-cita',action:function(){ citaCorrente(s); }},
       {name:'materiali',title:'Cita un materiale, anche da un altro zaino',className:'ncb-mat',action:function(){ apriMateriali(host.querySelector('.ncb-mat'),s); }},
-      {name:'data',title:'Inserisci data odierna (/data + Invio)',className:'ncb-data',action:function(ed){
+      {name:'data',title:'Inserisci data odierna (/data + Invio)',className:'ncb-data',action:function(){
         if(!s.cur) return;
-        ed.codemirror.replaceSelection(noteDataOdierna());
-        ed.codemirror.focus();
+        noteScriviAlCursore(noteDataOdierna(),s,{inLinea:true});
       }},
       '|','link','code','|',
       {name:'preview',title:'Impaginazione A4 · Anteprima (⌘J)',className:'preview no-disable',action:function(){ AppuntiA4.scegli(s,'a4'); }},
@@ -12514,11 +12535,14 @@ function ensureMde(s){
   noteCronologiaComandi(s);
   if(typeof AppuntiA4!=='undefined')AppuntiA4.installa(s);
   if(typeof AppuntiStrumenti!=='undefined')AppuntiStrumenti.installa(s);
+  // Dopo A4 e Strumenti: la Scrittura visuale si aggancia alla loro barra delle viste.
+  if(typeof AppuntiVisuale!=='undefined')AppuntiVisuale.installa(s);
   return s.mde;
 }
 function noteCronologiaComandi(s){
   if(!s.mde) return;
-  var h=s.mde.codemirror.historySize(), host=noteHost(s);
+  // Con la Scrittura visuale l'annulla è quello della superficie (AppuntiVisuale).
+  var h=(typeof AppuntiVisuale!=='undefined'&&AppuntiVisuale.cronologiaStato(s))||s.mde.codemirror.historySize(), host=noteHost(s);
   [['undo','Annulla','⌘Z'],['redo','Ripeti','⌘⇧Z']].forEach(function(v){
     var b=host.querySelector('.ncb-'+v[0]); if(!b) return;
     b.setAttribute('aria-disabled',String(!h[v[0]]));
@@ -12529,6 +12553,7 @@ function noteCronologiaComandi(s){
 function noteCronologia(s,ripeti){
   if(!s.mde) return;
   mdbChiudi(true,s); noteAttiva(s);
+  if(typeof AppuntiVisuale!=='undefined'&&AppuntiVisuale.cronologia(s,ripeti)) return;
   var cm=s.mde.codemirror, az=ripeti?'redo':'undo';
   if(!cm.historySize()[az]){ toast('Niente da '+(ripeti?'ripetere':'annullare'),false); return; }
   cm[az](); noteAnteprimaRidisegna(s); noteCronologiaComandi(s);
@@ -12979,6 +13004,8 @@ function noteTrasferisci(da,a){
   noteChiudiPopup(a);
   a.versione++;a.cur=Object.assign({},da.cur);a.courseId=da.courseId;a.dirty=false;a.invito=false;a.puntoRicerca=false;
   noteCaricaCorpo(corpo,a);a.mde.codemirror.setHistory(storia);
+  // La Scrittura visuale viaggia intera (documento, selezione, annulla): si prende prima di svuotare.
+  var visuale=typeof AppuntiVisuale!=='undefined'?AppuntiVisuale.stato(da):null;
   // Svuotare l'origine viene per ultimo: nessun fallimento di salvataggio la tocca.
   apertoScrivi('appunto'+da.suffisso,'');noteSvuota(da);
   apertoScrivi('appunto'+a.suffisso,a.cur.file);
@@ -12989,6 +13016,7 @@ function noteTrasferisci(da,a){
   try{noteRicorda(a,false);}catch(e){toast('Posizione dell’appunto non salvata: '+e.message,false);}
   var versione=a.versione;
   setTimeout(function(){if(a.versione!==versione)return;a.mde.codemirror.refresh();a.mde.codemirror.scrollTo(pos.left,pos.top);},60);
+  if(visuale)AppuntiVisuale.adotta(a,visuale);
   a.mde.codemirror.focus();
   toast('Appunto spostato in questo split.',true);return true;
 }
@@ -13648,6 +13676,11 @@ function noteSave(silent,s,sincrono){
   if(s.eliminando) return false;
   mdbChiudi(true,s);
   if(!s.cur || !s.mde) return true;
+  /* ⚠️ La Scrittura visuale rifiuta un salvataggio che perderebbe qualcosa (§8.6 del
+     piano): si resta «da salvare», e quindi anche chiudere o cambiare appunto si ferma. */
+  var rifiuto=typeof AppuntiVisuale!=='undefined'&&AppuntiVisuale.rifiutaSalvataggio(s);
+  // L'autosalvataggio lo dice solo nella barra della superficie; ⌘S e le uscite anche con un avviso.
+  if(rifiuto){ clearTimeout(s.timer); s.timer=null; s.dirty=true; if(!silent||sincrono)toast(rifiuto,false); refreshNoteUI(s); return false; }
   var api=notesApi(), pid=s.courseId;
   if(!api || !pid){ toast('Nessun contenitore aperto: appunto non salvato',false); return false; }
   clearTimeout(s.timer); s.timer=null;
@@ -14317,7 +14350,7 @@ function selMenuApri(x, y, sel){
    tasto destro ha già i suoi padroni (l'indice e la tela delle mappe). */
 document.addEventListener('contextmenu', function(e){
   if(!e.target.closest) return;
-  if(!e.target.closest('#content,.textLayer,.editor-preview,.editor-preview-side,.note-a4')) return;
+  if(!e.target.closest('#content,.textLayer,.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc')) return;
   if(siStaRidimensionando()) return;
   var sel=selezioneAttiva();
   if(!sel || !puntoNellaSelezione(sel.range, e.clientX, e.clientY)) return;
@@ -14917,7 +14950,7 @@ function evidenzeStile(chiavi){
          trasparenti sopra quelle del canvas. */
       var fondo=evidenzeFondo(c,pila);
       return sel+'{ background-color: '+fondo+'; }\n' +
-             ':is(#content,.editor-preview,.editor-preview-side,.note-a4) '+sel+'{ color:#111; }';
+             ':is(#content,.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc) '+sel+'{ color:#111; }';
     }
     /* La sottolineatura spessa resta il default, e la ragione è scritta in
        `evidenzeTratto`: il fondo pieno litiga col giallo della lettura vocale.
@@ -15043,7 +15076,10 @@ function evidenzeDisegna(){
  * citazione. Qui si ridisegna e basta.
  */
 function evidenzeNegliAppunti(){
-  try{ noteStati().forEach(function(s){ noteAnteprimaRidisegna(s); }); }catch(e){}
+  try{ noteStati().forEach(function(s){
+    noteAnteprimaRidisegna(s);
+    window.AppuntiVisuale?.aggiornaEvidenze(s);
+  }); }catch(e){}
   /* E il riquadro «I miei appunti» dentro il capitolo, che è l'altra vista in
      cui un appunto si legge senza aprirlo. */
   try{ if(typeof refreshMyNotes==='function') refreshMyNotes(); }catch(e){}
@@ -15320,6 +15356,18 @@ document.addEventListener('dragstart', function(e){
   if(window.LimModello)e.dataTransfer.setData(LimModello.MIME,LimModello.trasporto('keyword',ev.id,corsoAttivo()));
   e.dataTransfer.effectAllowed='copy';
 });
+/* Il drag di una keyword porta la sua identità anche nella superficie visuale.
+   Il motore inserisce il rimando al punto di rilascio, come parte del documento. */
+document.addEventListener('drop', function(e){
+  var doc=e.target.closest?.('.note-visuale .zv-doc');
+  var id=doc && e.dataTransfer?.getData('application/x-studia-evidenza');
+  var s=id && noteStatoDaNodo(doc);
+  if(!s||!window.AppuntiVisuale?.attiva(s))return;
+  e.preventDefault();e.stopPropagation();
+  var ev=kwDaId(id);
+  if(!ev||!AppuntiVisuale.inserisci(s,kwMarkdown(ev),{x:e.clientX,y:e.clientY},true))
+    toast('Parola chiave non inserita in questo punto dell’appunto.',false);
+},true);
 /* La tela della mappa accetta la caduta. `dragover` con `preventDefault` è
    quello che la rende un bersaglio: senza, il cursore dice no e il `drop` non
    arriva mai. */
@@ -16811,22 +16859,24 @@ var LETTURA_CAP = LetturaCapitolo.crea({
   pdfNum: function () { return _pdfNum(); },
   corsoAttivo: function () { return corsoAttivo(); },
   disegnoSrc:function(id){return window.vault?.disegni?.srcUrl(corsoAttivo(),id)||'';},
-  /* L'aspetto di un'evidenza citata da un appunto. Si chiede all'elenco in
-     memoria — che è la vista di `APPUNTI/_evidenze.json` — e non al markdown,
-     dove del colore non c'è scritto niente. È così che ricolorare una parola
-     chiave cambia anche gli appunti che la citano: non c'è nessuna copia.
-     ⚠️ L'elenco può essere di un ALTRO corso: `EVIDENZE.corso` dice di chi è, e
-     rispondere con un colore preso dal corso sbagliato è peggio che non
-     rispondere — sarebbe un segno che cambia tinta cambiando corso. */
-  evidenza: function (id) {
-    if (!corsoAttivo()) return null;
-    var v = kwDaId(id);
-    /* La POSTILLA viaggia con colore e tratto, e per la stessa ragione: nel
-       markdown c'è l'indirizzo, non il dato — quindi correggerla cambia anche
-       gli appunti che la citano, senza toccarne uno. */
-    return v ? { colore: v.colore, tratto: evTrattoDi(v), nota: evNotaDi(v) } : null;
-  }
+  evidenza: function (id) { return evidenzaAspetto(id); }
 });
+/* L'aspetto di un'evidenza citata da un appunto: lo chiedono la lettura (qui sopra)
+   e la Scrittura visuale (AppuntiVisuale). Si chiede all'elenco in memoria — che è
+   la vista di `APPUNTI/_evidenze.json` — e non al markdown, dove del colore non c'è
+   scritto niente. È così che ricolorare una parola chiave cambia anche gli appunti
+   che la citano: non c'è nessuna copia.
+   ⚠️ L'elenco può essere di un ALTRO corso: `EVIDENZE.corso` dice di chi è, e
+   rispondere con un colore preso dal corso sbagliato è peggio che non rispondere —
+   sarebbe un segno che cambia tinta cambiando corso. */
+function evidenzaAspetto(id) {
+  if (!corsoAttivo()) return null;
+  var v = kwDaId(id);
+  /* La POSTILLA viaggia con colore e tratto, e per la stessa ragione: nel
+     markdown c'è l'indirizzo, non il dato — quindi correggerla cambia anche
+     gli appunti che la citano, senza toccarne uno. */
+  return v ? { colore: v.colore, tratto: evTrattoDi(v), nota: evNotaDi(v) } : null;
+}
 /* I nomi di prima restano nomi: il resto del renderer chiama `mdChapter` da
    dieci punti, e rinominarli sarebbe un secondo cambiamento dentro il primo. */
 var parseFrontmatter = LETTURA_CAP.parseFrontmatter;
@@ -23217,6 +23267,10 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
         <p class="set-note">La guida illustrata di questa modalità: novantatré schermate dell'app vera, con i gesti e le scorciatoie. Si apre in una finestra sua, e si può tenere aperta accanto mentre lavori.</p>
         <p><button class="tbtn" id="setGuida" type="button">📖 Apri la guida allo ZAINO</button></p>
 
+        <div class="set-sec-h" style="margin-top:1.4rem;">Appunti</div>
+        <label class="setrow"><input type="checkbox" id="setAppuntiVisuale"> Scrittura visuale (in prova)</label>
+        <p class="set-note">Scrivi negli appunti come in un elaboratore di testi, senza vedere il Markdown: titoli, grassetto, elenchi e citazioni si vedono già formattati. Il file resta Markdown, e ciò che non tocchi resta identico. Riquadri, figure e tabelle si vedono ma per ora si modificano dal bottone <b>Markdown</b> della barra. Spenta, gli appunti tornano come prima.</p>
+
         <div class="set-sec-h" style="margin-top:1.4rem;">I tuoi zaini</div>
         <p class="set-note">Uno zaino è la cartella dei tuoi materiali: documenti, media, appunti, mappe e ritagli. Eliminarlo manda <b>l'intera cartella nel Cestino di sistema</b> — da lì si può ancora ripescare, ma l'app non la vedrà più.</p>
         <div id="setZaini" class="setzaini"></div>
@@ -23391,6 +23445,13 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/evidenze/appunti-ui.js"></script>
 <script src="assets/appunti/dizionari-ui.js"></script>
 <script src="assets/appunti/strumenti-ui.js"></script>
+<!-- La Scrittura visuale (Ticket 2), dietro la preferenza in Impostazioni › Zaino: il codec, lo specchio e il motore Tiptap. -->
+<script src="assets/appunti/parita.js"></script>
+<script src="assets/appunti/codec.js"></script>
+<script src="assets/appunti/specchio.js"></script>
+<script src="assets/appunti/vendor/visuale.js"></script>
+<link rel="stylesheet" href="assets/appunti/visuale.css">
+<script src="assets/appunti/visuale-ui.js"></script>
 <script src="assets/mappa/aspetto-ui.js"></script>
 <script src="assets/mappa/video-ui.js"></script>
 <link rel="stylesheet" href="assets/mappa/aspetto.css">

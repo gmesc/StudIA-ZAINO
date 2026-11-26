@@ -17,7 +17,7 @@ const box=()=>c.val(`AppuntiFigureUI.rettangolo(document.querySelector(${q(img)}
   await mouse('mousePressed',a,1);await mouse('mouseMoved',b,1);await mouse('mouseReleased',b);await c.clicca('.pdf-segni-bubble-head button');await c.clicca('#noteHost [data-applica-disegno]');await wait(pronto);await wait(`document.querySelector(${q(img)})?.naturalWidth>0`);
   await c.val(`AppuntiFigureUI.menu(document.querySelector(${q(img)}))`);
   A.equal(await c.val("document.querySelectorAll('.note-figure-posizione [data-ridimensiona]').length"),4,'quattro maniglie A4');
-  A(await c.val("!!document.querySelector('.note-figure-livelli [data-icona=layers]')&&!document.querySelector('.note-figure-livelli').textContent.includes('Livello')"),'icona dei livelli al posto del testo');
+  A(await c.val("['figura-fra-paragrafi','figura-davanti','figura-dietro'].every(k=>!!document.querySelector('.note-figure-menu [data-livello] [data-icona='+k+']'))&&![...document.querySelectorAll('.note-figure-menu [data-livello]')].some(b=>b.textContent.trim())"),'la posizione con le icone, senza testo');
   A(await c.val("!!document.querySelector('[data-elimina-figura] [data-icona=trash-2]')"),'cestino disponibile');
   const originale=await c.val('NOTES.mde.value()'),iniziale=await box(),prima=await figura();
   let h=await c.val("document.querySelector('[data-ridimensiona=se]').getBoundingClientRect().toJSON()"),da={x:h.x+h.width/2,y:h.y+h.height/2},aumenta={x:da.x+iniziale.width*.5,y:da.y+iniziale.height*.5};

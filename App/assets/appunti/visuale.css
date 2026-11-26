@@ -1,0 +1,107 @@
+/* La Scrittura visuale di APPUNTI (visuale-ui.js). Solo ciò che è suo: titoli,
+   paragrafi, citazioni, elenchi e riquadri li veste il foglio dell'app, che elenca
+   `.note-visuale .zv-doc` accanto all'anteprima (invariante 8: il vestito non si
+   ricopia). Qui: l'area che scorre al posto di CodeMirror, il segnaposto, i blocchi
+   conservati e l'avviso del salvataggio. */
+
+/* La superficie prende il posto di CodeMirror nello stesso contenitore a colonna. */
+:is(#noteHost,.note-host)[data-note-motore="visuale"] .EasyMDEContainer > .CodeMirror{ display:none; }
+.note-visuale{ flex:1; min-height:0; overflow:auto; border-top:1px solid var(--line);
+  background:var(--panel); color:var(--ink); }
+.note-visuale[hidden]{ display:none; }
+/* F9 affiancata: EasyMDE mette il contenitore in riga (barra, testo, anteprima); l'avviso, se c'è,
+   prende una riga intera sopra le due colonne. */
+.EasyMDEContainer.sided--no-fullscreen > .note-visuale-avviso{ flex-basis:100%; }
+/* Il corpo è quello del Markdown che la superficie sostituisce: segue il bottone «T» del banco
+   (`--lettura-fs`) e la scala del riquadro (`--banco-zoom`); fuori dal banco, 14px.
+   La colonna è quella del foglio A4, centrata: 170 mm di testo in corpo 12 pt fanno 40,16 em,
+   e in em la larghezza cresce e cala col corpo, così le righe e le tabelle vanno a capo
+   circa dove andranno sul foglio (la stessa misura a ogni ingrandimento). */
+.note-visuale .zv-doc{ min-height:100%; box-sizing:border-box; padding:.6rem .9rem 2rem; outline:none;
+  max-width:calc(40.16em + 1.8rem); margin-inline:auto;
+  font-size:calc(var(--lettura-fs, 14px) * var(--banco-zoom, 1)); line-height:1.55; font-family:var(--font-documento),var(--emoji-font),sans-serif;
+  caret-color:var(--ink); white-space:pre-wrap; word-wrap:break-word; }
+/* ⚠️ Il font è quello dell'APPUNTO (--font-documento, messo sul riquadro da appunti/carattere.js),
+   come in Scrittura in Markdown e in anteprima: prima era --font-text, il font dell'interfaccia. */
+/* I titoli hanno misure del foglio dell'app (rem e vw) che il corpo qui sopra non tocca:
+   crescono e calano dello stesso fattore, come nell'anteprima, dove lo fa lo zoom del riquadro. */
+:is(#noteHost,.note-host) .note-visuale .zv-doc h1{ font-size:calc(var(--tit-1) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h2{ font-size:calc(var(--tit-2) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h3{ font-size:calc(var(--tit-3) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h4{ font-size:calc(var(--tit-4) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h5{ font-size:calc(var(--tit-5) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+:is(#noteHost,.note-host) .note-visuale .zv-doc h6{ font-size:calc(var(--tit-6) * var(--lettura-scala, 1) * var(--banco-zoom, 1)); }
+/* ⚠️ Niente cornice di fuoco intorno al testo: con la colonna centrata diventava un riquadro verde
+   attorno a tutto l'appunto mentre si scrive (visto dall'utente). Il cursore dice già dove si scrive,
+   come nel Markdown che la superficie sostituisce. */
+.note-visuale .zv-doc:focus-visible{ outline:none; box-shadow:none; }
+/* Il bianco voluto: le righe vuote in più fra due blocchi (`sep`) restano spazio. */
+.note-visuale .zv-doc [data-vuote]{ margin-top:calc(var(--vuote) * 1lh); }
+.note-visuale .zv-doc p.is-editor-empty:first-child::before{ content:attr(data-placeholder);
+  color:var(--muted); pointer-events:none; float:left; height:0; }
+.note-visuale .zv-doc code{ font-family:ui-monospace,SFMono-Regular,Menlo,var(--emoji-font),monospace; font-size:.92em;
+  background:color-mix(in srgb, var(--ink) 6%, var(--panel)); padding:0 .2em; }
+.note-visuale .zv-doc pre{ margin:.7rem 0; padding:.55rem .7rem; border:1px solid var(--line); overflow-x:auto;
+  background:color-mix(in srgb, var(--ink) 4%, var(--panel)); font-size:.9em; line-height:1.5; white-space:pre; }
+.note-visuale .zv-doc pre code{ background:none; padding:0; font-size:inherit; }
+/* Nel motore ogni voce d'elenco contiene un paragrafo: senza questo, lo stacco dei
+   paragrafi apriva un'aria fra una voce e l'altra che l'anteprima non ha. */
+/* ⚠️ Con la stessa forza della regola condivisa dei paragrafi, che porta un #noteHost nel suo :is():
+   senza, lo stacco dei paragrafi vinceva e voci e celle restavano larghe (visto dall'utente). */
+:is(#noteHost,.note-host) .note-visuale .zv-doc li > p{ margin:0; }
+.note-visuale .zv-doc ul[data-type="taskList"]{ list-style:none; padding-inline-start:.4em; }
+.note-visuale .zv-doc ul[data-type="taskList"] li{ display:flex; gap:.45em; align-items:baseline; }
+.note-visuale .zv-doc ul[data-type="taskList"]>li::before{ content:none; }
+.note-visuale .zv-doc hr{ border:0; border-top:1px solid var(--line); margin:1rem 0; }
+/* Le tabelle come le disegna l'anteprima (AppuntiTabelle.html): lo stile della tabella arriva
+   come variabili sulla <table> (il «vestito» del motore). Bordi a righe di serie, a griglia o
+   nessuno; l'intestazione col suo fondo e il suo colore, allineata come il resto (non centrata). */
+.note-visuale .zv-doc table.zv-tabella{ border-collapse:collapse; margin:.8em 0; width:100%; table-layout:fixed;
+  color:var(--t-col,inherit); background:var(--t-bg,transparent); }
+.note-visuale .zv-doc table.zv-tabella :is(td,th){ border:0; border-bottom:var(--t-spessore,1px) var(--t-tratto,solid) var(--t-bordo,#999999);
+  padding:8px; vertical-align:var(--t-valign,top); text-align:inherit; font-weight:inherit; }
+.note-visuale .zv-doc table.zv-tabella[data-bordi="grid"] :is(td,th){ border:var(--t-spessore,1px) var(--t-tratto,solid) var(--t-bordo,#999999); }
+.note-visuale .zv-doc table.zv-tabella[data-bordi="none"] :is(td,th){ border:0; }
+.note-visuale .zv-doc table.zv-tabella th{ background:var(--t-hbg,transparent); color:var(--t-hcol,inherit); font-weight:700; }
+:is(#noteHost,.note-host) .note-visuale .zv-doc :is(td,th) p{ margin:0; }
+/* Rimandi e wikilink: si vedono come link, ma in Scrittura un clic mette il cursore. */
+.note-visuale .zv-doc .zv-rimando, .note-visuale .zv-doc .zv-wiki{ color:var(--blue-strong); text-decoration:underline;
+  text-decoration-color:color-mix(in srgb, var(--blue-strong) 40%, transparent); }
+.note-visuale .zv-doc :is(.zv-opaco-in,.zv-formula){ color:var(--muted); }
+/* I blocchi conservati (figure, formule, sintassi che ZAINO non disegna): resi come
+   nell'anteprima, con un bordo tratteggiato che dice «qui non si scrive». */
+.note-visuale .zv-atomo{ margin:.5rem 0; padding:.2rem .4rem; border:1px dashed var(--line); cursor:default; }
+.note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:1px; }
+/* La figura fra i paragrafi sta nel suo blocco, nel punto del testo dove si trova, e si prende per
+   trascinarla fra i blocchi. ⚠️ Nell'anteprima una figura ha il contenuto in posizione assoluta:
+   qui il blocco restava un filo vuoto e la foto copriva i blocchi seguenti. */
+.note-visuale .zv-atomo.zv-zainoFigura{ padding:0; border:0; cursor:grab; }
+.note-visuale .zv-zainoFigura .note-visual[data-layer=inline]{ height:auto; min-height:0; margin:0!important; padding:0!important; }
+.note-visuale .zv-zainoFigura .note-visual[data-layer=inline]>.note-visual-contenuto{ position:relative!important; inset:auto!important; left:auto!important; top:auto!important; width:100%!important; }
+/* Con la forza della regola delle figure (#noteHost), che sull'immagine mette la croce dello spostamento sulla pagina. */
+:is(#noteHost,.note-host) .note-visuale .zv-zainoFigura .note-visual[data-layer=inline] img{ cursor:grab; }
+/* Scelta, si contorna la foto e non la riga intera in cui sta (un riquadro largo come il testo
+   sembrava un'altra cornice verde). */
+.note-visuale .zv-atomo.zv-zainoFigura.ProseMirror-selectednode{ outline:none; }
+.note-visuale .zv-zainoFigura.ProseMirror-selectednode .note-visual[data-layer=inline] img{ outline:2px solid var(--teal); outline-offset:2px; }
+/* La figura LIBERA sta sopra (o sotto) le righe, come sul foglio A4 e nell'anteprima (prova a mano del
+   18 novembre: qui stava fra i paragrafi, in un riquadro verde, e si spostava fra i blocchi). Il suo
+   blocco non occupa spazio; la regola delle figure (figure.css) la mette al suo posto, e i paragrafi
+   stanno su un piano fra quella davanti e quella dietro. Si prende e si sposta come sul foglio. */
+.note-visuale .zv-atomo.zv-zainoFigura:has(> .note-visuale-resa .note-visual:not([data-layer=inline])){ margin:0; cursor:default; }
+.note-visuale .zv-doc{ isolation:isolate; }
+.note-visuale .zv-doc > :is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,pre,.ucallout){ position:relative; z-index:1; }
+.note-visuale .zv-atomo .note-visuale-resa > :first-child{ margin-top:0; }
+.note-visuale .zv-atomo .note-visuale-resa > :last-child{ margin-bottom:0; }
+.note-visuale .zv-doc .ProseMirror-gapcursor:after{ border-top-color:var(--ink); }
+
+/* L'avviso sopra la superficie: un blocco che si modifica solo in Markdown (informa)
+   o un salvataggio rifiutato (rosso, finché non lo si rimette a posto). */
+.note-visuale-avviso{ padding:.35rem .7rem; font-size:12.5px; line-height:1.4; color:var(--muted);
+  border-top:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--panel)); }
+.note-visuale-avviso.rifiuto{ color:var(--err-ink); background:color-mix(in srgb, var(--err) 12%, var(--panel)); }
+.note-visuale-avviso[hidden]{ display:none; }
+/* «Modifica tabella» sull'angolo della tabella del cursore: la superficie è il suo riferimento. */
+.note-visuale{position:relative}
+.note-visuale .note-visuale-tabella{position:absolute;z-index:2;transform:translateY(-100%);background:var(--panel);border:1px solid var(--line)}
+.note-visuale .note-visuale-tabella[hidden]{display:none}

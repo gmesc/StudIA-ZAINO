@@ -251,6 +251,15 @@
          di qua e di là dal salto. */
       '  ' + S + ' .st-corpo p, ' + S + ' .st-corpo li { orphans:2; widows:2; margin:0 0 .6em; }',
       '  ' + S + ' .st-corpo ul, ' + S + ' .st-corpo ol { margin:.4em 0 .8em; padding-left:1.4em; }',
+      /* ⚠️ Il numero sta nel rientro, e il foglio TAGLIA quello che ne esce (il
+         contenuto della pagina ha `overflow:hidden`). 1.4em bastano a «1.», non a
+         «10.»: dalla decima voce l'«1» usciva a sinistra e se ne vedeva solo il
+         piede (misurato il 18 novembre 2026: rientro 22,4 px, numero più largo).
+         2em sono il rientro dell'anteprima a schermo e reggono due cifre. */
+      '  ' + S + ' .st-corpo ol { padding-left:2em; }',
+      /* Un sottolivello sta DENTRO la voce: il suo stacco è già quello della voce,
+         e il margine di un elenco intero lo raddoppiava. */
+      '  ' + S + ' .st-corpo li > ul, ' + S + ' .st-corpo li > ol { margin:.3em 0 0; }',
       /* i riquadri invece SÌ: una citazione spezzata in due pagine perde il
          suo mestiere, che è essere un blocco */
       '  ' + S + ' .st-corpo blockquote, ' + S + ' .st-corpo .ucallout {',
