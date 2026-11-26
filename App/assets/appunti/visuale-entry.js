@@ -61,6 +61,21 @@ const Servizio = Extension.create({
 
 /* Chi disegna ciò che il motore non sa disegnare (callout, evidenze, figure) lo passa
    l'app quando crea l'editor: lo schema resta lo stesso, la resa viene da fuori. */
+function attributiEvidenza(id, v) {
+  const col = v && String(v.colore == null ? '' : v.colore).replace(/[\x00-\x1f;"'<>]/g, '').trim().slice(0, 40);
+  return { class: 'evid' + (v ? '' : ' evorfana'), 'data-ev': id,
+    'data-tratto': v && v.tratto === 'overlay' ? 'overlay' : 'sotto',
+    style: col ? '--ev:' + col : null, title: v && v.nota ? String(v.nota) : null };
+}
+
+function applicaAspettoEvidenza(el, attributi) {
+  for (const [nome, valore] of Object.entries(attributi)) {
+    if (valore == null) {
+      if (el.hasAttribute(nome)) el.removeAttribute(nome);
+    } else if (el.getAttribute(nome) !== valore) el.setAttribute(nome, valore);
+  }
+}
+
 function estensioni(op) {
   op = op || {};
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -96,10 +111,14 @@ function estensioni(op) {
     name: 'zainoEvidenza', inclusive: false, excludes: 'zainoLink',
     addAttributes() { return { id: { default: null } }; },
     parseHTML() { return [{ tag: 'mark[data-ev]', getAttrs: el => ({ id: el.dataset.ev }) }]; },
-    renderHTML({ mark }) {
-      const v = evidenza(mark.attrs.id);
-      const col = v && String(v.colore == null ? '' : v.colore).replace(/[\x00-\x1f;"'<>]/g, '').trim().slice(0, 40);
-      return ['mark', { class: 'evid' + (v ? '' : ' evorfana'), 'data-ev': mark.attrs.id, 'data-tratto': v && v.tratto === 'overlay' ? 'overlay' : 'sotto', ...(col ? { style: '--ev:' + col } : {}), ...(v && v.nota ? { title: String(v.nota) } : {}) }, 0];
+    renderHTML({ mark }) { return ['mark', attributiEvidenza(mark.attrs.id, evidenza(mark.attrs.id)), 0]; },
+    addMarkView() {
+      return ({ mark }) => {
+        const dom = document.createElement('mark');
+        applicaAspettoEvidenza(dom, attributiEvidenza(mark.attrs.id, evidenza(mark.attrs.id)));
+        // Colore e postilla appartengono alla fonte. Aggiornarli non modifica l'appunto.
+        return { dom, contentDOM: dom, ignoreMutation: m => m.type === 'attributes' && m.target === dom };
+      };
     },
   });
   // Senza href: in Scrittura un clic mette il cursore, non apre la fonte (fase 3).
@@ -542,6 +561,12 @@ function crea(el, op) {
     },
     /** Le parole sbagliate da sottolineare ([{da, a}]; vuoto le toglie). Non è una modifica: niente annulla. */
     ortografia(segni) { editor.view.dispatch(editor.state.tr.setMeta(CHIAVE_ORTOGRAFIA, segni || [])); },
+    aggiornaEvidenze() {
+      for (const marca of el.querySelectorAll('mark.evid[data-ev]')) {
+        const id = marca.dataset.ev;
+        applicaAspettoEvidenza(marca, attributiEvidenza(id, op.evidenza?.(id)));
+      }
+    },
     /** La parola sottolineata che contiene l'elemento `dom`: {da, a, testo}, o null. */
     segnata(dom) {
       const v = editor.view; let pos;
@@ -595,12 +620,22 @@ function crea(el, op) {
       v.focus();
       return true;
     },
+    documentoSelezionato() {
+      const { doc, selection } = editor.state;
+      if (selection.empty || selection instanceof NodeSelection) return null;
+      const { $from, $to, from, to } = selection;
+      const inLinea = $from.sameParent($to) && $from.parent.isTextblock;
+      const content = doc.slice(from, to, !inLinea).content.toJSON();
+      return { type: 'doc', content: inLinea ? [{ type: 'paragraph', content }] : content };
+    },
     inserisci(nodi, punto, inLinea) {
       const v = editor.view, s = v.state.selection;
       const hit = punto && v.posAtCoords({ left: punto.x, top: punto.y });
       if (punto && !hit) return false;
-      const da = hit ? hit.pos : s.from, a = hit ? hit.pos : s.to;
-      if (inLinea && v.state.doc.resolve(da).parent.type.spec.code) return false;
+      // Una figura scelta per i suoi comandi non è una selezione di testo da sostituire.
+      const da = hit ? hit.pos : s instanceof NodeSelection ? s.to : s.from;
+      const a = hit ? hit.pos : s.to;
+      if (inLinea && v.state.doc.resolve(da).parent.type.spec.code && nodi.some(n => n.type !== 'text' || n.marks?.length)) return false;
       const riuscito = editor.chain()
         .command(({ tr }) => { closeHistory(tr); return true; })
         .insertContentAt({ from: da, to: a }, nodi)

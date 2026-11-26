@@ -19,8 +19,9 @@ async function aspetta(expr) {
   const vault = await c.val('vault.path');
   A.match(vault, /studia-zaino-prova-/);
   await c.partiPulito();
-  const prima = await c.val('({banco:bancoStato(), preferenza:AppuntiVisuale.abilitato(), file:NOTES.cur?.file})');
-  let file, ev, ritaglio;
+  const prima = await c.val(`({banco:bancoStato(), preferenza:AppuntiVisuale.abilitato(), file:NOTES.cur?.file,
+    pdf:ANTEPRIMA.tipo==='pdf'?{file:ANTEPRIMA.file,page:ANTEPRIMA.page}:null})`);
+  let file, ev, ritaglio, pdfProvato = false;
   const problemi = [];
   try {
     file = await c.val(`(() => {
@@ -93,6 +94,16 @@ async function aspetta(expr) {
     }
     A.deepEqual(problemi, []);
     await aspetta(`${segni}.includes('importante')`);
+    const citazioneKeyword=doc+' mark[data-ev='+q(ev.id)+']';
+    const primaColore=await c.val('NOTES.mde.value()'), primaAnnulla=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
+    await c.val(`kwRicolora(${q(ev.id)},'#1598a5');kwCambiaTratto(${q(ev.id)},'overlay')`);
+    const nuovoAspetto=await c.val(`(() => {
+      const m=document.querySelector(${q(citazioneKeyword)});
+      return {colore:m.style.getPropertyValue('--ev'),tratto:m.dataset.tratto};
+    })()`);
+    A.deepEqual(nuovoAspetto,{colore:'#1598a5',tratto:'overlay'},'la citazione visuale segue il colore e il tratto della keyword');
+    A.equal(await c.val('NOTES.mde.value()'),primaColore,'cambiare il colore della keyword non riscrive il corpo');
+    A.equal(await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo'),primaAnnulla,'il ridisegno non crea un passo Annulla');
     A.equal(await c.val('noteSave(false,NOTES,true)'), true, 'si salva dopo i due trascinamenti');
     const percorso = require('node:path').join(vault, 'Zaini/biologia/APPUNTI', file);
     const salvato = require('../../lib/appunti').parse(require('node:fs').readFileSync(percorso, 'utf8')).body;
@@ -130,19 +141,91 @@ async function aspetta(expr) {
     await c.clicca('.note-elenchi-menu:popover-open [data-valore="pallino"]');
     A.equal(await c.val('NOTES.mde.value()'),'1. padre\n   * figlia\n2. altra voce\n','il segno cambia soltanto nel sottoelenco');
 
-    await c.val(`NOTES.mde.value(${q('+ Elenco esistente\n\nUno.\n\nDue.\n')})`);
-    A(await seleziona(':scope > p:nth-last-child(2)', ':scope > p:last-child'));
+    await c.val(`NOTES.mde.value(${q('+ Elenco esistente\n\nUno.\n\nDue.\n\n* Preferito\n')})`);
+    A(await seleziona(':scope > ul:last-child p'));
+    A.equal(await c.val(`document.querySelector(${q(marcatore)}).dataset.segno`),'pallino');
+    A(await seleziona(':scope > p:first-of-type', ':scope > p:last-of-type'));
     await c.clicca(azioni+' .note-elenchi');
     await c.clicca('.note-elenchi-menu:popover-open [data-valore="ul"]');
-    A.equal(await c.val('NOTES.mde.value()'),'+ Elenco esistente\n\n* Uno.\n* Due.\n','la barra converte tutta la selezione conservando il segno dell’elenco adiacente');
-    console.log('✓ Scrittura visuale: keyword, codice, trascinamento, rimandi salvati, annullamento ed elenchi');
+    A.equal(await c.val('NOTES.mde.value()'),'+ Elenco esistente\n\n* Uno.\n* Due.\n\n* Preferito\n','la barra converte tutta la selezione conservando il segno dell’elenco adiacente');
+    const salto = await c.val(`(() => {
+      const barra=document.querySelector(${q(azioni)}), indice=noteEl('noteDirty',NOTES);
+      const larghezza=barra.style.width, nascosto=indice.hidden;
+      try {
+        for (let w=340;w<=850;w++) {
+          barra.style.width=w+'px';indice.hidden=true;const prima=barra.offsetHeight;
+          indice.hidden=false;const dopo=barra.offsetHeight;
+          if (prima!==dopo) return {w,prima,dopo};
+        }
+        return null;
+      } finally {barra.style.width=larghezza;indice.hidden=nascosto;}
+    })()`);
+    A.equal(salto,null,'il pallino di salvataggio non sposta il testo al primo carattere');
+    await c.val(`bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','fonte');
+      NOTES.mde.value(${q('Primo paragrafo.\n')})`);
+    A(await seleziona(':scope > p'));
+    await c.val('getSelection().collapseToEnd()');
+    await aspetta("AppuntiVisuale.markdownSelezionato(NOTES)===''");
+    for (const type of ['keyDown','keyUp']) {
+      await c.invia('Input.dispatchKeyEvent',{type,key:'Enter',code:'Enter',windowsVirtualKeyCode:13,
+        ...(type==='keyDown'?{text:'\r'}:{})});
+    }
+    const cursore = await c.val(`(() => {
+      const d=document.querySelector(${q(doc)}),p=d.lastElementChild,s=getSelection();
+      return {fuoco:document.activeElement===d,ultimo:p.contains(s.anchorNode),
+        vuoto:p.textContent==='',collassato:s.isCollapsed,altezza:p.offsetHeight};
+    })()`);
+    A(cursore.fuoco&&cursore.ultimo&&cursore.vuoto&&cursore.collassato&&cursore.altezza>0,
+      'Invio porta il cursore su una nuova riga nello split: '+q(cursore));
+    await c.invia('Input.insertText',{text:'Secondo paragrafo.'});
+    A.equal(await c.val('NOTES.mde.value()'),'Primo paragrafo.\n\nSecondo paragrafo.\n');
+    await c.val(`NOTES.mde.value(${q('Leggi [la pagina tre](pdf:01#p=3).\n')})`);
+    const link = doc + ' a[data-zref="pdf:01#p=3"]';
+    await aspetta(`!!document.querySelector(${q(link)})`);
+    const posLink = await c.val(`(() => {
+      const r=document.querySelector(${q(link)}).getBoundingClientRect();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    })()`);
+    const modifiers = await c.val('TastiNomi.suMac(navigator)?4:2');
+    pdfProvato = true;
+    for (const type of ['mousePressed','mouseReleased']) await c.invia('Input.dispatchMouseEvent',
+      {...posLink,type,button:'left',clickCount:1,modifiers});
+    await aspetta(`ANTEPRIMA.file==='01 Botanica.pdf' && PDFJS.viewer?.currentPageNumber===3 &&
+      !!document.querySelector('#pdfFrame .page[data-page-number="3"] .textLayer span')`);
+    const primaVoce = ':scope > ol > li:first-child p', elenco = '1. Prima voce.\n2. Seconda voce.\n';
+    const preparaVoce = async () => {
+      await c.val(`NOTES.mde.value(${q(elenco)})`);
+      A(await seleziona(primaVoce));
+    };
+    await preparaVoce();
+    await c.clicca(azioni+' .ncb-cita');
+    const citato = await c.val('NOTES.mde.value()');
+    if (citato !== '1. [Prima voce.](pdf:01#p=3)\n2. Seconda voce.\n') problemi.push('Cita non usa la selezione nella prima voce: '+q(citato));
+
+    await preparaVoce();
+    await c.clicca(azioni+' .ncb-data');
+    const oggi = await c.val('noteDataOdierna()'), dataNellaVoce = await c.val('NOTES.mde.value()');
+    if (dataNellaVoce !== '1. '+oggi+'\n2. Seconda voce.\n') problemi.push('Data non usa la selezione nella prima voce: '+q(dataNellaVoce));
+
+    await preparaVoce();
+    await c.clicca(azioni+' .ncb-emoji');
+    const pulsanteEmoji = '#emojiPop[open] #emojiGrid button[data-emo]';
+    await aspetta(`!!document.querySelector(${q(pulsanteEmoji)})`);
+    const emoji = await c.val(`document.querySelector(${q(pulsanteEmoji)}).dataset.emo`);
+    await c.clicca(pulsanteEmoji);
+    const emojiNellaVoce = await c.val('NOTES.mde.value()');
+    if (emojiNellaVoce !== '1. '+emoji+'\n2. Seconda voce.\n') problemi.push('Emoji non usa la selezione nella prima voce: '+q(emojiNellaVoce));
+    A.deepEqual(problemi, []);
+    console.log('✓ Scrittura visuale: keyword, codice, trascinamento, annullamento, elenchi, barra, cursore e fonti');
   } finally {
     await c.val(`(() => {
       if (${q(ev?.id || '')}) evidenzeApi().rimuovi('biologia', ${q(ev?.id || '')});
       if (${q(file || '')}) noteMolla();
+      if (${pdfProvato}) closePdf();
       AppuntiVisuale.imposta(${q(prima.preferenza)});
       BANCO.stato = ${q(prima.banco)}; bancoDisegna();
       if (${q(prima.file || '')}) noteOpen(${q(prima.file || '')}, NOTES);
+      if (${pdfProvato && !!prima.pdf}) openPdf(${q(prima.pdf?.file || '')}, ${q(prima.pdf?.page || 1)}, null, true);
       evidenzeCarica(); evidenzeDisegna();
     })()`);
     if (file) {

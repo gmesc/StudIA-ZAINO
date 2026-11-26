@@ -591,8 +591,8 @@ riapertura, il doppio clic sul foglio A4).
   dell'elenco intero, perché la mappa ha un elenco come un blocco solo. Ora, con la superficie in
   vista, le voci del menu ¶ le fa il motore sulla selezione. Una voce che diventa titolo esce
   dall'elenco, che si divide in due (in Markdown la stessa riga diventa «## - testo»).
-  - Limite che resta: gli altri comandi che scrivono «al cursore» passando da CodeMirror (Cita,
-    emoji, data) dentro un elenco scrivono in fondo all'elenco, non alla voce.
+  - Il 26 novembre, Cita, Emoji e Data sono passati alla selezione visuale. Dentro un elenco,
+    il comando agisce sulla voce scelta e conserva le altre voci.
 
 **Difetti trovati e riparati strada facendo** (ognuno con la sua prova vista rossa):
 - **L'annulla dopo una rilettura riscriveva i blocchi di prima dal serializer.**
@@ -797,7 +797,8 @@ diverse («Larghezza» e «Dimensione»). Fatto:
 
 Visto per caso, fuori da questo lavoro: a metà banco il segnale di stato della barra («●», che si
 allarga di 8 px quando l'appunto diventa modificato) fa andare a capo la barra di EasyMDE, e tutto il
-testo scende di 35 px alla prima modifica. È la barra condivisa coi rami dell'interfaccia: da guardare là.
+testo scende di 35 px alla prima modifica. La correzione riserva lo spazio del segno anche
+quando è invisibile. La prova misura l'altezza con e senza il segno tra 340 e 850 px di larghezza.
 
 ## 12. Verifica di parità della Scrittura visuale
 
@@ -818,6 +819,8 @@ La campagna `prova-appunti-visuale-parita.js` copre l'evidenziazione di una keyw
 superficie, il ritorno al testo della keyword e il blocco di codice dalla barra. Il colore di una
 keyword usa gli stessi intervalli dell'anteprima. La navigazione seleziona il testo nell'editor
 visuale e la toolbar condivide il comando blocco di codice con la scorciatoia.
+Colore, tratto e postilla di una keyword citata si aggiornano dalla fonte senza riscrivere
+l'appunto o aggiungere un passo di Annulla.
 
 La stessa campagna prova il trascinamento di un ritaglio da ALBUM e di una keyword. Il punto di
 rilascio si risolve nella superficie visuale e il codec inserisce i riferimenti originali nel
@@ -827,3 +830,10 @@ Il codec degli elenchi condivide con l'anteprima il riconoscimento dei segni e d
 superficie usa gli stessi contatori e i comandi della barra leggono la selezione visuale. Il
 controllo dedicato modifica un sottoelenco e converte due paragrafi insieme, accanto a un elenco
 con un segno diverso.
+
+`prova-album-unificato.js` apre un audio sintetico da ALBUM e usa Appunta mentre un brano di testo
+è selezionato nella superficie visuale. Il nuovo punto dell'elenco conserva il testo formattato
+e il minutaggio. Il rimando riapre lo stesso audio alla posizione registrata.
+
+La campagna di parità apre un PDF sintetico alla pagina citata, controlla il ritorno a capo
+in uno split e prova Cita, Data ed Emoji sulla selezione della prima voce di un elenco.

@@ -168,6 +168,10 @@
     } catch (e) { if (giro === c.giroOrto) toast(e.message, false); }
   }
   window.addEventListener('zaino:ortografia', () => aperti.forEach(programmaOrtografia));
+  function aggiornaEvidenze(s) {
+    const c = stati.get(s);
+    if (c && s.courseId === corsoAttivo()) c.ad.aggiornaEvidenze();
+  }
   function dalTesto(c, cambi) {
     if (c.applicando) return;
     // Un appunto caricato (noteCaricaCorpo): documento e annulla ripartono da zero (R9).
@@ -221,7 +225,7 @@
       bolla: rect => bolla(c, rect),
       alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
       tasti: {
-        'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => { cursoreAlTesto(c); citaCorrente(s); },
+        'Mod-s': () => noteSave(false, s), 'Mod-Shift-c': () => citaCorrente(s),
         /* ⚠️ I tasti della tabella dei tasti (`TASTI`) erano quelli di EasyMDE, e con la superficie in
            vista CodeMirror è nascosto: non arrivavano (prova a mano del 18 novembre: ⇧⌘H non faceva
            niente). Stessi tasti, stessa cosa del bottone della barra; ⇧⌘H e ⌘⌥C un bottone non ce
@@ -386,6 +390,10 @@
     const c = stati.get(s);
     return !!c && mostrata(c) && !!range && c.ad.seleziona(range);
   }
+  function markdownSelezionato(s) {
+    const c = stati.get(s), doc = attiva(s) && c.ad.documentoSelezionato();
+    return doc ? ZainoMarkdownCodec.scrivi(doc, { originali: new Map(), coda: '' }, dip()).testo : '';
+  }
   function inserisci(s, markdown, punto, inLinea = false) {
     const c = stati.get(s);
     if (!c || !mostrata(c) || c.cm.getOption('readOnly')) return false;
@@ -547,5 +555,5 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, inserisci, statoElenco, elenco, segnoElenco, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, markdownSelezionato, inserisci, statoElenco, elenco, segnoElenco, aggiornaEvidenze, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();

@@ -511,6 +511,9 @@
      mappa, appunti e chi verrà dopo. */
   .tbdirty, .mtoolbar .mdirty, :is(#noteHost,.note-host) .editor-toolbar .notectl .dirty{
     color:var(--yellow-strong); font-size:14px; line-height:1; }
+  /* Negli appunti si riserva l'ingombro del segno perché la prima modifica non allunghi la barra. */
+  :is(#noteHost,.note-host) .editor-toolbar .notectl .dirty[hidden]{
+    display:inline-block!important; visibility:hidden; }
   /* Tendine e campi di ricerca in barra: alti quanto i bottoni, o la riga si
      sfalsa. Erano tre altezze diverse scritte in tre punti (`--tb-h` nella
      mappa, `--ctl-h - 16px` in album e parole chiave). */
@@ -7494,9 +7497,7 @@ function albumInserisci(v, dove, punto, x, y, destinazione){
     fatto=!!nodo;
   } else {
     testo=albumMarkdown(v);
-    fatto=destinazione.cur&&window.AppuntiVisuale?.attiva(destinazione)
-      ? AppuntiVisuale.inserisci(destinazione, testo, punto)
-      : noteScriviAlCursore(testo, destinazione);
+    fatto=noteScriviAlCursore(testo, destinazione, {punto:punto});
     if(fatto) toast('Messa nell’appunto', true);
   }
   if(!fatto) return false;
@@ -7530,11 +7531,19 @@ function noteBersaglioValido(b){
   return !!(b && b.stato && !b.stato.eliminando && b.corso===corsoAttivo() &&
     b.corso===(b.stato.courseId||corsoAttivo()) && b.file===(b.stato.cur&&b.stato.cur.file||''));
 }
-function noteScriviAlCursore(testo, destinazione){
+function noteScriviAlCursore(testo, destinazione, opzioni){
   var s=destinazione||noteStatoAttivo();
   if(s.eliminando) return false;
   if(!s.cur || !s.mde){ toast('Apri prima un appunto', false); return false; }
   mdbChiudi(true, s);
+  return noteSostituisciSelezione(testo,s,opzioni);
+}
+function noteSostituisciSelezione(testo,s,opzioni={}){
+  if(window.AppuntiVisuale?.attiva(s)){
+    var ok=AppuntiVisuale.inserisci(s,testo,opzioni.punto,opzioni.inLinea);
+    if(!ok)toast('Inserimento non riuscito in questo punto dell’appunto.',false);
+    return ok;
+  }
   s.mde.codemirror.replaceSelection(testo);
   s.mde.codemirror.focus();
   return true;
@@ -8037,8 +8046,7 @@ function albumElimina(corso, v){
        altrove, il gesto avrebbe mentito. */
     var destinazione=noteStatoDaNodo(e.target)||noteStatoAttivo();
     if(e.target.closest('.note-visuale .zv-doc')&&window.AppuntiVisuale?.attiva(destinazione)){
-      if(!albumInserisci(v, 'appunto', {x:e.clientX,y:e.clientY}, e.clientX, e.clientY, destinazione))
-        toast('Ritaglio non inserito in questo punto dell’appunto.', false);
+      albumInserisci(v, 'appunto', {x:e.clientX,y:e.clientY}, e.clientX, e.clientY, destinazione);
       return;
     }
     try{
@@ -8593,8 +8601,10 @@ async function playerAppunta(){
   }
   mdbChiudi(true, destinazione);
   var cm=destinazione.mde.codemirror;
-  cm.replaceSelection(Lettore.rigaAppunto({ secondo:sec, numero:numero, testo:cm.getSelection() }));
-  cm.focus();
+  var visuale=window.AppuntiVisuale?.attiva(destinazione);
+  var testo=visuale?AppuntiVisuale.markdownSelezionato(destinazione):cm.getSelection();
+  var riga=Lettore.rigaAppunto({ secondo:sec, numero:numero, testo:testo });
+  if(!noteSostituisciSelezione(riga,destinazione))return;
   if(!numero) toast('Minuto segnato. ⚠️ Questo materiale non ha un numero: il rimando non si è potuto scrivere', false);
 }
 
@@ -9464,8 +9474,7 @@ function insertEmoji(ch, destinazione){
   if(s.eliminando) return false;
   if(!s.mde) return;
   mdbChiudi(true, s);
-  s.mde.codemirror.replaceSelection(ch);
-  s.mde.codemirror.focus();
+  return noteSostituisciSelezione(ch,s,{inLinea:true});
 }
 /**
  * Posa un pannellino accanto a ciò che lo apre.
@@ -10369,11 +10378,8 @@ function inserisciLink(etichetta, schema, destinazione){
   // l'editor esiste anche senza appunto aperto (openEditor costruisce sempre la
   // toolbar): senza s.cur il link finirebbe in un buffer di nessuno e si perderebbe
   if(!s.cur || !s.mde){ toast('Apri prima un appunto',false); return false; }
-  var cm=s.mde.codemirror;
-  var sel=cm.getSelection();
-  cm.replaceSelection('['+(sel||etichetta)+']('+schema+')');
-  cm.focus();
-  return true;
+  var sel=window.AppuntiVisuale?.attiva(s)?AppuntiVisuale.markdownSelezionato(s):s.mde.codemirror.getSelection();
+  return noteSostituisciSelezione(RimandiSintassi.link(sel||etichetta,schema),s,{inLinea:true});
 }
 
 /**
@@ -12460,17 +12466,16 @@ function ensureMde(s){
       {name:'callout',title:'Inserisci un riquadro (callout)',className:'ncb-callout',
        action:function(ed){ openCalloutMenu(host.querySelector('.ncb-callout'),ed.codemirror); }},
       {name:'emoji',title:'Inserisci un’emoji (OpenMoji)',className:'ncb-emoji',
-       action:function(ed){ var versione=s.versione; openEmojiPop(host.querySelector('.ncb-emoji'),function(ch){
+       action:function(){ var versione=s.versione; openEmojiPop(host.querySelector('.ncb-emoji'),function(ch){
          if(s.versione!==versione) return;
-         ed.codemirror.replaceSelection(ch); ed.codemirror.focus();
+         insertEmoji(ch,s);
        }); }},
       '|',
       {name:'cita',title:'Cita il punto che stai guardando (⌘⇧C)',className:'ncb-cita',action:function(){ citaCorrente(s); }},
       {name:'materiali',title:'Cita un materiale, anche da un altro zaino',className:'ncb-mat',action:function(){ apriMateriali(host.querySelector('.ncb-mat'),s); }},
-      {name:'data',title:'Inserisci data odierna (/data + Invio)',className:'ncb-data',action:function(ed){
+      {name:'data',title:'Inserisci data odierna (/data + Invio)',className:'ncb-data',action:function(){
         if(!s.cur) return;
-        ed.codemirror.replaceSelection(noteDataOdierna());
-        ed.codemirror.focus();
+        noteScriviAlCursore(noteDataOdierna(),s,{inLinea:true});
       }},
       '|','link','code','|',
       {name:'preview',title:'Impaginazione A4 · Anteprima (⌘J)',className:'preview no-disable',action:function(){ AppuntiA4.scegli(s,'a4'); }},
@@ -15071,7 +15076,10 @@ function evidenzeDisegna(){
  * citazione. Qui si ridisegna e basta.
  */
 function evidenzeNegliAppunti(){
-  try{ noteStati().forEach(function(s){ noteAnteprimaRidisegna(s); }); }catch(e){}
+  try{ noteStati().forEach(function(s){
+    noteAnteprimaRidisegna(s);
+    window.AppuntiVisuale?.aggiornaEvidenze(s);
+  }); }catch(e){}
   /* E il riquadro «I miei appunti» dentro il capitolo, che è l'altra vista in
      cui un appunto si legge senza aprirlo. */
   try{ if(typeof refreshMyNotes==='function') refreshMyNotes(); }catch(e){}
