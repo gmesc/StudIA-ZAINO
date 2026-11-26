@@ -21,6 +21,19 @@ async function click(sel){
  await c.val(`document.querySelector(${JSON.stringify(sel)}).scrollIntoView({block:'center'})`);await c.pausa(80);return c.clicca(sel);}
 async function testo(id, value){await c.val(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);}
 async function scegli(id,value){if(id==='zainoSelect'){await c.clicca('#zainoScegli');await aspetta(`!!document.querySelector('#zainiMenu[open] [data-zaino-scegli="${value}"]')`);await c.clicca('[data-zaino-scegli="'+value+'"]');return;}await c.val(`(()=>{const el=document.getElementById(${JSON.stringify(id)});el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);}
+async function verificaRipristino(primo, secondo, zoom2){
+ const fonte1=`ANTEPRIMA.file==='01 Botanica.pdf'&&ANTEPRIMA.page===2&&PDFJS.viewer?.getPageView(1)?.renderingState===3`;
+ const fonte2=`FONTE2.file==='02 Biologia cellulare.pdf'&&FONTE2.page===3&&!FONTE2.caricando&&FONTE2.viewer?.getPageView(2)?.renderingState===3`;
+ const note=`NOTES.cur?.file===${q(primo)}&&appuntiParalleli.stato.cur?.file===${q(secondo)}`;
+ // Allo scadere distingue appunti riaperti, PDF riconosciuti e pagine disegnate.
+ await aspetta(`zainoAttivo()==='biologia'&&(${note})&&(${fonte1})&&(${fonte2})`, `({zaino:zainoAttivo(),
+   note:[NOTES.cur?.file,appuntiParalleli.stato.cur?.file],visibilita:document.visibilityState,
+   fonte:{file:ANTEPRIMA.file,pagina:ANTEPRIMA.page,doc:!!PDFJS.doc,
+     disegno:PDFJS.viewer?.getPageView(1)?.renderingState,messaggio:document.querySelector('#pdfHost')?.dataset.stato},
+   fonte2:{file:FONTE2.file,pagina:FONTE2.page,doc:!!FONTE2.doc,caricando:FONTE2.caricando,
+     disegno:FONTE2.viewer?.getPageView(2)?.renderingState}})`);
+ assert.equal(await c.val('FONTE2.viewer.currentScaleValue'),zoom2);
+}
 (async()=>{
  await c.collega();await aspetta(`!!document.getElementById('chatBtn') && !!zainoAttivo()`);
  const vault=await c.val('window.vault.path');assert(vault.includes('studia-zaino-prova-'));
@@ -173,12 +186,9 @@ async function scegli(id,value){if(id==='zainoSelect'){await c.clicca('#zainoSce
  await click('#zchatClose');await aspetta(`document.getElementById('zchatRenameDialog').open`);await click('#zchatRenameDefault');
  await scegli('zainoSelect','storia');await aspetta(`zainoAttivo()==='storia'`);
  assert.equal(await c.val('appuntiParalleli.stato.cur'),null);assert.equal(await c.val('FONTE2.file'),'');
- await scegli('zainoSelect','biologia');await aspetta(`appuntiParalleli.stato.cur?.file===${JSON.stringify(secondo)} && FONTE2.file==='02 Biologia cellulare.pdf' && !FONTE2.caricando`);
- assert.equal(await c.val('FONTE2.page'),3);assert.equal(await c.val('FONTE2.viewer.currentScaleValue'),zoom2);
+ await scegli('zainoSelect','biologia');await verificaRipristino(primo,secondo,zoom2);
  await c.val('location.reload()');await c.pausa(1000);await c.collega();
- await aspetta(`appuntiParalleli.stato.cur?.file===${JSON.stringify(secondo)} && FONTE2.file==='02 Biologia cellulare.pdf' && !FONTE2.caricando && !!PDFJS.doc`);
- assert.equal(await c.val('NOTES.cur.file'),primo);assert.equal(await c.val('ANTEPRIMA.file'),'01 Botanica.pdf');
- assert.equal(await c.val('FONTE2.page'),3);assert.equal(await c.val('ANTEPRIMA.page'),2);
+ await verificaRipristino(primo,secondo,zoom2);
  const splitShot=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/studia-zaino-split.png',Buffer.from(splitShot.result.data,'base64'));
  console.log('OK: chat essenziale, cronologia, nome/data, ramo, copia/TTS, markdown, profili/modelli; due note e due PDF, salvataggio, isolamento e ripristino.');
 })().catch(async e=>{console.error(e);try{console.error(await c.val(`({profile:document.getElementById('zchatProfileStatus')?.textContent,ai:document.getElementById('zchatAIStatus')?.textContent,chat:document.getElementById('zchatStatus')?.textContent})`));const r=await c.invia('Page.captureScreenshot',{format:'png'});fs.writeFileSync('/tmp/studia-zaino-failure.png',Buffer.from(r.result.data,'base64'));}catch(_){}process.exitCode=1;}).finally(async()=>{
