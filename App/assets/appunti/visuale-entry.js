@@ -544,6 +544,22 @@ function crea(el, op) {
       v.focus();
       return true;
     },
+    inserisci(nodi, punto, inLinea) {
+      const v = editor.view, s = v.state.selection;
+      const hit = punto && v.posAtCoords({ left: punto.x, top: punto.y });
+      if (punto && !hit) return false;
+      const da = hit ? hit.pos : s.from, a = hit ? hit.pos : s.to;
+      if (inLinea && v.state.doc.resolve(da).parent.type.spec.code) return false;
+      const riuscito = editor.chain()
+        .command(({ tr }) => { closeHistory(tr); return true; })
+        .insertContentAt({ from: da, to: a }, nodi)
+        .run();
+      if (riuscito) {
+        v.dispatch(closeHistory(v.state.tr));
+        v.focus();
+      }
+      return riuscito;
+    },
     focus: () => editor.view.focus(),
     haFuoco: () => editor.isFocused,
     solaLettura(b) { editor.setEditable(!b, false); },

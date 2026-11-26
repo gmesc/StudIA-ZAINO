@@ -7494,7 +7494,9 @@ function albumInserisci(v, dove, punto, x, y, destinazione){
     fatto=!!nodo;
   } else {
     testo=albumMarkdown(v);
-    fatto=noteScriviAlCursore(testo, destinazione);
+    fatto=destinazione.cur&&window.AppuntiVisuale?.attiva(destinazione)
+      ? AppuntiVisuale.inserisci(destinazione, testo, punto)
+      : noteScriviAlCursore(testo, destinazione);
     if(fatto) toast('Messa nell’appunto', true);
   }
   if(!fatto) return false;
@@ -8034,6 +8036,11 @@ function albumElimina(corso, v){
        prima. Chi trascina sta indicando un posto — se il testo comparisse
        altrove, il gesto avrebbe mentito. */
     var destinazione=noteStatoDaNodo(e.target)||noteStatoAttivo();
+    if(e.target.closest('.note-visuale .zv-doc')&&window.AppuntiVisuale?.attiva(destinazione)){
+      if(!albumInserisci(v, 'appunto', {x:e.clientX,y:e.clientY}, e.clientX, e.clientY, destinazione))
+        toast('Ritaglio non inserito in questo punto dell’appunto.', false);
+      return;
+    }
     try{
       var cm=destinazione.mde && destinazione.mde.codemirror;
       if(cm && cm.coordsChar) cm.setCursor(cm.coordsChar({ left:e.clientX, top:e.clientY }));
@@ -15341,6 +15348,18 @@ document.addEventListener('dragstart', function(e){
   if(window.LimModello)e.dataTransfer.setData(LimModello.MIME,LimModello.trasporto('keyword',ev.id,corsoAttivo()));
   e.dataTransfer.effectAllowed='copy';
 });
+/* Il drag di una keyword porta la sua identità anche nella superficie visuale.
+   Il motore inserisce il rimando al punto di rilascio, come parte del documento. */
+document.addEventListener('drop', function(e){
+  var doc=e.target.closest?.('.note-visuale .zv-doc');
+  var id=doc && e.dataTransfer?.getData('application/x-studia-evidenza');
+  var s=id && noteStatoDaNodo(doc);
+  if(!s||!window.AppuntiVisuale?.attiva(s))return;
+  e.preventDefault();e.stopPropagation();
+  var ev=kwDaId(id);
+  if(!ev||!AppuntiVisuale.inserisci(s,kwMarkdown(ev),{x:e.clientX,y:e.clientY},true))
+    toast('Parola chiave non inserita in questo punto dell’appunto.',false);
+},true);
 /* La tela della mappa accetta la caduta. `dragover` con `preventDefault` è
    quello che la rende un bersaglio: senza, il cursore dice no e il `drop` non
    arriva mai. */

@@ -818,3 +818,7 @@ La campagna `prova-appunti-visuale-parita.js` copre l'evidenziazione di una keyw
 superficie, il ritorno al testo della keyword e il blocco di codice dalla barra. Il colore di una
 keyword usa gli stessi intervalli dell'anteprima. La navigazione seleziona il testo nell'editor
 visuale e la toolbar condivide il comando blocco di codice con la scorciatoia.
+
+La stessa campagna prova il trascinamento di un ritaglio da ALBUM e di una keyword. Il punto di
+rilascio si risolve nella superficie visuale e il codec inserisce i riferimenti originali nel
+documento. Il controllo sul file verifica entrambi gli ID. Ogni trascinamento ha il suo Annulla.

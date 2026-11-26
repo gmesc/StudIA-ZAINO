@@ -376,6 +376,13 @@
     const c = stati.get(s);
     return !!c && mostrata(c) && !!range && c.ad.seleziona(range);
   }
+  function inserisci(s, markdown, punto, inLinea = false) {
+    const c = stati.get(s);
+    if (!c || !mostrata(c) || c.cm.getOption('readOnly')) return false;
+    const nodi = inLinea ? ZainoMarkdownCodec.inline(markdown, dip()) :
+      ZainoMarkdownCodec.leggi(markdown, dip()).doc.content.map(n => ({ ...n, attrs: { ...n.attrs, sid: null, sep: null } }));
+    return !!nodi.length && c.ad.inserisci(nodi, punto, inLinea);
+  }
 
   /* Il bottone «Modifica tabella», posato sull'angolo in alto a destra della tabella del cursore.
      Le coordinate sono quelle del contenuto della superficie, che scorre: il bottone scorre con lei. */
@@ -530,5 +537,5 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, inserisci, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();
