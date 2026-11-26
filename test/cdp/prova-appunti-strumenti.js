@@ -3,10 +3,34 @@ const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.pausa(100);}throw Error('Attesa: '+e);}
 (async()=>{
  await c.collega();await wait("typeof AppuntiStrumenti!=='undefined'&&zainoAttivo()==='biologia'");await c.partiPulito();
- const prima=await c.val('({...localStorage})'),vault=await c.val('vault.path');A(vault.includes('studia-zaino-prova-'));let file;
+ const prima=await c.val('({...localStorage})'),temaPrima=await c.val('root.dataset.theme'),vault=await c.val('vault.path');A(vault.includes('studia-zaino-prova-'));let file;
  try{
  file=await c.val(`(()=>{const n=notesApi().save('biologia',null,{title:'Strumenti editor'},'Una parola importante nel paragrafo.');notesReload();bancoForma('uno');bancoAssegna('A','appunti');noteOpen(n.file,NOTES);return n.file;})()`);
  await wait("!!document.querySelector('#noteHost .note-stile-testo')");
+ const interlinea='#noteHost .note-interlinea';
+ const menuInterlinea='.menu-bolla:popover-open [aria-label="Interlinea dell’appunto"]';
+ const sceltaInterlinea=menuInterlinea+' [aria-checked=true]';
+ for(const [tema,scelta] of [['chiaro','1.55'],['scuro','1.6']]){
+  await c.val(`if(root.dataset.theme!==${q(tema)})document.querySelector('#themeToggle').click()`);
+  const misura=await c.val(`(()=>{
+   const campo=document.querySelector(${q(interlinea)}),b=campo.querySelector('.tbtn'),s=getComputedStyle(b);
+   return {larghezza:campo.offsetWidth,minimo:parseFloat(s.getPropertyValue('--tb-min')),
+    icona:b.querySelector('svg').getBoundingClientRect().width,testo:b.querySelector('span').getClientRects().length,bordo:s.borderLeftWidth};
+  })()`);
+  A.deepEqual(misura,{larghezza:misura.minimo,minimo:misura.minimo,icona:15,testo:0,bordo:'0px'},'Interlinea nella barra compatta, tema '+tema);
+  await c.clicca(interlinea+' select');
+  await wait(`!!document.querySelector(${q(sceltaInterlinea)})`);
+  A.deepEqual(await c.val(`(()=>{
+   const b=document.querySelector(${q(sceltaInterlinea)}),s=getComputedStyle(b,'::before');
+   return [b.dataset.valore,s.visibility,s.maskImage!=='none'];
+  })()`),[scelta,'visible',true],'La bolla mostra la spunta sul valore in uso');
+  if(tema==='chiaro'){
+   await c.clicca(menuInterlinea+' button[data-valore="1.6"]');
+   await wait("NOTES.cur.interlinea==='1.6' && document.getElementById('noteHost').style.getPropertyValue('--interlinea-appunto')==='1.6'");
+  }else await c.val(`document.querySelector(${q(menuInterlinea)}).closest('[popover]').hidePopover()`);
+ }
+ await c.val(`if(root.dataset.theme!==${q(temaPrima)})document.querySelector('#themeToggle').click()`);
+ console.log('✓ Interlinea con sola icona nella barra e valore 1,6 selezionato nella bolla in chiaro e scuro');
  await c.clicca('#noteHost .note-stile-testo');
  A.equal(await c.val("document.querySelectorAll('.note-stili-menu:popover-open [data-livello]').length"),7);
  await c.clicca('.note-stili-menu:popover-open [data-livello="0"]');
@@ -39,5 +63,5 @@ async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.p
  A.equal(await c.val('NOTES.mde.value()'),'## Titolo storico');
  await c.val('NOTES.mde.codemirror.undo()');A.equal(await c.val('NOTES.mde.value()'),'Titolo storico\n==============');
  console.log('✓ Titoli H1–H6, sommario, cursore A4, incolla strutturato, dizionario locale, suggerimenti e Undo');
- }finally{await c.val(`noteMolla();localStorage.clear();Object.entries(${q(prima)}).forEach(([k,v])=>localStorage.setItem(k,v));window.dispatchEvent(new Event('zaino:ortografia'));`);if(file)require('../../lib/appunti').remove(vault,'biologia',file);await c.val('notesReload()');c.ws().close();}
+ }finally{await c.val(`noteMolla();if(root.dataset.theme!==${q(temaPrima)})document.querySelector('#themeToggle').click();localStorage.clear();Object.entries(${q(prima)}).forEach(([k,v])=>localStorage.setItem(k,v));window.dispatchEvent(new Event('zaino:ortografia'));`);if(file)require('../../lib/appunti').remove(vault,'biologia',file);await c.val('notesReload()');c.ws().close();}
 })().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});

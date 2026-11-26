@@ -44,6 +44,14 @@
 
 :is(#selMenu,#selBarra,#kwMenu) .callout-icona .ui-icon{width:22px;height:22px;stroke-width:2.5}
 
+:root .editor-toolbar>.tipo-interlinea.note-interlinea{
+ --campo-fondo:var(--comando-bg);
+ width:var(--tb-min);min-width:var(--tb-min);align-self:center
+}
+:root .editor-toolbar>.tipo-interlinea.note-interlinea>.tbtn{display:inline-flex;padding:0;border:0}
+.note-interlinea>.tbtn>.ui-icon{width:15px;height:15px}
+.note-interlinea>.tbtn>span{display:none}
+
 :is(#noteHost,.note-host)[data-interlinea] :is(.EasyMDEContainer .CodeMirror,.editor-preview,.editor-preview-side,.mdb-edit,.md-prev,.md-testo){line-height:var(--interlinea-appunto)}
 
 :is(#noteHost,.note-host) .editor-toolbar button:is(.bold,.italic,.code){width:var(--tb-h);min-width:var(--tb-h);height:var(--tb-h);margin:0;padding:0}
