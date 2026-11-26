@@ -9,7 +9,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-tendine.js
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito, apriStrumento } = require(S);
+const { collega, val, pausa, partiPulito, apriStrumento, clicca, invia } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -45,7 +45,7 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
   await val('location.reload(), 1'); await pausa(1800);
   await collega(); await pausa(600);
   await partiPulito();
-  await val(`(()=>{ try{ bancoForma('due'); }catch(e){} return 1; })()`);
+  await val("bancoForma('due-col'), 1");
   await pausa(500);
 
   sezione('I blocchi del banco: un bottone, non una tendina di sistema');
@@ -97,7 +97,7 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
      un blocco vuoto si vedeva «nessun appunto» e nessun comando — compreso il
      «+», che è l'unico modo di crearne uno. Un vicolo cieco: lo strumento che
      serve a cominciare non compariva finché non avevi già cominciato. */
-  await val(`(()=>{ NOTES.cur=null; NOTES.list=[]; return 1; })()`);
+  await val('closeEditor(NOTES), 1');
   await apriStrumento('appunti');
   await pausa(800);
   const barra = await finoA(`(()=>{ const n=document.querySelector('#notePane .notectl');
@@ -113,7 +113,13 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
   ok('nessun appunto aperto, come previsto', true, await val('!NOTES.cur'));
   const tn = await val(GUSCIO('#noteSelect'));
   ok('anche la scelta dell\'appunto è un bottone', true, !!tn && tn.avvolta);
-  ok('e si chiama «Quaderno»', 'Quaderno', tn.etichetta);
+  ok('il selettore sta nella testata e ha un nome accessibile', true, await val(`(()=>{
+    const s=document.querySelector('.bhead .bdoc #noteSelect');
+    return !!s && s.getAttribute('aria-label')==='I tuoi appunti'; })()`));
+  ok('la testata offre una voce anche a banco vuoto', true, !!tn.etichetta);
+  await clicca('#noteSelect');
+  ok('si apre la bolla I tuoi appunti', true, !!await finoA(`!!document.querySelector('.menu-bolla:popover-open [role="menu"][aria-label="I tuoi appunti"]')`, 3000));
+  for(const type of ['keyDown','keyUp'])await invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
 
   sezione('Le due barre si somigliano, perché la misura è un token sola');
   /* ⚠️ Prima la barra della mappa aveva bottoni alti 30 e bordati, quella degli
@@ -137,7 +143,8 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
                peso:s.fontWeight, maiuscole:s.textTransform, tracking:s.letterSpacing }; }
     return { mappa:leggi('.mtoolbar .mbtn'),
              appunti:leggi('#noteHost .editor-toolbar .notectl .ncbtn'),
-             tappunti:leggi('#noteHost .editor-toolbar .notectl .tendina'),
+             tappunti:leggi('.bhead .bdoc .tendina:has(#noteSelect)'),
+             tstrumento:leggi('.bhead .tendina:has(.bsel)'),
              seg:leggi('.mtoolbar .mseg'),
              token:getComputedStyle(document.documentElement).getPropertyValue('--tb-h').trim() }; })()`);
   console.log('   token --tb-h: ' + stili.token);
@@ -153,11 +160,7 @@ const GUSCIO = (sel) => `(()=>{ const s=document.querySelector(${JSON.stringify(
   ok('e l\'altezza è quella del token, non un numero scritto a mano',
     stili.token, stili.mappa.h + 'px');
 
-  /* ⚠️ Una tendina è un bottone della barra come gli altri: sta nella stessa
-     fila e deve avere la stessa altezza. Prima `.tendina.piccola` teneva la sua
-     misura a mano — `calc(--ctl-h - 16px)`, cioè 24px contro i 30 del token —
-     e la riga risultava sfalsata: due misure per una cosa sola. */
-  ok('la tendina degli appunti è alta come i suoi bottoni', stili.appunti.h, stili.tappunti.h);
+  ok('le tendine Documento e Strumento hanno la stessa altezza in testata', stili.tstrumento?.h, stili.tappunti?.h);
   ok('e anche il gruppo segmentato', stili.mappa.h, stili.seg.h);
 
   sezione('Lo stile delle barre: bottoni attaccati, e poche linee che dicono qualcosa');

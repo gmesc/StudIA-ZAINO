@@ -55,3 +55,23 @@
 :is(#noteHost,.note-host)[data-interlinea] :is(.EasyMDEContainer .CodeMirror,.editor-preview,.editor-preview-side,.mdb-edit,.md-prev,.md-testo){line-height:var(--interlinea-appunto)}
 
 :is(#noteHost,.note-host) .editor-toolbar button:is(.bold,.italic,.code){width:var(--tb-h);min-width:var(--tb-h);height:var(--tb-h);margin:0;padding:0}
+
+.editor-toolbar .ncb-more{display:none}
+@container appunti (width <= 700px){
+ .editor-toolbar .ncb-more{display:inline-flex}
+}
+@container appunti (width <= 440px){
+ .editor-toolbar:not(.strumenti-aperti) :is(.ncb-carattere,.note-interlinea,.note-stile-testo,.note-lingua,.note-sommario,.ncb-callout,.ncb-emoji,.ncb-mat,.link,.code,.ncb-guida,.separator){display:none!important}
+}
+/* Negli split medi resta una riga. Il chevron riapre i comandi nella loro
+   posizione abituale e il gruppo di chiusura rimane allineato a destra. */
+@container appunti (440px < width <= 700px){
+ .editor-toolbar:not(.strumenti-aperti) > :is(button,.tipo-scelta):not(.ncb-undo,.ncb-redo,.note-interlinea,.bold,.italic,.ncb-disegno,.ncb-more),
+ .editor-toolbar:not(.strumenti-aperti) .notectl > :is([id^="noteRen"],[id^="noteDel"]),
+ .editor-toolbar:not(.strumenti-aperti) > i.separator{display:none!important}
+ :is(#noteHost,.note-host) .editor-toolbar:not(.strumenti-aperti) .notectl .nwhere:not([hidden]){
+  display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;width:var(--tb-h);height:var(--tb-h);padding:0
+ }
+ .editor-toolbar:not(.strumenti-aperti) .nwhere-testo{display:none}
+}

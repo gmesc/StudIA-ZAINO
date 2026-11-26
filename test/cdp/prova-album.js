@@ -81,17 +81,18 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
   await pausa(400);
   await apriStrumento('fonte');
 
-  sezione('Le forbici compaiono solo con un documento aperto');
-  ok('senza documento non ci sono', true, await val("document.getElementById('pdfRitaglia').hidden"));
+  sezione('Le forbici sono disponibili con un documento aperto');
+  ok('senza documento sono visibili e disabilitate', true, await val("(()=>{const b=document.getElementById('pdfRitaglia');return !b.hidden&&b.disabled;})()"));
   await pdfVisibile(PDF);
   await val(`openPdf(${JSON.stringify(PDF)}, 3, 'Piano di studio'), 1`);
   await finoA('!!PDFJS.doc', 20000);
   await finoA(`(()=>{ const c=[...document.querySelectorAll('#pdfFrame canvas')].filter(x=>x.width>0); return c.length>0; })()`, 20000);
-  ok('col documento sì', false, await val("document.getElementById('pdfRitaglia').hidden"));
+  ok('col documento si possono premere', false, await val("document.getElementById('pdfRitaglia').disabled"));
 
   sezione('Si accende, si trascina, esce un ritaglio');
   const corso = await val('corsoAttivo()');
-  const prima = await val(`(window.vault.album.elenco(${JSON.stringify(corso)}).voci||[]).length`);
+  const idPrima = await val(`(window.vault.album.elenco(${JSON.stringify(corso)}).voci||[]).map(v=>v.id)`);
+  const prima = idPrima.length;
   console.log('   album di partenza: ' + prima + ' ritagli · corso ' + corso);
 
   await val('albumRitaglioModo(true), 1'); await pausa(300);
@@ -107,7 +108,8 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
   ok('l\'album ha un ritaglio in più', prima + 1, dopo);
 
   const voce = await val(`(()=>{ const v=window.vault.album.elenco(${JSON.stringify(corso)}).voci||[];
-    return v[v.length-1]||null; })()`);
+    const prima=new Set(${JSON.stringify(idPrima)});return v.find(x=>!prima.has(x.id))||null; })()`);
+  if(!voce)throw Error('Il ritaglio appena creato non compare nell’album');
   console.log('   ' + JSON.stringify({ materiale: voce.materiale, pagina: voce.pagina, rect: voce.rect, w: voce.w, h: voce.h }));
   ok('sa da quale documento viene', PDF, voce.materiale);
   ok('e da quale pagina', 3, voce.pagina);
@@ -303,7 +305,7 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
     }
   }
 
-  sezione('Il nodo-immagine: cornice tolta, barra a sinistra, e si ridimensiona');
+  sezione('Il nodo-immagine conserva cornice e proporzioni');
   {
     /* Si legge il DOM, non il testo del markup: analizzare l'SVG con espressioni
        regolari vuol dire riscrivere un parser che il browser ha già — e le prime
@@ -321,24 +323,14 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
         return host;
       }
       const h1 = svg(g);
-      const rett = [...h1.querySelectorAll('rect')];
-      /* Il rettangolo del nodo è il più grande: non si può più cercarlo per
-         misura, perché la misura ormai la detta l'immagine. */
-      const card = rett.slice().sort((a,b)=>
-        (+b.getAttribute('width'))*(+b.getAttribute('height')) -
-        (+a.getAttribute('width'))*(+a.getAttribute('height')))[0];
-      const barra = rett.filter(r=>Math.round(+r.getAttribute('width'))===4)[0];
+      const card = h1.querySelector('rect.mbordo');
       const img = h1.querySelector('image');
       const h2 = svg(MappaModifica.ridimensionaImmagine(g, id, 2));
-      const card2 = [...h2.querySelectorAll('rect')].slice().sort((a,b)=>
-        (+b.getAttribute('width'))*(+b.getAttribute('height')) -
-        (+a.getAttribute('width'))*(+a.getAttribute('height')))[0];
+      const card2 = h2.querySelector('rect.mbordo');
       const img2 = h2.querySelector('image');
       const nu = (el,a)=> el ? Math.round(+el.getAttribute(a)) : -1;
       return {
-        cardStroke: card ? (card.getAttribute('stroke')||'') : 'niente card',
-        barraW: nu(barra,'width'), barraDaSinistra: nu(barra,'x') - nu(card,'x'),
-        barraH: nu(barra,'height'), cardH: nu(card,'height'),
+        cardStroke: card?.getAttribute('stroke')||'', cardW: nu(card,'width'), cardH: nu(card,'height'),
         imgW: nu(img,'width'), imgH: nu(img,'height'),
         aspetto: img ? img.getAttribute('preserveAspectRatio') : '',
         imgDaSinistra: nu(img,'x') - nu(card,'x'),
@@ -347,24 +339,18 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
         imgWDopo: nu(img2,'width'), imgHDopo: nu(img2,'height')
       };
     })()`);
-    if (typeof misure === 'string') console.log('  -- ' + misure);
+    if (typeof misure === 'string') throw Error(misure);
     else {
       console.log('   ' + JSON.stringify(misure));
-      /* ⚠️ Tre lati nudi: la card di un nodo-immagine non ha tratto. Il rettangolo
-         resta perché è il bersaglio del click, ma non disegna una cornice. */
-      ok('la cornice non c\'è: tre lati nudi', 'none', misure.cardStroke);
-      ok('la barra è a sinistra, dello spessore delle altre card', [4, 0],
-        [misure.barraW, misure.barraDaSinistra]);
-      ok('ed è alta quanto il nodo', misure.cardH, misure.barraH);
-      /* Il ritaglio arriva a filo dei tre lati nudi: l'unico margine è la barra. */
-      ok('il ritaglio comincia dopo la barra e non prima', 4, misure.imgDaSinistra);
-      ok('e in alto è a filo, perché lassù non c\'è più niente da rispettare', 0, misure.imgDallAlto);
-      ok('prende tutta la larghezza meno la barra', 164, misure.imgW);
+      ok('la cornice è continua e comprende la didascalia', true,
+        !!misure.cardStroke && misure.cardStroke!=='none' && misure.cardH>misure.imgH);
+      ok('il ritaglio arriva a filo in alto e a sinistra', [0,0], [misure.imgDallAlto,misure.imgDaSinistra]);
+      ok('prende tutta la larghezza del nodo', misure.cardW, misure.imgW);
       /* ⚠️ Il nodo prende la FORMA del ritaglio: l'altezza non è più quella
          della card, la detta il rapporto dell'immagine — e si vede tutto,
          invece di un pezzo. */
       ok('l\'altezza segue il rapporto del ritaglio, non la card', true,
-        Math.abs(misure.imgH - Math.round(164 * voce.h / voce.w)) <= 2);
+        Math.abs(misure.imgH - Math.round(misure.imgW * voce.h / voce.w)) <= 2);
       ok('e l\'immagine non si taglia', 'xMidYMid meet', misure.aspetto);
       /* Ridimensionare è proporzionale: raddoppiando la scala raddoppiano
          entrambi i lati, o uno schema si deformerebbe. */
@@ -374,13 +360,7 @@ const RIQUADRO = `(()=>{ const v=PDFJS.viewer; if(!v) return null;
          crescere col riquadro. Il primo controllo che ho scritto pretendeva il
          nodo esattamente doppio e accusava una cosa giusta. */
       ok('a scala 2 il NODO raddoppia in larghezza', 336, misure.largaDopo);
-      /* ⚠️ L'immagine no, e di poco: la barra resta spessa 4 px a qualunque
-         scala — è quello che la rende uguale a tutte le altre card — quindi
-         all'immagine resta la larghezza meno quei quattro, una volta sola.
-         Il primo controllo che ho scritto pretendeva il doppio esatto e
-         accusava una cosa voluta. */
-      ok('e all\'immagine resta la larghezza meno la barra, sempre quattro',
-        332, misure.imgWDopo);
+      ok('anche il ritaglio raddoppia in larghezza', misure.imgW * 2, misure.imgWDopo);
       /* Quello che non deve cambiare MAI è il rapporto: né ridimensionando né
          adattandosi al ritaglio. */
       ok('il rapporto resta identico', true,

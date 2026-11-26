@@ -15,7 +15,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-appunti-md
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito } = require(S);
+const { collega, val, pausa, partiPulito, invia, clicca } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -122,13 +122,16 @@ const rendi = (md) => val(`renderNoteMd(${JSON.stringify(md)})`);
      `display:none`, e là ogni rettangolo è alto zero. */
   /* L'anteprima affiancata va ACCESA e riempita: i paragrafi veri esistono solo
      se c'è un appunto sotto e il pannello è aperto. */
-  await val(`(()=>{ ensureMde(); NOTES.caricando=true;
-    NOTES.mde.value('Primo paragrafo.\\n\\nSecondo paragrafo.'); NOTES.caricando=false;
-    const b=document.querySelector('#noteHost .editor-toolbar button.side-by-side');
-    if(b && !b.classList.contains('active')) b.click(); return 1; })()`);
+  const prima = await val('NOTES.cur?.file||""');
+  const file = await val(`(()=>{ const n=notesApi().save(corsoAttivo(),null,
+    {title:'Spaziatura in APPUNTI'},'Primo paragrafo.\\n\\nSecondo paragrafo.');
+    notesReload();noteOpen(n.file,NOTES);return n.file;})()`);
+  await clicca('#noteHost .note-viste [data-note-vista="scrittura"]');
+  if(!await val('NOTES.mde.isSideBySideActive()'))
+    for(const type of ['keyDown','keyUp'])await invia('Input.dispatchKeyEvent',{type,key:'F9',code:'F9',windowsVirtualKeyCode:120});
   await pausa(700);
   const vivo = await val(`(()=>{
-    const pv=document.querySelector('#noteHost .editor-preview-active-side, #noteHost .editor-preview-active');
+    const pv=document.querySelector('#noteHost .editor-preview-active-side');
     if(!pv) return null;
     const ps=[...pv.querySelectorAll('p')].filter(p=>!p.classList.contains('md-vuota'));
     if(ps.length<2) return null;
@@ -147,11 +150,15 @@ const rendi = (md) => val(`renderNoteMd(${JSON.stringify(md)})`);
       const m=Math.round(parseFloat(getComputedStyle(d.querySelector('p')).marginBottom));
       d.remove(); return m; };
     const host=document.querySelector('#noteHost');
-    return { riquadro:prova(host,'uc-body'), stampa:prova(document.querySelector('#stampaFoglio'),'st-corpo'),
-             capitolo:prova(document.querySelector('article'),'x-qualunque') }; })()`);
-  ['riquadro', 'stampa', 'capitolo'].forEach(function(dove){
+    return { riquadro:prova(host,'uc-body'), stampa:prova(document.querySelector('#stampaFoglio'),'st-corpo') }; })()`);
+  ['riquadro', 'stampa'].forEach(function(dove){
     ok('lo stacco c\'è anche: ' + dove, true, stile[dove] >= 12);
   });
+  await val(`(async()=>{
+    if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();
+    closeEditor(NOTES); await notesApi().remove(corsoAttivo(),${JSON.stringify(file)});notesReload();
+    if(${JSON.stringify(prima)})noteOpen(${JSON.stringify(prima)},NOTES);
+  })()`);
 
   console.log(ko ? '\n✗ ' + ko + ' controlli falliti' : '\n✓ tutti i controlli passati');
   process.exit(ko ? 1 : 0);

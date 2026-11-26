@@ -14023,7 +14023,7 @@ function refreshNoteUI(s){
     var fuori = s.cur && !(ctx && noteInChapter(s.cur, ctx));
     w.hidden=!fuori;
     if(fuori){
-      w.innerHTML = UiIcone.svg('git-branch')+' '+escHtml(zaino ? noteMateriale(s.cur) : 'altro capitolo');
+      w.innerHTML = UiIcone.svg('git-branch')+' <span class="nwhere-testo">'+escHtml(zaino ? noteMateriale(s.cur) : 'altro capitolo')+'</span>';
       w.title='Stai scrivendo su «'+noteEtichetta(s.cur)+'» ('+(noteDove(s.cur)||'altro capitolo')+'), non sul '+(zaino?'documento':'capitolo')+' aperto.';
     }
   }

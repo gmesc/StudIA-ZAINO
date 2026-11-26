@@ -11,16 +11,13 @@
  *     spazio elastico · stampa e chiudi a destra;
  *   · lo stesso vestito — bottoni nudi alti quanto il token della barra, barrette da 1×16, niente
  *     angoli tondi, acceso = fondo teal;
- *   · la PARITÀ di righe. Non «una riga sempre»: in un riquadro da 480 pixel
- *     diciassette strumenti non ci stanno, e nemmeno la barra della mappa ci
- *     sta — vanno a capo tutte e due, ed è ciò che `.tbar` promette. Quello che
- *     non deve più succedere è che gli appunti ne usino una in più per forza.
+ *   · una riga nello split medio, con Altri strumenti per i comandi secondari.
  *
  * ⚠️ Gira contro il vault della config: puntarlo a una COPIA (trappola ⑧).
  *   ./test/cdp/con-vault-di-prova.sh prova-appunti-barra
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, apriStrumento, partiPulito } = require(S);
+const { collega, val, pausa, apriStrumento, partiPulito, clicca, invia } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -80,9 +77,9 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
 
   console.log('\n== I bottoni di EasyMDE parlano la lingua della barra');
   const b = await stile('#noteHost .editor-toolbar button.bold');
-  const [hMappa,minAppunti]=await val(`['.mtoolbar','#noteHost .editor-toolbar'].map((sel,i)=>parseFloat(getComputedStyle(document.querySelector(sel)).getPropertyValue(i?'--tb-min':'--tb-h')))`);
+  const hMappa=await val(`parseFloat(getComputedStyle(document.querySelector('.mtoolbar')).getPropertyValue('--tb-h'))`);
   ok('alti quanto quelli della mappa', hMappa, b.h);
-  ok('larghi almeno quanto l\'area cliccabile del token', true, b.largo >= minAppunti);
+  ok('il bottone di formattazione è quadrato', b.h, b.largo);
   ok('senza cornice', '0px0px0px0px', b.bordo);
   ok('e senza angoli tondi', '0px', b.raggio);
   ok('niente fondo a riposo', 'rgba(0, 0, 0, 0)', b.fondo);
@@ -124,6 +121,17 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
     await val(`['noteSelect','noteNew','noteSave','noteRen','noteDel','noteClose']
       .map(i=>!!document.getElementById(i))`));
 
+  const altri='#noteHost .ncb-more', carattere='#noteHost .ncb-carattere';
+  const visibile=sel=>val(`!!document.querySelector(${JSON.stringify(sel)})?.getClientRects().length`);
+  ok('Altri strumenti è visibile a barra compatta', true, await visibile(altri));
+  ok('Font è nel gruppo espandibile', false, await visibile(carattere));
+  await clicca(altri);
+  ok('Font è disponibile appena si espande', true, await visibile(carattere));
+  await val(`document.querySelector(${JSON.stringify(altri)}).focus()`);
+  for(const type of ['keyDown','keyUp'])await invia('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  ok('Esc richiude la barra e lascia il focus sul comando', [false,true],
+    [await visibile(carattere),await val(`document.activeElement.matches(${JSON.stringify(altri)})`)]);
+
   console.log('\n== La guida elenca i tasti, e sono gli stessi della barra');
   /* ⚠️ PERCHÉ QUESTA SEZIONE ESISTE. La sezione «Tasti» della guida è un elenco
      scritto a mano accanto ai suggerimenti dei bottoni, cioè una seconda copia:
@@ -143,12 +151,13 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
     .map(e=>e.getAttribute('title')).join(' § ')`);
   /* Non tutte le righe hanno un bottone (Invio, Esc, ⌘Invio non ne hanno): si
      controllano quelle che ce l'hanno, che sono le sole che possono divergere. */
-  const daiDue = ['⌘S', '⌘B', '⌘I', '⌘K', '⌘L', 'F9', '⌘⇧C'];
+  const daiDue = ['⌘S', '⌘B', '⌘I', '⌘K', '⌘L', '⌘⇧C'];
   for (const k of daiDue) {
     const kk = await val(`tasti(${JSON.stringify(k)})`);
     ok('«' + kk + '» sta nella guida e nella barra', [true, true],
       [inGuida.some(t => t.indexOf(kk) >= 0), inBarra.indexOf(kk) >= 0]);
   }
+  ok('F9 è documentato come scorciatoia dell’anteprima affiancata', true, inGuida.some(t=>t.includes('F9')));
   /* ⌘J non lo scrive EasyMDE — l'anteprima è nostra — ed è proprio la riga che
      un elenco scritto a mano si dimentica per prima. */
   const jj = await val('tasti("⌘J")');

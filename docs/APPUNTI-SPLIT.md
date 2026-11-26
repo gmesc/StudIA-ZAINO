@@ -7,6 +7,7 @@ split e scegliere il documento da aprire.
 Tutti i riquadri usano lo stesso editor e la stessa toolbar completa, compresi
 formattazione, callout, tabelle, disegni, stampa ed export PDF/DOCX. Negli split
 stretti i comandi che non entrano restano nel menu di espansione della toolbar.
+Negli split di larghezza media la toolbar chiusa occupa una sola riga. **Altri strumenti** mostra i comandi secondari nell’ordine consueto. Esc richiude la barra e riporta il focus sul chevron.
 Il comando «Annota» usa una matita con tratto riccio e apre gli strumenti di disegno dentro il banco;
 la matita semplice resta «Rinomina appunto». Entrambi conservano il tooltip.
 Ogni riquadro conserva documento, selezione, cronologia e punto di lettura.

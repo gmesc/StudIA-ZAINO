@@ -59,7 +59,7 @@ async function finoA(expr, quanto) {
   sezione('Cinque slot, e si vede quali sono vuoti');
   await pausa(300);
   const barra = await val(`(()=>{ const b=document.getElementById('mMemorie');
-    return { visibile:!b.hidden, motoriNascosti:document.getElementById('mMotore').hidden,
+    return { visibile:!b.hidden, motoriNascosti:!document.querySelector('.mtoolbar #mMotore:not([hidden])'),
              bottoni:[...b.querySelectorAll('button[data-mem]')].length,
              vuoti:[...b.querySelectorAll('button.vuota')].length }; })()`);
   ok('i cinque bottoni ci sono', 5, barra.bottoni);

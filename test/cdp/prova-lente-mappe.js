@@ -101,12 +101,11 @@ const PAROLA = 'perielio';
        subito quando il registro chiesto è già quello, e usciva senza
        risincronizzare niente. Trovato il 30 agosto da `prova-l1` dentro la
        suite, dove girava dopo questa. */
-    const barra = await val(`(()=>{ const b=document.querySelector('#mRegistro button[data-reg="mie"]');
-      return { reg: MAPPA.registro, pressed: b && b.getAttribute('aria-pressed'),
-               nuova: !!document.querySelector('#mNuova').hidden,
-               copia: !!document.querySelector('#mCopia').hidden }; })()`);
+    const barra = await val(`(()=>{ const b=document.querySelector('.bhead #mAmbito');
+      return { reg: MAPPA.registro, selettore: !!b,
+               nuova: !!document.querySelector('#mNuova')?.getClientRects().length }; })()`);
     ok('e la barra dice che sei nelle TUE mappe',
-      { reg:'mie', pressed:'true', nuova:false, copia:true }, barra);
+      { reg:'mie', selettore:true, nuova:true }, barra);
 
     /* ⚠️ E LA SECONDA VOLTA, che è quella che rompeva. Si torna alla mappa
        generata — il registro cambia, la barra lo segue, ma `MAPPA.mia.file`
@@ -121,30 +120,24 @@ const PAROLA = 'perielio';
       if(r) searchGoto(r, '${PAROLA}'); return 1; })()`);
     await finoA("MAPPA.registro==='mie' ? 1 : 0", 8000);
     await pausa(600);
-    const barra2 = await val(`(()=>{ const b=document.querySelector('#mRegistro button[data-reg="mie"]');
-      return { reg: MAPPA.registro, pressed: b && b.getAttribute('aria-pressed'),
-               nuova: !!document.querySelector('#mNuova').hidden,
-               copia: !!document.querySelector('#mCopia').hidden }; })()`);
+    const barra2 = await val(`(()=>{ const b=document.querySelector('.bhead #mAmbito');
+      return { reg: MAPPA.registro, selettore: !!b,
+               nuova: !!document.querySelector('#mNuova')?.getClientRects().length }; })()`);
     ok('anche atterrando su una mappa GIÀ aperta',
-      { reg:'mie', pressed:'true', nuova:false, copia:true }, barra2);
+      { reg:'mie', selettore:true, nuova:true }, barra2);
   }
 
-  sezione('⚠️ E il ritaglio porta alla sua card');
+  sezione('Il risultato apre il visualizzatore del ritaglio');
   {
     await apriStrumento('capitolo');
     await val(`(()=>{ const r=searchRun('${PAROLA}').filter(function(x){ return x.d.album; })[0];
       if(r) searchGoto(r, '${PAROLA}'); return 1; })()`);
     await pausa(900);
     ok('lo strumento dei ritagli è a schermo', true, await val(`bancoVisibile('album')`));
-    /* ⚠️ La classe è `.alcard` e l'evidenziazione è un `outline` che dura 1,4
-       secondi — misurato leggendo `albumEvidenzia`, non indovinato: la prima
-       stesura di questa riga cercava classi che non esistono («.acard
-       evidenziata») e accusava l'app di non fare una cosa che faceva. */
-    ok('la card del ritaglio è nella griglia', true,
-      await val(`!!document.querySelector('#albLista .alcard')`));
-    ok('ed è quella giusta, accesa', true,
-      await val(`(()=>{ const c=document.querySelector('#albLista .alcard[style*="outline"]');
-        return !!c && (c.style.outline||'').indexOf('solid')>=0; })()`));
+    const id = await val(`searchRun('${PAROLA}').find(r=>r.d.album).d.album`);
+    const aperto = await finoA(`FOTOV.aperta===${JSON.stringify(id)} &&
+      !document.querySelector('#fotoVista').hidden && document.querySelector('#fotoImg').naturalWidth>0`,5000);
+    ok('il visualizzatore mostra il ritaglio giusto', true, !!aperto);
   }
 
   sezione('Il messaggio del vuoto dice dove si è guardato');

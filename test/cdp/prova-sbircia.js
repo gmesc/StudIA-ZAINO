@@ -49,11 +49,13 @@ async function sopra(sel) {
   await finoA(`(typeof corsoAttivo==='function' && corsoAttivo()) ? 1 : 0`, 15000);
 
   sezione('Un appunto con dentro dei rimandi, e la sua anteprima aperta');
-  const evId = await val(`(()=>{ const api=window.vault.evidenze;
-    const r=api.aggiungi(corsoAttivo(), { exact:'memoria di lavoro', prefix:'la ',
-      suffix:' ha una capacità limitata', capitoloId:'c-prova', colore:'#fdf14d' });
+  const { id:evId, origine } = await val(`(()=>{ const api=window.vault.evidenze;
+    const origine=notesApi().save(corsoAttivo(),null,{title:'Origine Sbircia'},
+      'la memoria di lavoro ha una capacità limitata.');
+    const r=api.aggiungi(corsoAttivo(), { appunto:origine.file, exact:'memoria di lavoro', prefix:'la ',
+      suffix:' ha una capacità limitata', colore:'#fdf14d' });
     api.postilla(corsoAttivo(), r.evidenza.id, 'da chiedere al prof');
-    evidenzeCarica(); return r.evidenza ? r.evidenza.id : ''; })()`);
+    evidenzeCarica(); return {id:r.evidenza.id,origine:origine.file}; })()`);
   ok('c\'è un\'evidenza da citare', true, !!evId);
 
   const file = await val(`(()=>{ const md='Il punto [==memoria di lavoro==](ev:'+${JSON.stringify(evId)}+') non torna.';
@@ -62,8 +64,9 @@ async function sopra(sel) {
   await val(`noteOpen(${JSON.stringify(file)}), 1`);
   await pausa(900);
   /* L'anteprima affiancata: è lì che i rimandi diventano link su cui fermarsi. */
-  await val(`(()=>{ const b=document.querySelector('.editor-toolbar .fa-eye, #noteAnteprima');
-    if(b) b.click(); return 1; })()`);
+  if(!await val('NOTES.mde.isSideBySideActive()'))
+    for (const type of ['keyDown','keyUp']) await invia('Input.dispatchKeyEvent', {
+      type,key:'F9',code:'F9',windowsVirtualKeyCode:120 });
   await pausa(700);
   const link = await finoA(`document.querySelectorAll('#noteHost a.evlink').length`, 8000);
   ok('nell\'anteprima il rimando è un link', true, !!link);
@@ -114,9 +117,6 @@ async function sopra(sel) {
   {
     /* È la metà che conta: l'anteprima si aggiunge al gesto, non lo sostituisce.
        Se sbirciare rompesse il click, il lavoro sarebbe da buttare. */
-    await val(`(()=>{ window.__andato=''; const v=evidenzaVai;
-      window.evidenzaVai=function(ev){ window.__andato=(ev&&ev.id)||''; return v.apply(this, arguments); };
-      return 1; })()`);
     await sopra('#noteHost a.evlink');
     await pausa(700);
     const p = await val(`(()=>{ const e=document.querySelector('#noteHost a.evlink');
@@ -124,8 +124,8 @@ async function sopra(sel) {
       return { x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2) }; })()`);
     await invia('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 });
     await invia('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
-    await pausa(600);
-    ok('il click porta ancora dov\'era segnata', evId, await val(`window.__andato||''`));
+    ok('il click porta ancora all’appunto di origine', true, !!await finoA(`noteStati().some(s=>
+      s.cur?.file===${JSON.stringify(origine)}&&bancoVisibile(s.id)&&s.mde.isPreviewActive())`,5000));
   }
 
   sezione('Un rimando che non sa dire niente NON apre la bolla');
@@ -143,10 +143,16 @@ async function sopra(sel) {
   }
 
   /* si lascia il contenitore com'era */
-  await val(`(async()=>{ try{ await window.vault.notes.remove(corsoAttivo(), ${JSON.stringify(file)}); }catch(e){}
-    const api=window.vault.evidenze;
-    (api.leggi(corsoAttivo()).evidenze||[]).forEach(function(e){ api.rimuovi(corsoAttivo(), e.id); });
-    NOTES.cur=null; notesReload(); evidenzeCarica(); evidenzeDisegna(); return 1; })()`);
+  await val(`(async()=>{
+    const prove=${JSON.stringify([file,origine])},id=corsoAttivo();
+    for(const s of noteStati().filter(s=>prove.includes(s.cur?.file))){
+      if(s.mde.isSideBySideActive())s.mde.toggleSideBySide();
+      if(s.mde.isPreviewActive())s.mde.togglePreview();
+      closeEditor(s);
+    }
+    window.vault.evidenze.rimuovi(id,${JSON.stringify(evId)});
+    for(const f of prove)await window.vault.notes.remove(id,f);
+    notesReload();evidenzeCarica();evidenzeDisegna();return 1; })()`);
   console.log('\n' + (ko ? '✗ ' + ko + ' controlli falliti' : '✓ tutti i controlli passati'));
   process.exit(ko ? 1 : 0);
 })().catch((e) => { console.log('✗ ' + (e && e.message ? e.message : e)); process.exit(1); });

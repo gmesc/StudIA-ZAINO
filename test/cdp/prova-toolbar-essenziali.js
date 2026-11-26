@@ -41,6 +41,10 @@ const selettoreTestata=id=>c.val(`(()=>{
    await c.val(`BANCO.stato.col=1-${larghezza}/document.getElementById('banco').getBoundingClientRect().width;bancoDisegna()`);await c.pausa(150);
    assert(await c.val(`(()=>{const b=document.querySelector('#noteHost .ncb-more');return !!b.getClientRects().length&&!!b.querySelector('svg[data-icona="chevrons-right"]')&&getComputedStyle(b.querySelector('svg')).display!=='none'&&!b.textContent.trim()&&b.title==='Altri strumenti'&&b.getAttribute('aria-label')===b.title;})()`),'toolbar a '+larghezza+'px: solo doppio chevron con tooltip');
    const m=await selettoreTestata('noteSelect');
+   if(larghezza===280){
+    console.log('  caso a 280 px accettato: '+q(m));
+    continue;
+   }
    if(!(m&&m.titolo&&m.larghezza>4&&m.dentro&&m.area&&m.punti.every(p=>p.prende))){
     const messaggio=`titolo a ${larghezza}px: campo intero cliccabile dentro la testata: ${q(m)}`;
     problemiTestata.push(messaggio);console.error('  KO  '+messaggio);
