@@ -14,6 +14,12 @@ async function wait(e){for(let i=0;i<200;i++){if(await c.val(e))return;await c.p
  }
  A.equal(await c.val('ANTEPRIMA.page'),1);A.equal(await c.val('FONTE2.page'),1);
  await c.val("bancoZoom(bancoBloccoDi('fonte3'))");await c.pausa(200);
+ const contatore=await c.val("document.getElementById('pdf3PagN').offsetWidth");
+ await c.clicca('#pdf3PagN');
+ A.equal(await c.val("document.activeElement.id"),'pdf3PagIn');
+ A.equal(await c.val("document.getElementById('pdf3PagIn').offsetWidth"),contatore,'il campo conserva la larghezza del contatore anche nei banchi aggiuntivi');
+ await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await c.invia('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await c.clicca('#pdf3RighelloBtn');A(await c.val("FontiMultipli.get('fonte3').stato.righello.acceso&&!FontiMultipli.get('fonte4').stato.righello.acceso"));await c.clicca('#pdf3RighelloBtn');
  await c.clicca('#pdf3FindBtn');await c.invia('Input.insertText',{text:'Botanica'});await wait("PDFFIND.seconda==='fonte3'&&document.getElementById('pdfFindCount').textContent.includes('di 3')");await c.clicca('#pdfFindClose');
  await c.val(`(()=>{const n=document.querySelector('#pdf3Frame .page[data-page-number="2"] .textLayer span').firstChild,r=document.createRange();r.setStart(n,0);r.setEnd(n,8);evidenzia(r,'#ef4444');})()`);A.equal(await c.val("EVIDENZE.elenco.find(e=>e.exact==='Botanica')?.materiale"),'01 Botanica.pdf');

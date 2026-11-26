@@ -14,11 +14,15 @@ const dipinti=`(()=>{const out=[];for(const [n,h]of CSS.highlights)if(n.startsWi
   await aspetta(`!!document.querySelector('#pdfFrame .textLayer span')&&!!document.querySelector('#pdf2Frame .textLayer span')`);
   const formato=await c.val(`['pdf','pdf2'].map(p=>{
     const conto=document.getElementById(p+'PagN'),zoom=document.getElementById(p+'Zoom');
-    return {pagina:conto.textContent,peso:getComputedStyle(conto).fontWeight,squadrati:[...zoom.querySelectorAll('button')].every(b=>{
-      const r=b.getBoundingClientRect();return r.width>0&&r.width===r.height;
-    })};
+    const barra=conto.closest('.pdfbar');
+    const bottoni=[...barra.querySelectorAll('button')].filter(b=>b.getClientRects().length);
+    const altezze=[...new Set(bottoni.map(b=>b.offsetHeight))];
+    const quadri=[...zoom.querySelectorAll('button'),document.getElementById(p+'Prev'),document.getElementById(p+'Next')];
+    return {pagina:conto.textContent,peso:getComputedStyle(conto).fontWeight,larghezza:conto.offsetWidth,
+      altezze,quadrati:quadri.every(b=>b.offsetWidth===b.offsetHeight&&b.offsetHeight>0)};
   })`);
-  assert.deepEqual(formato,Array.from({length:2},()=>({pagina:'1/3',peso:'400',squadrati:true})));
+  assert.deepEqual(formato,Array.from({length:2},()=>({pagina:'1/3',peso:'400',larghezza:36,altezze:[27],quadrati:true})));
+  console.log('✓ Tutti i bottoni FONTI alti 27 px, chevron e zoom quadrati, contatore da 36 px per 1/3');
   await c.clicca('#pdf2ZoomIn');
   assert(await c.val(`(()=>{const b=document.getElementById('pdf2ZoomLvl');return !!b.querySelector('svg')&&!b.textContent.trim()&&/\\d+%/.test(b.title);})()`),'Lo zoom manuale lascia l’icona e mostra la percentuale nel tooltip');
   await c.clicca('#pdf2ZoomLvl');

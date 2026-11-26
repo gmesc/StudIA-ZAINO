@@ -52,7 +52,7 @@
    case 'pdf2Ocr':if(OCRZ.inCorso&&OCRZ.doc===c.file)OCRZ.ferma=true;else if(c.file)ocrRiconosci(c.file);break;
    case 'pdf2Rinomina':fonteRinomina(true);break;
    case 'pdf2Elimina':fonteElimina(true);break;
-   case 'pdf2PagN':if(c.doc){const i=$('pdf2PagIn');b.hidden=true;b.setAttribute('aria-expanded','true');i.hidden=false;i.value=etichette?.[c.pagina-1]||String(c.pagina);i.focus();i.select();}break;
+   case 'pdf2PagN':if(c.doc)fonteApriCampoPagina(b,$('pdf2PagIn'),etichette?.[c.pagina-1]||String(c.pagina));break;
    default:if(!e.target.closest('#pdf2Pag'))chiudiPagina();
   }
  });

@@ -1593,7 +1593,7 @@
   :is(#pdfPane,#pdfPane2,.fonte-extra,#citazioneDialog) .pdfpag :is(#pdfPagN,#pdf2PagN,.fonte-pagina-numero,#citazioneConto){ font-size:11px; font-variant-numeric:tabular-nums; padding:0 .3rem;
     white-space:nowrap; color:var(--muted); }
   .pdfbar .pdfpag :is(#pdfPagN,#pdf2PagN,.fonte-pagina-numero,#pdfPagIn,#pdf2PagIn,.fonte-pagina-input){
-    font-weight:400; letter-spacing:normal; min-width:44px; }
+    font-weight:400; letter-spacing:normal; min-width:36px; padding:0 4px; }
   /* Il selettore del documento vive nello ZAINO: in un corso i documenti si
      aprono dai rimandi del capitolo, che dicono anche la pagina. */
   html:not([data-modo="zaino"]) #pdfDoc{ display:none!important; }
@@ -1609,7 +1609,8 @@
   #pdfDocPop .pd-voce.attivo, #plMediaPop .pd-voce.attivo{ font-weight:700; border-left:3px solid var(--teal); }
   #pdfDocPop .pd-vuoto, #plMediaPop .pd-vuoto{ padding:.6rem; font-size:12px; color:var(--muted); }
   /* Nei banchi Fonti, anche il livello è un'icona. La percentuale sta nel tooltip. */
-  :is(#pdfPane,#pdfPane2,.fonte-extra) .pdfzoom > .tbtn{ width:var(--tb-h); min-width:var(--tb-h); padding:0; }
+  .pdfbar :is(.pdfzoom > .tbtn,.pdfpag > .tbtn:is(:first-child,:last-child)){
+    width:var(--tb-h); min-width:var(--tb-h); padding:0; }
   #citazioneDialog .pdfzoom #citazioneZoomLvl{ width:auto; padding:0 .4rem; font-size:11px; font-weight:700;
     font-variant-numeric:tabular-nums; min-width:calc(5.5ch + .8rem); }
   #searchInput{ height:var(--ctl-h); width:min(420px,80vw); color:var(--ink);
@@ -2598,11 +2599,7 @@
   .pdfpag{ display:inline-flex; align-items:center; gap:.2rem; }
   /* la classe con display batte lo stile predefinito di [hidden]: va riaffermato */
   .pdfpag[hidden]{ display:none!important; }
-  /* ⚠️ Il campo è largo QUANTO il contatore che sostituisce. Senza, premere il
-     contatore farebbe saltare tutta la barra di qualche pixel — e su una barra
-     che va a capo può voler dire un comando che scende di riga nell'istante in
-     cui uno sta per premerlo. La stessa lezione del conto della ricerca, che
-     tiene la sua fessura anche da vuoto. */
+  /* Nei banchi Fonti il campo prende la larghezza del contatore all'apertura. */
   .pdfpag :is(#pdfPagIn,#pdf2PagIn,.fonte-pagina-input,#citazionePaginaIn){ width:var(--tb-min); min-width:44px; height:var(--tb-h); box-sizing:border-box;
     font-size:11px; font-weight:700; text-align:center; font-variant-numeric:tabular-nums;
     background:var(--bg); border:1px solid var(--line); color:var(--ink);
@@ -10784,15 +10781,20 @@ function pagDocInfo(){
 }
 
 function pagCampoAperto(){ var i=$('#pdfPagIn'); return !!i && !i.hidden; }
-/** Il campo prende il posto del contatore. Due stati, un token. */
+/** Mantiene fermo il gruppo quando il contatore diventa un campo. */
+function fonteApriCampoPagina(contatore, campo, valore){
+  campo.style.width=getComputedStyle(contatore).width;
+  contatore.hidden=true;
+  contatore.setAttribute('aria-expanded','true');
+  campo.hidden=false;
+  campo.value=valore;
+  campo.focus(); campo.select();
+}
 function pagCampoApri(){
   var et=$('#pdfPagN'), i=$('#pdfPagIn');
   if(!et || !i || ANTEPRIMA.tipo!=='pdf') return;
   pagDocInfo();
-  et.hidden=true; i.hidden=false;
-  et.setAttribute('aria-expanded','true');
-  i.value=String(ANTEPRIMA.page||1);
-  i.focus(); i.select();
+  fonteApriCampoPagina(et,i,String(ANTEPRIMA.page||1));
   pagSommarioApri();
 }
 function pagCampoChiudi(){
