@@ -56,9 +56,9 @@ async function riduci() {
   await c.collega();
   await c.partiPulito();
   assert((await c.val('vault.path')).includes('studia-zaino-prova-'));
-  await c.val("zainoCrea('Zaino misura')");
-  await aspetta("zainoAttivo() && zainoAttivo()!=='biologia'");
-  const zaino = await c.val('zainoAttivo()');
+  const zaino = await c.val("zainoCrea('Zaino misura')");
+  assert(zaino, 'creato lo zaino dedicato alla figura');
+  await aspetta(`zainoAttivo()===${q(zaino)}`);
 
   await c.apriStrumento('foto');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zaino-misura-'));
