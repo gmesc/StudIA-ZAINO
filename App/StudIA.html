@@ -19450,7 +19450,7 @@ var MAPPA = {
      scegliendo lui che cosa metterci. Generargliela sarebbe la «pappa pronta»
      del §5 di de Concini, cioè risparmiargli esattamente il lavoro che era il
      punto. */
-  aperto:false, contenitore:null, richiestaMia:0,
+  aperto:false, contenitore:null, richiestaMia:null,
   ambito:'lezione', res:null, nodi:{}, z:{k:1,x:0,y:0}, trascina:null,
   /* Il registro. `generata` è la proiezione del capitolo, che non esiste su
      disco; `mie` è un DOCUMENTO — e la differenza non è cosmetica: la prima si
@@ -19936,11 +19936,12 @@ function mappaCaricaElenco(){
 
 /** Apre una mappa dell'utente. Riaprire quella già aperta è un NO-OP: negli
  *  appunti lo stesso gesto ricarica il corpo dal disco e butta via ciò che si
- *  stava scrivendo, ed è un difetto da non ereditare. */
+ *  stava scrivendo, ed è un difetto da non ereditare. Il banco può chiedere
+ *  una rilettura quando rimonta lo strumento. */
 function mappaApriMia(file, ricarica=false){
   var api=mappeApi(), p=corsoAttivo();
   if(!api||!p||!file) return Promise.resolve();
-  const richiesta=++MAPPA.richiestaMia;
+  const richiesta=MAPPA.richiestaMia=Symbol();
   const attuale=()=>richiesta===MAPPA.richiestaMia && p===corsoAttivo() && mappaMie();
   if(!ricarica && p===MAPPA.mia.corso && file===MAPPA.mia.file && MAPPA.mia.grafo) return Promise.resolve();
   return mappaFlush().then(function(){ if(attuale()) return api.apri(p, file); }).then(function(r){
@@ -20329,7 +20330,7 @@ function mappaApri(corso){
   else if(segno.startsWith('gen:')){ MAPPA.registro='generata'; MAPPA.ambito=segno.slice(4)||'lezione'; }
   MAPPA.aperto=true;
   MAPPA.contenitore=corso;
-  const richiesta=++MAPPA.richiestaMia;
+  const richiesta=MAPPA.richiestaMia=Symbol();
   var b=$('#mappaBtn'); if(b) b.setAttribute('aria-pressed','true');
   if(mappaMie()){
     /* Nel registro «Mie» le leve NON si prendono dal localStorage e lo zoom non
