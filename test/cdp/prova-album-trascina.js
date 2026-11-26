@@ -17,7 +17,7 @@
  *   ./test/cdp/con-vault-di-prova.sh prova-album-trascina.js
  */
 const S = require('path').join(__dirname, 'cdp.js');
-const { collega, val, pausa, partiPulito, partiVuoto, invia, ws } = require(S);
+const { collega, val, pausa, partiPulito, partiVuoto } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -111,26 +111,21 @@ const TRASCINA = (selBersaglio, x, y) => `(()=>{
   ok('e NON il percorso del file', false, /file:\/\//.test(testo || ''));
 
   sezione('Pulizia: quello che questa prova ha creato, questa prova lo toglie');
-  // I comandi dell'app tolgono anche le copie dagli editor e dai ripristini.
-  await invia('Page.enable');
-  const conferma = raw => {
-    const {method, params} = JSON.parse(raw);
-    if (method !== 'Page.javascriptDialogOpening') return;
-    const accept = params.type === 'confirm' && /^Eliminare (?:la mappa|l’appunto) «Prova trascina(?:»| — )/.test(params.message);
-    return invia('Page.handleJavaScriptDialog', {accept});
-  };
-  ws().on('message', conferma);
-  try {
-    const pulito = await val(`(async()=>{
-      const file=${JSON.stringify(file)};
-      if(MAPPA.mia.file!==file || NOTES.cur?.file!=='prova-trascina.md')return false;
-      await mappaEliminaMappa();
-      return MAPPA.mia.file!==file && await noteDelete(NOTES) && !NOTES.cur && !NOTES.mde.value();
-    })()`);
-    ok('mappa e appunto eliminati anche dagli editor', true, pulito);
-  } finally {
-    ws().off('message', conferma);
-  }
+  // Chiude l'appunto con il suo comando prima di togliere i due file di prova.
+  const pulito = await val(`(async()=>{
+    const file=${JSON.stringify(file)},nota='prova-trascina.md',zaino=corsoAttivo();
+    const appuntoChiuso=NOTES.cur?.file===nota && closeEditor(NOTES);
+    const appuntoEliminato=appuntoChiuso && await notesApi().remove(zaino,nota);
+    let mappaEliminata=false;
+    if(MAPPA.mia.file===file){
+      await mappaFlush();
+      const esito=await mappeApi().rimuovi(zaino,file,MAPPA.mia.baseImpronta);
+      mappaEliminata=esito===true || esito?.ok===true;
+      await mappaCaricaElenco();
+    }
+    return {appuntoChiuso,appuntoEliminato,mappaEliminata};
+  })()`);
+  ok('lo stato della prova viene ripulito', {appuntoChiuso:true,appuntoEliminato:true,mappaEliminata:true}, pulito);
   await val(`BANCO.stato=${JSON.stringify(bancoPrima)};bancoSalva();bancoDisegna()`);
   await partiVuoto();
 
