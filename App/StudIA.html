@@ -260,6 +260,7 @@
     /* Barre più basse del 10%, conservando il corpo del testo. */
     --tb-h:27px; --tb-min:30px; --tb-pad-x:.55rem;
     --tb-fs:11px; --tb-peso:700; --tb-track:.08em;
+    --bdoc-fs:12px;
     /* …e la BARRA che li contiene: altezza, rientro e distanza fra le righe
        quando i comandi vanno a capo. Il modello è la barra della mappa, che è
        quella riuscita meglio; queste tre misure sono ciò che la rende tale. */
@@ -721,12 +722,12 @@
      anche la freccetta e col padding dei bottoni diventerebbe larga il doppio. */
   .tendina.piccola{ padding:0 .45rem; }
   .bhead .tendina{ max-width:min(60cqw,240px); flex:0 1 auto; justify-content:flex-start; }
-  .bdoc{ flex:1; min-width:0; order:2; text-align:right; font-size:12px; font-weight:400;
+  .bdoc{ flex:1; min-width:0; order:2; text-align:right; font-size:var(--bdoc-fs); font-weight:400;
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .bdoc[hidden]{ display:none; }
   .bdoc:has(.bselettore){ display:flex; justify-content:flex-end; align-items:center; }
   .bhead .bdoc > .bselettore{ flex:0 1 auto; max-width:100%; min-width:0; margin:0;
-    font-size:12px; font-weight:400; text-transform:none; letter-spacing:0; justify-content:flex-end; }
+    font-size:inherit; font-weight:400; text-transform:none; letter-spacing:0; justify-content:flex-end; }
   .bdoc .bselettore :is(.tlab,.ui-documento){ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .bdoc .bselettore svg,.bdoc .bselettore::after{ flex:none; }
   .bdoc .bselettore select{ max-width:none; }
@@ -1590,10 +1591,10 @@
   #pdfFindCount.vuoto{ color:var(--red-strong,#b91c1c); }
   :is(#pdfPane,#pdfPane2,.fonte-extra,#citazioneDialog) .pdfzoom{ display:flex; align-items:center; gap:0; }
   :is(#pdfPane,#pdfPane2,.fonte-extra,#citazioneDialog) .pdfpag{ display:flex; align-items:center; gap:0; }
-  :is(#pdfPane,#pdfPane2,.fonte-extra,#citazioneDialog) .pdfpag :is(#pdfPagN,#pdf2PagN,.fonte-pagina-numero,#citazioneConto){ font-size:11px; font-variant-numeric:tabular-nums; padding:0 .3rem;
+  .pdfpag :is(#pdfPagN,#pdf2PagN,.fonte-pagina-numero,#citazioneConto){ font-size:11px; font-variant-numeric:tabular-nums; padding:0 .3rem;
     white-space:nowrap; color:var(--muted); }
   .pdfbar .pdfpag :is(#pdfPagN,#pdf2PagN,.fonte-pagina-numero,#pdfPagIn,#pdf2PagIn,.fonte-pagina-input){
-    font-weight:400; letter-spacing:normal; min-width:36px; padding:0 4px; }
+    font-size:var(--bdoc-fs); font-weight:400; letter-spacing:normal; min-width:36px; padding:0 4px; }
   /* Il selettore del documento vive nello ZAINO: in un corso i documenti si
      aprono dai rimandi del capitolo, che dicono anche la pagina. */
   html:not([data-modo="zaino"]) #pdfDoc{ display:none!important; }

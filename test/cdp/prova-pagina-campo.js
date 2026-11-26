@@ -82,6 +82,8 @@ const BARRA = `(()=>{ const b=document.querySelector('#pdfPane .tbar.pdfbar');
   ok('e la paginazione conserva la larghezza', true, Math.abs(prima.paginazione-dopo.paginazione)<.1);
   console.log('   barra: ' + JSON.stringify(prima) + ' → ' + JSON.stringify(dopo));
   ok('il cursore è nel campo', 'pdfPagIn', await val('document.activeElement.id'));
+  ok('campo e contatore hanno lo stesso corpo', true,
+    await val("getComputedStyle(pdfPagIn).fontSize===getComputedStyle(pdfPagN).fontSize"));
   ok('e dentro c\'è la pagina di adesso, già selezionata', '5',
     await val("document.getElementById('pdfPagIn').value"));
 
