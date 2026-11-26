@@ -12613,8 +12613,6 @@ function ensureMde(s){
   noteCronologiaComandi(s);
   if(typeof AppuntiA4!=='undefined')AppuntiA4.installa(s);
   if(typeof AppuntiStrumenti!=='undefined')AppuntiStrumenti.installa(s);
-  // I comandi del documento chiudono la barra anche dopo l’aggiunta degli strumenti.
-  tb.append(tb.querySelector('.tbspazio'),tb.querySelector('.notectl-fine'));
   return s.mde;
 }
 function noteCronologiaComandi(s){

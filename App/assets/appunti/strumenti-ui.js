@@ -286,6 +286,8 @@
    if(immagini.length)toast('Incollato il testo. Per le immagini usa ALBUM.');
   },true);
   riordinaBarra(bar);
+  // Anche nei banchi già montati, il gruppo di chiusura segue tutti gli strumenti.
+  bar.append(bar.querySelector('.tbspazio'),bar.querySelector('.notectl-fine'));
   stato();programma();
  }
  window.AppuntiStrumenti={installa,titoli};

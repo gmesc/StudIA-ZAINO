@@ -1,10 +1,12 @@
 /* Comandi trasparenti a riposo; il verde fisso indica una selezione. */
-:root {
- --comando-bg:transparent;
- --comando-primario-bg:transparent;
+:root, [data-tema-banco] {
  --comando-hover:color-mix(in srgb,var(--teal) 16%,var(--panel));
  --comando-ink:var(--teal-strong);
  --comando-selezionato-bg:color-mix(in srgb,var(--teal) 26%,var(--panel));
+}
+:root {
+ --comando-bg:transparent;
+ --comando-primario-bg:transparent;
  /* Aggiungere e togliere (decisione dell'utente del 17 novembre 2026, sera; Tailwind 3.4): a riposo un segno
     grigio chiaro su fondo trasparente (gray-300); al passaggio chi aggiunge si fa verde (emerald-100 /
     emerald-700) e chi toglie o annulla rosso (red-100 / red-700). Gli stessi nei due temi. Li usano i segni

@@ -29,6 +29,20 @@ async function wait(e){for(let i=0;i<180;i++){if(await c.val(e))return;await c.p
    await wait("NOTES.cur.interlinea==='1.6' && document.getElementById('noteHost').style.getPropertyValue('--interlinea-appunto')==='1.6'");
   }else await c.val(`document.querySelector(${q(menuInterlinea)}).closest('[popover]').hidePopover()`);
  }
+ for(const [banco,globale,colore] of [['scuro','chiaro','rgb(94, 234, 212)'],['chiaro','scuro','rgb(15, 118, 110)']]){
+  const pulsante='document.querySelector(\'[data-tema-appunti="appunti"]\')';
+  await c.val(`if(root.dataset.theme!==${q(globale)})document.querySelector('#themeToggle').click();${pulsante}.click()`);
+  try{
+   await c.clicca(interlinea+' select');
+   await wait(`!!document.querySelector(${q(sceltaInterlinea)})`);
+   A.deepEqual(await c.val(`(()=>{
+    const banco=${pulsante}.closest('.blocco'),voce=document.querySelector(${q(sceltaInterlinea)});
+    return [banco.dataset.temaBanco,getComputedStyle(voce).color];
+   })()`),[banco,colore],'La scelta segue il tema di APPUNTI con ZAINO in '+globale);
+  }finally{
+   await c.val(`document.querySelector(${q(menuInterlinea)})?.closest('[popover]').hidePopover();${pulsante}.click()`);
+  }
+ }
  await c.val(`if(root.dataset.theme!==${q(temaPrima)})document.querySelector('#themeToggle').click()`);
  console.log('✓ Interlinea con sola icona nella barra e valore 1,6 selezionato nella bolla in chiaro e scuro');
  await c.clicca('#noteHost .note-stile-testo');
