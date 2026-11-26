@@ -589,6 +589,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     fs.writeFileSync('/private/tmp/zaino-appunti-visuale.png', Buffer.from((await c.invia('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
     console.log('✓ Scrittura visuale: superficie, specchio sul disco, formati, annulla (anche in A4 e dopo un inserimento), vista Markdown, IME e incolla, due banchi, spostamento con l’annulla, cambio appunto, salvataggio rifiutato, preferenza spenta');
   } finally {
+    await c.val(`document.querySelector('#uiModal[open] #umCancel')?.click()`);
     await c.val(`AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const[k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna()`);
     for (const f of file) require('../../lib/appunti').remove(vault, 'biologia', f);
   }
