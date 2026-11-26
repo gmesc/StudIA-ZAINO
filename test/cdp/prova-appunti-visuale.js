@@ -11,7 +11,10 @@ const tasto = async (key, code, vk, mod = 0, testo) => { for (const type of ['ke
 const clic = async (p, n = 1) => { for (const type of ['mousePressed', 'mouseReleased']) await c.invia('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: n }); await c.pausa(80); };
 // Il punto a schermo subito dopo `cerca` (o sulla parola, `dentro`) nella superficie del banco.
 const punto = (host, cerca, dentro) => c.val(`(()=>{const root=document.querySelector(${q(host)}+' .zv-doc'),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())&&!t.textContent.includes(${q(cerca)}));if(!t)return null;const i=t.textContent.indexOf(${q(cerca)}),r=document.createRange();r.setStart(t,${dentro ? 'i+1' : 'i+' + cerca.length});r.setEnd(t,${dentro ? 'i+2' : 'i+' + cerca.length});const b=r.getBoundingClientRect();return {x:b.left+${dentro ? 'b.width/2' : '1'},y:b.top+b.height/2};})()`);
-const bottone = sel => c.val(`(()=>{const b=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};})()`);
+async function bottone(sel) {
+  await c.rivelaStrumentoAppunti(sel);
+  return c.val(`(()=>{const b=document.querySelector(${q(sel)}).getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};})()`);
+}
 const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare** in energia chimica.', '', 'Un secondo paragrafo, scritto a mano con una snake_case.', '',
   '> [!nota] Da ricordare', '> Avviene nei cloroplasti, vedi [p. 3](pdf:01#p=3).', '', '* clorofilla', '* acqua', '', '%%nota privata%%', ''].join('\n');
 

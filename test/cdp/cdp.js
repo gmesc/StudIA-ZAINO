@@ -55,24 +55,25 @@ async function val(expr) {
   if (r.result && r.result.exceptionDetails) throw new Error(JSON.stringify(r.result.exceptionDetails.exception));
   return r.result && r.result.result ? r.result.result.value : undefined;
 }
+// Raggiunge i comandi ripiegati con lo stesso gesto disponibile nei due banchi.
+async function rivelaStrumentoAppunti(sel) {
+  const chevron = await val(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});
+    const bar=e?.closest('.editor-toolbar:not(.strumenti-aperti)'),host=bar?.closest('.note-host');
+    const b=bar?.querySelector('.ncb-more');
+    return host?.id && e!==b && !e.hidden && !e.getClientRects().length && b?.getClientRects().length
+      ? '#'+host.id+' .ncb-more' : '';
+  })()`);
+  if (!chevron) return false;
+  await clicca(chevron);
+  return true;
+}
 async function clicca(sel) {
   const posizione = `(()=>{const e=document.querySelector(${JSON.stringify(sel)});
     if(!e) return null; const r=e.getBoundingClientRect();
     if(!r.width||!r.height) return null;
     return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)};})()`;
   let p = await val(posizione);
-  if (!p) {
-    // Nei banchi APPUNTI stretti si raggiungono i comandi passando dal chevron.
-    const apri = await val(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});
-      const bar=e?.closest('.editor-toolbar:not(.strumenti-aperti)'),host=bar?.closest('.note-host');
-      const b=bar?.querySelector('.ncb-more');
-      return host?.id && e!==b && !e.hidden && b?.getClientRects().length ? '#'+host.id+' .ncb-more' : '';
-    })()`);
-    if (apri) {
-      await clicca(apri);
-      p = await val(posizione);
-    }
-  }
+  if (!p && await rivelaStrumentoAppunti(sel)) p = await val(posizione);
   if (!p) throw new Error('non cliccabile: ' + sel);
   await punta(sel, p);
   for (const type of ['mousePressed', 'mouseReleased']) {
@@ -399,5 +400,5 @@ async function fotoGesti(nome){
     fs.writeFileSync(path.join(cartella,nome+'-'+t+'.png'),Buffer.from(r.result.data,'base64'));
   }}finally{await val('document.documentElement.dataset.theme='+JSON.stringify(tema||''));}
 }
-module.exports = { fotoGesti, collega, invia, val, clicca, punta, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
+module.exports = { fotoGesti, collega, invia, val, clicca, punta, pausa, apriStrumento, rivelaStrumentoAppunti, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
   wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, sceltaVisibile, ws: () => ws };

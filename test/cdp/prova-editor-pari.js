@@ -23,6 +23,7 @@ async function aspetta(expr) {
   })`)));
 }
 async function click(sel) {
+  await c.rivelaStrumentoAppunti(sel);
   await aspetta(`(()=>{const e=document.querySelector(${q(sel)});return !!e&&e.getBoundingClientRect().height>0;})()`);
   await c.val(`document.querySelector(${q(sel)}).scrollIntoView({block:'nearest'})`);
   await c.pausa(100);
