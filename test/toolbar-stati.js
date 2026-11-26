@@ -21,6 +21,6 @@ assert.equal(S.bloccoScrittura({tutte:false},''),'tutte');
 assert.equal(S.bloccoScrittura({tutte:true,spenti:['']},''),'strato');
 assert.equal(S.bloccoScrittura({tutte:true,spenti:['nascosto']},'nascosto'),'strato');
 assert.equal(S.bloccoScrittura({tutte:true,spenti:['altro']},'visibile'),'');
-assert.equal(P.etichetta(null,{numPages:0}),'- di -');
-assert.equal(P.etichetta(2,{numPages:3}),'2 di 3');
+assert.equal(P.etichetta(null,{numPages:0}),'-/-');
+assert.equal(P.etichetta(2,{numPages:3}),'2/3');
 console.log('toolbar-stati: ordinamenti, date, blocco scrittura e contatore vuoto OK');

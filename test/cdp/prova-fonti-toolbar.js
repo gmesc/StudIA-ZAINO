@@ -12,6 +12,16 @@ const dipinti=`(()=>{const out=[];for(const [n,h]of CSS.highlights)if(n.startsWi
  try{
   await c.val(`bancoForma('due-col');bancoAssegna('A','fonte');bancoAssegna('C','fonte2');openPdf('01 Botanica.pdf',1,'Botanica',true);fonte2Apri('02 Biologia cellulare.pdf')`);
   await aspetta(`!!document.querySelector('#pdfFrame .textLayer span')&&!!document.querySelector('#pdf2Frame .textLayer span')`);
+  const formato=await c.val(`['pdf','pdf2'].map(p=>{
+    const conto=document.getElementById(p+'PagN'),zoom=document.getElementById(p+'Zoom');
+    return {pagina:conto.textContent,peso:getComputedStyle(conto).fontWeight,squadrati:[...zoom.querySelectorAll('button')].every(b=>{
+      const r=b.getBoundingClientRect();return r.width>0&&r.width===r.height;
+    })};
+  })`);
+  assert.deepEqual(formato,Array.from({length:2},()=>({pagina:'1/3',peso:'400',squadrati:true})));
+  await c.clicca('#pdf2ZoomIn');
+  assert(await c.val(`(()=>{const b=document.getElementById('pdf2ZoomLvl');return !!b.querySelector('svg')&&!b.textContent.trim()&&/\\d+%/.test(b.title);})()`),'Lo zoom manuale lascia l’icona e mostra la percentuale nel tooltip');
+  await c.clicca('#pdf2ZoomLvl');
   const comandi=['Tinta','RighelloBtn','Voce','Evid','Strati','Ritaglia','FindBtn','Ocr','Rinomina','Elimina'];
   assert.deepEqual(await c.val(`${q(comandi)}.filter(n=>!document.getElementById('pdf2'+n))`),[],'La seconda fonte deve avere la toolbar FONTI completa');
   const misure=await c.val(`${q(comandi)}.filter(n=>n!=='Voce'||ttsSistema()).map(n=>{const e=document.getElementById('pdf2'+n);return {n,h:e.getBoundingClientRect().height};})`);
@@ -20,6 +30,7 @@ const dipinti=`(()=>{const out=[];for(const [n,h]of CSS.highlights)if(n.startsWi
   await c.clicca('#pdf2Next');assert.deepEqual(await c.val('[ANTEPRIMA.page,FONTE2.page]'),[1,2]);
   await c.clicca('#pdf2PagN');await c.invia('Input.insertText',{text:'3'});await tasto('Enter','Enter',13);
   assert.deepEqual(await c.val('[ANTEPRIMA.page,FONTE2.page]'),[1,3]);
+  assert.equal(await c.val("document.getElementById('pdf2PagN').textContent"),'3/3');
   await c.clicca('#pdf2FindBtn');await c.invia('Input.insertText',{text:'cellulare'});
   await aspetta(`document.getElementById('pdfFindCount').textContent.includes('di 3')`);
   assert.equal(await c.val(`PDFJS.find.state?.query||''`),'','La ricerca non deve partire sulla prima fonte');

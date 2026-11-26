@@ -74,6 +74,9 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
   ok('nello stesso riquadro: le due barre sono larghe uguali', mappa.largo, barra.largo);
   ok('non usa più righe della mappa', true, righeNote <= righeMappa);
   ok('e quindi non è più alta', true, barra.h <= mappa.h + 2);
+  ok('il filetto è quello della barra, anche sopra il Markdown', ['1px','0px'],
+    await val(`['#noteHost .editor-toolbar','#noteHost .CodeMirror'].map((s,i)=>
+      getComputedStyle(document.querySelector(s))[i?'borderTopWidth':'borderBottomWidth'])`));
 
   console.log('\n== I bottoni di EasyMDE parlano la lingua della barra');
   const b = await stile('#noteHost .editor-toolbar button.bold');

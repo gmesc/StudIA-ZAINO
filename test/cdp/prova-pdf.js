@@ -730,12 +730,12 @@ async function finoA(expr, quanto) {
     await val("(()=>{ localStorage.setItem('studia.pdf.zoom','1.5'); return pdfZoomSalvato(); })()"));
 
   sezione('La pagina chiesta non può uscire dal documento');
-  /* Senza clamp, «p. 9999 di 266» finiva nel titolo E dentro gli appunti. */
+  /* Senza clamp, «9999/266» finiva nel titolo E dentro gli appunti. */
   await val(`openPdf(${JSON.stringify(PDF)}, 9999, 'Piano di studio'), 1`);
   await finoA('!!PDFJS.doc && ANTEPRIMA.page<=PDFJS.doc.numPages', 15000);
   const clamp = await val('({ pagina:ANTEPRIMA.page, tot:PDFJS.doc.numPages, barra:document.getElementById("pdfPagN").textContent })');
   ok('la pagina si stringe all\'ultima vera', 266, clamp.pagina);
-  ok('e la barra non dichiara una pagina che non esiste', '266 di 266', clamp.barra);
+  ok('e la barra non dichiara una pagina che non esiste', '266/266', clamp.barra);
 
   sezione('Chiudere l\'anteprima spegne i comandi, e smette di citare');
   await val('closePdf(), 1'); await pausa(400);

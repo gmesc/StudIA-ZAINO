@@ -63,14 +63,14 @@ const PDF = 'Piano-di-studio-della-Scuola-dell-obbligo-ticinese.pdf';
   await val('fonte2Pagina(true), fonte2Pagina(true), 1'); await pausa(800);
   ok('il confronto è andato avanti', 3, await val('FONTE2.viewer.currentPageNumber'));
   ok('la Fonte è rimasta dov\'era', 3, await val('PDFJS.viewer.currentPageNumber'));
-  ok('e la barra del confronto dice la sua pagina', 'p. 3 di 266',
+  ok('e la barra del confronto dice la sua pagina', '3/266',
     await val("document.getElementById('pdf2PagN').textContent"));
 
   /* Si zooma il confronto: la Fonte non cambia scala. */
   const scalaFonte = await val('PDFJS.viewer.currentScale');
   await val('fonte2ZoomPasso(true), 1'); await pausa(600);
-  ok('lo zoom del confronto è a mano', true,
-    /%$/.test(await val("document.getElementById('pdf2ZoomLvl').textContent")));
+  ok('lo zoom manuale resta nel suggerimento', true,
+    (await val("document.getElementById('pdf2ZoomLvl').title")).includes("Zoom scelto a mano"));
   ok('e la Fonte non si è mossa', scalaFonte, await val('PDFJS.viewer.currentScale'));
   /* E le due memorie sono separate anche su disco. */
   ok('le chiavi di zoom sono due', true,
