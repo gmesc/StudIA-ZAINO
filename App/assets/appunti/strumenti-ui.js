@@ -2,6 +2,7 @@
 (function(){
  'use strict';
  let worker,richiesta=0;const inviati=new Set();const attese=new Map();
+ const elenchiPerBanco=new WeakMap();
  function fermaOrtografia(){
   worker?.terminate();worker=null;inviati.clear();
   for(const p of attese.values()){clearTimeout(p.timer);p.reject(Error('Controllo ortografico non disponibile'));}
@@ -34,6 +35,29 @@
   if(contestuale){document.addEventListener('pointerdown',fuori,true);document.addEventListener('keydown',esc,true);}
   const misura=new ResizeObserver(posiziona);misura.observe(p);
   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){misura.disconnect();document.removeEventListener('pointerdown',fuori,true);document.removeEventListener('keydown',esc,true);p.remove();}});return p;
+ }
+ /* Il menu dei suggerimenti per una parola segnata, sotto il rettangolo `r`. Uno solo per l'editor
+    Markdown e per la Scrittura visuale (AppuntiVisuale): cambia solo chi scrive la correzione.
+    `attuale()` dice se il testo è ancora quello del clic; `segui(chiudi,invalidato)` aggancia chi
+    chiude il menu (scorrere, modificare) e rende chi lo sgancia; `applica(t)` scrive la parola. */
+ async function suggerimenti(r,parola,{attuale,segui,applica}){
+  const linguaScelta=AppuntiDizionari.lingua(),valido=()=>attuale()&&AppuntiDizionari.lingua()===linguaScelta;
+  const p=popup(r,'Suggerimenti ortografici',true);p.tabIndex=-1;p.textContent='Suggerimenti…';p.setAttribute('aria-busy','true');p.focus({preventScroll:true});
+  const chiudi=()=>{if(p.matches(':popover-open'))p.hidePopover();};
+  const invalidato=()=>{if(!valido())chiudi();};
+  const sgancia=segui(chiudi,invalidato);window.addEventListener('zaino:ortografia',invalidato);
+  p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){sgancia();window.removeEventListener('zaino:ortografia',invalidato);}});
+  try{
+   const elenco=await ortografia({lingua:linguaScelta,parola});
+   if(!p.matches(':popover-open')||!valido()){chiudi();return;}
+   p.replaceChildren();p.removeAttribute('aria-busy');
+   if(!elenco.length)p.textContent='Nessun suggerimento per «'+parola+'»';
+   for(const t of elenco){
+    const b=document.createElement('button');b.type='button';b.textContent=t;
+    b.onclick=()=>{chiudi();if(valido())applica(t);};p.append(b);
+   }
+   p.querySelector('button')?.focus({preventScroll:true});
+  }catch(err){if(p.matches(':popover-open')){p.removeAttribute('aria-busy');p.textContent=err.message;}}
  }
  function testoScrivibile(s){
   if(!s.cur||AppuntiAnnotaUI.aperta(s))return false;
@@ -154,21 +178,38 @@
   const sparse=r=>{const v=[];for(let i=r.da;i<=r.a;i++)v[i]=cm.getLine(i);return v;};
   const tutte=()=>cm.getValue().split('\n');
   function scrivi(nuove,vecchie){cm.operation(()=>{for(let i=0;i<nuove.length;i++)if(nuove[i]!==vecchie[i])cm.replaceRange(nuove[i],{line:i,ch:0},{line:i,ch:vecchie[i].length},'elenco');});}
+  function elencoAttuale(){
+   const visuale=window.AppuntiVisuale?.statoElenco(s);if(visuale)return visuale;
+   const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
+   return {tipo,segno:tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null};
+  }
   function statoElenchi(){
-   const r=intervallo(),v=sparse(r),tipo=s.cur?Elenchi.tipoDi(v,r.da,r.a):null,segno=tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null;
+   const {tipo,segno}=s.cur?elencoAttuale():{tipo:null,segno:null};
    elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol'||tipo==='spunta');elenchi.dataset.elenco=tipo||'';
+   const visuale=window.AppuntiVisuale?.attiva(s);
+   const nome=visuale?'Elenchi: puntato o numerato':'Elenchi: puntato, numerato o da spuntare';
+   const tastiElenco=visuale?'⌘L · ⌘⌥L':'⌘L · ⌘⌥L · ⌘⇧L';
+   elenchi.title=(typeof tasti==='function'?tasti:x=>x)(nome+' ('+tastiElenco+')');
+   elenchi.setAttribute('aria-label',nome);
+   const prefisso=mod==='Cmd'?'Meta':'Control';
+   elenchi.setAttribute('aria-keyshortcuts',prefisso+'+L '+prefisso+'+Alt+L'+(visuale?'':' '+prefisso+'+Shift+L'));
    marcatore.hidden=tipo!=='ul';if(segno)ultimoSegno=segno;
    if(tipo!=='ul'){/* nascosta, la tendina non porta niente del segno di prima: titolo e contenuto di un elenco che non c'è più sarebbero uno stato fantasma */marcatore.replaceChildren();marcatore.removeAttribute('title');marcatore.removeAttribute('aria-label');delete marcatore.dataset.segno;}
    if(tipo==='ul'){marcatore.replaceChildren();const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');marcatore.append(g);marcatore.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');marcatore.dataset.segno=segno;marcatore.title='Segno dell’elenco: '+segno;marcatore.setAttribute('aria-label',marcatore.title);}
   }
   function menuScelta(ancora,nome,voci,attuale,scegli){
-   const versione=s.versione,originale=cm.getValue(),selezione=cm.listSelections(),p=popup(ancora,nome);p.classList.add('note-stili-menu','note-elenchi-menu');p.setAttribute('role','menu');ancora.setAttribute('aria-expanded','true');
+   const versione=s.versione,originale=cm.getValue(),visuale=!!window.AppuntiVisuale?.attiva(s),selezione=cm.listSelections(),p=popup(ancora,nome);p.classList.add('note-stili-menu','note-elenchi-menu');p.setAttribute('role','menu');ancora.setAttribute('aria-expanded','true');
    p.addEventListener('toggle',()=>{if(!p.matches(':popover-open'))ancora.setAttribute('aria-expanded','false');});
    for(const [valore,testo,segno] of voci){
     const b=document.createElement('button');b.type='button';b.dataset.valore=valore;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(attuale===valore));
     if(segno){const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');b.append(g);}
     b.append(document.createTextNode(testo));
-    b.onclick=()=>{p.hidePopover();if(s.versione!==versione||originale!==cm.getValue())return;cm.setSelections(selezione);scegli(valore);};p.append(b);
+    b.onclick=()=>{
+     p.hidePopover();
+     if(s.versione!==versione||originale!==cm.getValue()||visuale!==!!window.AppuntiVisuale?.attiva(s))return;
+     if(!visuale)cm.setSelections(selezione);
+     scegli(valore);
+    };p.append(b);
    }
    const bottoni=[...p.querySelectorAll('button')];
    p.addEventListener('keydown',e=>{
@@ -182,18 +223,20 @@
    (bottoni.find(b=>b.getAttribute('aria-checked')==='true')||bottoni[0]).focus();
   }
   function apriElenchi(){
-   const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
-   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato'],['spunta','Lista da spuntare']],tipo,t=>{
-    if(!testoScrivibile(s)){statoElenchi();return;}
-    const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);cm.focus();statoElenchi();
-   });
+   const voci=[['ul','Elenco puntato'],['ol','Elenco numerato']];
+   if(!window.AppuntiVisuale?.attiva(s))voci.push(['spunta','Lista da spuntare']);
+   menuScelta(elenchi,'Elenchi',voci,elencoAttuale().tipo,applicaElenco);
   }
   function apriSegno(){
-   const r=intervallo(),v=sparse(r);
-   menuScelta(marcatore,'Segno dell’elenco',[['pallino','Pallino','pallino'],['trattino','Trattino','trattino']],Elenchi.segnoDi(v,r.da,r.a),segno=>{
+   menuScelta(marcatore,'Segno dell’elenco',[['pallino','Pallino','pallino'],['trattino','Trattino','trattino']],elencoAttuale().segno,segno=>{
     if(!testoScrivibile(s)){statoElenchi();return;}
-    const q=intervallo(),prima=tutte();let linea=q.da;for(let i=q.da;i<=q.a;i++)if(Elenchi.leggi(prima[i])){linea=i;break;}
-    ultimoSegno=segno;scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();statoElenchi();
+    ultimoSegno=segno;
+    if(window.AppuntiVisuale?.attiva(s))AppuntiVisuale.segnoElenco(s,Elenchi.SEGNO[segno]);
+    else{
+     const q=intervallo(),prima=tutte();let linea=q.da;for(let i=q.da;i<=q.a;i++)if(Elenchi.leggi(prima[i])){linea=i;break;}
+     scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();
+    }
+    statoElenchi();
    });
   }
   /* ⌘L e ⌘⌥L (Ctrl fuori dal Mac): le scorciatoie della guida dei tasti fanno quello che fa il menu — lo stesso
@@ -201,9 +244,20 @@
      nomina (cancelletto del 18 novembre 2026). ⚠️ Prima restavano i comandi di EasyMDE: su un elenco a trattini ⌘L
      rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
   const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
-  function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
-  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol'),['Shift-'+mod+'-L']:()=>elencoDaTastiera('spunta')}));
-  elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato, numerato o da spuntare (⌘L · ⌘⌥L · ⌘⇧L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L Meta+Shift+L':'Control+L Control+Alt+L Control+Shift+L');
+  function applicaElenco(t,fuoco=true){
+   if(!s.cur||!testoScrivibile(s))return;
+   if(window.AppuntiVisuale?.attiva(s)){
+    if(t==='spunta')return;
+    AppuntiVisuale.elenco(s,t,Elenchi.SEGNO[ultimoSegno]);
+   }
+   else{
+    const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);
+    if(fuoco)cm.focus();
+   }
+   statoElenchi();
+  }
+  elenchiPerBanco.set(s,{applica:applicaElenco,aggiorna:statoElenchi});
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>applicaElenco('ul',false),[mod+'-Alt-L']:()=>applicaElenco('ol',false),['Shift-'+mod+'-L']:()=>applicaElenco('spunta',false)}));
   /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
      suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
      l'elenco, la stessa di Obsidian (cancelletto del 18 novembre 2026). ⚠️ Il Tab di EasyMDE rientrava sempre di 2 spazi,
@@ -252,25 +306,13 @@
    const pos=cm.coordsChar({left:e.clientX,top:e.clientY}),mark=cm.findMarksAt(pos).find(m=>m.className==='note-errore-ortografico');if(!mark)return;
    const range=mark.find();if(!range||!s.cur)return;
    e.preventDefault();e.stopPropagation();
-   const parola=cm.getRange(range.from,range.to),versione=s.versione,originale=cm.getValue(),linguaScelta=lingua.value;
+   const parola=cm.getRange(range.from,range.to),versione=s.versione,originale=cm.getValue();
    const nodo=e.target.closest?.('.note-errore-ortografico'),r=nodo?nodo.getBoundingClientRect():cm.charCoords(range.from,'window');
-   const p=popup(r,'Suggerimenti ortografici',true);p.tabIndex=-1;p.textContent='Suggerimenti…';p.setAttribute('aria-busy','true');p.focus({preventScroll:true});
-   const attuale=()=>s.versione===versione&&cm.getValue()===originale&&lingua.value===linguaScelta;
-   const chiudi=()=>{if(p.matches(':popover-open'))p.hidePopover();};
-   const invalidato=()=>{if(!attuale())chiudi();};
-   cm.on('changes',invalidato);cm.on('scroll',chiudi);window.addEventListener('zaino:ortografia',invalidato);
-   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){cm.off('changes',invalidato);cm.off('scroll',chiudi);window.removeEventListener('zaino:ortografia',invalidato);}});
-   try{
-    const suggerimenti=await ortografia({lingua:linguaScelta,parola});
-    if(!p.matches(':popover-open')||!attuale()){chiudi();return;}
-    p.replaceChildren();p.removeAttribute('aria-busy');
-    if(!suggerimenti.length)p.textContent='Nessun suggerimento per «'+parola+'»';
-    for(const t of suggerimenti){
-     const b=document.createElement('button');b.type='button';b.textContent=t;
-     b.onclick=()=>{chiudi();if(!attuale()||!testoScrivibile(s))return;cm.replaceRange(t,range.from,range.to,'correzione');cm.focus();};p.append(b);
-    }
-    p.querySelector('button')?.focus({preventScroll:true});
-   }catch(err){if(p.matches(':popover-open')){p.removeAttribute('aria-busy');p.textContent=err.message;}}
+   suggerimenti(r,parola,{
+    attuale:()=>s.versione===versione&&cm.getValue()===originale,
+    segui:(chiudi,invalidato)=>{cm.on('changes',invalidato);cm.on('scroll',chiudi);return()=>{cm.off('changes',invalidato);cm.off('scroll',chiudi);};},
+    applica:t=>{if(!testoScrivibile(s))return;cm.replaceRange(t,range.from,range.to,'correzione');cm.focus();}
+   });
   });
   cm.getWrapperElement().addEventListener('paste',e=>{
    if(e.defaultPrevented||!s.cur||AppuntiAnnotaUI.aperta(s))return;
@@ -290,6 +332,9 @@
   bar.append(bar.querySelector('.tbspazio'),bar.querySelector('.notectl-fine'));
   stato();programma();
  }
- window.AppuntiStrumenti={installa,titoli};
+ // ortografia e suggerimenti servono anche alla Scrittura visuale (visuale-ui.js).
+ window.AppuntiStrumenti={installa,titoli,ortografia,suggerimenti,
+  elenco:(s,tipo)=>elenchiPerBanco.get(s)?.applica(tipo),
+  aggiornaElenchi:s=>elenchiPerBanco.get(s)?.aggiorna()};
  for(const s of noteStati())if(s.mde)installa(s);
 })();

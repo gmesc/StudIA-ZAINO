@@ -1,7 +1,14 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+const {PDFDocument}=require('pdf-lib');
 const Z=require('../lib/zaini'),R=require('../App/assets/rimandi/sintassi');
 const v=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-citazioni-'));
+async function scriviPdf(file, titolo){
+ const pdf=await PDFDocument.create();
+ pdf.setTitle(titolo);
+ for(let i=0;i<3;i++)pdf.addPage();
+ fs.writeFileSync(file,await pdf.save());
+}
 (async()=>{try{
  assert.equal(typeof R.scriviPdfZaino,'function','grammatica unica per citazioni tra zaini');
  const C=require('../lib/citazioni-zaini'),D=require('../lib/permessi-disco'),S=require('../lib/sicurezza-app');
@@ -9,7 +16,7 @@ const v=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-citazioni-'));
  const esegui=(azione,o,fn)=>D.esegui(S.privilegi('citazioni:'+azione,o,ctx),fn);
  Z.crea(v,'Origine','2026-01-01');Z.crea(v,'Destinazione','2026-02-01');
  const p=path.join(v,'Zaini/origine/MATERIALI/PDF/01 Fonte.pdf');
- fs.writeFileSync(p,'%PDF-1.4\ncontenuto originale');
+ await scriviPdf(p,'Contenuto originale');
  const cita=esegui('crea',{zaino:'origine'},()=>C.crea(v,'origine',path.basename(p),3,'Estratto scelto.'));
  assert.equal(cita.status,'available');assert(cita.markdown.includes('Origine › Fonte.pdf · p. 3'));assert(!cita.markdown.includes('01 Fonte.pdf'));
  const locale=()=>esegui('crea',{zaino:'origine'},()=>C.daLocale(v,'origine','pdf:0001#p=3'));
@@ -70,7 +77,7 @@ const v=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-citazioni-'));
  assert.equal(leggi().file,'02 Nuovo.pdf');assert.equal(leggi().zaino,'rinominato');
  // L'anteprima non scrive nei materiali o nei registri dell'origine.
  const reg=path.join(v,'Zaini/rinominato/_fonti-ai.json'),prima=fs.readFileSync(reg,'utf8');leggi();assert.equal(fs.readFileSync(reg,'utf8'),prima);
- fs.writeFileSync(nuovo,'%PDF-1.4\ncontenuto sostituito');assert.equal(leggi().status,'changed');
+ await scriviPdf(nuovo,'Contenuto sostituito');assert.equal(leggi().status,'changed');
  fs.unlinkSync(nuovo);assert.equal(leggi().status,'removed');
  fs.mkdirSync(path.join(v,'Zaini/copia'),{recursive:true});fs.writeFileSync(path.join(v,'Zaini/copia/_zaino.md'),'# Copia');fs.writeFileSync(path.join(v,'Zaini/copia/_identita.json'),identita);
  assert.equal(leggi().status,'ambiguous','mai scegliere silenziosamente fra identità duplicate');

@@ -72,5 +72,6 @@
    extra.push(await risorse.get(id));
   }return extra;
  }
- window.AppuntiDizionari={installa,carica};
+ // La lingua scelta è una per tutta l'app: la legge anche il menu dei suggerimenti (strumenti-ui.js).
+ window.AppuntiDizionari={installa,carica,lingua:valore};
 })();

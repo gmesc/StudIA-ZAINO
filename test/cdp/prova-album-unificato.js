@@ -51,7 +51,42 @@ async function esc(){await c.invia('Input.dispatchKeyEvent',{type:'keyDown',key:
   await c.val(`bancoMostra('appunti');const nota=notesApi().save(corsoAttivo(),null,{title:'Minutaggio album'},'[0:12](video:0097#t=12)');notesReload();noteOpen(nota.file,NOTES);if(!NOTES.mde.isPreviewActive())NOTES.mde.togglePreview()`);
   await aspetta(`!!document.querySelector('#notePane .editor-preview-active a.vlink')`);await clicca('#notePane .editor-preview-active a.vlink');
   await aspetta('PLAYER.pronto && playerSecondo()>=12 && playerSecondo()<16');
-  assert.equal(await c.val(`bancoStrumentoIn(bancoBloccoDi('player'))`),'album');await clicca('#plClose');
+  assert.equal(await c.val(`bancoStrumentoIn(bancoBloccoDi('player'))`),'album');
+  // Il pulsante del player scrive il minuto in un appunto visuale e il suo rimando riapre lo stesso audio.
+  await c.val(`playerPausa();NOTES.mde.togglePreview();AppuntiVisuale.imposta(true);AppuntiA4.scegli(NOTES,'scrittura');NOTES.mde.value('Appunti **dal player**.\\n')`);
+  const visuale = '#noteHost .zv-doc [data-zref^="video:0097#t="]';
+  assert(await c.val(`(() => {
+    const p=document.querySelector('#noteHost .zv-doc p'), r=document.createRange();
+    r.selectNodeContents(p);return AppuntiVisuale.seleziona(NOTES,r);
+  })()`),'testo selezionato nell’appunto visuale');
+  await clicca('#plNota');await aspetta(`!!document.querySelector(${q(visuale)})`);
+  const rimando = await c.val(`document.querySelector(${q(visuale)}).dataset.zref`);
+  const secondo = Number(rimando.split('=')[1]);
+  assert(secondo>=12 && secondo<16,'il minutaggio del player finisce nel rimando');
+  assert(await c.val(`NOTES.mde.value().includes(${q(rimando)})`),'il riferimento è nel sorgente dell’appunto');
+  assert(await c.val(`document.querySelector(${q(visuale)}).closest('li').textContent.includes('Appunti dal player.')`),
+    'Appunta porta il testo selezionato sulla riga del minutaggio');
+  assert.equal(await c.val(`document.querySelector(${q(visuale)}).closest('li').querySelector('strong')?.textContent`),
+    'dal player','Appunta conserva il grassetto della selezione');
+  await c.val('playerChiudi()');
+  const punto = await c.val(`(()=>{const r=document.querySelector(${q(visuale)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  const modifiers = await c.val('TastiNomi.suMac(navigator)?4:2');
+  for (const type of ['mousePressed','mouseReleased']) await c.invia('Input.dispatchMouseEvent',{...punto,type,button:'left',clickCount:1,modifiers});
+  await aspetta(`PLAYER.pronto && PLAYER.file==='0097 - Audio catalogo.wav' && playerSecondo()>=${secondo} && playerSecondo()<${secondo+4}`);
+  await clicca('#plClose');
+  await clicca('[data-album-tab="video"]');await clicca('[data-album-media="0098 - Video catalogo.mp4"]');
+  await aspetta('PLAYER.pronto');
+  await c.val('playerPausa();playerVaiA(1)');await aspetta('playerSecondo()===1');
+  await clicca('#plNota');
+  const rimandoVideo = '#noteHost .zv-doc [data-zref="video:0098#t=1"]';
+  await aspetta(`!!document.querySelector(${q(rimandoVideo)})`);
+  assert(await c.val('NOTES.mde.value().includes("video:0098#t=1")'),'Appunta conserva anche il minutaggio del video');
+  await c.val('playerChiudi()');
+  const sulVideo = await c.val(`(()=>{const r=document.querySelector(${q(rimandoVideo)}).getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`);
+  for (const type of ['mousePressed','mouseReleased']) await c.invia('Input.dispatchMouseEvent',{...sulVideo,type,button:'left',clickCount:1,modifiers});
+  await aspetta("PLAYER.pronto && PLAYER.file==='0098 - Video catalogo.mp4' && playerSecondo()===1");
+  await c.val('AppuntiVisuale.imposta(false)');await clicca('#plClose');
+  await clicca('[data-album-tab="audio"]');
   await clicca('#albumOrdine');assert.equal(await c.val(`document.getElementById('albumOrdineMenu').hasAttribute('open')`),true);
   await clicca('[data-album-ordine="data"]');assert.equal(await c.val(`document.getElementById('albumOrdina').textContent`),'31–1');
   await clicca('#albumOrdina');assert.equal(await c.val(`document.getElementById('albumOrdina').textContent`),'1–31');

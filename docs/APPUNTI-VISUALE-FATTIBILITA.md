@@ -463,3 +463,407 @@ Le suite UI intere non sono state lanciate; resta rossa, già sulla baseline,
 - il codec non è ancora caricato in `StudIA.html`: nessuno lo usa nell'app;
 - le voci d'elenco nella mappa;
 - che cosa mostrare all'utente quando un salvataggio è rifiutato o un blocco è opaco.
+
+## 10. Ticket 2 — Scrittura visuale di base, stato al cancelletto (16 novembre 2026)
+
+Fase 2 del piano («WYSIWYG di base»), sopra il cancelletto del Ticket 1 (`d19aeaa`, che resta
+fondibile da solo). **Dietro una preferenza spenta di serie**, Impostazioni › Zaino › Appunti ›
+«Scrittura visuale (in prova)»: spenta, l'app è quella di prima, EasyMDE compreso (piano §1.6).
+
+**Come sta in piedi.** Tiptap è la superficie su cui si scrive; CodeMirror resta sotto, nascosto,
+e tiene il testo dell'appunto. Così salvataggio, bozze, A4, anteprima, citazioni, chat, tabelle e
+figure — i 548 contatti dell'inventario — continuano a parlare con CodeMirror come prima. I due
+testi li tiene d'accordo `specchio.js`:
+- **dalla superficie al testo** a ogni modifica: il codec riscrive il corpo (meno di 1 ms per un
+  appunto di 16 000 caratteri) e in CodeMirror cambia solo il tratto toccato;
+- **dal testo alla superficie** quando il testo cambia per un'altra strada (un inserimento della
+  chat, il menu ¶, un disegno spostato sul foglio): il corpo si rilegge e la superficie lo riceve
+  come una transazione sola, cioè un passo d'annulla.
+
+L'annulla è uno solo, quello della superficie, anche nel foglio A4. Fa eccezione la vista
+Markdown (il bottone `<>` nella barra delle viste), dove si scrive in CodeMirror; tornando in
+Scrittura la superficie si rilegge in un passo.
+
+| file | che cos'è |
+| --- | --- |
+| `App/assets/appunti/specchio.js` (`AppuntiSpecchio`) | puro: sessione del codec con i sorgenti di **tutte** le letture, differenza minima fra due testi, riga ↔ posizione per il cursore |
+| `App/assets/appunti/visuale-entry.js` | sorgente del motore: schema ZAINO per Tiptap (stessi nomi e attributi del codec) e adattatore (`carica`, `sostituisci`, `stato`/`adotta`, `annulla`/`ripeti`, `comando`, `vaiA`, `solaLettura`) |
+| `App/assets/appunti/vendor/visuale.js` + `visuale-PROVENIENZA.json` + `App/assets/licenze/appunti-visuale.txt` | il motore compilato (448 KB, 35 pacchetti, tutti MIT), le versioni con l'integrità del lock, i testi delle licenze. Generati da `bin/appunti-visuale.js` |
+| `App/assets/appunti/visuale-ui.js` (`AppuntiVisuale`) | il cablaggio coi banchi |
+| `App/assets/appunti/visuale.css` | solo l'area della superficie, i blocchi conservati e l'avviso; il resto lo veste il foglio dell'app |
+| `App/assets/appunti/codec.js` | `leggi(…, {prefisso})`: le identità dei blocchi non si ripetono fra due letture |
+| `test/appunti-specchio.js`, `test/appunti-visuale.js`, `test/cdp/prova-appunti-visuale.js` | le prove (sotto) |
+
+**⚠️ Dipendenza nuova dichiarata.** Tiptap 3.32.2 entra nell'app come pacchetto **vendorizzato e
+committato**, compilato dalla copia già installata in `docs/esperimenti/tiptap-appunti` (lock
+versionato). Nessun pacchetto scaricato, `node_modules` dell'app non cambia. La voce sta nei
+crediti (`crediti-extra.json` → `crediti.json`). `node bin/appunti-visuale.js --verifica`
+ricompila e confronta; senza la cartella dell'esperimento lo dice ed esce con 2, e
+`test/appunti-visuale.js` lo riporta nella sua riga invece di tacerlo.
+
+**Punti di contatto nuovi in `App/StudIA.html`** (un aggancio ciascuno, tutti con
+`typeof AppuntiVisuale!=='undefined'`):
+- `ensureMde`, in fondo: `AppuntiVisuale.installa(s)`;
+- `noteCronologiaComandi` e `noteCronologia`: con la superficie, lo stato dei bottoni ↶ ↷ e
+  l'annulla sono i suoi;
+- `noteSave`: `rifiutaSalvataggio(s)`. ⚠️ Un salvataggio che perderebbe qualcosa si rifiuta
+  (§8.6): l'appunto resta «da salvare», quindi anche chiudere o cambiare appunto si ferma. La
+  barra sopra la superficie dice perché; l'autosalvataggio non mostra avvisi a comparsa, ⌘S e le
+  uscite sì;
+- `noteTrasferisci`: `stato(da)` prima di svuotare l'origine, `adotta(a, …)` alla fine.
+  Documento, selezione e annulla viaggiano interi (R10). Lo stato si riconfigura coi plugin
+  dell'editor che lo riceve: la cronologia ha una chiave sola nel pacchetto e passa, gli altri
+  plugin ripartono;
+- `evidenzaAspetto(id)`: estratta dal fornitore di `LETTURA_CAP` perché la usino anche le
+  evidenze della superficie (una funzione, due chiamanti: invariante 6);
+- il foglio di stile: `.note-visuale .zv-doc` aggiunto alle regole condivise dell'anteprima
+  (titoli, paragrafi, citazioni, elenchi), invece di ricopiarle;
+- `<script>` di `parita.js`, `codec.js`, `specchio.js`, `vendor/visuale.js`, `visuale-ui.js` e
+  il `<link>` di `visuale.css`, dopo `strumenti-ui.js`;
+- la casella delle Impostazioni.
+
+Dentro `visuale-ui.js` c'è un punto di contatto in più, ⚠️ da sapere. `cm.focus` di ogni banco
+con la superficie è sostituito, e `disinstalla` lo rimette. I cento punti dell'app che dicono
+«torna a scrivere» chiamano `cm.focus()`, ma un CodeMirror nascosto quel fuoco non lo riceve e
+non lo dice: qui lo si gira alla superficie, portandoci il punto che il chiamante ha scelto (la
+riapertura, il doppio clic sul foglio A4).
+
+**Che cosa sa fare e che cosa no.**
+- **Si scrive nella superficie:** testo su più paragrafi; Invio; grassetto, corsivo, codice,
+  citazione ed elenchi dalla barra di APPUNTI; titoli dal menu ¶; IME e incolla di testo; ⌘S;
+  ⌘⇧C; ⌘Z e ⌘⇧Z.
+- **Passano da CodeMirror al cursore della superficie** (alla fine del suo blocco, non a metà
+  parola): riquadri, emoji, data, Cita, materiali, link, tabelle e Annota. La superficie li
+  riceve riletti.
+- **Si vedono ma non si scrivono qui** (fasi 3–4): la testata dei riquadri (il corpo sì),
+  figure, formule, sintassi conservata. Atomi resi con `renderNoteMd`, si modificano in
+  Markdown.
+- **Le tabelle** (corretto il 17 novembre: prima qui c'era scritto che non si scrivono, ed era
+  sbagliato; verificato con gesti veri):
+  - il testo delle celle si scrive direttamente nella superficie (il nodo è quello di Tiptap,
+    non un atomo); la tabella si riscrive nel file, e resta versione 1 se lo era;
+  - forma, colori, allineamenti e larghezze passano dallo stesso dialogo di prima. Lo apre il
+    bottone **Modifica tabella**, che compare sull'angolo della tabella dove sta il cursore, o il
+    bottone **Tabella** della barra. Un clic in una cella mette il cursore, non apre il dialogo:
+    nelle celle si scrive. Applica torna nella superficie come un passo d'annulla;
+  - **Invio in una cella** va a capo dentro la cella, come nel laboratorio; Tab sull'ultima cella
+    aggiunge una riga, fino al limite di 50;
+  - chiuso un dialogo aperto dalla barra (tabelle, link, riquadri…), il fuoco torna nel testo
+    invece di restare sul bottone;
+  - ⚠️ una modifica arrivata da fuori (una tabella applicata, una citazione) subito dopo una
+    parola battuta finiva nello STESSO passo d'annulla: la cronologia di ProseMirror unisce le
+    modifiche a meno di mezzo secondo. Ora la cronologia si chiude prima e dopo, e il passo è a sé.
+    Trovato dalla prova CDP;
+  - del laboratorio mancano: la barra della tabella sopra la cella, le maniglie per trascinare
+    righe e colonne, il menu del tasto destro, «Trasforma in tabella», l'incolla che fa una
+    tabella, la griglia per sceglierne la misura.
+- **Non c'è ancora:**
+  - i comandi rapidi `/data` `/memo`;
+  - l'ortografia locale (la superficie ha `spellcheck=false`);
+  - il menu della selezione (Appunta, Keyword);
+  - ⌘+clic che apre la fonte;
+  - l'incolla di HTML con i link (un `<a href>` incollato diventa testo);
+  - F9 affiancata, che mostra il Markdown.
+- **Un blocco toccato si riscrive dal serializer:** `_corsivo_` diventa `*corsivo*` nel
+  paragrafo modificato, mai negli altri (il Ticket 1, invariato). Un ⌘Z che riporta il blocco
+  com'era lo riporta byte per byte.
+
+**Difetti visti dall'utente provando a mano (17 novembre), riparati:**
+- ⚠️ **Un a capo in fondo a un riquadro rendeva l'appunto non salvabile.** Valeva in ogni
+  contenitore, anche in un paragrafo normale: il Markdown non sa scrivere un a capo in testa o in
+  fondo a un paragrafo (rileggendo sparisce), e un a capo doppio scritto lascia una riga vuota, che
+  divide il paragrafo.
+  - Ora il codec toglie scrivendo gli a capo ai bordi, che sono bianco e non contenuto, e la
+    verifica li tratta come forma.
+  - Un a capo doppio diventa due paragrafi: lo stesso stacco a schermo. In una voce d'elenco
+    diventa un a capo solo, perché lì una riga vuota chiuderebbe l'elenco.
+  - Le celle di tabella reggevano già tutto.
+  - Matrice di 20 casi in `test/appunti-visuale.js`: 15 rossi col codec di prima.
+- **Il rifiuto mostrava JSON.** Ora la barra dice in parole dove sta il problema («nel riquadro
+  «Nota», che comincia con «ddfdf»: il file non saprebbe tenere tutto ciò che vedi», oppure «si
+  perderebbe un rimando alla riga 3») e che cosa fare. Il dettaglio tecnico sta nel suggerimento
+  della barra e nella console (`AppuntiSpecchio.inParole`).
+- **Uscire da un riquadro.** Invio su una riga vuota in fondo esce già sotto (comando di base di
+  ProseMirror, ora tenuto fermo dalla prova). Mancava la strada col riquadro come ULTIMO blocco:
+  freccia giù dall'ultima riga crea il paragrafo sotto, e un clic nello spazio sotto l'ultimo
+  blocco fa lo stesso.
+- **Il menu ¶ dentro un elenco cambiava l'ultima voce**: lo faceva CodeMirror alla fine
+  dell'elenco intero, perché la mappa ha un elenco come un blocco solo. Ora, con la superficie in
+  vista, le voci del menu ¶ le fa il motore sulla selezione. Una voce che diventa titolo esce
+  dall'elenco, che si divide in due (in Markdown la stessa riga diventa «## - testo»).
+  - Il 26 novembre, Cita, Emoji e Data sono passati alla selezione visuale. Dentro un elenco,
+    il comando agisce sulla voce scelta e conserva le altre voci.
+
+**Difetti trovati e riparati strada facendo** (ognuno con la sua prova vista rossa):
+- **L'annulla dopo una rilettura riscriveva i blocchi di prima dal serializer.**
+  - Ogni lettura dà identità nuove, e l'annulla rimette quelle vecchie.
+  - Ora lo specchio tiene i sorgenti di tutte le letture e il codec dà a ogni lettura il suo
+    prefisso.
+- **L'annulla di un inserimento accodato perdeva l'a capo finale del file.**
+  - `noteInserisci` accoda senza a capo, e il bianco in coda era quello dell'ultima lettura.
+  - Ora la coda viaggia con l'ultimo blocco della lettura da cui viene.
+  - Trovato dalla prova CDP, poi riprodotto rosso in Node.
+
+**Verifiche.**
+- **`npm test`:** 117 programmi, exit 0. I nuovi:
+  - `appunti-specchio.js`: 25 controlli;
+  - `appunti-visuale.js`: 37 controlli. Il pacchetto corrisponde ai sorgenti. Tutto il corpus
+    passa dallo schema del motore senza perdere un attributo e torna identico a zero modifiche.
+    Il giro intero codec → motore → codec è confrontato in termini di codec: un confronto dopo
+    lo schema non vedrebbe un attributo buttato.
+- **Rossi visti:**
+  - specchio senza i sorgenti di prima: 2 rossi;
+  - coda non conservata: 1 rosso;
+  - schema senza `recinto`: 2 rossi;
+  - nella prova CDP, tolti uno per volta: il passaggio dello stato fra banchi («l'annulla
+    viaggia col documento»), il rifiuto in `noteSave` («noteSave rifiuta»), la deviazione del
+    fuoco («tornando in Scrittura si scrive nella superficie»).
+- **`prova-appunti-visuale.js`** (registro sintetico, porta 9365), con gesti veri via CDP:
+  - superficie a zero modifiche senza niente da annullare;
+  - più paragrafi, con il solo blocco toccato che cambia, fino al disco;
+  - grassetto dalla barra e titolo dal menu ¶;
+  - bottoni e ⌘Z/⌘⇧Z;
+  - un inserimento da fuori tolto da un ⌘Z con il testo identico;
+  - annulla nel foglio A4 e fuoco al ritorno;
+  - vista Markdown e rilettura;
+  - IME e incolla;
+  - due banchi indipendenti;
+  - spostamento con l'annulla;
+  - cambio d'appunto con l'annulla a zero;
+  - salvataggio rifiutato (il disco non cambia, non si esce), poi accettato;
+  - preferenza spenta.
+- **Prove UI vicine** (registro sintetico, porta 9365, preferenza spenta come di serie): verdi
+  `prova-appunti-resa`, `-tabelle`, `-a4`, `-cursore`, `-docx`, `-strumenti`, `-stili-callout`,
+  `-reattivi`, `-asincroni`, `-a4-gesti`, `-disegni`, `prova-spostamento-split`,
+  `prova-editor-pari`, `prova-appunti-multipli`. Rossa `prova-toolbar-essenziali.js`, debito di
+  `main` già noto (§4.4), non di questo ramo. Le suite intere non le ho lanciate: al cancelletto
+  le lancia ADMIN.
+
+**Non verificato:**
+- le nove superfici insieme con la preferenza accesa (provati due banchi);
+- tastiere FR/DE e un IME vero (provata la composizione via CDP);
+- lettori di schermo;
+- appunti lunghi (misurato solo il codec in Node: 26 ms per la verifica su 66 000 caratteri, a
+  riposo e prima di salvare, non a ogni tasto);
+- il pacchetto `.dmg` (nessuna build);
+- la proiezione e il tutto banco con la superficie accesa.
+
+**Debito dichiarato:** lo schema del motore (`visuale-entry.js`) e quello del laboratorio
+(`docs/esperimenti/tiptap-appunti/editor-zaino-entry.js`) sono due copie. Nell'app è la versione
+asciutta, senza i dialoghi; a tenerle d'accordo col codec c'è `test/appunti-visuale.js`, ma
+solo per l'app. Il laboratorio dovrebbe importare lo schema dell'app.
+
+**Gesti da provare a mano** (`git checkout claude/appunti-visuale-a4-194673 && npm start`,
+poi Impostazioni › Zaino › «Scrittura visuale (in prova)»):
+1. Apri un appunto con riquadri ed elenchi, scrivi su più paragrafi, vai a capo, usa B, I e gli
+   elenchi della barra, poi il menu ¶ per un titolo. Chiudi e riapri: il file è quello che vedi?
+2. ⌘Z e ⌘⇧Z più volte. Poi Cita (⌘⇧C) e un'emoji: arrivano dove sta il cursore? Un ⌘Z toglie la
+   citazione intera?
+3. Passa al foglio A4 (⌘J), sposta un disegno, torna in Scrittura con ⌘J: il cursore è nel testo?
+   ⌘Z rimette il disegno?
+4. Il bottone `<>`: scrivi qualcosa nel Markdown, torna in Scrittura: si vede formattato?
+5. Due banchi con due appunti; poi apri nel secondo banco l'appunto del primo: si sposta, e ⌘Z
+   funziona ancora?
+6. Scrivi con accenti (à, è, ò) e con la tastiera delle emoji; incolla un testo copiato da una
+   pagina web.
+7. Spegni la preferenza a metà lavoro: torna l'editor di prima con il testo di adesso?
+
+## 11. La prova a mano dell'utente (18 novembre 2026) e che cosa manca per `main`
+
+Sul ramo portato sopra `main` `b40ad43` (fusione `8668879`), preferenza accesa.
+
+**Funzionano:** accenti; incolla di testo da una pagina web; ⌘Z e ⌘⇧Z; ⌘J (foglio A4 e
+ritorno); due banchi; la formattazione Markdown resta nel file com'era.
+
+**Non funzionano:**
+- **Lo strumento Disegna, «molto male»:** sia l'area di disegno sia il disegno sul foglio. Da
+  chiarire con l'utente che cosa succede, e se anche a preferenza spenta.
+- **L'elenco numerato «funziona male»** nella superficie (da chiarire che cosa); e nella vista
+  ANTEPRIMA il piede degli «1» è ancora tagliato dal margine.
+- **⇧⌘H non fa niente.** È «Titoletto più grande» della tabella dei tasti (`TASTI` in
+  `App/StudIA.html`), una scorciatoia di EasyMDE: con la superficie, CodeMirror è nascosto e i
+  suoi tasti non arrivano. Nella superficie mancano per la stessa ragione anche ⌘H, ⌘K, ⌘L, ⌘⌥L
+  e ⌘' (lo StarterKit di Tiptap ha i suoi, diversi: ⌘⇧7, ⌘⇧8, ⌘⇧B). **Riparato il 18 novembre:**
+  la superficie ha i tasti della tabella (⌘H, ⇧⌘H, ⌘L, ⌘⌥L, ⌘', ⌘⌥C, ⌘K) e fanno la stessa cosa del
+  bottone; ⇧⌘H e ⌘⌥C il motore li fa come EasyMDE (`heading-bigger`, `code-block`). Prova 11g di
+  `prova-appunti-visuale.js`, vista rossa. ⚠️ ⌘H nell'app vera non arriva mai all'appunto, né qui né
+  in Markdown, già su `main`: l'app non imposta un menu suo, e quello di serie del Mac ha ⌘H =
+  «Nascondi». La prova lo preme via CDP, che il menu non lo attraversa. L'utente ha scelto di
+  togliere ⌘H da «Nascondi»: `lib/menu-app.js` posa sul Mac il menu di serie con la voce «Hide»
+  fatta a mano, senza tasto (il ruolo `hide` porta ⌘H con sé); ⌥⌘H «Hide Others» resta.
+  `test/menu-app.js` guarda il modello del menu, vista rossa col ruolo di serie. ⚠️ Che ⌘H vero,
+  premuto sulla tastiera, arrivi all'appunto si vede solo a mano: nessuna prova attraversa il menu.
+  Notato strada facendo: il bottone `</>` della barra nella superficie fa il codice IN LINEA, in
+  Markdown il blocco di codice.
+
+**Che cosa ha descritto poi l'utente, e che cosa si è trovato:**
+- **Elenco numerato.** Nella superficie i sottolivelli si vedono giusti; chiuso il blocco (anteprima,
+  foglio A4) le voci escono tutte allo stesso livello, numerate di fila (1–12). La superficie
+  scrive bene: il codec mette i sottolivelli rientrati della larghezza del segno («1. » → 3
+  spazi), come vuole il Markdown. Chi li perde è la resa: `mdToHtml` in
+  `App/assets/lettura/capitolo.js` riconosce una voce con `NUM=/^\s*\d+[.)]\s+/` e butta il
+  rientro, quindi un elenco è sempre di un livello solo. È così anche su `main` (stessa riga),
+  con l'editor di prima: lì però un sottolivello lo si scrive solo a mano, nella superficie basta
+  Tab. Nel foglio A4 dalla decima voce l'«1» del numero era tagliato: il foglio prende gli elenchi
+  dallo stile di stampa (`App/assets/stampa/foglio.js`, 1.4em di rientro) e taglia ciò che esce.
+  **Riparato il 18 novembre:** `mdToHtml` apre un elenco dentro la voce quando il rientro cresce
+  (`test/appunti-md.js`, 6 rossi visti), e nella stampa un numerato ha 2em di rientro, un
+  sottolivello niente margine in più (`prova-appunti-a4.js`: livelli e «11.» nel rientro, misurato
+  con le cifre a larghezza fissa dei numeri; rossi visti uno per volta). Vale anche per il PDF e per i
+  capitoli generati.
+- **Il cursore non sempre compare** quando si comincia una frase o un paragrafo nuovo.
+  Nel collaudo successivo del 18 novembre l'utente ha confermato che il cursore compare sotto
+  l'ultimo blocco. Il clic nel margine sotto l'ultimo paragrafo è coperto dalla prova Electron.
+- **Disegno libero nel foglio A4:** «sposta tutto il testo». Da riprodurre, e da vedere se
+  succede anche a preferenza spenta (il disegno sul foglio è di `main`, non della superficie).
+
+**Requisito dell'utente per portarla su `main`:** restano tutte, anche con la superficie:
+1. l'ortografia locale (oggi `spellcheck=false`);
+2. i comandi rapidi `/data` e `/memo`;
+3. il menu della selezione (Appunta, Keyword);
+4. ⌘+clic che apre la fonte;
+5. F9, testo e anteprima affiancati.
+
+**Fatte il 18 novembre**, tutte e cinque nella superficie, con la sezione 11h di
+`prova-appunti-visuale.js` (ognuna vista rossa togliendo la sua correzione):
+1. **ortografia:** la lingua del bottone della barra, le parole sottolineate, il tasto destro per i
+   suggerimenti, e un ⌘Z toglie la correzione in un passo. Il controllo e il menu dei suggerimenti
+   sono quelli dell'editor Markdown (`AppuntiStrumenti.ortografia` e `.suggerimenti`, estratto da
+   `strumenti-ui.js`); il motore tiene solo i segni (`zainoOrtografia`, decorazioni) e dice dove
+   stanno le parole (`parole()`). ⚠️ Sul Mac il tasto destro in un testo modificabile sceglie la
+   parola: per decidere fra suggerimenti e menu della selezione conta la selezione di PRIMA;
+2. **`/data` e `/memo`:** la regola è una sola, `noteComandoDi` in `App/StudIA.html`, che usano
+   tutti e due gli editor; nella superficie la vede un keydown in cattura e il motore sostituisce
+   il comando in un passo d'annulla. Dentro un codice o un rimando resta testo, come in Markdown;
+3. **il menu della selezione:** la superficie è per le evidenze una radice come l'anteprima e il
+   foglio (`EvidenzeAppunti.superficie`). ⚠️ Non c'è ancora: le parole chiave non si vedono colorate
+   nella superficie (le disegna CodeMirror, che è nascosto);
+4. **⌘+clic:** il rimando si riscrive col codec, `renderNoteMd` ne fa il link dell'anteprima, e lo
+   apre lo stesso gestore. Un clic semplice mette il cursore;
+5. **F9:** affianca il Markdown e l'anteprima, come in Markdown; F9 di nuovo torna alla superficie.
+   ⚠️ Trovato strada facendo: la superficie stava DOPO CodeMirror, dove EasyMDE cerca l'anteprima
+   affiancata (`nextSibling`): F9 dalla vista Markdown scriveva l'anteprima dentro l'avviso. Ora sta
+   prima.
+
+Non toccato: in `prova-appunti-barra.js` sei controlli sono rossi (altezze, l'ordine in coda alla
+barra, «F9» nella barra), uguali sul commit di prima di queste modifiche.
+
+**Il disegno nella superficie, riparato il 18 novembre.** Riprodotto prima con una sonda nell'app di
+prova: dopo Applica la vista restava l'anteprima di EasyMDE e la superficie spariva; durante Annota la
+copia del testo sotto la tela occupava tutta la larghezza (righe senza a capo) e la superficie restava
+sotto; un rettangolo piccolo diventava una figura larga 683 px, quanto la tela. Ora:
+- Annota dalla superficie passa al foglio A4 (con i margini in vista) e, applicato o annullato, torna
+  a scrivere (`AppuntiFigureUI.annota` → `AppuntiA4.annota` con `alChiudere`);
+- Applica stringe la figura ai segni di quella sessione (`AppuntiAnnotazioni.ritaglia`, provato in
+  `test/appunti-ritaglio.js`): la scena, lo SVG e il PNG sono grandi quanto l'ingombro, e la figura
+  prende quel posto sulla pagina (o nella colonna, dall'anteprima Markdown);
+- Modifica disegno riapre la scena sulla tela intera del foglio, coi segni al loro posto
+  (`allarga`), e Applica la ristringe; una figura ridimensionata a mano si modifica nel suo riquadro;
+- il menu della figura nella superficie ha le azioni di quello dell'anteprima: Modifica disegno,
+  Mostra nell'album, Elimina.
+Sezione 11i di `prova-appunti-visuale.js`, vista rossa coi file di prima.
+
+Il rapporto di partenza (agente in sola lettura, 18 novembre):
+Annota con la superficie accesa accende l'anteprima di EasyMDE e non la spegne più dopo Applica:
+la superficie si nasconde e si resta in un altro mondo. La figura nasce grande quanto la tela
+(800×420 o l'intera area del foglio A4); anteprima e A4 restringono il riquadro ai tratti
+(`inchiostro`/`rettangolo` di `figure-ui.js`), la superficie no: da qui il riquadro verde largo come
+il foglio e il testo spinto giù. I menu del tasto destro sono due (`menuFigura` qui, `menu` di
+`figure-ui.js`), contro l'invariante 6. Le righe che non vanno a capo e l'area arancione non hanno
+ancora una causa certa.
+
+Il ramo quindi **non è pronto per `main`**: la preferenza è spenta di serie e l'app senza di essa
+è quella di prima, ma l'utente non la vuole fusa con questi buchi.
+
+### Un menu solo per le figure, e la figura libera sopra il testo (prova a mano del 18 novembre, sera)
+
+L'utente ha visto ancora due mondi: nella superficie il disegno stava fra i paragrafi in un riquadro
+verde e si trascinava fra i blocchi, sul foglio A4 stava sopra il testo; e i due menu dicevano cose
+diverse («Larghezza» e «Dimensione»). Fatto:
+- **un menu solo** (`AppuntiFigureUI.menu`, invariante 6) per foglio A4, anteprima e superficie: la
+  superficie gli dà la riga della figura (`AppuntiVisuale.figuraRiga`/`figuraDiRiga`, e nel motore
+  `posizioneDi`). Righe: azioni (Modifica disegno, Mostra nell'album, Apri la fonte per le pagine
+  PDF, cestino), Dimensione, Pagina (sul foglio, se libera), Didascalia, Posizione, Allineamento;
+- la **posizione con tre icone** come Word e LibreOffice (fra i paragrafi, libera davanti, libera
+  dietro: icone locali `figura-*` in `bin/icone-ui.js`); libera, l'allineamento si spegne;
+- **✕ e ✓ in alto a destra**: le modifiche si vedono subito e il menu resta aperto; ✕ torna indietro
+  con l'annulla dell'appunto finché il testo è uno di quelli scritti dal menu (la cronologia resta
+  com'era), ✓ tiene. **Esc non chiude.** Un clic fuori chiude tenendo, come ✓;
+- la **figura libera nella superficie** sta sopra (o sotto) le righe, col suo blocco a altezza zero,
+  e si prende e si trascina come sul foglio; fra i paragrafi resta un blocco del testo;
+- sul foglio A4 **niente scritta** sopra la maniglia, e col menu aperto **le frecce spostano** la
+  figura (il fuoco va sulla maniglia; prima sfogliavano le pagine);
+- un **clic sotto l'ultimo blocco** mette il cursore su una riga nuova sotto (prima finiva in coda
+  all'ultima parola); finché non si scrive il testo non cambia.
+
+Visto per caso, fuori da questo lavoro: a metà banco il segnale di stato della barra («●», che si
+allarga di 8 px quando l'appunto diventa modificato) fa andare a capo la barra di EasyMDE, e tutto il
+testo scende di 35 px alla prima modifica. La correzione riserva lo spazio del segno anche
+quando è invisibile. La prova misura l'altezza con e senza il segno tra 340 e 850 px di larghezza.
+
+## 12. Verifica di parità della Scrittura visuale
+
+1. Integrare il `main` locale nel ramo di lavoro. Per gli elenchi, usare la stessa grammatica
+   condivisa da APPUNTI, anteprima e PDF, inclusi segno, rientro e numerazione.
+2. Provare i gesti nel banco su un vault sintetico. Inserire e riaprire una fonte PDF e un
+   minutaggio audio o video, trascinare keyword, foto e ritagli da ALBUM, creare e modificare
+   callout, tabelle e disegni. Controllare il punto di inserimento, il collegamento originale e
+   l'annullamento in un passo.
+3. Controllare mantenimento del cursore e della selezione quando si usano barra, tastiera, A4
+   e Markdown, anche con più appunti aperti. Verificare sul disco che ogni modifica conservi
+   frontmatter e blocchi intatti. Riaprire l'appunto e ripetere le verifiche.
+4. Eseguire i controlli del codec, del bundle Tiptap e delle regressioni Electron. Verificare
+   anche stampa, PDF e DOCX. Ripetere a mano i gesti segnalati il 18 novembre che dipendono
+   dalla tastiera e dal puntatore nativi, in particolare ⌘H e la comparsa del cursore.
+
+La campagna `prova-appunti-visuale-parita.js` copre l'evidenziazione di una keyword nella
+superficie, il ritorno al testo della keyword e il blocco di codice dalla barra. Il colore di una
+keyword usa gli stessi intervalli dell'anteprima. La navigazione seleziona il testo nell'editor
+visuale e la toolbar condivide il comando blocco di codice con la scorciatoia.
+Colore, tratto e postilla di una keyword citata si aggiornano dalla fonte senza riscrivere
+l'appunto o aggiungere un passo di Annulla.
+
+La stessa campagna prova il trascinamento di un ritaglio da ALBUM e di una keyword. Il punto di
+rilascio si risolve nella superficie visuale e il codec inserisce i riferimenti originali nel
+documento. Il controllo sul file verifica entrambi gli ID. Ogni trascinamento ha il suo Annulla.
+
+Il codec degli elenchi condivide con l'anteprima il riconoscimento dei segni e dei livelli. La
+superficie usa gli stessi contatori e i comandi della barra leggono la selezione visuale. Il
+controllo dedicato modifica un sottoelenco e converte due paragrafi insieme, accanto a un elenco
+con un segno diverso.
+
+`prova-album-unificato.js` apre un audio sintetico da ALBUM e usa Appunta mentre un brano di testo
+è selezionato nella superficie visuale. Il nuovo punto dell'elenco conserva il testo formattato
+e il minutaggio. Il rimando riapre lo stesso audio alla posizione registrata.
+
+La campagna di parità apre un PDF sintetico alla pagina citata, controlla il ritorno a capo
+in uno split e prova Cita, Data ed Emoji sulla selezione della prima voce di un elenco.
+
+Con ⌘K o il pulsante Collegamento si può inserire o cambiare un indirizzo web dalla superficie.
+Il dialogo mantiene il punto di scrittura e la formattazione del testo selezionato. La prova
+`prova-appunti-visuale.js` verifica anche la modifica, la rimozione e i passi di Annulla.
+
+Sul Mac, il 26 novembre, la tastiera nativa ha trasformato un paragrafo in titolo con ⌘H,
+lasciando aperta la finestra. Invio ha creato il paragrafo successivo e la digitazione è entrata
+nella nuova riga.
+La prova Electron conserva la selezione al ritorno dal foglio A4. Sul foglio, il testo mantiene
+la posizione durante il trascinamento di un disegno libero, dopo il rilascio e con le frecce.
+
+Passando da Markdown alla Scrittura visuale, il codec calcola il punto del cursore dopo la
+sintassi di grassetto, link e codice. La mappa segue anche le voci annidate e le loro righe di
+continuazione. La prova Electron verifica il doppio clic da A4 in un paragrafo formattato e il
+ritorno da Markdown dopo una modifica con una selezione all'indietro in un sottoelenco.
+
+L'incolla HTML mantiene i collegamenti HTTP, HTTPS e `mailto:` e la formattazione del testo.
+La prova controlla il corpo Markdown, i caratteri speciali nell'indirizzo e l'annullamento
+dell'intero incolla. Gli altri schemi conservano il testo dell'ancora.
+
+Dopo una formula in fondo all'appunto, la sequenza → e ↓ crea una riga scrivibile con il
+cursore. La prova parte da una selezione della formula, controlla il passaggio allo spazio
+successivo e continua a digitare dalla nuova riga.
+
+La prova di parità trascina anche una foto da ALBUM e riapre l'appunto salvato con il ritaglio,
+la foto e la keyword. Controlla l'intestazione YAML e la sintassi del blocco che non è stato
+toccato. `prova-album-unificato.js` prova Appunta e la riapertura al secondo registrato su un
+audio e un video distinti. I collaudi di stampa ed esportazione hanno prodotto i file PDF e
+DOCX usando gli appunti sintetici.

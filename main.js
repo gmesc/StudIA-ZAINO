@@ -266,7 +266,9 @@ function createWindow() {
   win.loadFile(appFile);
   return win;
 }
+// Il menu di serie del Mac darebbe ⌘H a «Hide», e negli appunti ⌘H non arriverebbe mai.
 app.whenReady().then(() => {
+  require('./lib/menu-app').installa({ mac: process.platform === 'darwin', app, Menu: require('electron').Menu });
   if (!win || win.isDestroyed()) createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });

@@ -31,7 +31,7 @@ const $ = id => {
 };
 Object.assign($('#matPop'),{querySelector:()=>true,showModal(){this.open=true;}});
 const messaggi = [], chiusi = [];
-const ctx = {NOTES:primo, noteStatoAttivo:()=>attivo, corsoAttivo:()=>corso,
+const ctx = {window:{}, NOTES:primo, noteStatoAttivo:()=>attivo, corsoAttivo:()=>corso,
   mdbChiudi:(_,s)=>chiusi.push(s), toast:t=>messaggi.push(t), $,
   renderNoteMd:t=>t, escHtml:t=>t, noteDove:()=>'',
   MATERIALI:{}, MODO:{zaini:[{id:'biologia',title:'Biologia'},{id:'storia',title:'Storia'}]}, ANTEPRIMA:{tipo:'pdf',file:'01 Botanica.pdf',page:1},
@@ -44,7 +44,7 @@ const ctx = {NOTES:primo, noteStatoAttivo:()=>attivo, corsoAttivo:()=>corso,
   LetturaMisura:require('../App/assets/lettura/misura'),
   fotoInsAzzera(){ctx.FOTOINS={};}};
 vm.createContext(ctx);
-['noteBersaglio','noteBersaglioValido','inserisciLink','citaPdf','apriMateriali','scegliMateriale',
+['noteBersaglio','noteBersaglioValido','noteSostituisciSelezione','inserisciLink','citaPdf','apriMateriali','scegliMateriale',
   'foglioAppunto','openEmojiPop','emojiScelta','insertEmoji','albumMarkdown','fotoSostituisciInserimento','playerAppunta']
   .forEach(n=>vm.runInContext(funzione(n), ctx));
 

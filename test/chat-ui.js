@@ -7,7 +7,10 @@ assert.deepEqual(scelta.normalizza({mode:'selected',sourceIds:['a','a','b'],wiki
 assert.deepEqual(scelta.normalizza({mode:'selected',sourceIds:'rotto'}),{mode:'selected',sourceIds:[],wikipedia:false});
 
 // I riferimenti ricevuti da un modello o da un file non aprono URL eseguibili.
-for (const url of ['javascript:alert(1)', 'data:text/html,<script>1</script>', 'file:///etc/passwd', 'http://example.com', '//example.com', 'https://user:password@example.com', '', null]) {
+const urlConAccesso = new URL('https://example.com');
+urlConAccesso.username = 'utente';
+urlConAccesso.password = 'prova';
+for (const url of ['javascript:alert(1)', 'data:text/html,<script>1</script>', 'file:///etc/passwd', 'http://example.com', '//example.com', urlConAccesso.href, '', null]) {
   assert.equal(safeLink(url), '', 'URL non ammesso: ' + url);
 }
 assert.equal(safeLink('https://it.wikipedia.org/wiki/Acqua'), 'https://it.wikipedia.org/wiki/Acqua');

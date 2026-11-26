@@ -3,8 +3,8 @@
 Il comando Stile del paragrafo è un pulsante con il pilcrow ¶. Apre un popover
 con Testo e sei livelli: # 1 · Titolo, # 2 · Sottotitolo 1, …, # 6 · Sottotitolo 5.
 Le anteprime usano i token --tit-1…6 della pagina, ridotti tutti della stessa
-proporzione, e il font UI. Conserva la selezione, consente frecce/Home/End,
-Invio/Spazio, Escape e Undo. Una selezione mista non indica un livello unico.
+proporzione, e il font UI. Conserva la selezione e accetta i tasti freccia,
+Home, End, Invio, Spazio, Escape e Annulla. Una selezione mista non indica un livello unico.
 
 Personalizza i riquadri offre una famiglia comune a tutti i sette tipi, salvata
 nel vault in prefs.riquadriStileIcone: lucide (predefinito), openmoji o android.

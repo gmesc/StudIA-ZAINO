@@ -14,6 +14,10 @@
  * spuntare riportano la resa approvata con il marcatore grafico e gli stessi confini di riga.
  *
  *   STUDIA_RESA_REGISTRA=1 …  riscrive il riferimento (solo a codice vecchio, apposta)
+ *
+ * Riscritto una volta, apposta, il 18 novembre 2026: gli elenchi hanno livelli
+ * (mdToHtml teneva il rientro e lo buttava). Cambiò un caso solo,
+ * 01-callout-elenchi.md, e solo nei sottolivelli diventati elenchi dentro la voce.
  */
 const A = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), c = require('./cdp');
 const DIR = path.join(__dirname, '..', 'fixtures', 'appunti-parita'), RIF = path.join(DIR, 'resa-renderNoteMd.json');
