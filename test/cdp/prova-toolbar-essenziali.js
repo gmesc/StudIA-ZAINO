@@ -18,7 +18,7 @@ const selettoreTestata=id=>c.val(`(()=>{
  const prima=await c.val(`({banco:bancoStato(),attivo:BANCO.attivo,tema:document.documentElement.dataset.theme,organizza:{...ZNAV.organizza},storage:{...localStorage}})`);
  const evFile=path.join(await c.val('window.vault.path'),'Zaini/biologia/APPUNTI/_evidenze.json'),evPrima=fs.existsSync(evFile)?fs.readFileSync(evFile):null;
  try{
-  await c.partiPulito();await c.val(`cambiaZaino('storia',true);cambiaZaino('biologia',true);bancoForma('due-col');bancoAssegna('A','fonte');bancoAssegna('C','appunti')`);
+  await c.partiPulito();await c.val(`cambiaZaino('storia',true);cambiaZaino('biologia',true);bancoForma('due-col');bancoAssegna('A','fonte');bancoAssegna('C','appunti');BANCO.stato.col=.5;bancoDisegna()`);
   await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:0,y:0});await c.pausa(250);
   assert.equal(await c.val(`getComputedStyle(document.getElementById('settingsBtn')).backgroundColor`),'rgba(0, 0, 0, 0)');
   await wait(`NOTES.list.length>0 && !!NOTES.mde`);
