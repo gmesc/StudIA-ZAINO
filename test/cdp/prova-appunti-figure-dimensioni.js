@@ -50,7 +50,7 @@ const box=()=>c.val(`AppuntiFigureUI.rettangolo(document.querySelector(${q(img)}
   await c.val(`document.querySelector(${q(img)}).scrollIntoView({block:'center',inline:'center',behavior:'instant'})`);
   await c.val('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
   await c.clicca(img);
-  const dietro='.note-figure-menu:popover-open [aria-label="Dietro al testo"]';
+  const dietro='.note-figure-menu:popover-open [data-livello="back"]';
   try{
    await wait(`!!document.querySelector(${q(dietro)})?.getClientRects().length`);
   }catch(e){

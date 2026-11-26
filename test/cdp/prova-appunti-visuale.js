@@ -301,13 +301,19 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
       await dai([m,k,cd,vk]);A.equal(await riga(),'Primo.',nome+', di nuovo: torna testo');
     }
     await apri('Visuale collegamenti', 'Prima **la parola** dopo.\n');
+    const fuocoFinestra = 'document.activeElement.matches("#uiModal[open] > .um-card")';
+    const raggiungiIndirizzo = async () => {
+      await wait(fuocoFinestra);
+      await tasto('Tab', 'Tab', 9);
+      await wait('document.activeElement.id === "umInput"');
+    };
     await clic(await punto('#noteHost', 'parola', true), 2);
     const primaLink = await c.val('NOTES.mde.value()');
     await dai([4, 'k', 'KeyK', 75]);
     A(await c.val('document.querySelector("#uiModal").hasAttribute("open")'),
       '⌘K deve aprire un campo in cui scrivere l’indirizzo. Corpo: ' + q(await c.val('NOTES.mde.value()')));
     A.equal(await c.val('NOTES.mde.value()'), primaLink, 'aprire il dialogo non cambia l’appunto');
-    await wait('document.activeElement.id === "umInput"');
+    await raggiungiIndirizzo();
     const indirizzo = 'https://example.org/scheda';
     await c.invia('Input.insertText', { text: indirizzo });
     await tasto('Enter', 'Enter', 13);
@@ -318,7 +324,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(await c.val('AppuntiVisuale.rifiutaSalvataggio(NOTES)'), null, 'il collegamento conserva la formattazione nel giro del codec');
     await clic(await punto('#noteHost', 'parola', true));
     await clic(await bottone('#noteHost .editor-toolbar button.link'));
-    await wait('document.activeElement.id === "umInput"');
+    await raggiungiIndirizzo();
     A.equal(await c.val('document.activeElement.value'), indirizzo, 'il bottone modifica l’indirizzo del link al cursore');
     await c.invia('Input.insertText', { text: indirizzo + '/nuova' });
     await tasto('Enter', 'Enter', 13);
@@ -329,23 +335,23 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(await c.val('NOTES.mde.value()'), primaLink, 'un altro Annulla toglie il link e conserva il testo');
     await clic(await punto('#noteHost', 'dopo.'));
     await dai([4, 'k', 'KeyK', 75]);
-    await wait('document.activeElement.id === "umInput"');
+    await wait(fuocoFinestra);
     await tasto('Escape', 'Escape', 27);
     A.equal(await c.val('NOTES.mde.value()'), primaLink, 'Esc chiude senza cambiare il testo');
     A(await c.val('document.activeElement.classList.contains("zv-doc")'), 'Esc restituisce il cursore al testo');
     await dai([4, 'k', 'KeyK', 75]);
-    await wait('document.activeElement.id === "umInput"');
+    await raggiungiIndirizzo();
     await c.invia('Input.insertText', { text: 'titolo senza indirizzo' });
     await tasto('Enter', 'Enter', 13);
     A.equal(await c.val('NOTES.mde.value()'), primaLink, 'un indirizzo invalido non modifica l’appunto');
     await dai([4, 'k', 'KeyK', 75]);
-    await wait('document.activeElement.id === "umInput"');
+    await raggiungiIndirizzo();
     await c.invia('Input.insertText', { text: indirizzo });
     await tasto('Enter', 'Enter', 13);
     A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}).textContent`), indirizzo, 'senza selezione l’indirizzo fa anche da etichetta');
     await clic(await punto('#noteHost', 'scheda', true));
     await dai([4, 'k', 'KeyK', 75]);
-    await wait('document.activeElement.id === "umInput"');
+    await raggiungiIndirizzo();
     await tasto('Backspace', 'Backspace', 8);
     await tasto('Enter', 'Enter', 13);
     A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}) === null`), true, 'svuotare il campo rimuove il link');
