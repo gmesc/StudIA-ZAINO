@@ -34,10 +34,12 @@ const html=require('../lib/presentazioni-export').html(d).html;assert(html.inclu
 assert.equal(html.split(png).length-1,1,'anche nell’HTML esportato lo sfondo comune compare una volta');
 // Archivio locale: persistenza atomica, confini del disco, file illeggibile conservato.
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),Archivio=require('../lib/stili-archivio'),Disco=require('../lib/permessi-disco'),Sicurezza=require('../lib/sicurezza-app');
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-tuning-')),profilo=path.join(dir,'dati'),archivio=path.join(profilo,'tuning'),ctx={appDir:path.resolve(__dirname,'..'),userData:profilo,temporanei:dir};
+// La raccolta sta nel VAULT, in TUNING/ (18 novembre 2026): il canale scrive lì, e non più nel profilo.
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zaino-tuning-')),profilo=path.join(dir,'dati'),vault=path.join(dir,'vault'),archivio=path.join(vault,'TUNING'),ctx={appDir:path.resolve(__dirname,'..'),userData:profilo,temporanei:dir,vault};
 const con=(c,f)=>Disco.esegui(Sicurezza.privilegi(c,{},ctx),f),raw=JSON.stringify(R.cambia(stato,{tipo:'salva',id:'personale',pacchetto:p}));
 try{
- fs.mkdirSync(profilo);
+ fs.mkdirSync(profilo);fs.mkdirSync(vault);
+ assert.throws(()=>con('stili:raccolta-salva',()=>Archivio.salva(path.join(profilo,'tuning'),raw)),/negato/,'nel profilo non si scrive più');
  assert.equal(con('stili:raccolta-leggi',()=>Archivio.leggi(archivio)),null);
  assert(con('stili:raccolta-salva',()=>Archivio.salva(archivio,raw)).ok);assert.equal(con('stili:raccolta-leggi',()=>Archivio.leggi(archivio)),raw);
  assert.throws(()=>con('stili:raccolta-leggi',()=>Archivio.salva(archivio,prima)),/negato/);

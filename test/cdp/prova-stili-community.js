@@ -3,7 +3,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const dir=path.resolve(__dirname,'../../App/guida-zaino/download/stili'),dlg='dialog.stili-community[open]';
 async function wait(expr){for(let i=0;i<120;i++){if(await c.val(expr))return;await c.pausa(75);}throw Error('Attesa: '+expr+' · '+await c.val('document.querySelector(".stili-community output")?.textContent'));}
 async function click(sel){await wait('!!document.querySelector('+q(sel)+')');await c.val('document.querySelector('+q(sel)+').click()');}
-const bt=n=>`[...document.querySelectorAll('${dlg} button')].find(b=>b.textContent===${q(n)})`;
+// I comandi si cercano per testo o, quelli di sola icona (la x e la spunta in alto a destra, 18 novembre 2026), per nome.
+const bt=n=>`[...document.querySelectorAll('${dlg} button')].find(b=>(b.textContent||b.getAttribute('aria-label'))===${q(n)})`;
 async function clicVero(expr){
  const pos=await c.val('(()=>{const e='+expr+';e.scrollIntoView({block:"center",behavior:"instant"});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return {x,y,ok:r.width>0&&e.contains(document.elementFromPoint(x,y))};})()');
  assert(pos.ok,'Comando visibile e raggiungibile: '+expr);
@@ -49,12 +50,16 @@ async function scegli(file){
   await click('#mVista');await clicVero('document.querySelector("#mAspetto details > button")');await flusso('bosco','mappa');assert.equal(await c.val('MAPPA.vista.aspetto.raggio'),12);
   await c.val('mappaAnnulla()');assert.notEqual(await c.val('MAPPA.vista.aspetto.raggio'),12);await c.val('mappaRipeti();mappaFlush()');
   assert.equal(require('../../lib/mappe').apri(vault,'biologia',mappa).mappa.vista.aspetto.carta,'#F4F7F0');
-  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=Documento]');await click('[aria-label="Nuova presentazione"]');
+  await c.val("closePops();bancoAssegna('A','presenta')");await click('#presentaPane [aria-label=Documento]');await click('[aria-label="Nuova"]');
   await wait('!!document.querySelector("#uiModal[open]")');await c.val("document.querySelector('#umInput').value='Stili';document.querySelector('#umOk').click()");await wait('!!ZainoPresenta.documento');doc=await c.val('ZainoPresenta.documento.id');
-  await click('#presentaPane [data-oggetto-id="@stile"]');await click('.presenta-stili-controlli [aria-label="Stili della community…"]');await flusso('ardesia','slide');
+  /* Dal 18 novembre 2026 la sezione STILE di PRESENTA non apre più «Stili della community…»: uno stile della community si importa in
+     TUNING (che lo scrive nella raccolta) e si applica dalla sua tessera nella galleria. Qui lo si scrive nella raccolta come fa TUNING. */
+  await c.val(`ZainoRaccolta.cambia({tipo:'salva',id:'prova-ardesia',pacchetto:${JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir,'ardesia.zaino-stile.json'),'utf8')))}})`);
+  await click('#presentaPane [data-oggetto-id="@stile"]');await wait('!!document.querySelector(\'#presentaPane .presenta-stile-tessera[data-stile-id="prova-ardesia"] .presenta-stile-pronto\')');await click('#presentaPane .presenta-stile-tessera[data-stile-id="prova-ardesia"] .presenta-stile-pronto');
   assert.equal(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#172A2A');
   await click('#presentaPane [aria-label="Annulla nella presentazione"]');assert.notEqual(await c.val('ZainoPresenta.documento.stacks[0].slides[0].background'),'#172A2A');await click('#presentaPane [aria-label="Ripeti nella presentazione"]');
   assert.deepEqual(await c.val('ZainoStili.slide(ZainoPresenta.documento,ZainoPresenta.documento.stacks[0].slides[0])'),JSON.parse(fs.readFileSync(path.join(dir,'ardesia.zaino-stile.json'))).stile);
+  await c.val(`ZainoRaccolta.cambia({tipo:'elimina',id:'prova-ardesia'})`);
   await click('#presentaPane [aria-label=Inserisci]');await click('.presenta-voci-menu [aria-label=Navbar]');
   await click('.presenta-aspetto summary');if(!await c.val('document.querySelector("[data-pannello=navbar-intera]").open'))await click('[data-pannello=navbar-intera] summary');await clicVero('document.querySelector('+q('.presenta-aspetto [aria-label="Stili della community…"]')+')');await flusso('sentiero','navbar');
   await c.val('ZainoPresenta.flush()');const d=require('../../lib/presentazioni').leggi(vault,'biologia',doc);assert.equal(d.stacks[0].slides[0].blocks.find(b=>b.type==='navbar').style.navbar.markerSize,36);

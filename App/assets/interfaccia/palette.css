@@ -4,21 +4,26 @@
 .zaino-tailwind .tbtn[aria-pressed=true]{outline:2px solid var(--focus);outline-offset:-2px}
 .zaino-gradazione{text-align:center;font-size:10px;color:var(--muted)}
 .zaino-famiglia{font-size:12px;padding-right:6px}
+/* I colori recenti (18 novembre 2026): il titoletto nel corpo del nome delle famiglie, su tutta la riga; le tessere sono
+   quelle della griglia (.zaino-tailwind .tbtn), nelle stesse colonne. Una tessera ancora vuota ha il bordo tratteggiato. */
+.zaino-recenti-titolo{grid-column:1/-1;font-size:12px}
+.zaino-tailwind .zaino-recente:disabled{border-style:dashed;background:transparent;cursor:default;opacity:1}
 .zaino-campione{display:inline-block;position:relative;width:16px;height:16px;flex:none;border:1px solid var(--line)}
-.zaino-colore.tbtn{width:100%;min-width:0;height:32px;padding:4px 8px;border:1px solid var(--line);justify-content:flex-start;gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
+/* Tutti i campi colore hanno UNA larghezza: quella dell'etichetta Tailwind più larga (17 novembre 2026), misurata da
+   ZainoCampi.misuraColori (interfaccia/campi.js) nel token --campo-colore-larghezza. Dove il modulo non c'è, come prima. */
+.zaino-colore.tbtn{width:var(--campo-colore-larghezza,100%);flex:none;min-width:0;height:32px;padding:4px 8px;border:1px solid var(--line);justify-content:flex-start;gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
 .zaino-colore>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zaino-colore[data-colore=none] .zaino-campione:before{content:"";position:absolute;left:0;right:0;top:7px;border-top:1px solid var(--muted);transform:rotate(-45deg)}
 .zaino-palette{position:fixed;background:var(--panel,#fff);border:1px solid var(--line,#ddd);box-shadow:var(--sh-3d);margin:0;inset:auto;padding:8px;max-width:calc(100vw - 16px);max-height:min(70vh,calc(100vh - 16px));overflow:auto;color:var(--ink)}
-.zaino-palette:popover-open{display:flex;flex-direction:column;gap:8px}
-.zaino-palette>strong{font-size:12px}
+.zaino-palette:popover-open{display:block}
+/* Il corpo del menu (ZainoPalette.contenuto): nel popover di `apri` e nella bolla della navbar di PRESENTA. */
+.zaino-palette-corpo{display:flex;flex-direction:column;gap:8px}
+.zaino-palette-corpo>strong{font-size:12px}
 .zaino-palette-azioni{gap:4px}
 
-.zaino-palette .tbar{position:static;inset:auto;flex:none;display:flex;flex-wrap:wrap;padding:0;border:0;background:transparent;}
-.zaino-palette .tbtn{font-family:var(--font-ui,Arial);font-size:12px;cursor:pointer;color:var(--ink);background:transparent;}
-.zaino-palette .tbtn:hover{background:var(--hover);}
-.zaino-palette .tbtn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;}
-.riq-col .zaino-colore{width:120px;}
-.zaino-palette-recenti{display:flex;align-items:center;gap:4px;font-size:var(--tb-fs,12px)}
-.zaino-palette-recenti>span{margin-right:4px}
-.zaino-palette-recenti>.tbtn{width:28px;min-width:28px;height:28px;padding:4px;border:1px solid var(--line)}
-.zaino-palette>[data-pipetta]{justify-content:center;flex:none;align-self:flex-start;width:var(--tb-min);min-width:var(--tb-min);padding:0}
+.zaino-palette-corpo .tbar{position:static;inset:auto;flex:none;display:flex;flex-wrap:wrap;padding:0;border:0;background:transparent;}
+.zaino-palette-corpo .tbtn{font-family:var(--font-ui,Arial);font-size:12px;cursor:pointer;color:var(--ink);background:transparent;}
+.zaino-palette-corpo .tbtn:hover{background:var(--hover);}
+.zaino-palette-corpo .tbtn:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;}
+
+.zaino-palette-azioni>[data-pipetta]{justify-content:center;flex:none;align-self:flex-start;width:var(--tb-min);min-width:var(--tb-min);padding:0}

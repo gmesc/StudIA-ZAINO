@@ -1,21 +1,43 @@
-.squig-dialog{position:fixed;inset:0;margin:auto;width:min(1120px,94vw);height:min(800px,90vh);max-width:94vw;max-height:90vh;box-sizing:border-box;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);overflow:hidden}
-.squig-dialog[open]{display:flex;flex-direction:column;gap:12px}
-.squig-dialog::backdrop{background:rgb(0 0 0 / .35)}
+/* La cornice della finestra (misure, margine, angoli, velo) è quella di tutte le finestre, .zaino-modale.zaino-modale-grande in interfaccia/finestra.css. */
 .squig-dialog .tbar{flex:none;gap:8px}.squig-dialog p,.squig-dialog h3{margin:0}
 .squig-aiuto,.squig-dialog small{font-size:13px;color:var(--muted)}
-.squig-corpo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,1fr);gap:20px;min-height:0;flex:1}
+.squig-corpo{display:grid;grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px;min-height:0;flex:1}
 .squig-elenco,.squig-proprieta{overflow:auto;min-width:0;padding:2px 6px 8px 2px}
 .squig-filtri{display:flex;gap:8px;margin-bottom:12px}.squig-filtri label{display:flex;flex-direction:column;gap:4px;font-size:13px;min-width:0}.squig-filtri label:first-child{flex:1}.squig-filtri input{min-width:0;width:100%;box-sizing:border-box}
-.squig-griglia{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.squig-griglia .squig-scelta{display:flex;flex-direction:column;justify-content:start;gap:8px;min-width:0;height:128px;min-height:128px;white-space:normal;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;line-height:1.3;overflow:hidden;text-transform:none;letter-spacing:normal}
+/* La galleria è UNA colonna, un componente per riga (richiesta dell'utente, 17 novembre 2026), e ogni riga è COMPATTA:
+   l'anteprima a sinistra (168×88) e il nome a destra. Prima: tre colonne di schede alte 128 px con la miniatura di
+   78 — e un nome che andava a capo («Floating action button» a 900 px) non ci stava: 137 px in 126, tagliato. Poi, in
+   una colonna di schede a tutta larghezza (600×178), la galleria era troppo grande e rubava il posto alle impostazioni.
+   ⚠️ La scheda NON ha un'altezza fissa: segue il suo contenuto, e il nome può andare a capo quante volte serve
+   (overflow-wrap:anywhere per i nomi senza spazi). */
+.squig-griglia{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:12px}
+.squig-griglia .squig-scelta{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-width:0;height:auto;min-height:0;white-space:normal;overflow-wrap:anywhere;padding:8px;text-align:left;border:1px solid var(--line);border-radius:6px;line-height:1.3;text-transform:none;letter-spacing:normal}
 .squig-scelta[aria-pressed=true]{outline:2px solid var(--accent,#0f766e);outline-offset:-2px}
-.squig-miniatura{display:block;flex:none;width:100%;height:78px;background:#fff;padding:4px;box-sizing:border-box;border-radius:3px}
+.squig-miniatura{display:block;flex:none;width:168px;max-width:45%;height:88px;background:#fff;padding:4px;box-sizing:border-box;border-radius:3px}
 .squig-miniatura svg{width:100%;height:100%}
-.squig-anteprima{height:200px;padding:16px;background:#fff;border:1px solid var(--line);border-radius:6px;margin:12px 0}
+/* ⚠️ Il disegno sta DENTRO il riquadro: prima era un SVG senza misure, alto quanto il suo contenuto (369 px per Card in 200),
+   e usciva dal riquadro coprendo i campi sotto. Ora prende al più il riquadro, a proporzioni intatte. */
+/* Il contatore di pagina di Squig sta fra «Precedenti» e «Successivi» in una riga sola, anche nella colonna stretta. */
+.squig-elenco>.tbar output{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--muted)}
+.squig-anteprima svg{display:block;flex:none;max-width:100%;max-height:100%;width:100%;height:100%}
+.squig-proprieta{display:flex;flex-direction:column}.squig-proprieta>*{flex:none}
+/* L'anteprima prende lo spazio che le opzioni, compattate su righe, non usano più: 200 px al minimo, poi cresce. */
+.squig-proprieta>.squig-anteprima{flex:1 1 200px;min-height:200px}
+.squig-anteprima{height:auto;padding:16px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:6px;margin:12px 0}
 .squig-campi{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.squig-campi label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}.squig-campi input,.squig-campi select{width:100%;box-sizing:border-box;min-width:0}.squig-campi input[type=checkbox]{width:auto;align-self:start}
+/* Le opzioni brevi stanno su una riga sola (Larghezza e Altezza; Tratto e testo, Contorno, Carta; Spessore, Irregolarità, Ridisegna); a finestra stretta vanno a capo. */
+.squig-riga{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.squig-riga>*{flex:1 1 96px;min-width:0}
+.squig-riga>.squig-ridisegna{flex:0 0 auto}.squig-campi>.squig-campo-largo{grid-column:1/-1}
+/* I bottoni colore hanno l'altezza dei campi accanto (--ctl-h), così le righe con una tendina restano allineate. */
+.squig-campi .zaino-colore.tbtn{height:var(--ctl-h)}
+.squig-ridisegna>.tbtn{border:1px solid var(--line);width:var(--tb-h)}
+.squig-campi label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px}.squig-campi input,.squig-campi select{width:100%;box-sizing:border-box;min-width:0}
+/* Le tendine sono larghe quanto la voce più lunga più il chevron (17 novembre 2026), non quanto la colonna; i campi numerici li taglia ZainoCampi. */
+.squig-campi select{width:auto;max-width:100%;align-self:start}.squig-campi input[type=checkbox]{width:auto;align-self:start}
 .squig-dialog input,.squig-dialog select,.squig-dialog textarea{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;padding:6px;min-width:0;max-width:100%;box-sizing:border-box;text-transform:none;letter-spacing:normal}
+/* Le etichette dei campi sono quelle di .presenta-campo (12px, 600): i valori restano a 400. */
+.squig-dialog .presenta-campo :is(input,select,textarea){font-weight:400}
 .squig-dialog :is(input,select,button):focus-visible{outline:2px solid var(--accent,#0f766e);outline-offset:2px}
 .squig-errore:empty{display:none}.squig-errore{color:var(--danger,#b42318)}
-@media(max-width:760px){.squig-corpo{grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:12px}.squig-griglia{grid-template-columns:repeat(2,minmax(0,1fr))}.squig-campi{grid-template-columns:1fr}}
+@media(max-width:760px){.squig-corpo{grid-template-columns:minmax(0,1fr) minmax(220px,1fr);gap:12px}.squig-campi{grid-template-columns:1fr}}
 @media(max-width:560px){.squig-corpo{display:flex;flex-direction:column;overflow:auto}.squig-elenco,.squig-proprieta{overflow:visible}.squig-dialog>.tbar{flex-wrap:wrap}.squig-filtri{flex-direction:column}.squig-dialog{padding:12px}}

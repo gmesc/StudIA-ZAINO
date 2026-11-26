@@ -33,8 +33,8 @@
  }
  function apri({tipo,valore,conferma}){
   if(!['mappa','slide'].includes(tipo))throw Error('Gli sfondi sono disponibili per mappe e slide.');
-  const d=E('dialog');d.className='tuning-sfondo tbar-ctl';d.setAttribute('aria-label','Carica sfondo');
-  const titolo=E('h2','Carica uno sfondo per '+(tipo==='mappa'?'mappe':'slide')),nota=E('p',tipo==='slide'?'Frame standard delle slide: '+F.formato(1280,720)+'. Un’immagine 1920 × 1080 riempie questo formato senza tagli né deformazioni.':'Scegli se lo sfondo segue la mappa o rimane fermo durante spostamento e zoom.');
+  const d=E('dialog');d.className='tuning-sfondo zaino-modale tbar-ctl';d.setAttribute('aria-label','Carica sfondo');
+  const titolo='Carica uno sfondo per '+(tipo==='mappa'?'mappe':'slide'),nota=E('p',tipo==='slide'?'Frame standard delle slide: '+F.formato(1280,720)+'. Un’immagine 1920 × 1080 riempie questo formato senza tagli né deformazioni.':'Scegli se lo sfondo segue la mappa o rimane fermo durante spostamento e zoom.');
   const file=E('input');file.type='file';file.accept='.svg,.png,.jpg,.jpeg,.webp';file.id='tuningSfondoFile';file.hidden=true;
   const nome=E('input');nome.setAttribute('aria-label','Nome dello sfondo');nome.maxLength=80;
   const modo=E('select');modo.setAttribute('aria-label','Comportamento dello sfondo');for(const [v,n]of [['immagine','Immagine fissa'],['pattern','Pattern · segue la mappa']])if(tipo==='mappa'||v==='immagine')modo.add(new Option(n,v));
@@ -47,12 +47,13 @@
   function dati(){return {...corrente,nome:nome.value.trim(),modo:modo.value,adatta:adatta.value,passo:Number(passo.value)};}
   function mostra(){const pattern=modo.value==='pattern';tileLabel.hidden=!pattern;fitLabel.hidden=pattern;descrizione.textContent=pattern?'Il tassello si ripete e si sposta insieme ai nodi, anche durante lo zoom.':'L’immagine resta ferma. Le proporzioni vengono mantenute: riempi ritaglia, immagine intera può lasciare margini.';if(corrente)Object.assign(preview.style,F.css({...dati(),nome:nome.value.trim()||corrente.nome}));}
   function bottone(n,fn){const b=E('button',n);b.type='button';b.className='tbtn';b.onclick=fn;return b;}
-  const usa=bottone('Usa sfondo',async()=>{try{F.esigi(dati());usa.disabled=true;await conferma(dati());d.close();}catch(e){stato.textContent=e.message;usa.disabled=false;}});usa.disabled=!corrente;
+  // La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): «Usa sfondo» è la spunta in alto a destra, Annulla la x.
+  const usa=ZainoFinestra.icona('Usa sfondo','check',async()=>{try{F.esigi(dati());usa.disabled=true;await conferma(dati());d.close();}catch(e){stato.textContent=e.message;usa.disabled=false;}});usa.disabled=!corrente;
   file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;const n=++giro;usa.disabled=true;stato.textContent='Preparazione dell’immagine…';try{const s=await immagine(f);if(!d.open||n!==giro)return;corrente=s;nome.value=s.nome;mostra();stato.textContent=s.larghezza+' × '+s.altezza+' px. Immagine incorporata.'+(/\.svg$/i.test(f.name)?' SVG convertito in immagine statica.':'');}catch(e){if(n===giro)stato.textContent=e.message;}finally{if(n===giro)usa.disabled=!corrente;}};
   modo.onchange=adatta.onchange=passo.onchange=()=>{try{mostra();}catch(e){stato.textContent=e.message;}};
   if(corrente){nome.value=corrente.nome;modo.value=corrente.modo;adatta.value=corrente.adatta;passo.value=corrente.passo;}
-  az.append(bottone('Scegli immagine…',()=>file.click()),usa,bottone('Annulla',()=>d.close()));
-  d.append(titolo,nota,E('p','SVG, PNG, JPEG, WebP · fino a 10 MiB. Lato massimo incorporato: 2560 px.'),file,campi,preview,descrizione,stato,az);d.addEventListener('close',()=>{giro++;d.remove();},{once:true});document.body.append(d);d.showModal();mostra();
+  az.append(bottone('Scegli immagine…',()=>file.click()));
+  d.append(ZainoFinestra.barra({titolo,chiudi:{nome:'Annulla',fn:()=>d.close()},conferma:usa}).barra,nota,E('p','SVG, PNG, JPEG, WebP · fino a 10 MiB. Lato massimo incorporato: 2560 px.'),file,campi,preview,descrizione,stato,az);d.addEventListener('close',()=>{giro++;d.remove();},{once:true});document.body.append(d);d.showModal();nome.focus();mostra();// il fuoco sul primo campo, non sulla x della barra
  }
  window.ZainoSfondiUI={apri,immagine};
 })();

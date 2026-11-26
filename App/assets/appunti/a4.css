@@ -13,7 +13,12 @@
 .note-a4-stage{position:relative;margin:0 auto;flex:none}
 .note-a4-stage>.note-a4-paper{transform-origin:top left;position:absolute;left:0;top:0}
 .note-a4-paper{position:relative;isolation:isolate;box-sizing:border-box;width:210mm;max-width:none;height:297mm;margin:0;padding:0;flex:none;overflow:hidden;background:#fff;color:#111;--ink:#111;--muted:#555;--panel:#fff;--line:#999;--bg:#fff;--font-text:var(--a4-font);font:12pt/1.55 var(--a4-font);text-align:left;box-shadow:0 0 0 1px var(--line)}
-.note-a4-content{position:absolute;left:20mm;top:20mm;width:170mm;height:252mm;overflow:hidden;isolation:isolate}
+/* ⚠️ Il ritaglio dell'area di testo taglia sopra, sotto e a destra (le colonne delle altre pagine, il testo oltre il
+   fondo), ma a SINISTRA lascia 20 mm: il margine della pagina. Con overflow:hidden il bordo sinistro tagliava i numeri
+   degli elenchi, che stanno fuori dalla voce (Courier: «1.» tagliato di 5 px, «10.» di più), e l'inchiostro che sporge
+   del primo carattere di una riga — il piede dell'«1» (prova a mano del 17 novembre 2026). La colonna precedente
+   finisce 40 mm più a sinistra (column-gap): nel margine non entra. */
+.note-a4-content{position:absolute;left:20mm;top:20mm;width:170mm;height:252mm;overflow:visible;clip-path:inset(0 0 0 -20mm);isolation:isolate}
 .note-a4-flow{position:relative;width:170mm;height:252mm;column-width:170mm;column-gap:40mm;column-fill:auto;overflow:visible;margin:0;padding:0;z-index:1;isolation:isolate;overflow-wrap:anywhere}
 .note-a4-flow .mdb{display:contents}
 .note-a4-flow li.mdb{display:list-item}

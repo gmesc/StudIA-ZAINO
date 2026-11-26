@@ -226,7 +226,10 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   A.equal(T.scrivi(T.altezzaRiga(T.altezzaRiga(base,1,12),1,null)),T.scrivi(base),'e si scrive identica, byte per byte');
   A.deepEqual(T.altezzaRighe(base,10).heights,[10,10,10],'uguale per tutte');
   A.equal(T.altezzaRighe(T.altezzaRighe(base,10),null).heights,undefined,'tutte automatiche');
-  A.equal(T.altezzaRiga(base,0,9.26).heights[0],9.5,'mezzo millimetro di precisione');
+  /* Il mezzo millimetro è del CAMPO degli appunti (la misura che l'editor riceve), non più del formato:
+     il formato conserva al centesimo, perché in una slide la stessa altezza si scrive in pixel. */
+  A.equal(T.MISURA_MM.conserva(9.26),9.5,'negli appunti: mezzo millimetro di precisione');A.equal(T.altezzaRiga(base,0,T.MISURA_MM.conserva(9.26)).heights[0],9.5);
+  A.equal(T.altezzaRiga(base,0,9.26).heights[0],9.26,'il formato conserva al centesimo');A.equal(T.altezzaRiga(base,0,9.2649).heights[0],9.26);
   /* ⚠️ L'altezza minima (prova a mano del 18 novembre): una riga di testo — dimensione × interlinea —
      più 1 mm sopra e 1 sotto, perché il filo della griglia non tocchi le lettere. Prima il limite
      era 5 mm fisso, e sotto i 10 mm l'anteprima non cambiava: la cella teneva 8 px sopra e sotto. */
@@ -305,4 +308,22 @@ console.log('✓ Preset PRESENTA, bordi, interlinea e peso si conservano senza c
   for(const f of fs.readdirSync(dir).filter(f=>f.endsWith('.md'))){const righe=fs.readFileSync(path.join(dir,f),'utf8').split('\n');righe.forEach((l,i)=>{if(l==='```zaino-tabella'){A.ok(T.leggi(righe,i),f+':'+(i+1));viste++;}});}
   A.ok(viste>0,'il corpus ha tabelle zaino-tabella');
   console.log('✓ Tabelle: un campo sconosciuto (in cima o in una cella) si rifiuta col suo nome, non si perde riscrivendo; il corpus di parità passa ('+viste+' tabelle)');
+}
+
+// ---- Il font di singole celle (richiesta dell'utente, 17 novembre 2026) -------------------------
+{
+ const G='Georgia,"Times New Roman",serif',base={version:1,rows:[['a','b'],['c','d']],header:true,style:{font:'Arial,Helvetica,sans-serif'}};
+ const t=T.coloraCelle(base,[[1,1]],{font:G});
+ A.equal(t.version,2,'un font di cella porta la tabella in versione 2');A.deepEqual(t.cells,[[null,null],[null,{font:G}]]);
+ // Scritta nell'appunto e riletta, torna uguale; e l'anteprima disegna il font su quella cella sola.
+ const letta=T.leggi(T.scrivi(t).split('\n')).tabella;A.deepEqual(letta,t);
+ const h=T.html(t);A.equal((h.match(/font-family/g)||[]).length,2,'il font della tabella e quello della cella');A.match(h,/<td style="[^"]*font-family:Georgia,&quot;Times New Roman&quot;,serif;">d<\/td>/);
+ A.deepEqual(T.fontVisto(t,1,1),{font:G,suo:true});A.deepEqual(T.fontVisto(t,0,1),{font:'Arial,Helvetica,sans-serif',suo:false});
+ // A tutta la colonna; tolto, la tabella torna versione 1 e scritta come prima.
+ A.deepEqual(T.estendiCella(t,1,1,'colonna',['font']).cells,[[null,{font:G}],[null,{font:G}]]);
+ const tolto=T.coloraCelle(t,[[1,1]],{font:null});A.equal(tolto.version,1);A.equal(T.scrivi(tolto),T.scrivi(T.valida(base)));
+ // Segue la sua cella quando righe e colonne si spostano; non si accetta ciò che non è un nome di font.
+ A.deepEqual(T.spostaRiga(t,1,0).cells,[[null,{font:G}],[null,null]]);A.deepEqual(T.inserisciColonna(t,0).cells[1],[null,null,{font:G}]);
+ A.throws(()=>T.coloraCelle(base,[[0,0]],{font:'x;background:url(a)'}),/Font di una cella non valido/);A.throws(()=>T.valida({...base,version:2,cells:[[{font:7},null],[null,null]]}),/Font di una cella non valido/);
+ console.log('✓ Tabelle: font di singole celle — versione 2, scrittura e rilettura, anteprima, riga e colonna, tolto torna com’era');
 }

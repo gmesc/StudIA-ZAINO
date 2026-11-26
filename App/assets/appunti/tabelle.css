@@ -1,22 +1,30 @@
 .note-tabella{border-collapse:collapse;width:100%;margin:.8em 0;table-layout:fixed;overflow-wrap:anywhere}
 .note-tabella th,.note-tabella td{border-bottom:1px solid var(--line);padding:8px;vertical-align:top}
 :is(#noteHost,.note-host) .note-tabella{cursor:pointer}
-.note-tabella-dialog{width:min(1100px,94vw);max-height:90vh;box-sizing:border-box;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:12px;overflow:auto}
-.note-tabella-dialog .tbar{flex-wrap:wrap}
+:is(.note-tabella-dialog,.zaino-modale) .tbar{flex-wrap:wrap}
 .note-tabella-dialog label{font-size:12px}
 .note-tabella-dialog input[type=number]{width:64px}
 .note-tabella-dialog input[type=color]{width:32px;padding:0}
 .note-tabella-celle{display:grid;gap:8px;overflow:auto;margin-top:12px}
 .note-tabella-celle textarea{display:block;box-sizing:border-box;width:100%;min-height:75px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:6px;resize:vertical}
 @media print{.note-tabella-dialog{display:none!important}.note-tabella{table-layout:fixed}.note-tabella tr{break-inside:avoid}.note-tabella th{font-weight:bold}}
-/* Modale sul viewport: i margini del foglio degli appunti non ne spostano il centro. */
-.note-tabella-dialog{position:fixed;inset:0;margin:auto;width:min(1240px,96vw);max-height:90vh;padding:12px;isolation:isolate}
-.note-tabella-dialog[open]{display:flex;flex-direction:column;gap:8px;overflow:hidden}
-.note-tabella-dialog>.tbar{flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
-.note-tabella-dialog>.tbar>strong{margin-right:12px;font-size:16px}
-.note-tabella-dialog .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
-.note-tabella-dialog .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
-.note-tabella-dialog .tbtn[aria-selected=true]{background:var(--hover);color:var(--ink)}
+/* ⚠️ LA SUPERFICIE DEL MODALE GRANDE è una, e ha due portatori: il dialogo delle tabelle e
+   `.zaino-modale` (oggi «Sistema la slide» di PRESENTA: l'utente ha chiesto la stessa superficie —
+   modale grande, un filo di margine chiaro, titoletto, piede con Annulla e Applica). Le regole qui
+   sotto scritte con :is() sono quella superficie; chi apre un altro modale grande prende la classe,
+   non ricopia le misure. */
+/* ⚠️ LA CORNICE (angoli, bordo, margini, velo, misura 1120×800, barra del titolo) è quella di TUTTE le finestre:
+   .zaino-modale.zaino-modale-grande in interfaccia/finestra.css (18 novembre 2026; prima stava qui, scritta per le
+   tabelle, «Sistema la slide» e Squig/Drawably). Qui restano le regole proprie del dialogo delle tabelle e di
+   «Sistema la slide»: la seconda barra (le schede) col filetto sotto e i filetti fra i comandi. */
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:not(:first-child){flex:none;padding:0 0 8px;margin:0;border-bottom:1px solid var(--line);gap:0}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn{position:relative;margin-left:8px}
+:is(.note-tabella-dialog,.presenta-sistema-dialog) .tbar>.tbtn~.tbtn::before{content:'';position:absolute;left:-4px;top:25%;height:50%;border-left:1px solid var(--line)}
+/* ⚠️ LA SCHEDA ACCESA si distingue (18 novembre 2026: «oggi non si distingue dalle altre»). La regola di prima,
+   .note-tabella-dialog .tbtn[aria-selected=true] (0,3,0), perdeva contro il riposo dei comandi di comandi.css (0,4,1) e la
+   scheda accesa restava trasparente come le altre. Ora ha il fondo e il segno dei comandi premuti dell'app
+   (--comando-selezionato-bg, --comando-ink: comandi.css), con un peso che vince. */
+:root .note-tabella-dialog .note-tabella-sezioni>.tbtn[role=tab][aria-selected=true]{background:var(--comando-selezionato-bg);color:var(--comando-ink)}
 .note-tabella-opzioni{flex:none;max-height:35vh;overflow:auto}
 .note-tabella-opzioni .presenta-tipografia{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .note-tabella-opzioni .presenta-formati{padding:0;border:0;min-height:var(--tb-h)}
@@ -31,6 +39,12 @@
 .note-tabella-stili>.tbtn{height:auto;display:flex;flex-direction:column;gap:8px;padding:8px}
 .note-tabella-sample{width:140px}.note-tabella-sample table{margin:0;font-size:12px!important}.note-tabella-sample :is(td,th){padding:4px!important}
 .note-tabella-presets{max-width:calc(100vw - 16px)}
+/* Il menu «Stile»: gli stili pronti, il filetto dei menu (.ctx-sep), «I tuoi stili · TUNING» col titoletto dei gruppi del
+   dialogo e le stesse anteprime, e «Apri TUNING…». */
+.note-tabella-stili-menu{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;max-width:640px}
+.note-tabella-stili-menu>.note-tabella-stili{padding:0}
+.note-tabella-stili-menu>.note-tabella-nota{max-width:420px;align-self:flex-start}
+.note-tabella-stili-menu>.ctx-sep{align-self:stretch}
 /* Versione 2: la cella attiva si riconosce, le sue opzioni stanno in una riga a sé. */
 .note-tabella-celle textarea.attiva{outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
 .note-tabella-cella-attiva{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
@@ -60,7 +74,7 @@
 .note-tabella-dialog .zaino-palette-azioni [data-colore=none]{gap:8px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400}
 .note-tabella-dialog .zaino-palette-azioni [data-colore=none]::before{content:'';display:inline-block;width:16px;height:16px;flex:none;border:1px solid var(--line)}
 /* Annulla e Applica nel piede, a destra: la barra in alto resta per la forma della tabella. */
-.note-tabella-dialog>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
+:is(.note-tabella-dialog,.zaino-modale)>.note-tabella-piede{flex:none;padding:8px 0 0;margin:0;border-top:1px solid var(--line);gap:8px}
 /* La riga della cella attiva è ora la sola della sezione: niente filo sopra (era il separatore dai colori della tabella). */
 .note-tabella-opzioni .note-tabella-cella-attiva:first-child{margin-top:0;padding-top:0;border-top:0}
 /* Le schede: un blocco per volta, in colonna. Ogni blocco ha il titoletto in testa (12px, come
@@ -83,12 +97,20 @@
 .note-tabella-nota{margin:0}
 /* La griglia delle celle: le celle vicine come nella tabella, i numeri nei pallini sopra le colonne
    e a sinistra delle righe, centrati sulla loro riga o colonna. */
-.note-tabella-dialog{--tab-pallino:32px}
+/* --tab-margine: la prima riga e la prima colonna della griglia hanno anche lo spazio dei segni + e × (sopra le
+   colonne, a sinistra delle righe), così la griglia non salta quando compaiono. */
+.note-tabella-dialog{--tab-pallino:32px;--tab-mini:calc(24px * .65);--tab-margine:calc(var(--tab-pallino) + var(--tab-mini) + 4px)}
 .note-tabella-celle{gap:0;align-items:stretch;user-select:none}
 /* La cella è il riquadro (bordo, fondo, posizione verticale); la casella dentro cresce col testo. */
 .note-tabella-cella{display:flex;flex-direction:column;justify-content:flex-start;margin:0 -1px -1px 0;border:1px solid var(--line);background:var(--bg);position:relative;cursor:text;min-width:0}
 .note-tabella-celle .note-tabella-cella textarea{user-select:text;border:0;min-height:0;margin:0;resize:none;overflow:hidden;outline:none;background:transparent}
-.note-tabella-cella.attiva,.note-tabella-cella:focus-within{z-index:1;outline:2px solid var(--teal-strong,#0f766e);outline-offset:-1px}
+/* La cella scelta: il contorno è un riquadro disegnato dal ::after, coi soli lati che sono bordo della zona scelta
+   (--sel-a/d/b/s: 2px o 0; --sel-ea/ed/eb/es: -1px, o -2px dove il lato sta dentro e il tratto deve saldarsi con quello
+   della vicina), scritti da tabelle-ui.js. ⚠️ Prima era un outline per cella, sempre intero: con più celle scelte i
+   contorni si sovrapponevano sfalsati, e al centro di tre celle di una 2×2 si vedeva una croce storta (18 novembre
+   2026). L'esterno del riquadro coincide col bordo della cella, come la cornice di una riga o colonna scelta. */
+.note-tabella-cella.attiva{z-index:1;outline:none}
+.note-tabella-cella.attiva::after{content:'';position:absolute;pointer-events:none;z-index:2;top:var(--sel-ea,-1px);right:var(--sel-ed,-1px);bottom:var(--sel-eb,-1px);left:var(--sel-es,-1px);border:0 solid var(--teal-strong,#0f766e);border-width:var(--sel-a,2px) var(--sel-d,2px) var(--sel-b,2px) var(--sel-s,2px)}
 /* La riga o la colonna scelta: UN riquadro sopra le sue celle (tabelle-ui.js, `cornice`), con lo
    stesso sporgere di un pixel delle celle. ⚠️ Prima ogni cella ne disegnava uno dentro di sé, e il
    contorno della cella attiva in più: fra due celle i tratti si sommavano o si spezzavano. */
@@ -97,11 +119,12 @@
 /* La nota sotto i comandi di un blocco sta a sinistra coi comandi (la regola generale la centra in una riga). */
 .note-tabella-cella-attiva>.note-tabella-nota{align-self:flex-start}
 .note-tabella-cella.scelta.attiva,.note-tabella-cella.scelta:focus-within{outline:none}
-.note-tabella-angolo{display:block}
-/* Il pallino col numero: si sceglie, si trascina; la scelta è il pieno teal col numero bianco. */
+/* Il pallino col numero: si sceglie, si trascina; la scelta è il pieno teal col numero bianco. Quello
+   dell'angolo, senza numero, sceglie tutta la tabella e non si trascina. */
 .note-tabella-pallino{justify-self:center;align-self:center;width:24px;height:24px;margin:4px;padding:0;border-radius:50%;border:1px solid var(--muted);background:var(--panel);color:var(--ink);
   font:600 11px/1 var(--font-text),var(--emoji-font),sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .note-tabella-pallino[aria-pressed=true]{background:var(--teal-strong,#0f766e);border-color:var(--teal-strong,#0f766e);color:#fff}
+.note-tabella-pallino[data-asse=tabella]{cursor:pointer}
 .note-tabella-pallino:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:2px}
 .note-tabella-pallino.bersaglio{border-color:var(--teal-strong,#0f766e);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 35%,transparent)}
 .note-tabella-celle.trascina,.note-tabella-celle.trascina .note-tabella-pallino{cursor:grabbing}
@@ -110,7 +133,9 @@
    Ora l'altezza è fissa, e anche quella delle opzioni: ogni scheda sta in un blocco con UNA riga di
    comandi (i gruppi «Applica a», «Allineamento», «Riga» sono a destra dei campi, non sotto), e la
    griglia prende il resto. In una finestra stretta le opzioni scorrono dentro il loro spazio. */
-.note-tabella-dialog[open]{height:min(780px,92vh)}
+/* ⚠️ L'altezza è una per tutte le schede — la griglia non deve saltare passando dall'una all'altra — ed è quella
+   che serve alla più alta, MISURATA: la scheda Tabella con la cella attiva, 117 px (17 novembre 2026, dopo che
+   la scheda Testo è tornata a un blocco solo: tolto il font della cella, ne usava 228). */
 .note-tabella-opzioni{height:118px;max-height:none;flex:none}
 .note-tabella-celle{max-height:none;min-height:0}
 .note-tabella-opzioni .note-tabella-applica{align-self:end}
@@ -119,15 +144,14 @@
 .note-tabella-linea{display:block;flex:1;min-width:48px;box-sizing:border-box}
 /* La linea del tratto si ferma prima del chevron (12 px a 8 px dal bordo): non ci passa sotto. */
 .note-tabella-tratto>.tbtn>.note-tabella-linea{margin-right:16px}
-.note-tabella-tratti{display:flex;flex-direction:column;gap:2px;padding:6px;min-width:220px}
-.note-tabella-tratti>.tbtn{justify-content:flex-start;gap:12px;text-transform:none;letter-spacing:normal;font-size:14px;font-weight:400;margin:0}
+/* La lista e le sue voci sono quelle del menu a bolla (interfaccia/tendine.css): qui resta ciò che è solo del tratto. */
+.note-tabella-tratti{min-width:220px}
 .note-tabella-tratti>.tbtn>.note-tabella-linea{flex:none;width:96px}
 /* ---- I campi con l'unità dentro (sesta tornata, rifatti dopo la settima) ------------------------
    Il campo è quello di «Dimensione», con le sue freccine NATIVE; l'unità è un sovrimpresso che non si
    clicca e che una copia invisibile del numero spinge subito dopo le cifre (tabelle-ui.js, `conUnita`).
    ⚠️ Prima: un riquadro e due frecce disegnati a mano, cioè un secondo disegno per lo stesso gesto. */
 .note-tabella-valore{position:relative}
-.note-tabella-opzioni .note-tabella-valore>input[type=number]{width:96px}
 .note-tabella-opzioni .presenta-tipografia>.presenta-dimensione{width:auto}
 .note-tabella-sovrimpresso{position:absolute;left:0;bottom:0;display:flex;align-items:center;box-sizing:border-box;pointer-events:none;white-space:pre}
 .note-tabella-specchio{visibility:hidden}
@@ -142,3 +166,41 @@
    suo contenuto, e senza `align-content:start` lo spazio in più si spartiva fra le righe — ogni riga
    si allungava, e un'altezza scritta (8,5 mm, 12 mm) non si vedeva. */
 .note-tabella-celle{align-content:start}
+/* ---- Scelta e scrittura (richiesta dell'utente del 17 novembre 2026) -----------------------------------
+   Un clic SCEGLIE la cella (il contorno teal, `.attiva`); il doppio clic la apre per scrivere (`.scrive`).
+   Scelta ma chiusa, la casella è in sola lettura: niente cursore e niente selezione del testo trascinando,
+   e il puntatore è quello di una cella, non del testo. Aperta, torna il cursore di testo. */
+.note-tabella-cella{cursor:default}
+.note-tabella-cella.scrive{cursor:text}
+.note-tabella-celle .note-tabella-cella textarea[readonly]{caret-color:transparent;user-select:none;cursor:default}
+.note-tabella-celle .note-tabella-cella.scrive textarea{cursor:text}
+/* Fuori dalla scelta, il fuoco (Tab) su una cella non disegna un secondo contorno: la sceglie, e il contorno è quello. */
+.note-tabella-cella:focus-within:not(.attiva){outline:none}
+/* ---- La barra del titolo come quella di Squig e Drawably --------------------------------------------
+   Il titolo, «Stile», e a destra Annulla e Applica di sola icona: senza i filetti fra un bottone e l'altro
+   (quelli restano fra le schede, nella seconda barra). */
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:first-child>.tbtn~.tbtn::before{content:none}
+:is(.note-tabella-dialog,.presenta-sistema-dialog)>.tbar:first-child>.tbtn~.tbtn{margin-left:0}
+/* ---- I pallini lasciano lo spazio ai segni + e × (17 novembre 2026, sera) ------------------------------------
+   Quelli delle colonne stanno in basso nella prima riga, quelli delle righe a destra nella prima colonna: sopra e
+   a sinistra resta il posto del «×». */
+.note-tabella-pallino[data-asse=colonna]{align-self:end}
+.note-tabella-pallino[data-asse=riga]{justify-self:end}
+.note-tabella-pallino[data-asse=tabella]{align-self:end;justify-self:end}
+/* L'involucro occupa il posto del pallino scelto e non prende i clic: li prendono i segni. Il centro del pallino
+   sta a 16 px dal bordo (12 di raggio e 4 di margine). */
+.note-tabella-attorno{position:relative;pointer-events:none;z-index:3;align-self:stretch;justify-self:stretch}
+.note-tabella-segno{position:absolute;pointer-events:auto;box-sizing:border-box;width:var(--tab-mini);height:var(--tab-mini);padding:0;margin:0;border-radius:50%;border:1px solid var(--comando-segno);background:transparent;color:var(--comando-segno);display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.note-tabella-segno .ui-icon{width:10px;height:10px;stroke-width:2.25}
+/* Al passaggio il bordo se ne va (richiesta dell'utente, 17 novembre 2026, tarda sera): resta il disco colorato. */
+.note-tabella-segno[data-segno=aggiungi]:hover{background:var(--comando-aggiungi-bg);color:var(--comando-aggiungi-ink);border-color:transparent}
+.note-tabella-segno[data-segno=togli]:hover{background:var(--comando-togli-bg);color:var(--comando-togli-ink);border-color:transparent}
+.note-tabella-segno:focus-visible{outline:2px solid var(--teal-strong,#0f766e);outline-offset:1px}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=prima]{left:calc(50% - 16px - var(--tab-mini));bottom:calc(16px - var(--tab-mini) / 2)}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=dopo]{left:calc(50% + 16px);bottom:calc(16px - var(--tab-mini) / 2)}
+.note-tabella-attorno[data-asse=colonna]>[data-dove=fuori]{left:calc(50% - var(--tab-mini) / 2);bottom:32px}
+.note-tabella-attorno[data-asse=riga]>[data-dove=prima]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% - 16px - var(--tab-mini))}
+.note-tabella-attorno[data-asse=riga]>[data-dove=dopo]{right:calc(16px - var(--tab-mini) / 2);top:calc(50% + 16px)}
+.note-tabella-attorno[data-asse=riga]>[data-dove=fuori]{right:32px;top:calc(50% - var(--tab-mini) / 2)}
+/* Il bottone del font, nella scheda Testo, largo quanto il nome più lungo (ZainoCampi.adattaMenu) e non 200 px fissi. */
+.note-tabella-opzioni .presenta-tipografia>.presenta-carattere{width:auto}

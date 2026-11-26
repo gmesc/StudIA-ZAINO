@@ -104,7 +104,7 @@ async function pulisci() {
     const barre = await c.val(`__pariStati().map((s,i)=>Array.from(document.querySelector(i?'#noteHost2':'#noteHost').querySelectorAll('.editor-toolbar button'))
       .map(b=>({id:b.id.replace(/2$/,''),titolo:b.title,classe:b.className.replace(/\\bactive\\b/g,'').trim()})))`);
     assert(barre[0].length > 15, 'la barra deve contenere gli strumenti completi: '+JSON.stringify(barre));
-    assert.deepEqual(barre[1], barre[0], 'stessi comandi, ordine e scorciatoie nei due editor');
+    {const diff=barre[0].map((x,i)=>JSON.stringify(x)===JSON.stringify(barre[1][i])?null:[i,x.classe,(barre[1][i]||{}).classe]).filter(Boolean);assert.deepEqual(barre[1], barre[0], 'stessi comandi, ordine e scorciatoie nei due editor — differenze (indice, primo, secondo): '+JSON.stringify(diff)+' · lunghezze '+barre[0].length+'/'+barre[1].length);}
     const comandi = ['noteSelect','noteNew','noteSave','noteRen','noteDel','noteStampa','notePdf','noteClose'];
     assert.deepEqual(await c.val(`${q(comandi)}.map(id=>[!!document.getElementById(id),!!document.getElementById(id+'2')])`),
       comandi.map(()=>[true,true]), 'anche i comandi del documento sono presenti in entrambi');

@@ -4,7 +4,7 @@ ZAINO include **23 elementi grafici adattati da Drawably** e un preset Drawably 
 
 ## Scegli lo stile
 
-Apri **Impostazioni → TUNING** e cerca **Drawably**. Apri **… → Aspetto** sulla tessera della categoria che ti interessa, modifica la demo e premi **Salva stile**.
+Apri **Impostazioni → TUNING** e cerca **Drawably**. Apri **… → Clona** sulla tessera della categoria che ti interessa, modifica la demo e premi la spunta **Salva stile**.
 
 - **Mappe:** riquadri con il tratto disegnato a mano di Drawably, carta chiara e testo scuro. Il bordo di un nodo colorato usa il colore del nodo o del suo gruppo; i bordi neutri partono da gray-400. Il preset non aggiunge barre colorate. Puoi regolare **Angoli dei nodi**, **Spessore dei tratti** e **Dimensione delle frecce**. Nei nodi con immagine gli angoli superiori restano retti.
 - **Slide:** fondo chiaro, testo scuro e titoli blu. Lo stile imposta l’aspetto di titoli e testi; per aggiungere le figure Drawably usa la libreria descritta sotto.
@@ -23,7 +23,7 @@ La libreria raccoglie questi elementi:
 
 ## Crea una slide con un elemento Drawably
 
-1. Apri una presentazione e scegli **Inserisci → Componenti Drawably…**.
+1. Apri una presentazione e scegli **Inserisci → Da Drawably**.
 2. Cerca un elemento in italiano o in inglese oppure filtra per gruppo: **Controlli**, **Decorazioni**, **Compositi**. Osserva l’anteprima.
 3. Regola i campi disponibili per quel componente: testo, descrizione o autore, varianti, stato, colori del tratto e del testo, riempimento, carta, dimensioni, spessore e irregolarità. **Nuovo tratto** genera un’altra passata a mano. Le varianti dei pulsanti sono **Contorno**, **Pieno**, **Scarabocchio**.
 4. Premi **Inserisci componente** e posizionalo nella slide con i normali controlli del foglio.

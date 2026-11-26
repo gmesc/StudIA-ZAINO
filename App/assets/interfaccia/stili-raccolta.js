@@ -12,6 +12,7 @@
    cambia(op){const nuovo=R.cambia(this.leggi(),op);scrivi(nuovo);root.dispatchEvent(new Event('zaino-stili-cambiati'));return nuovo;},
    preinstallato:R.preinstallato,
    nuovo:tipo=>R.nuovo(tipo,root.ZainoRaccolta.elenco(null,true)),
+   clona:(righe,id)=>R.clona(righe,id),
    elenco(tipo,nascosti=false){return this.leggi().stili.filter(r=>(!tipo||r.pacchetto.tipo===tipo)&&(nascosti||!r.nascosto));}
   };
  }
@@ -71,6 +72,14 @@
   const base=predefiniti().find(r=>r.pacchetto.tipo===tipo).pacchetto;
   return {...M.copia(base),nome};
  }
+ /* La copia di uno stile, da aprire nell'editor come uno stile nuovo (si salva solo con la spunta): stesso
+    pacchetto, nome «Bosco (copia)», poi «Bosco (copia) 2»… come i preset di TUNING (preset-tuning.js), e la
+    copia di una copia non diventa «Bosco (copia) (copia)». Unico fra TUTTI gli stili, come `nuovo`. */
+ function clona(righe,id){
+  const r=righe.find(r=>r.id===id);if(!r)throw Error('Stile non più disponibile.');
+  const nomi=new Set(righe.map(r=>r.pacchetto.nome.trim().toLocaleLowerCase('it'))),base=r.pacchetto.nome.trim().replace(/ \(copia\)(?: \d+)?$/,'').slice(0,32).trimEnd()+' (copia)';
+  for(let n=1;;n++){const coda=n===1?'':' '+n,nome=base.slice(0,40-coda.length).trimEnd()+coda;if(!nomi.has(nome.toLocaleLowerCase('it')))return {...M.copia(r.pacchetto),nome};}
+ }
  function iniziale(get){
   const stili=predefiniti();
   for(const tipo of tipi){const vecchi=parse(get('zaino.stili.community.v1.'+tipo)||'[]');if(!Array.isArray(vecchi))throw Error('Raccolta precedente non valida: '+tipo);
@@ -95,7 +104,12 @@
  function cambia(stato,o){
   const s=leggi(JSON.stringify(stato)),i=s.stili.findIndex(r=>r.id===o.id);
   if(o.tipo==='salva'){
-   if(i>=0){if(s.stili[i].pacchetto.tipo!==o.pacchetto.tipo)throw Error('Il tipo di uno stile non si cambia.');s.stili[i].pacchetto=M.copia(o.pacchetto);}
+   if(i>=0){if(s.stili[i].pacchetto.tipo!==o.pacchetto.tipo)throw Error('Il tipo di uno stile non si cambia.');
+    /* I preinstallati si CLONANO soltanto, come i preset delle tabelle e dei layout (18 novembre 2026). Riscriverne
+       uno identico non è un cambio: «Salva nella raccolta» di stili-ui.js lo fa quando lo stile è già lì. ⚠️ Chi
+       aveva già modificato un preinstallato lo ritrova com'era; da lì in poi lo clona. */
+    if(preinstallato(s.stili[i])&&!uguale(s.stili[i].pacchetto,o.pacchetto))throw Error('Gli stili preinstallati non si modificano: clonalo e cambia la copia.');
+    s.stili[i].pacchetto=M.copia(o.pacchetto);}
    else s.stili.push(riga(o.id,M.copia(o.pacchetto)));
   }else{
    if(i<0)throw Error('Stile non più disponibile.');
@@ -104,5 +118,5 @@
    else throw Error('Operazione sugli stili non valida.');
   }return leggi(JSON.stringify(s));
  }
- return {CHIAVE,nuovo,iniziale,leggi,cambia,pacchetto,preinstallato};
+ return {CHIAVE,nuovo,clona,iniziale,leggi,cambia,pacchetto,preinstallato};
 });

@@ -344,5 +344,19 @@ async function sceltaVisibile(menu) {
   return esito;
 }
 
-module.exports = { collega, invia, val, clicca, pausa, apriStrumento, partiPulito, partiVuoto,
+/* Le Impostazioni come le si è trovate (cancelletto del 19 novembre 2026): una prova che apre Impostazioni › TUNING e non le
+   rimette lascia la scheda TUNING (anche in localStorage, che una prova dopo salva e rimette), e prova-campi, più avanti, trova
+   1 campo invece di 12. `impostazioniPrima()` all'inizio, `impostazioniRimetti(prima)` nel finally. */
+async function impostazioniPrima() {
+  return val(`({scheda:document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab||'utente',chiuse:document.getElementById('settingsModal').hidden,memoria:localStorage.getItem('studia.settingsTab')})`);
+}
+async function impostazioniRimetti(p) {
+  if (!p) return;
+  await val(`(()=>{document.querySelectorAll('.tuning-finestra').forEach(d=>{try{d.close();}catch(e){}d.remove();});
+    document.querySelector('#settingsModal .set-tab[data-tab=${JSON.stringify(p.scheda)}]')?.click();
+    ${p.memoria === null ? "localStorage.removeItem('studia.settingsTab');" : 'localStorage.setItem("studia.settingsTab",' + JSON.stringify(p.memoria) + ');'}
+    if(${p.chiuse}&&!document.getElementById('settingsModal').hidden)document.getElementById('settingsClose').click();return true;})()`);
+}
+
+module.exports = { collega, invia, val, clicca, pausa, apriStrumento, partiPulito, partiVuoto, impostazioniPrima, impostazioniRimetti,
   wavDiProva, mediaConFfmpeg, pdfVisibile, cartellaMateriale, scegliFile, sceltaVisibile, ws: () => ws };

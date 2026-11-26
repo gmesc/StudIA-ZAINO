@@ -13,11 +13,10 @@
  function icona(tipo){return iconeLocali[tipo]?'<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconeLocali[tipo]+'</svg>':UiIcone.svg(({penna:'pencil',freccia:'arrow-right',rettangolo:'square',testo:'type'})[tipo]||tipo);}
  function iconButton(nome,tipo,fn,tasto){const b=bottone('',fn);b.innerHTML=icona(tipo);b.title=nome+(tasto?' · '+TastiNomi.perPiattaforma(tasto,TastiNomi.suMac(navigator)):'');b.setAttribute('aria-label',b.title);return b;}
  function strumento(c,tipo){if(c.bloccata)return;c.tool=tipo;c.selezione='';c.bubbleNascosta='';c.preferenze=false;chiudiBubble(c);dipingi(c);statoBarra(c);}
- function leggiRecenti(){try{return M.recenti(JSON.parse(localStorage.getItem('zaino.pdfsegni.colori')||'[]'));}catch(_){return [];}}
+ // I colori recenti e la pipetta sono del menu dei colori comune (interfaccia/palette.js), uguale in tutta ZAINO.
  function scegliColore(c,b,key,nome){
   const id=c.selezione,stato=c.stato;
-  ZainoPalette.apri({ancora:b,nome,valore:selezionato(c)?.[key]||c.stile[key],recenti:leggiRecenti(),pipetta:true,neutri:false,valido:()=>c.attivo&&!c.bloccata&&c.stato===stato&&c.selezione===id,onSelect:v=>{
-   try{localStorage.setItem('zaino.pdfsegni.colori',JSON.stringify(M.recenti(leggiRecenti(),v)));}catch(_){avvisa('Non è stato possibile ricordare i colori recenti.');}
+  ZainoPalette.apri({ancora:b,nome,valore:selezionato(c)?.[key]||c.stile[key],neutri:false,valido:()=>c.attivo&&!c.bloccata&&c.stato===stato&&c.selezione===id,onSelect:v=>{
    modifica(c,{[key]:v});
   }});
  }
@@ -67,9 +66,11 @@
   const pos=M.posiziona({x:r.x-x,y:r.y-y,width:r.width,height:r.height},b,v);c.bubble.style.left=(pos.x+x)+'px';c.bubble.style.top=(pos.y+y)+'px';
  }
  function chiediPostit(valore){return new Promise(resolve=>{
-  const d=E('dialog',null,'pdf-postit-editor'),titolo=E('strong','Testo del post-it'),input=E('textarea'),azioni=E('div',null,'tbar');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');d.append(titolo,input,azioni);
+  /* La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): il titolo nella barra e, in alto a destra, la
+     x (Annulla) e la spunta (Applica); niente piede. ⌘/Ctrl+Invio applica ancora. */
+  const d=E('dialog',null,'pdf-postit-editor zaino-modale tbar-ctl'),input=E('textarea');input.value=valore||'';input.maxLength=2000;input.setAttribute('aria-label','Testo del post-it');
   function fine(v){d.close();d.remove();resolve(v);}
-  azioni.append(bottone('Annulla',()=>fine(null)),bottone('Applica',()=>fine(input.value)));d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();input.focus();
+  d.append(ZainoFinestra.barra({titolo:'Testo del post-it',chiudi:{nome:'Annulla',fn:()=>fine(null)},conferma:{nome:'Applica',fn:()=>fine(input.value)}}).barra,input);d.oncancel=e=>{e.preventDefault();fine(null);};d.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();fine(input.value);}e.stopPropagation();};document.body.append(d);d.showModal();input.focus();
  });}
 
  let raf=0;

@@ -129,7 +129,9 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await clic(await bottone('#noteHost .note-visuale-tabella'));await wait("!!document.querySelector('.note-tabella-dialog[open]')");
     A.deepEqual(await c.val(`[...document.querySelectorAll('.note-tabella-celle textarea')].map(x=>x.value)`),['Organulo','Funzione','Ribosoma','Proteine\ne enzimi'],'si apre la tabella del cursore');
     const passiTab=await c.val('AppuntiVisuale.cronologiaStato(NOTES).undo');
-    await c.val(`(()=>{const b=t=>[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent===t);document.querySelector('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]').click();b('Nuova dopo').click();b('Applica').click();})()`);
+    await c.clicca('.note-tabella-dialog .note-tabella-pallino[aria-label="Riga 2"]');
+    await c.clicca('.note-tabella-dialog button[aria-label="Nuova riga sotto"]');
+    await c.clicca('.note-tabella-dialog button[aria-label="Applica"]');
     await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(150);
     A.equal(await c.val('document.querySelectorAll("#noteHost .zv-doc table tr").length'),3,'Applica arriva nella superficie');
     A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo si torna a scrivere nel testo, non sul bottone');
@@ -140,7 +142,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
        dialogo il browser lo rimetteva lì. Si deve tornare a scrivere nel testo. */
     await clic(await punto('#noteHost', 'Ribosoma'));await clic(await bottone('#noteHost .editor-toolbar .ncb-tabella'));await wait("!!document.querySelector('.note-tabella-dialog[open]')");
     A.equal(await c.val('document.activeElement.closest(".note-tabella-dialog")!==null'),true,'il dialogo ha il fuoco');
-    await c.val(`[...document.querySelectorAll('.note-tabella-dialog button')].find(x=>x.textContent==='Annulla').click()`);await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(100);
+    await c.clicca('.note-tabella-dialog button[aria-label="Annulla"]');await wait("!document.querySelector('.note-tabella-dialog[open]')");await c.pausa(100);
     A(await c.val('document.activeElement.classList.contains("zv-doc")'),'chiuso il dialogo aperto dalla barra, il fuoco torna nel testo: '+await c.val('document.activeElement.className'));
     await wait('!NOTES.dirty');
 

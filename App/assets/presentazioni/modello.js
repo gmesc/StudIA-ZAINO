@@ -1,10 +1,20 @@
 /* Documento modificabile di PRESENTA: operazioni pure, senza DOM né accessi al vault. */
-(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./testo'),require('./animazioni'),require('./vettori'),require('../interfaccia/sfondi'));else root.PresentaModello=factory(root.PresentaTesto,root.PresentaAnimazioni,root.PresentaVettori,root.ZainoSfondi);})(typeof window==='undefined'?this:window,function(T,A,V,F){
+(function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory(require('./testo'),require('./animazioni'),require('./vettori'),require('../interfaccia/sfondi'),require('../appunti/tabelle'));else root.PresentaModello=factory(root.PresentaTesto,root.PresentaAnimazioni,root.PresentaVettori,root.ZainoSfondi,root.AppuntiTabelle);})(typeof window==='undefined'?this:window,function(T,A,V,F,Tb){
  'use strict';
  // Stesso gesto nel foglio isolato e nella superficie del banco, anche senza un campo a fuoco.
  function cronologiaTasto(e){if(e.altKey||!(e.metaKey||e.ctrlKey))return null;const k=String(e.key||'').toLowerCase();return k==='s'?'salva':k==='y'||k==='z'&&e.shiftKey?'ripeti':k==='z'?'annulla':null;}
 
- const VERSIONE=1, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ /* ⚠️ DUE VERSIONI, e la seconda solo quando serve — la stessa forma delle tabelle degli appunti. Una
+    presentazione è versione 2 se, e solo se, ha un campo che una ZAINO di prima non conosce: almeno una tabella
+    «ricca» (un blocco `table` col campo `tabella`: bordi, colori di cella, larghezze, celle unite… vedi
+    appunti/tabelle.js), le LINEE GUIDA di uno stile (`temaTesto.guide`, i righelli di TUNING; cancelletto del 18
+    novembre 2026: senza, la presentazione restava 1 e lo schema di prima la rifiutava per il campo, non per la
+    versione) o un disegno Drawably «senza colore». Tutte le altre restano versione 1, scritte byte per byte come prima,
+    e le ZAINO più vecchie continuano ad aprirle.
+    Una ZAINO vecchia davanti a una versione 2 dice «Versione del documento non supportata» e non la
+    tocca: si vede, non si perde. La versione non la sceglie nessuno: la CALCOLA `versione(d)` a ogni
+    modifica (`applica`), e `valida` rifiuta un numero che non corrisponde al contenuto. */
+ const VERSIONE=1, VERSIONE_TABELLE=2, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
@@ -55,22 +65,34 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE]);
+ /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
+    stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
+ const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
+ function nonSiApre(n){return n.motivo==='nonPresentazione'?'Non è una presentazione: '+n.nome:'Non si apre: '+(n.titolo?'“'+n.titolo+'”':n.nome)+' — '+(MOTIVI[n.motivo]||MOTIVI.nonValida);}
+ /* Un disegno Drawably «senza colore» (Carta o Contorno a 'none', cancelletto del 18 novembre 2026) è un valore che lo
+    schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
+ const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
+ function versione(d){return (d.stacks||[]).some(p=>(p.slides||[]).some(s=>s.temaTesto?.guide!==undefined||(s.blocks||[]).some(b=>b.tabella!==undefined||senzaColore(b))))?VERSIONE_TABELLE:VERSIONE;}
  function crea(zaino,title='Nuova presentazione',id=nuovoId){return {schemaVersion:VERSIONE,id:id(),zainoId:zaino,title,revision:0,settings:{width:1280,height:720,theme:'zaino-light',navigationMode:'default',reducedMotion:false},assets:{},stacks:[{id:id(),slides:[slide(id)]}]};}
  function posizioni(d){return d.stacks.flatMap((p,h)=>p.slides.map((s,v)=>({slide:s,stack:p,h,v})));}
  function trova(d,id){const p=posizioni(d).find(p=>p.slide.id===id);if(!p)throw Error('Slide non più disponibile.');return p;}
  function bersagli(s){return s.blocks.flatMap(b=>[b.id,...(b.items||[]).map(i=>i.id)]);}
  // Percentuali del foglio: il salvataggio resta indipendente dallo zoom e dallo split.
- function coloriPersonali(v={}){const colore=c=>typeof c==='string'&&/^#[a-fA-F0-9]{6}$/.test(c);return {ultimo:colore(v?.ultimo)?v.ultimo:'#22c55e',slots:Array.from({length:5},(_,i)=>colore(v?.slots?.[i])?v.slots[i]:null)};}
- function ricordaColore(memoria,hex,slot){
-  if(typeof hex!=='string'||!/^#[a-fA-F0-9]{6}$/.test(hex)||slot!==undefined&&(!Number.isInteger(slot)||slot<0||slot>4))throw Error('Colore o slot non valido.');
-  const r=coloriPersonali(memoria);r.ultimo=hex.toLowerCase();
-  if(slot!==undefined)r.slots[slot]=r.ultimo;
-  else if(!r.slots.some(c=>c?.toLowerCase()===r.ultimo)){const libero=r.slots.indexOf(null);if(libero>=0)r.slots[libero]=r.ultimo;else{r.slots.shift();r.slots.push(r.ultimo);}}
-  return r;
+ /* Le LINEE GUIDA di uno stile di slide (richiesta dell'utente del 18 novembre 2026): posizioni in percentuale della slide,
+    x le verticali e y le orizzontali, al più 40 per asse, arrotondate al centesimo, in ordine e senza doppioni. Si
+    creano coi righelli di TUNING, stanno nello stile (temaTesto.guide, così viaggiano con lo stile, con «Copia stile» e
+    con le slide nuove) e in PRESENTA si vedono e agganciano gli oggetti. */
+ const MAX_GUIDE=40;
+ function guide(v){
+  if(v==null)return {x:[],y:[]};if(typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>k!=='x'&&k!=='y'))throw Error('Linee guida non valide.');
+  const asse=a=>{if(a==null)return [];if(!Array.isArray(a)||a.length>MAX_GUIDE||a.some(n=>typeof n!=='number'||!Number.isFinite(n)||n<0||n>100))throw Error('Linee guida non valide.');return [...new Set(a.map(n=>Math.round(n*100)/100))].sort((p,q)=>p-q);};
+  return {x:asse(v.x),y:asse(v.y)};
  }
  function temaPersonale(v){
+  let g=null;if(v&&v.guide!==undefined){try{g=guide(v.guide);}catch(_){return null;}}
   if(!v||typeof v.nome!=='string'||!v.nome.trim()||v.nome.length>40||!Object.hasOwn(CARATTERI,v.font)||!['sfondo','colore','accento'].every(k=>typeof v[k]==='string'&&/^#[a-fA-F0-9]{6}$/.test(v[k]))||!['titolo','testo'].every(k=>Number.isFinite(v[k])&&v[k]>=12&&v[k]<=120))return null;
-  return {nome:v.nome.trim(),font:v.font,sfondo:v.sfondo,colore:v.colore,accento:v.accento,titolo:v.titolo,testo:v.testo,...(v.stileTitolo?{stileTitolo:copia(v.stileTitolo)}:{}),...(v.stileTesto?{stileTesto:copia(v.stileTesto)}:{}),...(v.carta?{carta:v.carta}:{}),...(v.sfondoPersonale?{sfondoPersonale:copia(F.esigi(v.sfondoPersonale))}:{})};
+  return {nome:v.nome.trim(),font:v.font,sfondo:v.sfondo,colore:v.colore,accento:v.accento,titolo:v.titolo,testo:v.testo,...(v.stileTitolo?{stileTitolo:copia(v.stileTitolo)}:{}),...(v.stileTesto?{stileTesto:copia(v.stileTesto)}:{}),...(v.carta?{carta:v.carta}:{}),...(v.sfondoPersonale?{sfondoPersonale:copia(F.esigi(v.sfondoPersonale))}:{}),...(g&&(g.x.length||g.y.length)?{guide:g}:{})};
  }
  // Anche una slide ancora vuota deve ricordare la tipografia importata.
  function baseTesto(s,type){
@@ -102,12 +124,12 @@
   return Object.fromEntries(Object.entries(r).map(([k,v])=>[k,Math.round(v*1000)/1000]));
  }
  function iniziale(b,i=0){return b.type==='title'?{x:7,y:6,width:86,height:18}:{x:i%2?53:7,y:30+Math.floor(i/2)%2*30,width:40,height:Math.floor(i/2)%2?27:55};}
+ /* `modo` è il nome di una disposizione preinstallata o una disposizione dell'utente (TUNING): le zone sono
+    DATI di presentazioni/disposizioni.js, cercato qui e non in testa al file perché serve solo a questo gesto. */
  function disponi(s,modo){
   if(s.blocks.some(comune))return contenutiDisposti(s,contenuti=>disponi(contenuti,modo));
-  const media=s.blocks.filter(b=>['image','video','audio'].includes(b.type)),testi=s.blocks.filter(b=>b.type!=='title'&&!media.includes(b));
-  return s.blocks.map(b=>{if(b.type==='title')return {id:b.id,box:iniziale(b)};const gruppo=media.includes(b)?media:testi,i=gruppo.indexOf(b),immagine=media.includes(b),sinistra=modo==='image-left'?immagine:!immagine;
-   const box=modo==='image-top'?{x:7,y:immagine?27+i*30/gruppo.length:62+i*30/gruppo.length,width:86,height:27/gruppo.length}:modo==='text-only'?{x:7,y:28+s.blocks.filter(x=>x.type!=='title').indexOf(b)*60/(s.blocks.length-1),width:86,height:56/(s.blocks.length-1)}:{x:sinistra?7:53,y:29+i*59/gruppo.length,width:40,height:55/gruppo.length};
-   return {id:b.id,box};});
+  const P=typeof module==='object'&&module.exports?require('./disposizioni'):globalThis.PresentaDisposizioni;if(!P)throw Error('Disposizioni non disponibili.');
+  return P.scatole(s.blocks,modo);
  }
  function allinea(s,ids,modo){
   const scelti=s.blocks.filter(b=>ids.includes(b.id));if(scelti.some(comune))throw Error('Allinea soltanto i contenuti: navbar e numeratore conservano la loro posizione.');const boxes=s.blocks.map(b=>({id:b.id,box:copia(b.style?.box||iniziale(b))})),gruppo=boxes.filter(b=>ids.includes(b.id));
@@ -192,7 +214,8 @@
  function copiaOggetto(d,slideId,blockId){const block=trova(d,slideId).slide.blocks.find(b=>b.id===blockId);if(!block)throw Error('Seleziona un oggetto da copiare.');return {documentId:d.id,block:copia(block)};}
  function valida(d){
   const errors=[];if(!d||typeof d!=='object'||Array.isArray(d))return {ok:false,errors:['Documento non valido.']};
-  if(d.schemaVersion!==VERSIONE)errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
+  if(![VERSIONE,VERSIONE_TABELLE].includes(d.schemaVersion))errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
+  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: la 2 è delle presentazioni con una tabella ricca, con le linee guida o con un disegno Drawably senza colore, e solo di quelle.');
   if(!ID.test(d.id||'')||typeof d.zainoId!=='string'||!d.zainoId||/[\\/\x00]/.test(d.zainoId))errors.push('Identità del documento non valida.');
   if(typeof d.title!=='string'||!d.title.trim()||d.title.length>140)errors.push('Titolo non valido.');
   if(!Number.isSafeInteger(d.revision)||d.revision<0)errors.push('Revisione non valida.');
@@ -230,6 +253,9 @@
      if(['image','audio','video'].includes(b.type)&&d.assets?.[b.assetId]?.kind!==b.type)errors.push('Tipo del blocco e della risorsa non coerenti.');
      if(b.type==='shape'&&!['rectangle','ellipse','arrow'].includes(b.shape))errors.push('Forma non valida.');
      if(b.type==='table'&&(!Array.isArray(b.table)||b.table.length<1||b.table.length>20||!b.table.every(r=>Array.isArray(r)&&r.length===b.table[0].length&&r.length>=1&&r.length<=10&&r.every(c=>typeof c==='string'&&c.length<=2000))))errors.push('Tabella non valida.');
+     /* La tabella ricca la convalida il modulo delle tabelle, che è anche chi la disegna: un campo che non
+        conosce lo rifiuta dicendolo, come negli appunti. */
+     if(b.tabella!==undefined){if(b.type!=='table'||!Array.isArray(b.table))errors.push('Solo una tabella può avere il campo «tabella».');else if(!Tb)errors.push('Tabella ricca non leggibile: manca il modulo delle tabelle.');else try{Tb.delBlocco(b);}catch(e){errors.push('Tabella non valida: '+e.message);}}
      if(b.crop!==undefined&&(b.type!=='image'||!ritaglioValido(b.crop)))errors.push('Ritaglio dell’immagine non valido.');
      for(const k of ['start','end'])if(b[k]!==undefined&&(!Number.isFinite(b[k])||b[k]<0||b[k]>604800))errors.push('Tempo del media non valido.');
      if(b.end!==undefined&&b.end<=(b.start||0))errors.push('Intervallo del media non valido.');
@@ -264,23 +290,37 @@
   const dentro=quota>=.25&&quota<=.75;if(p.v===0&&p.stack===q.stack)return null;
   return {tipo:dentro?'approfondisciSlide':'riordinaSlide',slideId:da,destinazione:a,...(dentro?{}:{dopo:quota>.75})};
  }
+ const chiudi=d=>{d.schemaVersion=versione(d);return esigi(d);};
+ /* I riquadri nuovi degli oggetti di una slide (le misure di un layout, o di «Sistema la slide»): la slide diventa a riquadri liberi. */
+ function posaRiquadri(s,boxes){
+  if(!Array.isArray(boxes)||boxes.length!==s.blocks.length||new Set(boxes.map(x=>x.id)).size!==s.blocks.length)throw Error('Misure degli oggetti non aggiornate.');
+  const libera=s.layout==='free';for(const b of s.blocks){const v=boxes.find(x=>x.id===b.id);if(!v||!riquadro(v.box))throw Error('Riquadro fuori dal foglio.');b.style={...b.style,box:copia(v.box)};if(!libera&&b.type==='title'&&v.fontSize===undefined)b.style.fontSize=Math.min(160,(b.style.fontSize||32)*1.7);if(v.fontSize!==undefined&&(!libera||!b.style.fontSize)){if(!Number.isFinite(v.fontSize)||v.fontSize<12||v.fontSize>160)throw Error('Dimensione testo non valida.');b.style.fontSize=v.fontSize;}}
+  s.layout='free';
+ }
  function applica(documento,o,id=nuovoId){
   esigi(documento);const d=copia(documento);if(!o||typeof o.tipo!=='string')throw Error('Operazione non valida.');
-  if(o.tipo==='titolo'){d.title=o.title;return esigi(d);}
+  if(o.tipo==='titolo'){d.title=o.title;return chiudi(d);}
   if(o.tipo==='caratterePresentazione'){
    if(!Object.hasOwn(CARATTERI,o.fontFamily))throw Error('Carattere non disponibile.');
    d.settings.fontFamily=o.fontFamily;for(const {slide} of posizioni(d))if(slide.temaTesto){slide.temaTesto.font=o.fontFamily;for(const k of ['stileTitolo','stileTesto'])if(slide.temaTesto[k])delete slide.temaTesto[k].fontFamily;}for(const p of posizioni(d))for(const b of p.slide.blocks){if(b.style)b.style=senzaCarattere(b.style,o.fontFamily);if(b.richText)b.richText=carattereEreditato(b.richText,o.fontFamily);for(const i of b.items||[])if(i.richText)i.richText=carattereEreditato(i.richText,o.fontFamily);}
-   return esigi(d);
+   return chiudi(d);
+  }
+  // Le linee guida dello stile, su una slide o su tutte; vivono nel temaTesto, quindi serve uno stile applicato.
+  if(o.tipo==='guide'){
+   const g=guide(o.guide),slide=o.tutte?posizioni(d).map(p=>p.slide):[trova(d,o.slideId).slide];
+   if(slide.some(s=>!s.temaTesto))throw Error('Le linee guida appartengono a uno stile: applica prima uno stile alla slide.');
+   for(const s of slide){if(g.x.length||g.y.length)s.temaTesto.guide=g;else delete s.temaTesto.guide;}
+   return chiudi(d);
   }
   if(o.tipo==='stilePresentazione'){
    const t=o.tema?temaPersonale(o.tema):STILI[o.stile];if(!t)throw Error('Stile non disponibile.');
    const slide=o.tutte?posizioni(d).map(p=>p.slide):[trova(d,o.slideId).slide];if(o.tutte)d.settings.fontFamily=t.font;
    if(o.community&&o.tutte&&(d.backgroundCommon||t.sfondoPersonale))d.backgroundCommon={background:t.sfondo,...(t.sfondoPersonale?{backgroundCustom:copia(F.esigi(t.sfondoPersonale))}:{})};
    for(const s of slide){
-    if(o.community||s.temaTesto)s.temaTesto={font:t.font,colore:t.colore,accento:t.accento,titolo:t.titolo||54,testo:t.testo||32,...(t.stileTitolo?{stileTitolo:copia(t.stileTitolo)}:{}),...(t.stileTesto?{stileTesto:copia(t.stileTesto)}:{})};
+    if(o.community||s.temaTesto)s.temaTesto={font:t.font,colore:t.colore,accento:t.accento,titolo:t.titolo||54,testo:t.testo||32,...(t.stileTitolo?{stileTitolo:copia(t.stileTitolo)}:{}),...(t.stileTesto?{stileTesto:copia(t.stileTesto)}:{}),...(t.guide?{guide:copia(t.guide)}:{})};
     if(o.community){if(!o.tutte&&sfondoCondiviso(d,s))s.backgroundIndependent=true;delete s.backgroundMedia;delete s.backgroundPattern;delete s.backgroundCustom;}
     s.background=t.sfondo;if(o.community&&t.carta){s.backgroundPattern=t.carta;if(o.tutte&&d.backgroundCommon)d.backgroundCommon={background:t.sfondo,backgroundPattern:t.carta};}if(o.community&&t.sfondoPersonale){delete s.backgroundPattern;if(o.tutte)delete s.backgroundIndependent;else s.backgroundCustom=copia(F.esigi(t.sfondoPersonale));}for(const b of s.blocks){if(o.community&&comune(b))continue;b.style={...T.aggiornaStile(b.style,{fontFamily:t.font}),color:b.type==='title'?t.accento:t.colore,fontSize:b.type==='title'?(t.titolo||54):(t.testo||32),lineHeight:b.type==='title'?1.15:1.4,...(o.community?(b.type==='title'?t.stileTitolo:['text','list'].includes(b.type)?t.stileTesto:{})||{}:{})};if(b.richText)b.richText=T.comune(carattereEreditato(b.richText,t.font),'color');for(const i of b.items||[])if(i.richText)i.richText=T.comune(carattereEreditato(i.richText,t.font),'color');}}
-   sincronizzaComuni(d,trova(d,o.slideId).slide,id);return esigi(d);
+   sincronizzaComuni(d,trova(d,o.slideId).slide,id);return chiudi(d);
   }
   const p=trova(d,o.slideId),s=p.slide;
   function inserisci(n){if(o.direzione==='sotto')p.stack.slides.splice(p.v+1,0,n);else d.stacks.splice(p.h+1,0,{id:id(),slides:[n]});}
@@ -382,11 +422,10 @@
     else{p.stack.slides.splice(p.v,1);if(q.v===0)d.stacks.splice(d.stacks.indexOf(q.stack)+(o.dopo?1:0),0,{id:id(),slides:[s]});else q.stack.slides.splice(q.stack.slides.indexOf(q.slide)+(o.dopo?1:0),0,s);}
     break;
    }
-   case 'posizionaBlocchi':{
-    if(!Array.isArray(o.boxes)||o.boxes.length!==s.blocks.length||new Set(o.boxes.map(x=>x.id)).size!==s.blocks.length)throw Error('Misure degli oggetti non aggiornate.');
-    const libera=s.layout==='free';for(const b of s.blocks){const v=o.boxes.find(x=>x.id===b.id);if(!v||!riquadro(v.box))throw Error('Riquadro fuori dal foglio.');b.style={...b.style,box:copia(v.box)};if(!libera&&b.type==='title'&&v.fontSize===undefined)b.style.fontSize=Math.min(160,(b.style.fontSize||32)*1.7);if(v.fontSize!==undefined&&(!libera||!b.style.fontSize)){if(!Number.isFinite(v.fontSize)||v.fontSize<12||v.fontSize>160)throw Error('Dimensione testo non valida.');b.style.fontSize=v.fontSize;}}
-    s.layout='free';break;
-   }
+   case 'posizionaBlocchi':posaRiquadri(s,o.boxes);break;
+   /* Un LAYOUT (una disposizione preinstallata o fatta in TUNING, `modo`) su questa slide o su tutte, in UN passo di
+      annulla (richiesta dell'utente del 18 novembre 2026: «Applica a» anche nella sezione LAYOUT, come in STILE). */
+   case 'disponiSlide':for(const t of o.tutte?posizioni(d).map(p=>p.slide):[s])posaRiquadri(t,disponi(t,o.modo));break;
    case 'animazioni':s.animations=A.normalizza(copia(o.animations));break;
    default:throw Error('Operazione PRESENTA non disponibile.');
   }
@@ -400,7 +439,7 @@
   }
   // Reveal compatta gli indici: anche il documento mantiene gruppi consecutivi.
   for(const p of posizioni(d)){const passi=[...new Set(p.slide.animations.map(a=>a.step))].sort((a,b)=>a-b);for(const a of p.slide.animations)a.step=passi.indexOf(a.step)+1;}
-  return esigi(d);
+  return chiudi(d);
  }
  function cronologia(documento,limite=100){
   let corrente=copia(esigi(documento)),prima=[],dopo=[];
@@ -416,10 +455,10 @@
   esigi(d);const assets={};for(const id of risorseUsate(d)){const a=d.assets[id];assets[id]={kind:a.kind,path:a.path,mimeType:a.mimeType,size:a.size,sha256:a.sha256};}
   // Lista consentita: note, provenienza e identità del vault non arrivano al pubblico.
   const scegli=(o,chiavi)=>Object.fromEntries(chiavi.filter(k=>Object.hasOwn(o,k)).map(k=>[k,copia(o[k])]));
-  return {schemaVersion:VERSIONE,title:d.title,...(d.backgroundCommon?{backgroundCommon:copia(d.backgroundCommon)}:{}),settings:scegli(d.settings,['width','height','theme','navigationMode','reducedMotion','fontFamily']),assets,stacks:d.stacks.map(p=>({slides:p.slides.map(s=>({title:s.title,layout:s.layout,...(s.backgroundIndependent!==undefined?{backgroundIndependent:s.backgroundIndependent}:{}),...sfondoSlide(d,s),autoAnimate:scegli(s.autoAnimate,['enabled','groupId','duration']),animations:s.animations.map(a=>scegli(a,['targetId','step','effect','start','duration','delay','distance','sequenceOrder','sequenceOverlap'])),blocks:s.blocks.map(b=>{
-   const n=scegli(b,['id','type','slot','hidden','variant','scope','orientation','activeZoom','drawing','markdown','latex','display','assetId','alt','caption','matchId','autoplay','start','end','crop','richText','shape','table']);
+  return {schemaVersion:d.schemaVersion,title:d.title,...(d.backgroundCommon?{backgroundCommon:copia(d.backgroundCommon)}:{}),settings:scegli(d.settings,['width','height','theme','navigationMode','reducedMotion','fontFamily']),assets,stacks:d.stacks.map(p=>({slides:p.slides.map(s=>({title:s.title,layout:s.layout,...(s.backgroundIndependent!==undefined?{backgroundIndependent:s.backgroundIndependent}:{}),...sfondoSlide(d,s),autoAnimate:scegli(s.autoAnimate,['enabled','groupId','duration']),animations:s.animations.map(a=>scegli(a,['targetId','step','effect','start','duration','delay','distance','sequenceOrder','sequenceOverlap'])),blocks:s.blocks.map(b=>{
+   const n=scegli(b,['id','type','slot','hidden','variant','scope','orientation','activeZoom','drawing','markdown','latex','display','assetId','alt','caption','matchId','autoplay','start','end','crop','richText','shape','table','tabella']);
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,ricordaColore,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,coloriPersonali,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });

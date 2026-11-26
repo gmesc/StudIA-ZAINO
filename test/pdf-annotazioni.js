@@ -25,8 +25,6 @@ const opp=M.ridimensiona(rett,0,[-60,-60],true);assert.equal((opp.punti[1][0]-op
 assert.deepEqual(M.FORME,['rettangolo','triangolo','pentagono','esagono','ottagono']);
 for(const [forma,lati]of [['rettangolo',4],['triangolo',3],['pentagono',5],['esagono',6],['ottagono',8]]){const pol=M.segno({...rett,forma});assert.equal(M.tracce(pol)[0].length,lati+1);assert.deepEqual(M.tracce(pol)[0][0],M.tracce(pol)[0].at(-1));assert.equal(M.segno(pol).forma,forma);}
 assert.throws(()=>M.segno({...rett,forma:'sconosciuta'}));
-assert.deepEqual(M.recenti(['#112233','#445566','#778899','#aabbcc'],'#445566'),['#445566','#112233','#778899','#aabbcc']);
-assert.deepEqual(M.recenti(['#112233','#445566','#778899','#aabbcc'],'#ff0000'),['#ff0000','#112233','#445566','#778899']);
 const postit=M.segno({...testo,tipo:'postit',fontUi:'atkinson',fondo:'#fef08a',larghezza:80,testo:'Una nota con più righe e parole'});
 assert.equal(postit.fontUi,'atkinson');assert(M.righe(postit,t=>t.length*8).length>1);assert(M.riquadro(postit,3).h>postit.fontSize*3);
 assert.throws(()=>M.segno({...postit,fontUi:'url(esterno)'}));

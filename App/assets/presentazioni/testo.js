@@ -3,7 +3,12 @@
  'use strict';
  const FONT=['zaino','arial','verdana','georgia','courier','atkinson','atkinson-next','testme','testme-alt','patrick-hand'];
  const CHIAVI=['bold','italic','underline','fontFamily','fontSize','fontWeight','color'];
- const pesi=f=>f==='atkinson-next'?[200,300,400,500,600,700,800]:[400,700];
+ /* I pesi che i DISEGNI di ogni font includono, e nient'altro: un peso che il file del font non ha il
+    sistema lo «ingrossa» da sé, e offrirlo nel menu del Peso è dire una cosa non vera. Chi non è in
+    elenco ha regolare e nero (i font di sistema, Atkinson, TestMe). ⚠️ Non si ricorda: test/menu-bolla.js
+    confronta questo elenco coi disegni dichiarati in caratteri.css. */
+ const PESI={'atkinson-next':[200,300,400,500,600,700,800],'patrick-hand':[400]};
+ const pesi=f=>PESI[f]||[400,700];
  const peso=(s={},base=400)=>s.fontWeight??(s.bold===undefined?base:s.bold?700:400);
  // Il rettangolo di Range include ascendenti/discendenti vuote del font, non solo i glifi.
  function limitiInchiostro(r,m,scala){

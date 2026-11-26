@@ -278,9 +278,10 @@
  async function disegno(s,c){
   s=s||noteStatoAttivo();if(!s?.cur||!s.mde){toast('Apri un appunto per inserire il disegno.',false);return;}
   via();mdbChiudi(true,s);const cm=s.mde.codemirror,originale=cm.getValue(),versione=s.versione,file=s.cur.file,z=s.courseId,from=cm.getCursor('from'),to=cm.getCursor('to');
-  const dialog=E('dialog',null,'note-disegno-dialog tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'note-disegno-tela'),errore=E('output');errore.setAttribute('role','status');dialog.setAttribute('aria-label','Disegno negli appunti');let editor,busy=false;
+  const dialog=E('dialog',null,'note-disegno-dialog zaino-modale zaino-modale-grande tbar-ctl'),bar=E('div',null,'tbar'),tela=E('div',null,'note-disegno-tela'),errore=E('output');errore.setAttribute('role','status');dialog.setAttribute('aria-label','Disegno negli appunti');let editor,busy=false;
   function verifica(){if(!dialog.open||s.cur?.file!==file||s.versione!==versione||cm.getValue()!==originale)throw Error('L’appunto è cambiato. Chiudi e riapri il disegno.');}
-  const applica=button(c?'Aggiorna disegno':'Inserisci disegno',async()=>{
+  // La veste di tutte le finestre (interfaccia/finestra.js, 18 novembre 2026): in alto a destra la x e la spunta, di sola icona.
+  const applica=ZainoFinestra.icona(c?'Aggiorna disegno':'Inserisci disegno','check',async()=>{
    if(busy||!editor?.api)return;busy=true;applica.disabled=true;
    try{
     verifica();const scene=LimModello.scena({elements:editor.api.getSceneElements().filter(e=>!e.isDeleted),appState:{},files:{}});
@@ -295,7 +296,7 @@
     if(c)sostituisci(c,v);else{cm.replaceRange('\n\n'+F.scrivi(v)+'\n\n',from,to,'+disegno');noteAnteprimaRidisegna(s);}dialog.close();
    }catch(e){errore.textContent=e.message;}finally{busy=false;applica.disabled=false;}
   });
-  applica.disabled=true;bar.append(E('strong','Disegno'),E('span',null,'tbspazio'),button('Annulla',()=>dialog.close()),applica);dialog.append(bar,tela,errore);document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>{editor?.smonta();dialog.remove();},{once:true});
+  applica.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:{nome:'Annulla',fn:()=>dialog.close()},conferma:applica});dialog.append(bar,tela,errore);document.body.append(dialog);dialog.showModal();dialog.addEventListener('close',()=>{editor?.smonta();dialog.remove();},{once:true});
   try{
    await LavagnaUI.carica();verifica();let data={elements:[],appState:{viewBackgroundColor:'#ffffff',currentItemFontFamily:2},files:{}};
    if(c){const id=c.v.src.match(/([0-9a-f-]{36})\.(?:png|svg)$/)[1],r=window.vault.disegni.leggi(z,id);if(r.error)throw Error(r.error);const blob=new Blob([Uint8Array.from(atob(r.dati.split(',')[1]),c=>c.charCodeAt(0))],{type:'image/png'});data=await LimEditor.loadFromBlob(blob,null,null);LimModello.scena(data);verifica();}

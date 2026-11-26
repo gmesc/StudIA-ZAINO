@@ -115,7 +115,6 @@
   if(s.tipo==='freccia'&&s.curva){const g=asseFreccia(s),coord=p=>[p[0],invertiY?-p[1]:p[1]].join(' ');return 'M'+coord(g.punti[0])+'Q'+coord(g.curva)+' '+coord(g.punti[1])+' '+percorsoPunti([g.inizio?.tratto,g.fine.tratto].filter(Boolean),invertiY);}
   return percorsoPunti(tracce(s),invertiY);
  }
- function recenti(lista,c){return [...new Set([c,...(Array.isArray(lista)?lista:[])].filter(colore).map(v=>v.toLowerCase()))].slice(0,4);}
  function posiziona(r,b,v){
   const clamp=(n,min,max)=>Math.max(min,Math.min(n,Math.max(min,max))),w=b.width,h=b.height;
   const candidati=[[r.x+(r.width-w)/2,r.y-h-8],[r.x+(r.width-w)/2,r.y+r.height+8],[r.x+r.width+8,r.y],[r.x-w-8,r.y]];
@@ -125,5 +124,5 @@
  }
  function fontCss(id){return id==='atkinson'?'"Atkinson Hyperlegible",Arial,sans-serif':'"Helvetica Neue",Helvetica,Arial,sans-serif';}
  function vuoto(){return {versione:1,revisione:0,segni:[]};}
- return {TIPI,SPESSORI,PUNTE,FORME,haTesto,punto,segno,valida,tracce,pieni,percorso,percorsoPunti,sposta,limiti,righe,riquadro,recenti,posiziona,fontCss,vuoto,vincolaPunto,ridimensiona,manigliaCurva,curvaDaManiglia};
+ return {TIPI,SPESSORI,PUNTE,FORME,haTesto,punto,segno,valida,tracce,pieni,percorso,percorsoPunti,sposta,limiti,righe,riquadro,posiziona,fontCss,vuoto,vincolaPunto,ridimensiona,manigliaCurva,curvaDaManiglia};
 });

@@ -21,23 +21,28 @@ export function disegno(v){
   righe.forEach((r,i)=>nodes.push(nodo('text',{x,y:y+i*fs*1.3,'font-size':fs,'font-family':'Patrick Hand, cursive','text-anchor':align,fill:color},r)));
  }
  const centrale=(t=p.testo,color=p.colore)=>text(t,w/2,h/2+8,w-24,h-12,24,'middle',color);
+ /* «Senza colore» (cancelletto del 18 novembre 2026): dove la carta o il contorno fanno da INCHIOSTRO — il testo e il
+    pomello sopra un contorno pieno, il «!» dell'avviso, il pallino della radio —, un colore mancante non deve far sparire il
+    segno: sopra un contorno pieno si scrive con la carta (la carta di base se manca), senza contorno col tratto; il segno
+    pieno del contorno, senza contorno, resta col bordo del tratto. */
+ const sopra=p.fondo==='none'?p.colore:p.carta==='none'?palette.carta:p.carta,segno=p.fondo==='none'?p.colore:p.fondo;
  const k=s.componente;
  if(['button','badge','kbd','chip'].includes(k)){
   const solid=p.variante==='solid',scribble=p.variante==='scribble',r=k==='badge'||k==='chip'?Math.min(22,h/2-4):k==='kbd'?5:8;
   rect(3,3,w-6,h-6,r,solid?p.fondo:p.carta);if(scribble)path(scribbleFill(6,6,w-12,h-12,o),'none',p.fondo,1,.3);
-  if(k==='chip'){rect(12,h/2-10,20,20,5);if(p.attivo)path(roughCheckmark(15,h/2-5,14,11,o));text(p.testo,43,h/2+8,w-52,h-10,24);}else centrale(p.testo,solid?p.carta:p.colore);
+  if(k==='chip'){rect(12,h/2-10,20,20,5);if(p.attivo)path(roughCheckmark(15,h/2-5,14,11,o));text(p.testo,43,h/2+8,w-52,h-10,24);}else centrale(p.testo,solid?sopra:p.colore);
  }else if(['checkbox','radio','toggle'].includes(k)){
   const side=Math.min(34,h-8),y=(h-side)/2;
   if(k==='checkbox'){rect(3,y,side,side,5);if(p.attivo)path(roughCheckmark(3+side*.24,y+side*.2,side*.52,side*.5,o));}
-  else if(k==='radio'){path(roughCircle(3+side/2,y+side/2,side/2,o),p.carta);if(p.attivo)path(roughCircle(3+side/2,y+side/2,side*.18,o),p.fondo,p.fondo);}
-  else{const W=side*1.65;rect(3,y,W,side,side/2,p.attivo?p.fondo:p.carta);path(roughCircle(3+(p.attivo?W-side/2:side/2),y+side/2,side/2-5,o),p.attivo?p.carta:p.fondo,p.attivo?p.carta:p.fondo);}
+  else if(k==='radio'){path(roughCircle(3+side/2,y+side/2,side/2,o),p.carta);if(p.attivo)path(roughCircle(3+side/2,y+side/2,side*.18,o),p.fondo,segno);}
+  else{const W=side*1.65;rect(3,y,W,side,side/2,p.attivo?p.fondo:p.carta);path(roughCircle(3+(p.attivo?W-side/2:side/2),y+side/2,side/2-5,o),p.attivo?sopra:p.fondo,p.attivo?sopra:segno);}
   text(p.testo,k==='toggle'?side*1.65+16:side+16,h/2+8,w-(k==='toggle'?side*1.65:side)-24,h-8);
  }else if(['input','textarea','select'].includes(k)){
   rect(3,3,w-6,h-6,6);text(p.testo,15,k==='textarea'?32:h/2+8,w-(k==='select'?48:28),h-14);
   if(k==='select'){line(w-28,h/2-3,w-22,h/2+3);line(w-22,h/2+3,w-16,h/2-3);}
  }else if(k==='divider')line(3,h/2,w-3,h/2);
  else if(k==='card'||k==='alert'){
-  rect(3,3,w-6,h-6,10);if(k==='alert'){path(roughCircle(25,28,12,o),p.fondo,p.fondo);text('!',25,36,20,30,23,'middle',p.carta);}
+  rect(3,3,w-6,h-6,10);if(k==='alert'){path(roughCircle(25,28,12,o),p.fondo,segno);text('!',25,36,20,30,23,'middle',sopra);}
   text(p.testo,k==='alert'?48:18,36,w-(k==='alert'?64:36),36,28);text(p.secondario,18,70,w-36,h-75,22);
  }else if(k==='list'||k==='steps'){
   const righe=String(p.testo).split('\n'),passo=(h-10)/Math.max(1,righe.length);righe.forEach((r,i)=>{const y=10+passo*i+Math.min(24,passo*.65);if(k==='steps')path(roughCheckmark(5,y-15,15,14,{...o,seed:o.seed+i}));else line(5,y-6,19,y-6);text(r,32,y,w-40,passo,Math.min(24,passo*.7));});
@@ -46,7 +51,7 @@ export function disegno(v){
  else if(k==='circle'){path(roughEllipse(w/2,h/2,w/2-6,h/2-6,o));centrale();}
  else if(k==='arrow'){path(roughArrow(10,h-15,w-12,14,o));text(p.testo,12,24,w-24,h/2,22);}
  else if(k==='tabs'||k==='pager'){
-  const labels=String(p.testo).split('|'),W=(w-8)/Math.max(1,labels.length);labels.forEach((t,i)=>{const x=4+i*W,attivo=i===(p.attivo?Math.min(1,labels.length-1):0);if(k==='pager')rect(x,6,W-8,h-12,8,attivo?p.fondo:p.carta);else if(attivo)line(x+4,h-9,x+W-12,h-9);text(t,x+(W-8)/2,h/2+8,W-14,h-16,24,'middle',k==='pager'&&attivo?p.carta:p.colore);});
+  const labels=String(p.testo).split('|'),W=(w-8)/Math.max(1,labels.length);labels.forEach((t,i)=>{const x=4+i*W,attivo=i===(p.attivo?Math.min(1,labels.length-1):0);if(k==='pager')rect(x,6,W-8,h-12,8,attivo?p.fondo:p.carta);else if(attivo)line(x+4,h-9,x+W-12,h-9);text(t,x+(W-8)/2,h/2+8,W-14,h-16,24,'middle',k==='pager'&&attivo?sopra:p.colore);});
  }else if(k==='tooltip'){rect(3,3,w-6,h*.65,10);text(p.testo,w/2,h*.33+8,w-30,h*.55,24,'middle');path(roughArrow(w*.6,h*.7,w*.8,h-5,o));}
  else if(k==='quote'){path(roughRoundedRect(8,6,w-16,h*.56,4,o),p.fondo,p.fondo,1,.18);text(p.testo,16,30,w-32,h*.52,26);line(16,h*.7,w-16,h*.7);text(p.secondario,16,h*.88,w-32,h*.25,20);}
  // Sotto le dimensioni di progetto si scala il disegno intero, evitando campi o caratteri negativi.

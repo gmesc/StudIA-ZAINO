@@ -814,8 +814,24 @@ ipcMain.handle('crediti:notice',async()=>{
   if(r.canceled||!r.filePath)return {annullato:true};
   return salvaEsportazione(r.filePath,creditiLib.notice(dati),'.txt');
 });
-ipcMain.on('stili:raccolta-leggi',e=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggi(path.join(app.getPath('userData'),'tuning'))};}catch(error){e.returnValue={error:error.message};}});
-ipcMain.on('stili:raccolta-salva',(e,{testo}={})=>{try{e.returnValue=require('./lib/stili-archivio').salva(path.join(app.getPath('userData'),'tuning'),testo);}catch(error){e.returnValue={error:error.message};}});
+/* La raccolta di TUNING sta nel VAULT, in TUNING/ (decisione dell'utente del 18 novembre 2026; prima in userData/tuning, il
+   profilo). Alla prima lettura di ogni vault, se il vault non ha ancora TUNING/, si COPIA quella del profilo (il profilo resta
+   com'è; una TUNING/ che c'è non si tocca mai): `stili:avviso` lo dice al renderer una volta. Il renderer passa solo il tipo. */
+const tuningVisti=new Set();let tuningAvviso=null;
+function tuningDir(){
+ const v=vaultDir();if(!v)throw Error('Nessun vault: gli stili di TUNING stanno nel vault.');const A=require('./lib/stili-archivio');
+ if(!tuningVisti.has(v)){tuningVisti.add(v);const esito=A.copiaDalProfilo(v,path.join(app.getPath('userData'),'tuning'));
+  /* Una volta sola (cancelletto del 19 novembre 2026): l'impronta del profilo si ricorda per vault nella configurazione, e i
+     file illeggibili o diversi si ridicono solo se il profilo cambia. */
+  const cfg=readCfg(),ricordate=cfg.tuningAvvisi||{};
+  if(A.daDire(esito,ricordate[v])){tuningAvviso=esito;try{writeCfg({...cfg,tuningAvvisi:{...ricordate,[v]:esito.impronta}});}catch(_){}}}
+ return A.cartella(v);
+}
+ipcMain.on('stili:raccolta-leggi',e=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggi(tuningDir())};}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:raccolta-salva',(e,{testo}={})=>{try{e.returnValue=require('./lib/stili-archivio').salva(tuningDir(),testo);}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:preset-leggi',(e,{tipo}={})=>{try{e.returnValue={testo:require('./lib/stili-archivio').leggiPreset(tuningDir(),tipo)};}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:preset-salva',(e,{tipo,testo}={})=>{try{e.returnValue=require('./lib/stili-archivio').salvaPreset(tuningDir(),tipo,testo);}catch(error){e.returnValue={error:error.message};}});
+ipcMain.on('stili:avviso',e=>{try{tuningDir();}catch(_){}e.returnValue=tuningAvviso;tuningAvviso=null;});
 ipcMain.handle('stili:verifica',(_e,{tipo,testo})=>{
   try{return {stile:require('./lib/stili-community').leggi(testo,tipo)};}catch(e){return {error:e.message};}
 });

@@ -26,7 +26,7 @@ richieste dal file di partenza. Il file descrive l’aspetto, non i contenuti.
 QUANDO RICEVI IL JSON
 
 Salvalo in UTF-8 come carta-e-inchiostro.zaino-stile.json.
-Apri Impostazioni → TUNING → Importa stile… → tessera → … → Aspetto.
+Apri Impostazioni → TUNING → Importa stile… → tessera → … → Modifica.
 Controlla il bordo di un nodo colorato e di uno neutro, le due immagini,
 gli angoli e le frecce. Prova Moltiplica (Multiply) su un fondo con texture.
-Regola i controlli e premi Salva stile. Per condividere usa … → Esporta.
+Regola i controlli e premi la spunta Salva stile. Per condividere usa … → Esporta.

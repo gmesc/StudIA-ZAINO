@@ -40,9 +40,9 @@ Vincoli:
 QUANDO RICEVI IL JSON
 
 Salvalo come percorso-bosco.zaino-stile.json in UTF-8 (non .txt).
-In ZAINO: Impostazioni → TUNING → Importa stile… → tessera → … → Aspetto.
+In ZAINO: Impostazioni → TUNING → Importa stile… → tessera → … → Modifica.
 Controlla la demo 3×3: passa fra argomenti e approfondimenti e prova etichette
-lunghe. Regola i controlli, poi Salva stile. Per condividere: … → Esporta.
+lunghe. Regola i controlli, poi la spunta Salva stile. Per condividere: … → Esporta.
 Per usarlo: PRESENTA → Inserisci → Navbar → Aspetto → Intera navbar →
 Stili della community… → scegli lo stile → Applica stile.
 

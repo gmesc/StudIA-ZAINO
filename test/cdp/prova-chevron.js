@@ -22,7 +22,14 @@ const ESAME=`(()=>{
  const tratto=(svgTok.match(/stroke=["']([^"']+)["']/)||[])[1];if(colore(tratto)!==colore(root.getPropertyValue('--muted').trim()))err.push('token: colore '+tratto+' invece di --muted '+root.getPropertyValue('--muted').trim());
  if(mis!=='10px')err.push('token: misura '+mis);
  const norm=s=>String(s).replace(/^url\\((["']?)(.*)\\1\\)$/,'$2'),T=norm(tok),nome=e=>(e.id?'#'+e.id:'')+(e.getAttribute('aria-label')?'['+e.getAttribute('aria-label')+']':'')||e.className||e.tagName,posti={sfondo:0,after:0,span:0};
- const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);};
+ /* ⚠️ Il testo non passa MAI sotto il chevron (cancelletto del 18 novembre 2026: in Impostazioni › TUNING › «Mostra» lo
+    copriva): il rientro destro di chi porta il chevron come sfondo è --menu-chevron-spazio (23 px: 8 dal bordo, il
+    chevron, l'aria), lo stesso per i <select> e per i bottoni-menu. Prima la regola dei <select> (28 px) perdeva contro
+    quella generale del rientro, più pesante, e restava 8. */
+ const spazio=root.getPropertyValue('--menu-chevron-spazio').trim(),misure=window.__misureChevron||(window.__misureChevron={});if(spazio!=='23px')err.push('token: spazio del chevron '+(spazio||'assente'));
+ const sfondo=(e,etichetta)=>{const s=getComputedStyle(e);posti.sfondo++;if(norm(s.backgroundImage)!==T)err.push(etichetta+': sfondo diverso dal token');else if(s.backgroundSize!==mis+' '+mis)err.push(etichetta+': misura '+s.backgroundSize);
+  if(s.paddingRight!==spazio)err.push(etichetta+': rientro destro '+s.paddingRight+' invece di '+spazio+' (il testo passa sotto il chevron)');
+  const r=e.getBoundingClientRect();if(r.width)misure[etichetta]=Math.round(r.width);};
  for(const e of document.querySelectorAll('select:not([multiple])'))sfondo(e,'select '+nome(e));
  for(const e of document.querySelectorAll(':is(.presenta-carattere,.presenta-allineamento)>button.tbtn,button.apre-menu'))sfondo(e,'bottone-menu '+nome(e));
  for(const e of document.querySelectorAll('.tendina')){const a=getComputedStyle(e,'::after');posti.after++;if(norm(a.backgroundImage)!==T||a.maskImage!=='none'||a.width!==mis||a.height!==mis||a.content!=='""')err.push('tendina '+nome(e)+': ::after '+[a.content,a.backgroundImage.slice(0,30),a.maskImage.slice(0,30),a.width,a.height].join(' | '));}
@@ -55,9 +62,20 @@ const ESAME=`(()=>{
    await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);
    const r=await c.val(ESAME);esiti[tema]=r;
    await c.val(`document.querySelector('#noteHost .ncb-tabella').click()`);await wait(`!!document.querySelector('.note-tabella-dialog[open]')`);
-   for(const sez of ['testo','bordi']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(80);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'dialogo '+sez+': '+x));}
+   for(const sez of ['testo','bordi']){await c.val(`document.querySelector('.note-tabella-dialog [data-sezione="${sez}"]').click()`);await c.pausa(80);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'dialogo '+sez+': '+x));
+    if(process.env.CHEVRON_FOTO&&sez==='bordi'){const r=await c.val(`(()=>{const l=document.querySelector('.note-tabella-dialog select[aria-label="Bordi"]').closest('label')||document.querySelector('.note-tabella-dialog select[aria-label="Bordi"]'),r=l.getBoundingClientRect();return {x:r.x-12,y:r.y-12,width:r.width+24,height:r.height+24,scale:2};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});require('node:fs').writeFileSync(process.env.CHEVRON_FOTO+'-'+tema+'-bordi.png',Buffer.from(f.result.data,'base64'));}}
    await c.val(`document.querySelectorAll('.note-tabella-dialog').forEach(d=>d.close())`);await wait(`!document.querySelector('.note-tabella-dialog[open]')`);
   }
+  /* Impostazioni › TUNING (la tendina «Mostra» e le altre del pannello): si apre la scheda, si esamina, e le Impostazioni
+     tornano sulla scheda di prima, chiuse come le si è trovate (una prova lascia tutto come l'ha trovato). */
+  {const scheda=await c.val(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab||'utente'`),chiuse=await c.val(`document.getElementById('settingsModal').hidden`);
+   await c.val(`(()=>{const b=document.getElementById('settingsBtn');b.hidden=false;b.click();})()`);await wait(`!document.getElementById('settingsModal').hidden`);
+   await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=tuning]').click()`);await wait(`!!document.querySelector('#settingsModal [data-pane=tuning] select')`);await c.pausa(300);
+   for(const tema of ['chiaro','scuro']){await c.val(`document.documentElement.dataset.theme=${q(tema)}`);await c.pausa(200);const d=await c.val(ESAME);esiti[tema].err.push(...d.err.map(x=>'Impostazioni › TUNING: '+x));
+    if(process.env.CHEVRON_FOTO){const r=await c.val(`(()=>{const s=[...document.querySelectorAll('#settingsModal [data-pane=tuning] select')].find(s=>s.closest('label')?.textContent.includes('Mostra'))||document.querySelector('#settingsModal [data-pane=tuning] select'),l=s.closest('label')||s,r=l.getBoundingClientRect();return {x:r.x-12,y:r.y-12,width:r.width+24,height:r.height+24,scale:2};})()`);const f=await c.invia('Page.captureScreenshot',{format:'png',clip:r});require('node:fs').writeFileSync(process.env.CHEVRON_FOTO+'-'+tema+'-mostra.png',Buffer.from(f.result.data,'base64'));}}
+   await c.val(`document.querySelector('#settingsModal .set-tab[data-tab=${scheda}]').click()`);await wait(`document.querySelector('#settingsModal .set-tab[aria-selected="true"]')?.dataset.tab===${q(scheda)}`);
+   if(chiuse)await c.val(`document.getElementById('settingsClose').click()`);}
+  if(process.env.CHEVRON_MISURE)require('node:fs').writeFileSync(process.env.CHEVRON_MISURE,JSON.stringify(await c.val('window.__misureChevron'),null,1));
   A.deepEqual(esiti.chiaro.err,[],'tema chiaro: un solo chevron');A.deepEqual(esiti.scuro.err,[],'tema scuro: un solo chevron');
   A(esiti.chiaro.posti.sfondo>0&&esiti.chiaro.posti.after>0&&esiti.chiaro.posti.span>=4,'la prova ha davvero guardato i tre modi: '+q(esiti.chiaro.posti));
   console.log('✓ Un solo chevron in tutta ZAINO, tema chiaro e scuro: '+q(esiti.chiaro.posti)+' posti, tutti dal token (icona di UiIcone, 10 px, --muted)');

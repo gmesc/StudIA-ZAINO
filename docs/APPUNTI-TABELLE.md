@@ -46,15 +46,16 @@ Le operazioni che cambiano la forma (`inserisciRiga`, `eliminaRiga`, `inserisciC
 `eliminaColonna` in `AppuntiTabelle`) spostano colori e larghezze insieme alle righe e alle
 colonne; il dialogo le usa, e una colonna nuova prende la larghezza media.
 
-**Nel dialogo** (dal 16 novembre, rivisto due volte il 17 dopo le prove a mano): la casella su
-cui si è cliccato è la **cella attiva**, bordata, e ogni comando di colore e di allineamento parte
-da lei. Nelle sezioni Colore e Allineamenti l'indicazione «Cella attiva · riga R, colonna C» sta in
-cima; sotto ci sono i suoi comandi, e sotto ancora **Applica a:** con tre bottoni corti.
-- **Colore:** un solo **Testo** e un solo **Sfondo** per la cella attiva. Il campione mostra il
-  colore che la cella ha davvero, suo o ereditato dalla tabella. Si estendono con **Applica a:
-  riga · colonna · tabella**; se la cella è nell'intestazione, l'ultimo diventa **intestazione** e
-  i colori diventano quelli dell'intestazione. Così i comandi dell'intestazione compaiono solo quando la si sta gestendo, e
-  una tabella tutta di un colore resta versione 1.
+**Nel dialogo** (dal 16 novembre; dal 18 novembre senza «Applica a»): i comandi lavorano sulla
+**scelta** (`appunti/tabelle-scelta.js`). Un clic sceglie una cella; doppio clic, Invio o F2 la apre
+per scrivere; i pallini di riga e di colonna scelgono una riga o una colonna, quello d'angolo tutta la
+tabella; ⌘ (Ctrl fuori da macOS) aggiunge o toglie una cella, Maiuscolo sceglie il rettangolo. Un
+solo contorno gira attorno alla zona scelta. Esc spegne prima la scrittura, poi la scelta: il dialogo
+con Esc non si chiude mai. Senza una scelta i comandi valgono per tutta la tabella. I colori e il font
+di tutta la tabella o dell'intestazione stanno nello **Stile**, così una tabella tutta di un colore
+resta versione 1.
+- **Colore:** un solo **Testo** e un solo **Sfondo** per la scelta. Il campione mostra il colore che
+  la prima cella scelta ha davvero, suo o ereditato dalla tabella.
 - **Senza colore:** il colore si toglie col primo campione della tavolozza, un riquadro bianco con
   la diagonale rossa (non più col bottone «Togli colore»).
 - **Il testo segue lo sfondo** (`AppuntiTabelle.sfondoCelle`, dal 17 novembre): dopo ogni cambio di
@@ -63,9 +64,7 @@ cima; sotto ci sono i suoi comandi, e sotto ancora **Applica a:** con tre botton
   quello ereditato; se nemmeno quello si legge si scrive il bianco (`#ffffff`) o il quasi nero
   (`#171717`) della tavolozza, quello che contrasta di più. ⚠️ Prima il bianco messo da solo su un
   fondo scuro restava anche sul fondo chiaro o «senza colore» scelto dopo: testo invisibile.
-  «Applica a:» copia la coppia della cella attiva, che è già leggibile.
-- **Allineamenti:** **Orizzontale** e **Verticale** della cella attiva, e **Applica a: riga ·
-  colonna**. Niente «tabella»: l'allineamento di tutta la tabella sta nella sezione Testo.
+- **Allineamenti:** **Orizzontale** e **Verticale** della scelta; senza scelta, di tutta la tabella.
 - **Il menu «Tabella»** (la prima sezione, quella che si apre): una miniatura della tabella senza
   testo, coi colori e le proporzioni vere, e un **pallino** sopra ogni colonna e a sinistra di ogni
   riga.
