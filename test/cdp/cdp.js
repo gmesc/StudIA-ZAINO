@@ -56,10 +56,23 @@ async function val(expr) {
   return r.result && r.result.result ? r.result.result.value : undefined;
 }
 async function clicca(sel) {
-  const p = await val(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});
+  const posizione = `(()=>{const e=document.querySelector(${JSON.stringify(sel)});
     if(!e) return null; const r=e.getBoundingClientRect();
     if(!r.width||!r.height) return null;
-    return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)};})()`);
+    return {x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2)};})()`;
+  let p = await val(posizione);
+  if (!p) {
+    // Nei banchi APPUNTI stretti si raggiungono i comandi passando dal chevron.
+    const apri = await val(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});
+      const bar=e?.closest('.editor-toolbar:not(.strumenti-aperti)'),host=bar?.closest('.note-host');
+      const b=bar?.querySelector('.ncb-more');
+      return host?.id && e!==b && !e.hidden && b?.getClientRects().length ? '#'+host.id+' .ncb-more' : '';
+    })()`);
+    if (apri) {
+      await clicca(apri);
+      p = await val(posizione);
+    }
+  }
   if (!p) throw new Error('non cliccabile: ' + sel);
   await punta(sel, p);
   for (const type of ['mousePressed', 'mouseReleased']) {
@@ -137,6 +150,7 @@ async function partiPulito() {
        letterale, e uno di quelli lo chiude a metà. È la quarta volta. */
     try{ if(typeof albumRitaglioModo==='function') albumRitaglioModo(false); }catch(e){}
     try{ getSelection().removeAllRanges(); }catch(e){}
+    document.querySelectorAll('.editor-toolbar .ncb-more[aria-expanded="true"]').forEach(b=>b.click());
     return 1; })()`);
   /* ⚠️ E la SOGLIA DELLA PIPELINE si dichiara già vista. Dal 31 agosto 2026,
      entrando nei corsi, l'app chiede motore AI e Python se mancano — e su
