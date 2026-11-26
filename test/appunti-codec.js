@@ -234,5 +234,21 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
   check('celle unite: una cella cambiata non perde le unioni', u.ok && JSON.stringify(r.merge) === '[[0,2,3,1],[1,0,1,2]]' && r.rows[1][0] === 'uno e due', u.testo);
 }
 
+{
+  const md = '10. prima\n   11. alla pari\n+ trattino\n* pallino\n- [x] compito\n';
+  const st = C.leggi(md, dip);
+  const gruppi = st.doc.content.map(n => [n.type, n.attrs?.segno, n.content?.length]);
+  check('elenchi: rientro del testo e segni distinti, anche senza righe vuote',
+    JSON.stringify(gruppi) === JSON.stringify([['orderedList', '.', 2], ['bulletList', '+', 1], ['bulletList', '*', 1], ['taskList', '-', 1]]), JSON.stringify(gruppi));
+  check('elenchi misti: aprire non modifica il sorgente', C.scriviVerificato(st.doc, st, dip).testo === md);
+  const figli = C.leggi('- madre\n  + trattino\n  1. numero\n  - pallino\n', dip).doc.content[0].content?.[0].content || [];
+  const tipi = figli.map(n => n.type);
+  check('elenchi annidati: ogni figlio conserva il proprio tipo',
+    JSON.stringify(tipi) === JSON.stringify(['paragraph', 'bulletList', 'orderedList', 'bulletList']), JSON.stringify(tipi));
+  const zero = C.leggi('0. inizio\n1. seguito', dip);
+  check('elenchi: la riscrittura conserva anche una partenza da zero',
+    C.scriviVerificato(zero.doc, senzaSegmenti(zero), dip).testo === '0. inizio\n1. seguito' && !zero.fragili.length);
+}
+
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
 if (ko) process.exitCode = 1;

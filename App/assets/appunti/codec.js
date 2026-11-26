@@ -34,15 +34,15 @@
    La segmentazione e l'oracolo sono moduli fratelli, puri, e li prende da sé.
    ============================================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'));
-  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita);
-}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'));
+  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi);
+}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi) {
   'use strict';
 
   const CALLOUT = /^>\s*\[!([A-Za-zàèéìòù-]+)\]\s*(.*)$/;
   const QUASI_CALLOUT = /^>\s*\[!/;
   const RECINTO = /^(\s*)(`{3,}|~{3,})\s*(.*)$/;
-  const VOCE = /^(\s*)([-*+]|\d+[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
+  const SPUNTA = /^\[([ xX])\](?:[ \t]+|$)/;
   const LINEA = /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/;
   const OPACO_RIGA = /^(%%.*%%|<!--.*-->|\[\^[^\]\s]+\]:.*)\s*$/;
   const vuota = Segmenti.vuota;
@@ -55,6 +55,7 @@
   /* Token dell'oracolo che dicono la FORMA, non il contenuto: una riscrittura li può
      cambiare senza perdere niente (il bianco fra blocchi lo tengono i `sep`). */
   const FORMALI = new Set(['vuote', 'a-capo-semplice', 'spazi', 'nbsp', 'escape']);
+  const TOKEN_ELENCO = new Set(['elenco', 'elenco-annidato', 'compito']);
 
   /* ---------------------------------------------------------------------------
      1. I BLOCCHI: righe del sorgente, con il bianco esatto che li separa
@@ -67,7 +68,7 @@
   function iniziaBlocco(righe, i, dip) {
     const r = righe[i];
     return RECINTO.test(r) || r.trim() === '$$' || /^>/.test(r) || /^#{1,6}\s/.test(r) || LINEA.test(r) ||
-      VOCE.test(r) || OPACO_RIGA.test(r) || /^:::/.test(r) || !!figura(righe, i, dip) || !!tabellaGfm(righe, i, dip);
+      !!Elenchi.leggi(r) || OPACO_RIGA.test(r) || /^:::/.test(r) || !!figura(righe, i, dip) || !!tabellaGfm(righe, i, dip);
   }
   /** Dove si chiude un recinto aperto alla riga i: la riga che lo chiude, o l'ultima del testo. */
   function chiusa(righe, i, chiude) {
@@ -120,9 +121,11 @@
       else if (OPACO_RIGA.test(r)) tipo = 'opaco';
       else if (figura(righe, i, dip) && figura(righe, i, dip).fine <= limite) { a = figura(righe, i, dip).fine; tipo = 'figura'; }
       else if (tabellaGfm(righe, i, dip) && tabellaGfm(righe, i, dip).fine <= limite) { a = tabellaGfm(righe, i, dip).fine; tipo = 'tabellaGfm'; }
-      else if (VOCE.test(r)) {
-        while (a + 1 <= limite && (VOCE.test(righe[a + 1]) || /^\s+\S/.test(righe[a + 1]))) a++;
-        tipo = 'elenco';
+      else if (Elenchi.leggi(r)) {
+        while (a + 1 <= limite && (Elenchi.leggi(righe[a + 1]) || /^[ \t]+\S/.test(righe[a + 1]))) a++;
+        out.push(...blocchiElenco(righe, i, a));
+        i = a + 1;
+        continue;
       } else {
         while (a + 1 <= limite && !iniziaBlocco(righe, a + 1, dip)) a++;
         tipo = 'paragrafo';
@@ -228,29 +231,57 @@
   /* ---------------------------------------------------------------------------
      2b. DAL TESTO AL DOCUMENTO
      --------------------------------------------------------------------------- */
-  function elenco(righe, dip) {
-    const voci = righe.map(r => { const m = VOCE.exec(r); return m ? { rientro: m[1].length, segno: m[2], spunta: m[3], testo: m[4], riga: r } : { cont: r }; });
-    function livello(da, a) {
-      const base = voci[da].rientro, ordinato = /\d/.test(voci[da].segno), compiti = voci.slice(da, a).filter(v => v.rientro === base).every(v => v.spunta !== undefined);
-      const items = [];
-      for (let i = da; i < a;) {
-        const v = voci[i];
-        let j = i + 1;
-        while (j < a && (voci[j].cont !== undefined || voci[j].rientro > base)) j++;
-        const cont = [], figli = [];
-        let k = i + 1;
-        while (k < j && voci[k].cont !== undefined) { cont.push(voci[k].cont.trim()); k++; }
-        if (k < j) figli.push(livello(k, j));
-        const para = { type: 'paragraph', content: righeInline([v.testo, ...cont], dip) };
-        items.push(compiti ? { type: 'taskItem', attrs: { checked: /x/i.test(v.spunta || '') }, content: [para, ...figli] }
-          : { type: 'listItem', content: [para, ...figli] });
-        i = j;
-      }
-      if (compiti) return { type: 'taskList', attrs: { segno: voci[da].segno }, content: items };
-      if (ordinato) return { type: 'orderedList', attrs: { start: parseInt(voci[da].segno, 10), segno: voci[da].segno.slice(-1) }, content: items };
-      return { type: 'bulletList', attrs: { segno: voci[da].segno }, content: items };
+  function vociElenco(righe, da, a) {
+    const voci = [];
+    for (let i = da; i <= a; i++) {
+      const v = Elenchi.leggi(righe[i]);
+      if (!v) { voci.at(-1).continuazione.push(righe[i].trim()); continue; }
+      const spunta = v.tipo === 'ul' && SPUNTA.exec(v.testo);
+      voci.push({ ...v, riga: i, continuazione: [], spunta: spunta ? spunta[1] : null,
+        testo: spunta ? v.testo.slice(spunta[0].length) : v.testo });
     }
-    return livello(0, voci.length);
+    return voci;
+  }
+
+  const famigliaElenco = v => v.tipo === 'ol' ? 'ol' : (v.spunta === null ? 'ul-' : 'check-') + v.tipoSegno;
+
+  function blocchiElenco(righe, da, a) {
+    const voci = vociElenco(righe, da, a), livelli = Elenchi.livelli(voci);
+    const blocchi = [{ tipo: 'elenco', da, a }];
+    let famiglia = famigliaElenco(voci[0]);
+    for (const [i, v] of voci.entries()) {
+      if (livelli[i] !== 0) continue;
+      const nuova = famigliaElenco(v);
+      if (nuova === famiglia) continue;
+      blocchi.at(-1).a = v.riga - 1;
+      blocchi.push({ tipo: 'elenco', da: v.riga, a });
+      famiglia = nuova;
+    }
+    return blocchi;
+  }
+
+  function elenco(righe, dip) {
+    const voci = vociElenco(righe, 0, righe.length - 1), livelli = Elenchi.livelli(voci);
+    let i = 0;
+    function liste(profondita) {
+      const out = [];
+      let lista, famiglia;
+      while (livelli[i] === profondita) {
+        const v = voci[i++], nuova = famigliaElenco(v), compito = v.spunta !== null;
+        if (famiglia !== nuova) {
+          lista = v.tipo === 'ol'
+            ? { type: 'orderedList', attrs: { start: v.numero, segno: v.segno.slice(-1) }, content: [] }
+            : { type: compito ? 'taskList' : 'bulletList', attrs: { segno: v.segno }, content: [] };
+          out.push(lista);
+          famiglia = nuova;
+        }
+        const para = { type: 'paragraph', content: righeInline([v.testo, ...v.continuazione], dip) };
+        const content = [para, ...(livelli[i] > profondita ? liste(profondita + 1) : [])];
+        lista.content.push(compito ? { type: 'taskItem', attrs: { checked: /x/i.test(v.spunta) }, content } : { type: 'listItem', content });
+      }
+      return out;
+    }
+    return liste(0)[0];
   }
 
   /* Una tabella diventa un nodo vero, con le celle scrivibili. Il testo di ogni cella
@@ -435,7 +466,7 @@
   function scriviElenco(n, ctx) {
     return (n.content || []).map((item, i) => {
       let segno;
-      if (n.type === 'orderedList') segno = ((n.attrs && n.attrs.start) || 1) + i + ((n.attrs && n.attrs.segno) || '.');
+      if (n.type === 'orderedList') segno = (n.attrs?.start ?? 1) + i + (n.attrs?.segno || '.');
       else segno = (n.attrs && n.attrs.segno) || '-';
       const spunta = n.type === 'taskList' ? (item.attrs && item.attrs.checked ? '[x] ' : '[ ] ') : '';
       const rientro = ' '.repeat(segno.length + 1);
@@ -541,6 +572,9 @@
          uno (o si incollerebbe alla riga di prima); un blocco portato in cima lo lascia. */
       let sep = sid && !doppione && n.attrs.sep != null ? n.attrs.sep : (i ? '\n\n' : '');
       if (i && !sep.includes('\n')) sep = '\n\n';
+      const precedente = figli[i - 1];
+      if (/List$/.test(n.type) && precedente?.type === n.type &&
+          (precedente.attrs?.segno === '+') === (n.attrs?.segno === '+') && aCapo(sep) < 2) sep = '\n\n';
       if (!i && orig && !orig.primo) sep = '';
       const intatto = !!orig && orig.forma === firma(n);
       out += sep; riga += aCapo(sep);
@@ -639,9 +673,14 @@
     let fresco;
     try { fresco = scriviBlocco(json, { originali: new Map(), visti: new Set(), dip, intatti: 0, riscritti: 0, intattiSid: new Set(), spostati: new Set(), avvisi: [], righe: {} }); }
     catch (e) { return [{ tipo: 'errore', testo: e.message }]; }
-    const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi.filter(t => !FORMALI.has(t.tipo)).map(t => t.tipo + ': ' + t.testo);
     // Anche senza token persi: riletto, il blocco riscritto deve essere lo stesso blocco.
     const riletto = JSON.stringify(blocchiPieni(leggi(fresco, dip, { fragili: false }).doc.content)), letto = JSON.stringify(blocchiPieni([json]));
+    // Un rientro superfluo in un elenco è solo forma se tutte le righe e i livelli coincidono.
+    const soloRientri = /List$/.test(json.type) && riletto === letto &&
+      src.replace(/^[ \t]+/gm, '') === fresco.replace(/^[ \t]+/gm, '');
+    const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi
+      .filter(t => !FORMALI.has(t.tipo) && !(soloRientri && TOKEN_ELENCO.has(t.tipo)))
+      .map(t => t.tipo + ': ' + t.testo);
     if (riletto !== letto) persi.push('rilettura: ' + JSON.stringify(fresco).slice(0, 120));
     return persi;
   }

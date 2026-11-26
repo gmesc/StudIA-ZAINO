@@ -72,6 +72,7 @@
     c.markdown.setAttribute('aria-pressed', String(scrittura && c.vista === 'markdown'));
     const sc = c.host.querySelector('.note-viste [data-note-vista="scrittura"]');
     if (sc) sc.setAttribute('aria-pressed', String(scrittura && c.vista === 'visuale'));
+    window.AppuntiStrumenti?.aggiornaElenchi(c.s);
     noteCronologiaComandi(c.s);
   }
 
@@ -209,7 +210,13 @@
     c.ad = ZainoVisuale.crea(el, {
       doc: c.sp.stato.doc, segnaposto: 'Scrivi qui il tuo appunto…',
       alCambio: () => specchia(c),
-      alSelezione: () => { if (!c.applicando && mostrata(c)) cursoreAlTesto(c); bottoneTabella(c); },
+      alSelezione: () => {
+        if (!c.applicando && mostrata(c)) {
+          cursoreAlTesto(c);
+          window.AppuntiStrumenti?.aggiornaElenchi(s);
+        }
+        bottoneTabella(c);
+      },
       avviso: m => toast(m, false),
       bolla: rect => bolla(c, rect),
       alFuoco: () => { try { noteAttiva(s); } catch (e) { } },
@@ -221,7 +228,7 @@
            l'hanno, e il motore li fa come EasyMDE. Il collegamento passa dal suo bottone, che scrive
            in CodeMirror al cursore come fa già a clic. */
         'Mod-h': () => c.ad.comando('heading'), 'Mod-Shift-h': () => c.ad.comando('heading-bigger'),
-        'Mod-l': () => c.ad.comando('unordered-list'), 'Mod-Alt-l': () => c.ad.comando('ordered-list'),
+        'Mod-l': () => AppuntiStrumenti.elenco(s, 'ul'), 'Mod-Alt-l': () => AppuntiStrumenti.elenco(s, 'ol'),
         "Mod-'": () => c.ad.comando('quote'), 'Mod-Alt-c': () => c.ad.comando('code-block'),
         'Mod-k': () => { const b = host.querySelector('.editor-toolbar button.link'); if (b) { cursoreAlTesto(c); b.click(); } },
         F9: () => { cursoreAlTesto(c); affianca(c); },
@@ -372,6 +379,9 @@
     noteStati().forEach(s => { if (!s.mde) return; if (on) installa(s); else disinstalla(s); });
   }
   function attiva(s) { const c = stati.get(s); return !!c && mostrata(c); }
+  function statoElenco(s) { return attiva(s) ? stati.get(s).ad.statoElenco() : null; }
+  function elenco(s, tipo, segno) { return attiva(s) && stati.get(s).ad.elenco(tipo, segno); }
+  function segnoElenco(s, segno) { return attiva(s) && stati.get(s).ad.segnoElenco(segno); }
   function seleziona(s, range) {
     const c = stati.get(s);
     return !!c && mostrata(c) && !!range && c.ad.seleziona(range);
@@ -537,5 +547,5 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, inserisci, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, inserisci, statoElenco, elenco, segnoElenco, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();

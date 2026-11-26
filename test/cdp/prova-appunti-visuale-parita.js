@@ -101,7 +101,41 @@ async function aspetta(expr) {
     A.equal(await c.val('NOTES.mde.value()'), dopoAlbum, 'un Annulla toglie soltanto la keyword');
     await c.val('noteCronologia(NOTES,false)');
     A.equal(await c.val('NOTES.mde.value()'), primaAlbum, 'un secondo Annulla toglie soltanto il ritaglio');
-    console.log('✓ Scrittura visuale: keyword, codice, trascinamento, rimandi salvati e annullamento');
+    const elenchi = '10. prima\n    1. figlia\n   11. alla pari\n+ trattino\n* pallino\n- [x] compito\n';
+    await c.val(`NOTES.mde.value(${q(elenchi)})`);
+    const stili = await c.val(`(() => {
+      const d = document.querySelector(${q(doc)}), n = d.querySelector('ol');
+      return n && {
+        voci:n.children.length, figlie:n.querySelectorAll('li ol').length,
+        inizio:getComputedStyle(n).getPropertyValue('--inizio'),
+        trattino:!!d.querySelector(':scope > ul.el-trattino'),
+        spunta:d.querySelector('ul[data-type="taskList"] input')?.checked,
+        marcatoreCompito:getComputedStyle(d.querySelector('ul[data-type="taskList"] li'),'::before').content
+      };
+    })()`);
+    A.deepEqual(stili, {voci:2, figlie:1, inizio:'10', trattino:true, spunta:true, marcatoreCompito:'none'});
+    A.equal(await c.val('NOTES.mde.value()'), elenchi, 'mostrare gli elenchi non riscrive il corpo');
+    const seleziona = (primo, ultimo = primo) => c.val(`(() => {
+      const editore=document.querySelector(${q(doc)});
+      const inizio=editore.querySelector(${q(primo)}).firstChild;
+      const fine=editore.querySelector(${q(ultimo)}).firstChild;
+      const r=document.createRange();r.setStart(inizio,0);r.setEnd(fine,fine.length);
+      return AppuntiVisuale.seleziona(NOTES,r);
+    })()`);
+    await c.val(`NOTES.mde.value(${q('1. padre\n   + figlia\n2. altra voce\n')})`);
+    A(await seleziona('ul.el-trattino p'));
+    const marcatore = azioni+' .note-elenco-marcatore';
+    A.equal(await c.val(`document.querySelector(${q(marcatore)}).dataset.segno`),'trattino','la barra riconosce il sottoelenco dove si trova la selezione');
+    await c.clicca(marcatore);
+    await c.clicca('.note-elenchi-menu:popover-open [data-valore="pallino"]');
+    A.equal(await c.val('NOTES.mde.value()'),'1. padre\n   * figlia\n2. altra voce\n','il segno cambia soltanto nel sottoelenco');
+
+    await c.val(`NOTES.mde.value(${q('+ Elenco esistente\n\nUno.\n\nDue.\n')})`);
+    A(await seleziona(':scope > p:nth-last-child(2)', ':scope > p:last-child'));
+    await c.clicca(azioni+' .note-elenchi');
+    await c.clicca('.note-elenchi-menu:popover-open [data-valore="ul"]');
+    A.equal(await c.val('NOTES.mde.value()'),'+ Elenco esistente\n\n* Uno.\n* Due.\n','la barra converte tutta la selezione conservando il segno dell’elenco adiacente');
+    console.log('✓ Scrittura visuale: keyword, codice, trascinamento, rimandi salvati, annullamento ed elenchi');
   } finally {
     await c.val(`(() => {
       if (${q(ev?.id || '')}) evidenzeApi().rimuovi('biologia', ${q(ev?.id || '')});

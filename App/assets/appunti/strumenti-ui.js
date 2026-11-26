@@ -2,6 +2,7 @@
 (function(){
  'use strict';
  let worker,richiesta=0;const inviati=new Set();const attese=new Map();
+ const elenchiPerBanco=new WeakMap();
  function fermaOrtografia(){
   worker?.terminate();worker=null;inviati.clear();
   for(const p of attese.values()){clearTimeout(p.timer);p.reject(Error('Controllo ortografico non disponibile'));}
@@ -163,21 +164,31 @@
   const sparse=r=>{const v=[];for(let i=r.da;i<=r.a;i++)v[i]=cm.getLine(i);return v;};
   const tutte=()=>cm.getValue().split('\n');
   function scrivi(nuove,vecchie){cm.operation(()=>{for(let i=0;i<nuove.length;i++)if(nuove[i]!==vecchie[i])cm.replaceRange(nuove[i],{line:i,ch:0},{line:i,ch:vecchie[i].length},'elenco');});}
+  function elencoAttuale(){
+   const visuale=window.AppuntiVisuale?.statoElenco(s);if(visuale)return visuale;
+   const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
+   return {tipo,segno:tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null};
+  }
   function statoElenchi(){
-   const r=intervallo(),v=sparse(r),tipo=s.cur?Elenchi.tipoDi(v,r.da,r.a):null,segno=tipo==='ul'?Elenchi.segnoDi(v,r.da,r.a):null;
+   const {tipo,segno}=s.cur?elencoAttuale():{tipo:null,segno:null};
    elenchi.disabled=!s.cur;elenchi.classList.toggle('active',tipo==='ul'||tipo==='ol');elenchi.dataset.elenco=tipo||'';
    marcatore.hidden=tipo!=='ul';if(segno)ultimoSegno=segno;
    if(tipo!=='ul'){/* nascosta, la tendina non porta niente del segno di prima: titolo e contenuto di un elenco che non c'è più sarebbero uno stato fantasma */marcatore.replaceChildren();marcatore.removeAttribute('title');marcatore.removeAttribute('aria-label');delete marcatore.dataset.segno;}
    if(tipo==='ul'){marcatore.replaceChildren();const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');marcatore.append(g);marcatore.insertAdjacentHTML('beforeend','<span class="menu-chevron" aria-hidden="true"></span>');marcatore.dataset.segno=segno;marcatore.title='Segno dell’elenco: '+segno;marcatore.setAttribute('aria-label',marcatore.title);}
   }
   function menuScelta(ancora,nome,voci,attuale,scegli){
-   const versione=s.versione,originale=cm.getValue(),selezione=cm.listSelections(),p=popup(ancora,nome);p.classList.add('note-stili-menu','note-elenchi-menu');p.setAttribute('role','menu');ancora.setAttribute('aria-expanded','true');
+   const versione=s.versione,originale=cm.getValue(),visuale=!!window.AppuntiVisuale?.attiva(s),selezione=cm.listSelections(),p=popup(ancora,nome);p.classList.add('note-stili-menu','note-elenchi-menu');p.setAttribute('role','menu');ancora.setAttribute('aria-expanded','true');
    p.addEventListener('toggle',()=>{if(!p.matches(':popover-open'))ancora.setAttribute('aria-expanded','false');});
    for(const [valore,testo,segno] of voci){
     const b=document.createElement('button');b.type='button';b.dataset.valore=valore;b.setAttribute('role','menuitemradio');b.setAttribute('aria-checked',String(attuale===valore));
     if(segno){const g=document.createElement('span');g.className='note-elenco-segno';g.dataset.segno=segno;g.setAttribute('aria-hidden','true');b.append(g);}
     b.append(document.createTextNode(testo));
-    b.onclick=()=>{p.hidePopover();if(s.versione!==versione||originale!==cm.getValue())return;cm.setSelections(selezione);scegli(valore);};p.append(b);
+    b.onclick=()=>{
+     p.hidePopover();
+     if(s.versione!==versione||originale!==cm.getValue()||visuale!==!!window.AppuntiVisuale?.attiva(s))return;
+     if(!visuale)cm.setSelections(selezione);
+     scegli(valore);
+    };p.append(b);
    }
    const bottoni=[...p.querySelectorAll('button')];
    p.addEventListener('keydown',e=>{
@@ -191,18 +202,18 @@
    (bottoni.find(b=>b.getAttribute('aria-checked')==='true')||bottoni[0]).focus();
   }
   function apriElenchi(){
-   const r=intervallo(),v=sparse(r),tipo=Elenchi.tipoDi(v,r.da,r.a);
-   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato']],tipo,t=>{
-    if(!testoScrivibile(s)){statoElenchi();return;}
-    const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);cm.focus();statoElenchi();
-   });
+   menuScelta(elenchi,'Elenchi',[['ul','Elenco puntato'],['ol','Elenco numerato']],elencoAttuale().tipo,applicaElenco);
   }
   function apriSegno(){
-   const r=intervallo(),v=sparse(r);
-   menuScelta(marcatore,'Segno dell’elenco',[['pallino','Pallino','pallino'],['trattino','Trattino','trattino']],Elenchi.segnoDi(v,r.da,r.a),segno=>{
+   menuScelta(marcatore,'Segno dell’elenco',[['pallino','Pallino','pallino'],['trattino','Trattino','trattino']],elencoAttuale().segno,segno=>{
     if(!testoScrivibile(s)){statoElenchi();return;}
-    const q=intervallo(),prima=tutte();let linea=q.da;for(let i=q.da;i<=q.a;i++)if(Elenchi.leggi(prima[i])){linea=i;break;}
-    ultimoSegno=segno;scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();statoElenchi();
+    ultimoSegno=segno;
+    if(window.AppuntiVisuale?.attiva(s))AppuntiVisuale.segnoElenco(s,Elenchi.SEGNO[segno]);
+    else{
+     const q=intervallo(),prima=tutte();let linea=q.da;for(let i=q.da;i<=q.a;i++)if(Elenchi.leggi(prima[i])){linea=i;break;}
+     scrivi(Elenchi.cambiaSegno(prima,linea,segno),prima);cm.focus();
+    }
+    statoElenchi();
    });
   }
   /* ⌘L e ⌘⌥L (Ctrl fuori dal Mac): le scorciatoie della guida dei tasti fanno quello che fa il menu — lo stesso
@@ -210,8 +221,17 @@
      nomina (cancelletto del 18 novembre 2026). ⚠️ Prima restavano i comandi di EasyMDE: su un elenco a trattini ⌘L
      rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
   const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
-  function elencoDaTastiera(t){if(!s.cur||!testoScrivibile(s))return;const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);statoElenchi();}
-  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>elencoDaTastiera('ul'),[mod+'-Alt-L']:()=>elencoDaTastiera('ol')}));
+  function applicaElenco(t,fuoco=true){
+   if(!s.cur||!testoScrivibile(s))return;
+   if(window.AppuntiVisuale?.attiva(s))AppuntiVisuale.elenco(s,t,Elenchi.SEGNO[ultimoSegno]);
+   else{
+    const q=intervallo(),prima=tutte();scrivi(Elenchi.applica(prima,q.da,q.a,t,ultimoSegno),prima);
+    if(fuoco)cm.focus();
+   }
+   statoElenchi();
+  }
+  elenchiPerBanco.set(s,{applica:applicaElenco,aggiorna:statoElenchi});
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>applicaElenco('ul',false),[mod+'-Alt-L']:()=>applicaElenco('ol',false)}));
   elenchi.title=(typeof tasti==='function'?tasti:x=>x)('Elenchi: puntato o numerato (⌘L · ⌘⌥L)');elenchi.setAttribute('aria-keyshortcuts',mod==='Cmd'?'Meta+L Meta+Alt+L':'Control+L Control+Alt+L');
   /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
      suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
@@ -286,6 +306,8 @@
   stato();programma();
  }
  // ortografia e suggerimenti servono anche alla Scrittura visuale (visuale-ui.js).
- window.AppuntiStrumenti={installa,titoli,ortografia,suggerimenti};
+ window.AppuntiStrumenti={installa,titoli,ortografia,suggerimenti,
+  elenco:(s,tipo)=>elenchiPerBanco.get(s)?.applica(tipo),
+  aggiornaElenchi:s=>elenchiPerBanco.get(s)?.aggiorna()};
  for(const s of noteStati())if(s.mde)installa(s);
 })();

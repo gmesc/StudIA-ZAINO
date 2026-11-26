@@ -45,7 +45,14 @@ const Servizio = Extension.create({
         sid: { default: null, keepOnSplit: false, renderHTML: () => ({}) },
         sep: { default: null, keepOnSplit: false, renderHTML: a => { const n = (String(a.sep || '').match(/\n/g) || []).length - 2; return n > 0 ? { 'data-vuote': n, style: '--vuote:' + n } : {}; } },
       } },
-      { types: ['bulletList', 'orderedList', 'taskList'], attributes: { segno: { default: null, renderHTML: () => ({}) } } },
+      { types: ['bulletList'], attributes: { segno: {
+        default: null, parseHTML: el => el.classList.contains('el-trattino') ? '+' : null,
+        renderHTML: a => a.segno === '+' ? { class: 'el-trattino' } : {},
+      } } },
+      { types: ['orderedList'], attributes: { segno: {
+        default: null, renderHTML: a => a.start !== 1 ? { style: '--inizio:' + a.start } : {},
+      } } },
+      { types: ['taskList'], attributes: { segno: { default: null, renderHTML: () => ({}) } } },
       { types: ['codeBlock'], attributes: { recinto: { default: null, renderHTML: () => ({}) } } },
       { types: ['hardBreak'], attributes: { forma: { default: null, renderHTML: () => ({}) } } },
     ];
@@ -369,6 +376,15 @@ function crea(el, op) {
   }
   editor.view.updateState(nuovoStato(editor.getJSON()));
 
+  function elencoDi(punto) {
+    for (let d = punto.depth; d > 0; d--) {
+      const n = punto.node(d);
+      if (n.type.name === 'taskList') return null;
+      if (n.type.name === 'bulletList' || n.type.name === 'orderedList') return { n, pos: punto.before(d) };
+    }
+    return null;
+  }
+
   return {
     el, editor, versione: VERSIONE,
     json: () => editor.getJSON(),
@@ -402,6 +418,41 @@ function crea(el, op) {
     profondita: () => ({ undo: undoDepth(editor.state), redo: redoDepth(editor.state) }),
     annulla: () => editor.commands.undo(),
     ripeti: () => editor.commands.redo(),
+    statoElenco() {
+      const { $from, $to } = editor.state.selection;
+      const lista = elencoDi($from), fine = elencoDi($to);
+      if (!lista && !fine) return { tipo: null, segno: null };
+      if (lista?.pos !== fine?.pos) return { tipo: 'misto', segno: null };
+      return lista.n.type.name === 'orderedList' ? { tipo: 'ol', segno: null } :
+        { tipo: 'ul', segno: lista.n.attrs.segno === '+' ? 'trattino' : 'pallino' };
+    },
+    elenco(tipo, segno) {
+      const nome = tipo === 'ol' ? 'orderedList' : 'bulletList';
+      const attrs = tipo === 'ul' ? { segno } : {};
+      const { $from, $to } = editor.state.selection;
+      const lista = elencoDi($from), fine = elencoDi($to);
+      const catena = editor.chain().focus();
+      // toggleList unisce anche un elenco vicino con un segno o una numerazione diversi.
+      if (!lista && !fine) return catena.wrapInList(nome, attrs).run();
+      if (lista && lista.pos === fine?.pos && lista.n.type.name !== nome) {
+        return catena.command(({ tr, state }) => {
+          const { sid, sep } = lista.n.attrs;
+          tr.setNodeMarkup(lista.pos, state.schema.nodes[nome], { sid, sep, ...attrs });
+          return true;
+        }).run();
+      }
+      return catena.toggleList(nome, 'listItem', true, attrs).run();
+    },
+    segnoElenco(segno) {
+      const v = editor.view, lista = elencoDi(v.state.selection.$from);
+      if (lista?.n.type.name !== 'bulletList') return false;
+      if (lista.n.attrs.segno !== segno) {
+        v.dispatch(closeHistory(v.state.tr).setNodeMarkup(lista.pos, null, { ...lista.n.attrs, segno }));
+        v.dispatch(closeHistory(v.state.tr));
+      }
+      v.focus();
+      return true;
+    },
     /** I bottoni della barra di APPUNTI che il motore sa fare da sé. */
     comando(nome) {
       const c = editor.chain().focus();

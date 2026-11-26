@@ -822,3 +822,8 @@ visuale e la toolbar condivide il comando blocco di codice con la scorciatoia.
 La stessa campagna prova il trascinamento di un ritaglio da ALBUM e di una keyword. Il punto di
 rilascio si risolve nella superficie visuale e il codec inserisce i riferimenti originali nel
 documento. Il controllo sul file verifica entrambi gli ID. Ogni trascinamento ha il suo Annulla.
+
+Il codec degli elenchi condivide con l'anteprima il riconoscimento dei segni e dei livelli. La
+superficie usa gli stessi contatori e i comandi della barra leggono la selezione visuale. Il
+controllo dedicato modifica un sottoelenco e converte due paragrafi insieme, accanto a un elenco
+con un segno diverso.

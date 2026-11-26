@@ -222,7 +222,7 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await dai(SH);A.equal(await riga(),'Primo.','⇧⌘H dal titolo 1 torna testo, come in Markdown');
     await dai(SH);A.equal(await riga(),'###### Primo.','⇧⌘H dal testo dà il titolo 6, come in Markdown');
     await dai(H);A.equal(await riga(),'Primo.','⌘H dal titolo 6 torna testo');
-    for(const [m,k,cd,vk,atteso,nome] of [[4,'l','KeyL',76,'- Primo.','⌘L: elenco puntato'],[4|1,'l','KeyL',76,'1. Primo.','⌘⌥L: elenco numerato'],[4,"'",'Quote',222,'> Primo.','⌘\': citazione'],[4|1,'c','KeyC',67,'```','⌘⌥C: blocco di codice']]){
+    for(const [m,k,cd,vk,atteso,nome] of [[4,'l','KeyL',76,'* Primo.','⌘L: elenco puntato'],[4|1,'l','KeyL',76,'1. Primo.','⌘⌥L: elenco numerato'],[4,"'",'Quote',222,'> Primo.','⌘\': citazione'],[4|1,'c','KeyC',67,'```','⌘⌥C: blocco di codice']]){
       await dai([m,k,cd,vk]);A.equal(await riga(),atteso,nome+': '+q(await c.val('NOTES.mde.value()')));
       await dai([m,k,cd,vk]);A.equal(await riga(),'Primo.',nome+', di nuovo: torna testo');
     }

@@ -51,6 +51,7 @@
 :is(#noteHost,.note-host) .note-visuale .zv-doc li > p{ margin:0; }
 .note-visuale .zv-doc ul[data-type="taskList"]{ list-style:none; padding-inline-start:.4em; }
 .note-visuale .zv-doc ul[data-type="taskList"] li{ display:flex; gap:.45em; align-items:baseline; }
+.note-visuale .zv-doc ul[data-type="taskList"]>li::before{ content:none; }
 .note-visuale .zv-doc hr{ border:0; border-top:1px solid var(--line); margin:1rem 0; }
 /* Le tabelle come le disegna l'anteprima (AppuntiTabelle.html): lo stile della tabella arriva
    come variabili sulla <table> (il «vestito» del motore). Bordi a righe di serie, a griglia o
