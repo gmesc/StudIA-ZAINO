@@ -12,7 +12,8 @@
    Gli stati: al passaggio un bottone-menu prende --comando-hover, il verde dei comandi, come oggi; un
    campo spento si distingue (opacità).
    Non sono campi bordati, e restano fuori: i <select> trasparenti dentro una .tendina di barra o
-   testata, le caselle delle celle del dialogo delle tabelle, la textarea nascosta dell'editor. */
+   testata, le caselle delle celle del dialogo delle tabelle, la textarea nascosta dell'editor.
+   Nei controlli tipografici si misura il contorno visibile accanto al select trasparente. */
 const A=require('node:assert/strict'),c=require('./cdp'),q=JSON.stringify;
 async function wait(s){for(let i=0;i<160;i++){if(await c.val(s))return;await c.pausa(80);}throw Error('Attesa: '+s);}
 const ESAME=scena=>`(()=>{
@@ -22,9 +23,14 @@ const ESAME=scena=>`(()=>{
  if(rifSel!==campo)err.push(${q(scena)}+': il <select> delle Impostazioni ha '+rifSel+', non --campo-fondo '+campo);
  if(rifIn!==campo)err.push(${q(scena)}+': il campo di testo delle Impostazioni ha '+rifIn+', non --campo-fondo '+campo);
  const fuori='.tendina > select,.note-tabella-celle textarea,.EasyMDEContainer textarea,.CodeMirror textarea';
+ const faccia=e=>e.matches('.tipo-scelta > select')?e.parentElement.firstElementChild:e;
  const campi=[...document.querySelectorAll('select,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),textarea,.presenta-carattere>.tbtn,.presenta-allineamento>.tbtn,.presenta-campo-breve>.tbtn,.zaino-colore')]
-  .filter(e=>!e.matches(fuori)&&e.getClientRects().length&&e.getBoundingClientRect().width>8&&parseFloat(getComputedStyle(e).borderTopWidth)>0&&getComputedStyle(e).borderTopStyle!=='none');
- for(const e of campi){const rif=e.tagName==='SELECT'?rifSel:e.matches('input,textarea')?rifIn:campo,f=fondo(e);if(f!==rif)err.push(${q(scena)}+': '+(e.getAttribute('aria-label')||e.id||e.tagName)+' '+f+' invece di '+rif);}
+  .filter(e=>{
+   if(e.matches(fuori)||!e.getClientRects().length||e.getBoundingClientRect().width<=8)return false;
+   const s=getComputedStyle(faccia(e));
+   return parseFloat(s.borderTopWidth)>0&&s.borderTopStyle!=='none';
+  });
+ for(const e of campi){const rif=e.tagName==='SELECT'?rifSel:e.matches('input,textarea')?rifIn:campo,f=fondo(faccia(e));if(f!==rif)err.push(${q(scena)}+': '+(e.getAttribute('aria-label')||e.id||e.tagName)+' '+f+' invece di '+rif);}
  for(const select of campi.filter(e=>e.tagName==='SELECT' && !e.multiple && e.options.length>1)){
   const campo=select.closest('.tipo-scelta')||select,prima=campo.getBoundingClientRect().width,indice=select.selectedIndex;
   try{
