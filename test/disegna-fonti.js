@@ -264,7 +264,7 @@ sezione('Mappe — nel Percorso anche i legami in filigrana dicono il loro verbo
 sezione('Mappe — la tipografia del nodo vale anche per la casella di scrittura');
 {
   check('un nodo vuoto ha già lo stile del testo futuro',
-    {font:'Helvetica Neue, Helvetica, Arial, sans-serif',fs:12,peso:500},
+    {font:'"Atkinson Hyperlegible", sans-serif',fs:12,peso:500},
     DIS.tipografiaNodo({testo:''}));
   check('dimensione scelta e scala effettiva si combinano',
     {font:'Georgia',fs:30,peso:700},
