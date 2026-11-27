@@ -576,4 +576,6 @@
   function statoPeso(s) { return stati.get(s)?.ad.statoPeso() ?? null; }
 
   window.AppuntiVisuale = { peso, statoPeso, abilitato, imposta, installa, disinstalla, attiva, seleziona, markdownSelezionato, inserisci, statoElenco, elenco, segnoElenco, aggiornaEvidenze, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  // Il banco ripristinato all’avvio può avere già creato l’editor.
+  noteStati().filter(s => s.mde).forEach(installa);
 })();
