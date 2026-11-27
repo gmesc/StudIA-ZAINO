@@ -11,15 +11,15 @@ async function scegliFont(id) {
   await c.clicca('.note-carattere-menu [data-font="'+id+'"]');
   await wait('!NOTES.dirty&&!NOTES.salvataggioInCorso&&noteHost(NOTES).dataset.fontAppunto==='+q(id));
 }
-async function scegliPeso(peso) {
-  await c.clicca(campo);
-  await wait("!!document.querySelector('.menu-bolla:popover-open')");
+const menuPeso = `!!document.querySelector('.menu-bolla:popover-open [aria-label="Peso del testo selezionato"]')`;
+async function scegliPeso(peso, scorciatoia) {
+  if (scorciatoia) await tasto(scorciatoia, 'KeyP', 80, 5);
+  else await c.clicca(campo);
+  await wait(menuPeso);
   await c.clicca('.menu-bolla:popover-open [data-valore="'+peso+'"]');
 }
-async function sottolinea() {
-  for (const type of ['keyDown','keyUp']) await c.invia('Input.dispatchKeyEvent',{
-    type,key:'u',code:'KeyU',windowsVirtualKeyCode:85,modifiers:4
-  });
+async function tasto(key, code, windowsVirtualKeyCode, modifiers) {
+  for (const type of ['keyDown','keyUp']) await c.invia('Input.dispatchKeyEvent',{type,key,code,windowsVirtualKeyCode,modifiers});
 }
 (async()=>{
   await c.collega();
@@ -33,14 +33,18 @@ async function sottolinea() {
     file = await c.val(`(()=>{const f=notesApi().save('biologia',null,{title:'Pesi di prova'},'Albero foglia seme.').file;
       notesReload();AppuntiVisuale.imposta(true);bancoForma('uno');bancoAssegna('A','appunti');noteOpen(f,NOTES);return f;})()`);
     await wait("AppuntiVisuale.attiva(NOTES)&&!!document.querySelector('#noteHost .zv-doc p')");
+    await c.val("window.__stampaAppunti=stampaAppunto;window.__appuntiStampati=[];stampaAppunto=s=>{window.__appuntiStampati.push(s.cur.file);}");
     A.equal(await c.val('noteHost(NOTES).dataset.fontAppunto'),'atkinson');
     A(await c.val(`document.querySelector(${q(font)}).nextElementSibling.matches('.note-peso')`));
     await scegliFont('barlow');
     await c.val("(()=>{const p=document.querySelector('#noteHost .zv-doc p');p.closest('.zv-doc').focus();getSelection().setBaseAndExtent(p.firstChild,0,p.firstChild,6);})()");
     await wait("getSelection().toString()==='Albero'");
-    await sottolinea();
+    await tasto('u','KeyU',85,4);
     await wait("document.querySelector('#noteHost .zv-doc u')?.textContent==='Albero'");
-    await scegliPeso(300);
+    await tasto('p','KeyP',80,4);
+    await wait('window.__appuntiStampati.length===1');
+    A.equal(await c.val(menuPeso),false);
+    await scegliPeso(300,'π');
     await wait(`document.querySelector('#noteHost .zv-doc [data-zaino-peso="300"]')?.textContent==='Albero'`);
     const scritto = await c.val('NOTES.mde.value()');
     for (const id of ['atkinson','cormorant-garamond']) {
@@ -52,9 +56,12 @@ async function sottolinea() {
     await c.clicca('#noteHost .note-vista-markdown');
     await wait("!AppuntiVisuale.attiva(NOTES)&&document.querySelector('#noteHost .CodeMirror').offsetParent!==null");
     await c.val("(()=>{const cm=NOTES.mde.codemirror,x=cm.getLine(0).indexOf('foglia');cm.focus();cm.setSelection({line:0,ch:x},{line:0,ch:x+6});})()");
-    await sottolinea();
+    await tasto('u','KeyU',85,4);
     await wait("NOTES.mde.value().includes('<u>foglia</u>')");
-    await scegliPeso(500);
+    await tasto('p','KeyP',80,4);
+    await wait('window.__appuntiStampati.length===2');
+    A.equal(await c.val(menuPeso),false);
+    await scegliPeso(500,'p');
     await wait(`NOTES.mde.value().includes('data-zaino-peso="500">foglia</span>')`);
     await c.clicca('#noteHost .note-viste [data-note-vista="scrittura"]');
     await wait(`AppuntiVisuale.attiva(NOTES)&&document.querySelector('#noteHost .zv-doc [data-zaino-peso="500"]')?.textContent==='foglia'`);
@@ -73,8 +80,18 @@ async function sottolinea() {
     await wait(`document.querySelector(${q(campo)}).value==='misto'`);
     await scegliPeso('');
     await wait("!NOTES.mde.value().includes('data-zaino-peso=')&&document.querySelectorAll('#noteHost .zv-doc u').length===2");
-    console.log('✓ APPUNTI: ⌘U e peso per parola in Scrittura visuale e Markdown, cambio di famiglia, salvataggio e riapertura');
+    await c.val("bancoForma('due-col');bancoAssegna('A','fonte');bancoAssegna('C','appunti');BANCO.stato.col=1-420/document.getElementById('banco').getBoundingClientRect().width;bancoDisegna()");
+    await wait(`!document.querySelector(${q(campo)})?.getClientRects().length&&!!document.querySelector('#noteHost .zv-doc')`);
+    await c.val("document.querySelector('#noteHost .zv-doc').focus()");
+    await tasto('p','KeyP',80,5);
+    await wait(menuPeso);
+    A(await c.val(`!!document.querySelector(${q(campo)}).getClientRects().length`));
+    await tasto('Escape','Escape',27,0);
+    await wait('!('+menuPeso+')');
+    A.deepEqual(await c.val('window.__appuntiStampati'),[file,file]);
+    console.log('✓ APPUNTI: ⌘⌥P apre Peso nei due editor e nello split compatto, ⌘P stampa il documento, ⌘U e pesi si salvano e si riaprono');
   } finally {
+    await c.val("if(window.__stampaAppunti){stampaAppunto=window.__stampaAppunti;delete window.__stampaAppunti;delete window.__appuntiStampati;}");
     await c.val(`(()=>{AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
     if(file)L.remove(vault,'biologia',file);
     c.ws()?.close();

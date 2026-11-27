@@ -128,7 +128,10 @@
   interlinea.classList.add('note-interlinea');selettore.before(interlinea);
   AppuntiCarattere.applica(s,host);
   const formati=AppuntiFormatiInline, campoPeso=document.createElement('select');
+  const mac=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator);
+  const mod=mac?'Cmd':'Ctrl';
   campoPeso.setAttribute('aria-label','Peso del testo selezionato');
+  campoPeso.setAttribute('aria-keyshortcuts',(mac?'Meta':'Control')+'+Alt+P');
   const boxPeso=ZainoTipografia.veste(campoPeso,'peso');
   boxPeso.classList.add('note-peso');
   bar.querySelector('.ncb-carattere').after(boxPeso);
@@ -182,6 +185,18 @@
    cm.focus();
   }
   campoPeso.addEventListener('zaino-menu-aperto',()=>{versionePeso=s.versione;aggiornaPeso();});
+  // ⌥ può cambiare il carattere prodotto (per esempio in π). Entrambi gli editor leggono il tasto fisico.
+  host.addEventListener('keydown',e=>{
+   const comando=mac?e.metaKey&&!e.ctrlKey:e.ctrlKey&&!e.metaKey;
+   if(e.code!=='KeyP'||!comando||!e.altKey||e.shiftKey||e.isComposing||
+      !e.target.closest?.('.CodeMirror,.zv-doc')||AppuntiA4.attiva(s)||AppuntiAnnotaUI.aperta(s))return;
+   aggiornaPeso();
+   if(campoPeso.disabled)return;
+   e.preventDefault();e.stopPropagation();
+   if(e.repeat)return;
+   if(!boxPeso.getClientRects().length)bar.querySelector('.ncb-more')?.click();
+   if(boxPeso.getClientRects().length)ZainoMenu.apri(campoPeso);
+  },true);
   campoPeso.addEventListener('change',()=>{
    const v=formati.peso(campoPeso.value);
    if(s.cur&&versionePeso===s.versione){
@@ -311,7 +326,6 @@
      Elenchi.applica, il segno ricordato, e lo stesso tipo di nuovo toglie l'elenco — e il suggerimento del bottone le
      nomina (cancelletto del 18 novembre 2026). ⚠️ Prima restavano i comandi di EasyMDE: su un elenco a trattini ⌘L
      rimetteva il pallino invece di togliere l'elenco, e il suggerimento non diceva più la scorciatoia. */
-  const mod=typeof TastiNomi!=='undefined'&&TastiNomi.suMac(navigator)?'Cmd':'Ctrl';
   function applicaElenco(t,fuoco=true){
    if(!s.cur||!testoScrivibile(s))return;
    if(window.AppuntiVisuale?.attiva(s)){

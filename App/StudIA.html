@@ -10084,6 +10084,7 @@ var TASTI=[
   { nome:'Grassetto', tasti:'⌘B' },
   { nome:'Corsivo', tasti:'⌘I' },
   { nome:'Sottolineato', tasti:'⌘U' },
+  { nome:'Scegli il peso del testo', tasti:'⌘⌥P' },
   { nome:'Titoletto più piccolo, più grande', tasti:'⌘H · ⇧⌘H' },
   { nome:'Collegamento', tasti:'⌘K' },
   { nome:'Elenco puntato, numerato', tasti:'⌘L · ⌘⌥L' },
@@ -16380,7 +16381,7 @@ document.addEventListener('keydown',function(e){
   /* Cmd+P: si intercetta di proposito. Lasciata al browser stamperebbe la
      pagina intera — barre, tendine, maniglie — cioè l'app fotografata invece
      della cosa che si sta studiando. */
-  if((e.metaKey||e.ctrlKey) && e.key.toLowerCase()==='p'){ e.preventDefault(); stampaCorrente(); }
+  if((e.metaKey||e.ctrlKey) && !e.altKey && e.key.toLowerCase()==='p'){ e.preventDefault(); stampaCorrente(); }
 });
 /* Il salvataggio automatico ha 1,8 s di ritardo: chiudere o ricaricare la finestra
    in quella finestra di tempo buttava via l'ultima riga scritta. Ora si sbriga prima. */
