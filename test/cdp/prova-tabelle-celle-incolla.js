@@ -61,7 +61,15 @@ const toast=()=>c.val(`(()=>{const t=document.getElementById('toast');return t&&
   const conTasto=async(sel,modifiers)=>{const p=await punto(sel);for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'left',clickCount:1,modifiers});};
   /* ⚠️ Prima fuori, poi sopra: un mouseMoved sul punto dove il puntatore sta già può non accendere il passaggio (visto il 18
      novembre su «Annulla», appena aperto il dialogo). */
-  const sopra=async sel=>{const p=await punto(sel);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});await c.pausa(60);await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});await c.pausa(450);};
+  const sopra=async sel=>{
+   await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:2,y:2});
+   await c.pausa(60);
+   const p=await punto(sel);
+   await c.invia('Input.dispatchMouseEvent',{type:'mouseMoved',x:p.x,y:p.y});
+   // Il colore intermedio di una transizione non rappresenta il bottone a riposo sotto il puntatore.
+   await wait(`(()=>{const e=document.querySelector(${q(sel)});return e.matches(':hover')&&
+    !e.getAnimations().some(a=>a instanceof CSSTransition&&(a.pending||a.playState==='running'));})()`,'fine del passaggio su '+sel);
+  };
   // Annulla al passaggio: il rosso di chi toglie (red-100 / red-700), non il verde dei comandi.
   await sopra(D+' .note-tabella-bar [aria-label="Annulla"]');
   A.deepEqual(await c.val(`(()=>{const s=getComputedStyle(document.querySelector(${q(D+' .note-tabella-bar [aria-label="Annulla"]')}));return [s.backgroundColor,s.color];})()`),['rgb(254, 226, 226)','rgb(185, 28, 28)'],'Annulla al passaggio: fondo red-100, segno red-700');
