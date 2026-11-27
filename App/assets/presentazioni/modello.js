@@ -110,6 +110,8 @@
  const fontNuovo=font=>font==='barlow'||font==='cormorant-garamond';
  const tipografiaNuova=stile=>fontNuovo(stile?.fontFamily)||stile?.fontWeight===100;
  const temaConFontNuovo=tema=>fontNuovo(tema?.font)||tipografiaNuova(tema?.stileTitolo)||tipografiaNuova(tema?.stileTesto);
+ const celleConFontNuovo=tabella=>Array.isArray(tabella?.cells)&&tabella.cells.some(r=>Array.isArray(r)&&
+  r.some(c=>typeof c?.font==='string'&&fontNuovo(Tb.idFont(CARATTERI,c.font))));
  const paroleConFontNuovo=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>tipografiaNuova(n?.style));
  function versione(d,conTipografia=true){
   let minima=d.backgroundCommon?.backgroundMedia?.clip?VERSIONE_CLIP_SFONDO:VERSIONE;
@@ -122,7 +124,7 @@
    if(slide.notes?.lineHeight!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
    if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
-    if(conTipografia&&(tipografiaNuova(blocco.style)||paroleConFontNuovo(blocco)||
+    if(conTipografia&&(tipografiaNuova(blocco.style)||paroleConFontNuovo(blocco)||celleConFontNuovo(blocco.tabella)||
        (Array.isArray(blocco.items)&&blocco.items.some(paroleConFontNuovo))))return VERSIONE_TIPOGRAFIA;
     if(blocco.style?.navbar?.independentColors)minima=Math.max(minima,VERSIONE_COLORI_NAVBAR);
     if(blocco.style?.navbar?.stepExtra!==undefined)minima=Math.max(minima,VERSIONE_ESTENSIONE_NAVBAR);

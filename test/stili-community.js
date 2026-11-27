@@ -10,6 +10,21 @@ for(const [p,t]of [[bosco,'mappa'],[ardesia,'slide'],[sentiero,'navbar']]){
 }
 for(const [p,c]of [[bosco,{raggio:25}],[bosco,{font:'../../font'}],[bosco,{nodo:'url(https://esempio.it)'}],[ardesia,{testo:'40'}],[sentiero,{grafica:{line:{width:100}}}],[sentiero,{grafica:{activeBackground:{url:'file:///a'}}}]])assert.throws(()=>leggi(JSON.stringify({...p,stile:{...p.stile,...c}}),p.tipo));
 assert.throws(()=>leggi(JSON.stringify(ardesia),'mappa'));assert.throws(()=>leggi('x'.repeat(3*1024*1024+1),'mappa'));assert.throws(()=>leggi('{}oops','slide'));
+// Ogni pacchetto creato dal modello deve riaprirsi anche attraverso lo schema distribuito.
+const validaPacchetto=new (require('ajv'))({strict:false}).compile(require('../App/guida-zaino/download/stili/stile.schema.json'));
+for(const [p,patch,versione] of [
+ [bosco,{font:'barlow'},3],[bosco,{pesoNodo:100},3],[bosco,{pesoLink:100},3],
+ [ardesia,{font:'cormorant-garamond'},2],[ardesia,{stileTitolo:{fontWeight:100}},2],[ardesia,{stileTesto:{fontFamily:'barlow'}},2],
+ [sentiero,{fontFamily:'barlow'},4],[sentiero,{fontWeight:100},4]
+]){
+ const stile={...p.stile,...patch},nuovo={...p,stile,versione};
+ assert.equal(S.versione(p.tipo,stile),versione);
+ assert(validaPacchetto(nuovo),JSON.stringify(validaPacchetto.errors));
+ assert.deepEqual(leggi(JSON.stringify(nuovo),p.tipo),nuovo);
+ const storico={...nuovo,versione:S.versione(p.tipo,stile,false)};
+ assert(!validaPacchetto(storico));
+ assert.deepEqual(leggi(JSON.stringify(storico),p.tipo),nuovo);
+}
 const v=S.vista({zoom:{k:3},chiusi:['privato']},bosco.stile);
 assert.deepEqual(v.zoom,{k:3});assert.equal(v.aspetto.preset,'personale');assert.equal(v.fsRel,12);
 assert.deepEqual(S.vista(v,S.mappa(v)),v);assert(!JSON.stringify(S.mappa(v)).includes('privato'));leggi(JSON.stringify({...bosco,stile:S.mappa(v)}),'mappa');

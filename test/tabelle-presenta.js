@@ -219,6 +219,19 @@ const modifica=(d,cambia)=>{const b=blocco(d);let t=T.daBlocco(b,M.CARATTERI);co
  const semplice=incolla(nuova(),T.scrivi({version:1,rows:[['**A**','B'],['1','2']],header:true,style:{}}));
  A.deepEqual({type:semplice.b.type,slot:semplice.b.slot,table:semplice.b.table,tabella:semplice.b.tabella},{type:'table',slot:'body',table:[['**A**','B'],['1','2']],tabella:undefined});A.equal(semplice.d.schemaVersion,1);A.deepEqual(semplice.avvisi,[]);
  A(semplice.b.id&&semplice.b.style?.box,'il modello dà al blocco un id e un riquadro, come a ogni blocco nuovo');
+ const storica={version:2,rows:[['Font']],style:{font:'"Atkinson Hyperlegible Next",Arial,sans-serif'},cells:[[{font:'"TestMe Sans",Arial,sans-serif'}]]};
+ const copiata=incolla(nuova(),T.scrivi(storica));
+ A.deepEqual(copiata.avvisi,[]);
+ A.equal(copiata.b.style.fontFamily,'atkinson-next');
+ A.equal(copiata.b.tabella.cells[0][0].font,M.CARATTERI.testme.css);
+ A.equal(copiata.d.schemaVersion,2);
+ for(const id of ['barlow','cormorant-garamond']){
+  const soloCella={...storica,cells:[[{font:M.CARATTERI[id].css}]]};
+  const moderna=incolla(nuova(),T.scrivi(soloCella));
+  A.equal(moderna.d.schemaVersion,9);A.deepEqual(moderna.avvisi,[]);
+ }
+ const mono=incolla(nuova(),T.scrivi({...storica,style:{font:T.MONO}}));
+ A.deepEqual(mono.avvisi,[]);A.equal(mono.b.tabella.style.code,true);
  // Una tabella ricca: il testo va nello stile del blocco, il resto nella tabella ricca, e la slide lo disegna.
  let t=T.valida({version:2,rows:[['Organismo','Regno'],['Quercia','Piante'],['Lievito','Funghi']],header:true,style:{font:G,size:22,bold:true,color:'#0f766e',align:'center',borderMode:'grid',borderWidth:2,headerBackground:'#0f766e',headerColor:'#ffffff'}});
  t=T.impostaLarghezza(t,0,60);t=T.coloraCelle(t,[[2,1]],{background:'#fef3c7',font:M.CARATTERI.courier.css});t=T.altezzaRiga(t,2,14);t=T.unisci(t,1,0,1,1);

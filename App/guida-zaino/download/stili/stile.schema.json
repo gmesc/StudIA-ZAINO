@@ -53,163 +53,64 @@
   ],
   "allOf": [
     {
-      "if": {
-        "properties": {
-          "tipo": {
-            "const": "mappa"
-          }
-        }
-      },
+      "if": {"properties": {"tipo": {"const": "mappa"}}},
       "then": {
-        "properties": {
-          "stile": {
-            "$ref": "#/definitions/mappa"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "tipo": {
-            "const": "slide"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "stile": {
-            "$ref": "#/definitions/slide"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "tipo": {
-            "const": "navbar"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "stile": {
-            "$ref": "#/definitions/navbar"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "tipo": {
-            "const": "navbar"
-          },
-          "stile": {
-            "required": [
-              "grafica"
-            ],
-            "properties": {
-              "grafica": {
-                "required": [
-                  "independentColors"
-                ]
-              }
-            }
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "versione": {
-            "const": 3
-          }
-        }
-      },
-      "else": {
-        "if": {
-          "anyOf": [
-            {
-              "properties": {
-                "tipo": {
-                  "const": "mappa"
-                },
-                "stile": {
-                  "anyOf": [
-                    {
-                      "required": [
-                        "pesoNodo"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "interlineaNodo"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "allineamentoNodo"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "pesoLink"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "spessoreLink"
-                      ]
-                    },
-                    {
-                      "required": [
-                        "testoLink"
-                      ]
-                    }
-                  ]
-                }
-              }
-            },
-            {
-              "properties": {
-                "tipo": {
-                  "const": "navbar"
-                },
-                "stile": {
-                  "required": [
-                    "grafica"
-                  ],
-                  "properties": {
-                    "grafica": {
-                      "required": [
-                        "stepExtra"
-                      ]
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "then": {
-          "properties": {
-            "versione": {
-              "const": 2
-            }
-          }
-        },
+        "properties": {"stile": {"$ref": "#/definitions/mappa"}},
+        "if": {"properties": {"stile": {"anyOf": [
+          {"required": ["font"], "properties": {"font": {"$ref": "#/definitions/fontNuovo"}}},
+          {"required": ["pesoNodo"], "properties": {"pesoNodo": {"const": 100}}},
+          {"required": ["pesoLink"], "properties": {"pesoLink": {"const": 100}}}
+        ]}}},
+        "then": {"properties": {"versione": {"const": 3}}},
         "else": {
-          "properties": {
-            "versione": {
-              "const": 1
-            }
+          "if": {"properties": {"stile": {"anyOf": [
+            {"required": ["pesoNodo"]}, {"required": ["interlineaNodo"]}, {"required": ["allineamentoNodo"]},
+            {"required": ["pesoLink"]}, {"required": ["spessoreLink"]}, {"required": ["testoLink"]}
+          ]}}},
+          "then": {"properties": {"versione": {"const": 2}}},
+          "else": {"properties": {"versione": {"const": 1}}}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"tipo": {"const": "slide"}}},
+      "then": {
+        "properties": {"stile": {"$ref": "#/definitions/slide"}},
+        "if": {"properties": {"stile": {"anyOf": [
+          {"required": ["font"], "properties": {"font": {"$ref": "#/definitions/fontNuovo"}}},
+          {"required": ["stileTitolo"], "properties": {"stileTitolo": {"$ref": "#/definitions/tipografiaNuova"}}},
+          {"required": ["stileTesto"], "properties": {"stileTesto": {"$ref": "#/definitions/tipografiaNuova"}}}
+        ]}}},
+        "then": {"properties": {"versione": {"const": 2}}},
+        "else": {"properties": {"versione": {"const": 1}}}
+      }
+    },
+    {
+      "if": {"properties": {"tipo": {"const": "navbar"}}},
+      "then": {
+        "properties": {"stile": {"$ref": "#/definitions/navbar"}},
+        "if": {"properties": {"stile": {"$ref": "#/definitions/tipografiaNuova"}}},
+        "then": {"properties": {"versione": {"const": 4}}},
+        "else": {
+          "if": {"properties": {"stile": {"required": ["grafica"], "properties": {"grafica": {"required": ["independentColors"]}}}}},
+          "then": {"properties": {"versione": {"const": 3}}},
+          "else": {
+            "if": {"properties": {"stile": {"required": ["grafica"], "properties": {"grafica": {"required": ["stepExtra"]}}}}},
+            "then": {"properties": {"versione": {"const": 2}}},
+            "else": {"properties": {"versione": {"const": 1}}}
           }
         }
       }
     }
   ],
   "definitions": {
+    "fontNuovo": {"enum": ["barlow", "cormorant-garamond"]},
+    "tipografiaNuova": {
+      "anyOf": [
+        {"required": ["fontFamily"], "properties": {"fontFamily": {"$ref": "#/definitions/fontNuovo"}}},
+        {"required": ["fontWeight"], "properties": {"fontWeight": {"const": 100}}}
+      ]
+    },
     "colore": {
       "type": "string",
       "pattern": "^#[0-9a-fA-F]{6}$"

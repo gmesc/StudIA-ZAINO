@@ -487,11 +487,22 @@
   const t=letta.tabella,n=t.rows.length,m=t.rows[0].length,lunga=Math.max(...t.rows.flat().map(c=>c.length));
   if(n>limiti.righe||m>limiti.colonne)throw Error('Una tabella '+limiti.dove+' ha al massimo '+limiti.righe+' righe e '+limiti.colonne+' colonne: questa ne ha '+n+' e '+m+'.');
   if(lunga>limiti.cella)throw Error('Una cella '+limiti.dove+' ha al massimo '+limiti.cella+' caratteri: una di questa tabella ne ha '+lunga+'.');
-  const stile={...t.style},nome=css=>css.split(',')[0].replace(/["']/g,'').trim(),noto=css=>Object.values(caratteri).some(f=>f.css===css)||css===MONO;
-  /* Un font che PRESENTA non ha nel suo catalogo sulla slide non si disegnerebbe: si toglie, e si dice quale. */
-  if(stile.font)stile.font=fontCss(stile.font);
-  if(stile.font&&!noto(stile.font)){avvisi.push('il font «'+nome(stile.font)+'» non è fra quelli di PRESENTA: la tabella prende quello della slide');delete stile.font;}
-  const persi=new Set(),cells=t.cells?.map(r=>r.map(x=>{if(!x?.font)return x;const font=fontCss(x.font);if(noto(font))return font===x.font?x:{...x,font};persi.add(nome(x.font));const y={...x};delete y.font;return Object.keys(y).length?y:null;}));
+  const stile={...t.style},persi=new Set();
+  if(stile.font){
+   if(stile.font===MONO){stile.code=true;delete stile.font;}
+   else {
+    const id=idFont(caratteri,stile.font);
+    if(id)stile.font=caratteri[id].css;
+    else {avvisi.push('il font «'+famiglia(stile.font)+'» non è fra quelli di PRESENTA: la tabella prende quello della slide');delete stile.font;}
+   }
+  }
+  const cells=t.cells?.map(r=>r.map(x=>{
+   if(!x?.font||x.font===MONO)return x;
+   const id=idFont(caratteri,x.font);
+   if(id)return {...x,font:caratteri[id].css};
+   persi.add(famiglia(x.font));
+   const y={...x};delete y.font;return Object.keys(y).length?y:null;
+  }));
   if(persi.size)avvisi.push('il font «'+[...persi].join('», «')+'» di alcune celle non è fra quelli di PRESENTA: quelle celle prendono il font della tabella');
   if(stile.size!==undefined&&stile.size<12){avvisi.push('il corpo di '+stile.size+' px è sotto il minimo di una slide: diventa 12 px');stile.size=12;}
   return {blocco:aBlocco({...t,style:stile,...(cells?{cells}:{})},{type:'table',slot:'body',table:t.rows},caratteri),avvisi};
@@ -503,6 +514,12 @@
  // Le voci di stile che sono della tabella e basta: stanno in `tabella.style`.
  const STILE_TABELLA=['background','headerBackground','headerColor','borderMode','borderStyle','borderWidth','borderColor','borderGap','code','verticalAlign'];
  const PARTI=['widths','heights','aligns','cells','merge'];
+ // I file esistenti possono avere la stessa famiglia con una diversa catena di fallback.
+ const famiglia=css=>css.split(',')[0].trim().replace(/^["']|["']$/g,'');
+ function idFont(caratteri,css){
+  const nome=famiglia(fontCss(css)).toLowerCase();
+  return Object.keys(caratteri).find(id=>famiglia(caratteri[id].css).toLowerCase()===nome);
+ }
  const cssDi=(caratteri,id)=>{if(!Object.hasOwn(caratteri,id))throw Error('Carattere non disponibile.');return caratteri[id].css;};
  /* La tabella di un blocco SENZA le voci di testo: è ciò che la slide disegna (il testo lo veste il
     blocco) e ciò che il modello di PRESENTA convalida. `tabella` non ripete le celle: stanno in `table`.
@@ -537,7 +554,7 @@
   for(const [da,a] of VOCI_PRESENTA){
    if(uguale(prima[a],ora[a]))continue;
    if(ora[a]===undefined||ora[a]===false&&b.style?.[da]===undefined)delete stile[da];
-   else if(da==='fontFamily'){const id=Object.keys(caratteri).find(k=>caratteri[k].css===ora.font);if(!id)throw Error('Carattere non disponibile.');stile.fontFamily=id;}
+   else if(da==='fontFamily'){const id=idFont(caratteri,ora.font);if(!id)throw Error('Carattere non disponibile.');stile.fontFamily=id;}
    else stile[da]=ora[a];
   }
   const testo=VOCI_PRESENTA.map(v=>v[1]),v=valida({...t,version:2,style:Object.fromEntries(Object.entries(ora).filter(([k])=>!testo.includes(k)))}),ricca={};
@@ -551,5 +568,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {fontCss,altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,applicaStile,perSlide};
+ return {fontCss,idFont,altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,applicaStile,perSlide};
 }));
