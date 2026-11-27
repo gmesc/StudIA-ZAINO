@@ -37,6 +37,9 @@
     celle»): la famiglia in CSS, come `style.font` della tabella. Una ZAINO di prima lo rifiuta col suo nome
     («Campo «font» di una cella sconosciuto: serve una ZAINO più recente»), come ogni campo che non conosce. */
  const FONT=/^[\w ,"'-]{1,150}$/;
+ const FONT_BASE='"Atkinson Hyperlegible",sans-serif';
+ // Si sostituisce la famiglia in resa, senza riscrivere i blocchi già salvati.
+ const fontCss=font=>/^\s*["']?(?:arial|helvetica(?: neue)?)["']?\s*(?:,|$)/i.test(font||'')?FONT_BASE:font;
  const sconosciuto=(dove,k)=>Error('Campo «'+k+'» '+dove+' sconosciuto: serve una ZAINO più recente.');
  function valida(t){
   if(t&&typeof t==='object'){const k=Object.keys(t).find(k=>!CAMPI.includes(k));if(k)throw sconosciuto('della tabella',k);}
@@ -175,7 +178,7 @@
  }
  // «Codice» per tutta la tabella: la stessa spaziatura fissa del codice negli appunti.
  const MONO='ui-monospace,SFMono-Regular,Menlo,monospace';
- function css(s){return Object.entries({color:s.color,'background-color':s.background,'font-family':s.code?MONO:s.font,'font-size':s.size?s.size+'px':null,'text-align':s.align,'font-weight':s.weight||(s.bold?'700':null),'line-height':s.lineHeight,'font-style':s.italic?'italic':null,'text-decoration':s.underline?'underline':null}).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(';');}
+ function css(s){return Object.entries({color:s.color,'background-color':s.background,'font-family':s.code?MONO:fontCss(s.font),'font-size':s.size?s.size+'px':null,'text-align':s.align,'font-weight':s.weight||(s.bold?'700':null),'line-height':s.lineHeight,'font-style':s.italic?'italic':null,'text-decoration':s.underline?'underline':null}).filter(([,v])=>v).map(([k,v])=>k+':'+v).join(';');}
  function daTema(t,tema,font,headerColor){return valida({...t,style:{...t.style,font,color:tema.colore,background:tema.sfondo,headerBackground:tema.accento,headerColor,borderColor:tema.accento,borderMode:'rows',borderWidth:1}});}
  /* ---- La distanza fra i tratti (`borderGap`, prova a mano del 18 novembre) -------------------
     ⚠️ Un bordo CSS tratteggiato o puntinato non sa la distanza fra i tratti: la decide il browser.
@@ -210,7 +213,7 @@
   t=valida(t);const s=eredita?{...t.style}:{size:17,...t.style};
   if(eredita&&!s.borderColor)s.borderColor='var(--muted)';
   // Il colore di una cella viene DOPO quello dell'intestazione: lo sovrascrive.
-  const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':'')+(x.font?'font-family:'+esc(x.font)+';':''):'';};
+  const cella=(i,j)=>{const x=t.cells?.[i]?.[j];return x?(x.background?'background-color:'+x.background+';':'')+(x.color?'color:'+x.color+';':'')+(x.font?'font-family:'+esc(fontCss(x.font))+';':''):'';};
   // L'altezza minima della riga (versione 2): in mm, come sul foglio A4.
   // Le celle coperte da un'unione non si disegnano; l'ancora prende colspan e rowspan.
   const coperta=(i,j)=>{const m=unioneDi(t,i,j);return !!m&&(m[0]!==i||m[1]!==j);},campata=(i,j)=>{const m=unioneDi(t,i,j);return m?(m[3]>1?' colspan="'+m[3]+'"':'')+(m[2]>1?' rowspan="'+m[2]+'"':''):'';};
@@ -222,7 +225,7 @@
  /* Una tabella di PRESENTA copiata negli appunti: porta con sé anche bordi, colori di cella, larghezze
     e celle unite, se la slide li ha (`delBlocco`); ciò che la slide prendeva dal suo foglio — font,
     corpo, colori del testo e dello sfondo — si scrive, perché negli appunti il foglio è un altro. */
- function daPresenta(b,settings={},sfondo='#ffffff',font='Arial'){
+ function daPresenta(b,settings={},sfondo='#ffffff',font=FONT_BASE){
   const s=b.style||{},scuro=/^#(?:0f|1e)/i.test(sfondo),t=delBlocco(b);
   return valida({...t,version:2,style:{font,size:Math.min(s.fontSize||32,100),color:s.color||(scuro?'#ffffff':'#111111'),borderColor:scuro?'#ffffff':'#555555',background:sfondo,align:s.align||'left',bold:s.bold===true||s.fontWeight>=600,italic:!!s.italic,underline:!!s.underline,...t.style}});
  }
@@ -486,8 +489,9 @@
   if(lunga>limiti.cella)throw Error('Una cella '+limiti.dove+' ha al massimo '+limiti.cella+' caratteri: una di questa tabella ne ha '+lunga+'.');
   const stile={...t.style},nome=css=>css.split(',')[0].replace(/["']/g,'').trim(),noto=css=>Object.values(caratteri).some(f=>f.css===css)||css===MONO;
   /* Un font che PRESENTA non ha nel suo catalogo sulla slide non si disegnerebbe: si toglie, e si dice quale. */
+  if(stile.font)stile.font=fontCss(stile.font);
   if(stile.font&&!noto(stile.font)){avvisi.push('il font «'+nome(stile.font)+'» non è fra quelli di PRESENTA: la tabella prende quello della slide');delete stile.font;}
-  const persi=new Set(),cells=t.cells?.map(r=>r.map(x=>{if(!x?.font||noto(x.font))return x;persi.add(nome(x.font));const y={...x};delete y.font;return Object.keys(y).length?y:null;}));
+  const persi=new Set(),cells=t.cells?.map(r=>r.map(x=>{if(!x?.font)return x;const font=fontCss(x.font);if(noto(font))return font===x.font?x:{...x,font};persi.add(nome(x.font));const y={...x};delete y.font;return Object.keys(y).length?y:null;}));
   if(persi.size)avvisi.push('il font «'+[...persi].join('», «')+'» di alcune celle non è fra quelli di PRESENTA: quelle celle prendono il font della tabella');
   if(stile.size!==undefined&&stile.size<12){avvisi.push('il corpo di '+stile.size+' px è sotto il minimo di una slide: diventa 12 px');stile.size=12;}
   return {blocco:aBlocco({...t,style:stile,...(cells?{cells}:{})},{type:'table',slot:'body',table:t.rows},caratteri),avvisi};
@@ -547,5 +551,5 @@
   if(Object.keys(ricca).length)n.tabella={version:2,...ricca};else delete n.tabella;
   return n;
  }
- return {altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,applicaStile,perSlide};
+ return {fontCss,altezzaMinima,alzaAltezze,valida,scrivi,leggi,html,daPresenta,daTema,bordi,linea,MONO,inserisciRiga,eliminaRiga,inserisciColonna,eliminaColonna,coloraCelle,impostaLarghezza,colonneUguali,allineaColonna,allineaTutta,allineamentoVisto,estendiCella,coloriVisti,coloriATutta,coloreScelto,sfondoCelle,contrasto,altezzaRiga,altezzaRighe,spostaRiga,spostaColonna,posa,unisci,separa,unioneDi,SUPPORTO_PRESENTA,LIMITI_PRESENTA,daBlocco,aBlocco,delBlocco,STILE_TABELLA,MISURA_MM,MISURA_PX,altezzaRifiutata,fontVisto,fontCelle,coloraZona,applicaStile,perSlide};
 }));

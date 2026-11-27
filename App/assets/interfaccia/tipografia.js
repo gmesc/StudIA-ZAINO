@@ -61,7 +61,7 @@
     il campo vuoto. Ogni voce porta il suo peso e il suo font: il menu a bolla li mostra. */
  const nomePeso=v=>nomiPesi[v]||String(v);
  function aggiornaPesi(select,font,peso,ereditato){
-  const voci=ZainoMenu.opzioni(PresentaTesto.pesi(font),peso,nomePeso),famiglia=PresentaModello.CARATTERI[font]?.css;
+  const id=PresentaModello.fontVisibile(font),voci=ZainoMenu.opzioni(PresentaTesto.pesi(id),peso,nomePeso),famiglia=PresentaModello.CARATTERI[id].css;
   select.replaceChildren(...(ereditato||peso==null?[new Option(ereditato||'Misto','')]:[]),...voci.map(v=>{const o=new Option(v.testo,String(v.valore));o.style.fontWeight=v.valore;if(famiglia)o.style.fontFamily=famiglia;o.disabled=!!v.spenta;return o;}));select.value=peso??'';select.title=select.selectedOptions[0]?.textContent||'';aggiornaScelta(select);
  }
  function crea({popup,contesto=()=>()=>true,bottone}){
@@ -73,9 +73,10 @@
   box.append(veste(box.querySelector('select'),'bordi'));return box;
  }
  function sceltaCarattere(nome,valore,fn){
-  const box=E('div',null,'presenta-campo presenta-carattere'),label=E('span',nome),scelto=M.CARATTERI[valore]||M.CARATTERI.zaino;
+  valore=M.fontVisibile(valore);
+  const box=E('div',null,'presenta-campo presenta-carattere'),label=E('span',nome),scelto=M.CARATTERI[valore];
   const bt=b(nome,null,()=>{
-   valore=bt.dataset.valore||valore;const valido=contesto(),lista=E('div',null,'presenta-lista-caratteri');lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome);
+   valore=bt.dataset.valore;const valido=contesto(),lista=E('div',null,'presenta-lista-caratteri');lista.setAttribute('role','menu');lista.setAttribute('aria-label',nome);
    for(const [id,f]of Object.entries(M.CARATTERI)){
     const voce=b(f.nome,null,()=>{aperto?.hidePopover();if(!valido())return;fn(id);});
     voce.classList.add('presenta-font-opzione');voce.setAttribute('role','menuitemradio');voce.setAttribute('aria-checked',String(id===valore));voce.style.fontFamily=f.css;

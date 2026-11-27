@@ -16,10 +16,10 @@
    toglie al primo salvataggio, e l'appunto torna al suo font. Il testo non si tocca mai. */
 (function(root,f){if(typeof module==='object'&&module.exports)module.exports=f(require('../presentazioni/modello'));else root.AppuntiCarattere=f(root.PresentaModello);}(typeof globalThis!=='undefined'?globalThis:this,function(M){
  'use strict';
- const PREDEFINITO='atkinson',GENERICHE=/^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/i;
+ const PREDEFINITO=M.FONT_PREDEFINITO,GENERICHE=/^(serif|sans-serif|monospace|cursive|fantasy|system-ui)$/i;
  const valido=v=>typeof v==='string'&&/^[a-z0-9-]{1,40}$/.test(v);
  // L'id da mostrare: quello scelto, se il catalogo lo conosce; altrimenti il predefinito.
- function id(meta){const v=meta&&meta.font;return valido(v)&&M.CARATTERI[v]?v:PREDEFINITO;}
+ function id(meta){const v=meta&&meta.font;return valido(v)?M.fontVisibile(v):PREDEFINITO;}
  /* Le famiglie del font SENZA la generica in coda (sans-serif, serif…): chi le usa aggiunge il font
     delle emoji e poi la generica. ⚠️ Una generica prima del font delle emoji farebbe cadere le emoji
     su quelle di sistema (regola delle emoji Noto in tutti i progetti). */

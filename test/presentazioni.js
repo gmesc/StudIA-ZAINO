@@ -10,6 +10,17 @@ const F=require('./fixtures/presentazioni');
   let d=await P.crea(v,'scienze','Lezione');assert.equal(d.revision,1);assert.deepEqual(P.leggi(v,'scienze',d.id),d);assert(V.validatePresentazione(d).ok);
   // I formati delle parole non cambiano il resto del testo né la geometria.
   const T=require('../App/assets/presentazioni/testo');
+  const precedente=M.crea(d.zainoId),s0=precedente.stacks[0].slides[0];
+  precedente.settings.fontFamily='zaino';
+  s0.blocks.push({id:'testo-storico',type:'text',slot:'body',markdown:'Sole e pianeti',style:{fontFamily:'arial'},
+   richText:[{text:'Sole',style:{fontFamily:'zaino'}},{text:' e pianeti'}]});
+  precedente.schemaVersion=M.versione(precedente);
+  assert(V.validatePresentazione(precedente).ok,'presentazione con gli id ritirati ancora valida');
+  const copiaPrecedente=M.applica(precedente,{tipo:'titolo',title:'Riaperta'});
+  assert.deepEqual(copiaPrecedente.settings,precedente.settings);
+  assert.deepEqual(copiaPrecedente.stacks,precedente.stacks,'la modifica del titolo conserva gli id dei font');
+  const htmlPrecedente=C.compila(copiaPrecedente).html;
+  assert.equal((htmlPrecedente.match(/font-family:&quot;Atkinson Hyperlegible&quot;,sans-serif/g)||[]).length,3);
   const riga={left:0,right:380,top:0,bottom:136},metriche={fontBoundingBoxDescent:32,actualBoundingBoxAscent:74,actualBoundingBoxDescent:2};
   assert.deepEqual(T.limitiInchiostro(riga,metriche,1),{left:0,right:380,top:30,bottom:106},'la riga Atkinson non coincide con le lettere visibili');
   assert.deepEqual(T.limitiInchiostro({left:0,right:190,top:0,bottom:68},metriche,.5),{left:0,right:190,top:15,bottom:53},'misura alla scala dell’anteprima');

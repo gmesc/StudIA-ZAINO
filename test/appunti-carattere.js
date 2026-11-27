@@ -13,7 +13,11 @@ A.equal(C.PREDEFINITO,'atkinson');A.equal(C.id({}),'atkinson','senza scelta: Atk
 A.equal(C.id({font:'font-di-domani'}),'atkinson','un font sconosciuto si mostra col predefinito…');
 A.equal(L.parse(L.serialize({...meta,font:'font-di-domani'},'x')).meta.font,'font-di-domani','…ma resta nel file com’era');
 A.equal(C.id({font:'a"b'}),'atkinson');
-A.equal(C.famiglie('atkinson'),'"Atkinson Hyperlegible",Arial','famiglie senza la generica in coda (le emoji vengono prima)');
+for(const font of ['zaino','arial']){
+ A.equal(C.id({font}),'atkinson');
+ A.equal(L.parse(L.serialize({...meta,font},'Testo.')).meta.font,font,'la scelta storica resta leggibile');
+}
+A.equal(C.famiglie('atkinson'),'"Atkinson Hyperlegible"','famiglie senza la generica in coda (le emoji vengono prima)');
 A.equal(C.famiglie('georgia'),'Georgia,"Times New Roman"');
 A.deepEqual(C.catalogo().map(c=>c.id),Object.keys(require('../App/assets/presentazioni/modello').CARATTERI),'lo stesso catalogo di tabelle e PRESENTA');
 for(const valore of ['1','1.15','1.4','1.6','2']){

@@ -96,7 +96,7 @@ const testi=r=>r.voci.map(v=>v.testo);
 {
  /* Il catalogo dei pesi si confronta coi disegni dichiarati in caratteri.css: un peso che il file
     del font non contiene il sistema lo «ingrossa», e offrirlo nel menu è dire una cosa non vera.
-    I font di sistema (Helvetica, Arial, Verdana, Georgia, Courier) hanno regolare e nero di loro. */
+    I font di sistema (Verdana, Georgia, Courier) hanno regolare e nero di loro. */
  const css=fs.readFileSync(path.join(__dirname,'../App/assets/presentazioni/caratteri.css'),'utf8'),dichiarati={};
  for(const m of css.matchAll(/@font-face\{([^}]*)\}/g)){
   const fam=/font-family:"([^"]+)"/.exec(m[1])[1],peso=/font-weight:(\d+)(?: (\d+))?/.exec(m[1]),stile=/font-style:(\w+)/.exec(m[1])[1];if(stile!=='normal')continue;
@@ -106,6 +106,12 @@ const testi=r=>r.voci.map(v=>v.testo);
  for(const [id,f] of Object.entries(P.CARATTERI)){
   const fam=/^"([^"]+)"/.exec(f.css)?.[1],attesi=dichiarati[fam]?[...dichiarati[fam]].sort((a,b)=>a-b):[400,700];
   A.deepEqual(T.pesi(id),attesi,'pesi di «'+f.nome+'»: quelli dei suoi disegni');
+ }
+ A.equal(Object.keys(P.CARATTERI)[0],P.FONT_PREDEFINITO);
+ for(const id of ['zaino','arial']){
+  A(!Object.keys(P.CARATTERI).includes(id),'il font ritirato non compare nelle scelte');
+  A.equal(P.fontVisibile(id),P.FONT_PREDEFINITO);
+  A.equal(P.CARATTERI[id].css,P.CARATTERI[P.FONT_PREDEFINITO].css);
  }
  A.deepEqual(T.pesi('patrick-hand'),[400],'Patrick Hand ha un disegno solo');
  A.deepEqual(T.pesi('font-che-non-esiste'),[400,700]);

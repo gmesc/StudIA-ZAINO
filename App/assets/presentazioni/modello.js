@@ -9,7 +9,22 @@
  const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, VERSIONE_TRANSIZIONE_STATI=8, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
- const CARATTERI=Object.freeze({zaino:{nome:'ZAINO',css:'"Helvetica Neue",Helvetica,Arial,sans-serif'},arial:{nome:'Arial',css:'Arial,Helvetica,sans-serif'},verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",Arial,sans-serif'},'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",Arial,sans-serif'},'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",Arial,sans-serif'},testme:{nome:'TestMe Sans',css:'"TestMe Sans",Arial,sans-serif'},'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}});
+ const FONT_PREDEFINITO='atkinson';
+ const CARATTERI={
+  atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",sans-serif'},
+  'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",sans-serif'},
+  verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},
+  georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},
+  'testme-alt':{nome:'TestMe Sans Alternate',css:'"TestMe Sans Alternate",sans-serif'},
+  testme:{nome:'TestMe Sans',css:'"TestMe Sans",sans-serif'},
+  'patrick-hand':{nome:'Patrick Hand · Squig',css:'"Patrick Hand",cursive'},
+  courier:{nome:'Courier',css:'"Courier New",Courier,monospace'}
+ };
+ // I menu enumerano il catalogo. Le chiavi dei file esistenti continuano a essere
+ // valide e si rendono con Atkinson, conservando l'identità salvata del documento.
+ for(const id of ['zaino','arial'])Object.defineProperty(CARATTERI,id,{value:CARATTERI[FONT_PREDEFINITO]});
+ Object.freeze(CARATTERI);
+ const fontVisibile=id=>Object.prototype.propertyIsEnumerable.call(CARATTERI,id)?id:FONT_PREDEFINITO;
  const LIMITE_MEDIA=512*1024*1024,CARTE=Object.freeze({cotone:'Carta cotone',naturale:'Carta naturale',chiara:'Carta chiarissima'});
  const CHIAVI_SFONDO=['background','backgroundMedia','backgroundPattern','backgroundCustom'];
  const sfondoCondiviso=(d,s)=>!!d.backgroundCommon&&!s.backgroundIndependent;
@@ -18,7 +33,7 @@
  function clipValida(c){return !!c&&Object.keys(c).every(k=>['start','end','rate','mode'].includes(k))&&Number.isFinite(c.start)&&c.start>=0&&Number.isFinite(c.end)&&c.end>c.start&&[0.25,0.5,1,1.5,2,4].includes(c.rate)&&['once','loop','bounce'].includes(c.mode);}
  function sfondoValido(s,d){const b=s.backgroundMedia;return (s.background===undefined||/^#[a-fA-F0-9]{6}$/.test(s.background))&&(s.backgroundPattern===undefined||Object.hasOwn(CARTE,s.backgroundPattern))&&(s.backgroundCustom===undefined||F.valido(s.backgroundCustom)&&s.backgroundCustom.modo==='immagine')&&[b,s.backgroundPattern,s.backgroundCustom].filter(Boolean).length<=1&&(b===undefined||!!b&&!Array.isArray(b)&&Object.keys(b).every(k=>['assetId','fit','loop','muted','clip'].includes(k))&&(b.clip===undefined||d.assets?.[b.assetId]?.kind==='video'&&clipValida(b.clip))&&ID.test(b.assetId||'')&&['cover','contain'].includes(b.fit)&&['image','video'].includes(d.assets?.[b.assetId]?.kind)&&['loop','muted'].every(k=>b[k]===undefined||typeof b[k]==='boolean'));}
  const MODELLI=Object.freeze({vuota:'Vuota',titolo:'Solo titolo',testo:'Titolo e testo',colonne:'Due colonne',domanda:'Domanda'});
- const STILI=Object.freeze({essenziale:{nome:'Essenziale',sfondo:'#ffffff',colore:'#000000',font:'zaino',accento:'#0f766e'},leggibile:{nome:'Leggibile',sfondo:'#fffbeb',colore:'#1e293b',font:'atkinson',accento:'#0f766e'},lavagna:{nome:'Lavagna',sfondo:'#0f172a',colore:'#ffffff',font:'testme',accento:'#5eead4'}});
+ const STILI=Object.freeze({essenziale:{nome:'Essenziale',sfondo:'#ffffff',colore:'#000000',font:FONT_PREDEFINITO,accento:'#0f766e'},leggibile:{nome:'Leggibile',sfondo:'#fffbeb',colore:'#1e293b',font:'atkinson',accento:'#0f766e'},lavagna:{nome:'Lavagna',sfondo:'#0f172a',colore:'#ffffff',font:'testme',accento:'#5eead4'}});
  const TIPI=['title','text','list','math','image','audio','video','shape','table','navbar','page-number','drawing'];
  const ID=/^[A-Za-z0-9_-]{1,100}$/;
  const copia=x=>JSON.parse(JSON.stringify(x));
@@ -534,5 +549,5 @@
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,coloreSfondo,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,separaColoriNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {FONT_PREDEFINITO,fontVisibile,versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,coloreSfondo,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,separaColoriNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });

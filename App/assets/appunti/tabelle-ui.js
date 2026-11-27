@@ -14,9 +14,8 @@
   else{const lines=originale.split('\n'),riga=cm.getCursor().line;for(let i=0;i<lines.length;i++){let t;try{t=T.leggi(lines,i);}catch(e){}if(t){if(i<=riga&&riga<=t.fine){tab=t.tabella;da=i;a=t.fine;break;}i=t.fine;}}}
   tab=tab||{version:1,rows:[['Colonna 1','Colonna 2'],['',''],['','']],header:true,style:{}};
   const nuovo=da===null,from=nuovo?cm.getCursor('from'):{line:da,ch:0},to=nuovo?cm.getCursor('to'):{line:a,ch:cm.getLine(a).length};
-  /* Una tabella senza un font suo usa quello dell'appunto (prova a mano del 18 novembre: prima il
-     dialogo mostrava «ZAINO», Helvetica, mentre l'anteprima ereditava il font del documento). */
-  return editor({tabella:tab,nome:'Modifica tabella negli appunti',fontBase:()=>typeof AppuntiCarattere!=='undefined'?AppuntiCarattere.id(s.cur):'zaino',valido:()=>s.cur?.file===file,
+  // Una tabella senza un font suo usa quello dell'appunto, anche nel dialogo.
+  return editor({tabella:tab,nome:'Modifica tabella negli appunti',fontBase:()=>typeof AppuntiCarattere!=='undefined'?AppuntiCarattere.id(s.cur):PresentaModello.FONT_PREDEFINITO,valido:()=>s.cur?.file===file,
    applica:t=>{if(s.versione!==versione||s.cur?.file!==file||cm.getValue()!==originale)throw Error('L’appunto è cambiato. Chiudi e riapri la tabella.');
     cm.replaceRange((nuovo?'\n\n':'')+T.scrivi(t)+(nuovo?'\n\n':''),from,to,'+tabella');noteAnteprimaRidisegna(s);}});
  }
@@ -27,7 +26,7 @@
     che non fa niente; l'elenco di PRESENTA sta in AppuntiTabelle.SUPPORTO_PRESENTA, misurato).
     Stile e layout sono gli stessi nelle due modalità, perché il codice è lo stesso. */
  function editor(o){
-  o={supporta:{},limiti:{},fontBase:()=>'zaino',valido:()=>true,dimensione:{base:17,min:8,max:100},altezza:T.MISURA_MM,nome:'Modifica tabella',...o};
+  o={supporta:{},limiti:{},fontBase:()=>M.FONT_PREDEFINITO,valido:()=>true,dimensione:{base:17,min:8,max:100},altezza:T.MISURA_MM,nome:'Modifica tabella',...o};
   /* `o.altezza` è la MISURA con cui si mostra l'altezza delle righe (AppuntiTabelle.MISURA_MM o MISURA_PX):
      il valore conservato resta in mm, cambia l'unità che si legge e si scrive. */
   // `iniziale`: la tabella com'era all'apertura, per sapere se uscendo verso TUNING si perde qualcosa.
@@ -68,7 +67,7 @@
   function aggiornaCelle(){const st=tab.style;
    for(const area of griglia.querySelectorAll('textarea')){const i=+area.dataset.riga,j=+area.dataset.colonna,box=area.parentElement,x=tab.cells?.[i]?.[j]||{},testa=!i&&tab.header;
     const fondo=x.background||(testa?st.headerBackground||st.background:st.background)||o.fondo||'var(--bg)',colore=x.color||(testa?st.headerColor||st.color:st.color)||o.colore||'var(--ink)';
-    Object.assign(area.style,{fontFamily:x.font||(st.code?T.MONO:st.font||fontNota()),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
+    Object.assign(area.style,{fontFamily:T.fontCss(x.font)||(st.code?T.MONO:T.fontCss(st.font)||fontNota()),fontSize:(st.size||o.dimensione.base)+'px',fontWeight:st.weight||(st.bold?700:400),fontStyle:st.italic?'italic':'normal',textDecoration:st.underline?'underline':'none',lineHeight:st.lineHeight||1.4,paddingBlock:tab.heights?.[i]?'1mm':'',color:colore,background:fondo,textAlign:x.align||tab.aligns?.[j]||st.align||'left'});
     box.style.background=fondo;box.style.justifyContent=VALIGN[x.verticalAlign||st.verticalAlign||'top'];
     const scrive=SC.scrive({scelta,modifica},i,j);area.readOnly=!scrive;
     /* Il contorno della scelta è UNO attorno alle celle scelte (AppuntiTabelleScelta.lati, 18 novembre 2026): ogni cella
@@ -188,7 +187,7 @@
      riga, una colonna, tutta la tabella (AppuntiTabelle.fontCelle) — e così gli allineamenti; peso,
      dimensione, G/C/S, codice e interlinea restano di tutta la tabella. «Applica a» chiude la riga. */
   function testo(){const blocco=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),celle=SC.tutta(scelta)?null:posizioni();
-   const idDi=css=>Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===css||M.CARATTERI[k].nome===css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
+   const idDi=css=>Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===T.fontCss(css)||M.CARATTERI[k].nome===css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
    const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});
    box.append(font,typo.sceltaPeso('Peso',fontTabella,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:o.dimensione.base,min:o.dimensione.min,max:o.dimensione.max,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');

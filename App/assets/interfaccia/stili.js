@@ -18,7 +18,7 @@
   const sfondo=M.sfondoSlide(d,s).background||(d.settings.theme==='zaino-dark'?'#0f1115':'#fbfbfa');
   const base=s.temaTesto||{};
   const dimensione=n=>Math.max(12,Math.min(120,n));
-  return {font:b.fontFamily||t.fontFamily||base.font||d.settings.fontFamily||'zaino',sfondo,colore:b.color||base.colore||M.contrasto(sfondo),accento:t.color||base.accento||M.contrasto(sfondo),titolo:dimensione(t.fontSize||base.titolo||54),testo:dimensione(b.fontSize||base.testo||32),...(M.sfondoSlide(d,s).backgroundCustom?{sfondoPersonale:M.copia(M.sfondoSlide(d,s).backgroundCustom)}:{})};
+  return {font:b.fontFamily||t.fontFamily||base.font||d.settings.fontFamily||M.FONT_PREDEFINITO,sfondo,colore:b.color||base.colore||M.contrasto(sfondo),accento:t.color||base.accento||M.contrasto(sfondo),titolo:dimensione(t.fontSize||base.titolo||54),testo:dimensione(b.fontSize||base.testo||32),...(M.sfondoSlide(d,s).backgroundCustom?{sfondoPersonale:M.copia(M.sfondoSlide(d,s).backgroundCustom)}:{})};
  }
  function slideCompleta(d,s){const t=s.blocks.find(b=>b.type==='title'),b=s.blocks.find(b=>['text','list'].includes(b.type)),f=M.sfondoSlide(d,s);return {...slide(d,s),...(t?{stileTitolo:M.copia(t.style||{})}:{}),...(b?{stileTesto:M.copia(b.style||{})}:{}),...(f.backgroundPattern?{carta:f.backgroundPattern}:{}),...(f.backgroundCustom?{sfondoPersonale:M.copia(f.backgroundCustom)}:{}),...(s.temaTesto?.guide?{guide:M.copia(s.temaTesto.guide)}:{})};}
  function navbar(b){

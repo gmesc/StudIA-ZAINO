@@ -1,5 +1,5 @@
 /* Soltanto il contenuto delle slide. La futura toolbar usa tbar/tbtn di ZAINO. */
-:root{--bg:#fbfbfa;--ink:#16181d;--muted:#5b6069;--font-text:"Helvetica Neue",Helvetica,Arial}
+:root{--bg:#fbfbfa;--ink:#16181d;--muted:#5b6069;--font-text:"Atkinson Hyperlegible"}
 :root[data-tema="zaino-dark"]{--bg:#0f1115;--ink:#eceef2;--muted:#a2a8b2}
 body{background:var(--bg);color:var(--ink)}
 .reveal{font-family:var(--font-text),sans-serif;font-size:32px;color:var(--ink)}

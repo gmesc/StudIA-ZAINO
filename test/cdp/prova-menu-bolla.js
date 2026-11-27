@@ -81,9 +81,9 @@ async function chiusa(){await wait(`!document.querySelector(${q(D+' .menu-bolla'
   await c.clicca(BOLLA+' [data-valore="800"]');await chiusa();
   A.equal(await c.val(`document.querySelector(${q(sel('Peso'))}).value`),'800');A.equal(await fuoco(),'SELECT:Peso','la scheda è stata ridisegnata: il fuoco va al campo Peso nuovo');
   // Il font nuovo non ha quel peso: lo si dice, e la tabella resta in grassetto.
-  await font('Arial');
-  A.match(await c.val(`document.querySelector(${q(D+' output')}).textContent`),/«Arial» non ha il peso ExtraBold: il testo passa a Bold\./,'un peso perso col cambio di font si dichiara');
-  await apri('Peso');A.deepEqual(await voci(),['Regular','Bold ✓'],'Arial: regolare e nero');await tasto('Escape');await chiusa();
+  await font('Atkinson Hyperlegible');
+  A.match(await c.val(`document.querySelector(${q(D+' output')}).textContent`),/«Atkinson Hyperlegible» non ha il peso ExtraBold: il testo passa a Bold\./,'un peso perso col cambio di font si dichiara');
+  await apri('Peso');A.deepEqual(await voci(),['Regular','Bold ✓'],'Atkinson Hyperlegible: Regular e Bold');await tasto('Escape');await chiusa();
   // Patrick Hand ha un disegno solo: il nero in uso resta in elenco, spento e marcato, e non si sceglie.
   await font('Patrick Hand · Squig');await apri('Peso');
   A.deepEqual(await voci(),['Regular','Bold · non disponibile ✓ (spenta)'],'Patrick Hand: solo Regular; il Bold in uso si vede, spento');

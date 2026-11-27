@@ -156,7 +156,7 @@
     var righe = [];
     var sx = o.marchio == null ? 'StudIA' : o.marchio;
     if (o.sotto) sx += ' · ' + o.sotto;
-    var stile = 'font-family:' + (o.font || "'Helvetica Neue', Arial, sans-serif") +
+    var stile = 'font-family:' + (o.font || '"Atkinson Hyperlegible", sans-serif') +
       '; font-size:' + (f.pt * SCALA.pie).toFixed(1) + 'pt; color:' + COL.pie + ';';
     if (sx) {
       righe.push('  @bottom-left { content:"' + escCss(sx) + '"; ' + stile + ' }');
@@ -180,7 +180,7 @@
   function regole(o) {
     o = o || {};
     var f = formato(o.tipo);
-    var font = o.font || "'Helvetica Neue', Arial, sans-serif";
+    var font = o.font || '"Atkinson Hyperlegible", sans-serif';
     var S = '#stampaFoglio';
     var css = [
       '@media print {',

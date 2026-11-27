@@ -86,7 +86,7 @@
   for(const b of preset){b.disabled=!attiva;b.setAttribute('aria-pressed',String(v.preset===b.dataset.preset));}
   for(const [k,c] of Object.entries(campi)){
    c.disabled=!attiva||(k==='carta'&&v.sfondo.startsWith('carta-'))||(['segno','passo'].includes(k)&&!['punti','linee'].includes(v.sfondo));
-   const valore=k==='spessoreLink'?(v.spessoreLink??v.spessore):v[k]===''?(fallback[k]||''):v[k];
+   const valore=k==='font'?PresentaModello.fontVisibile(v.font):k==='spessoreLink'?(v.spessoreLink??v.spessore):v[k]===''?(fallback[k]||''):v[k];
    if(k==='pesoNodo'||k==='pesoLink'){
     ZainoTipografia.aggiornaPesi(c,v.font,v[k],'Dallo stile');
    }else if(k==='testoLink'&&!valore){

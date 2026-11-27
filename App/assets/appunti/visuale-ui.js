@@ -224,7 +224,7 @@
     const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, fragili: 0, timer: null, cursoreEsterno: true };
     c.sp = AppuntiSpecchio.crea(cm.getValue(), dip());
     c.ad = ZainoVisuale.crea(el, {
-      doc: c.sp.stato.doc, segnaposto: 'Scrivi qui il tuo appunto…',
+      doc: c.sp.stato.doc, fontTabella: AppuntiTabelle.fontCss, segnaposto: 'Scrivi qui il tuo appunto…',
       alCambio: () => specchia(c),
       alSelezione: () => {
         if (!c.applicando && mostrata(c)) {

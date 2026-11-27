@@ -226,7 +226,7 @@
     --err:#ef4444; --err-ink:#b91c1c;
   }
   :root{
-    --font-text:"Atkinson Hyperlegible",Arial;
+    --font-text:"Atkinson Hyperlegible";
     --font-ui:var(--font-text);
     --emoji-font:'OpenMoji','Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji';
     --maxw:68ch; --fs:17px; --lh:1.65; --ls:0em; --ws:0em; --speed:.16s; --topbar-h:56px;
@@ -484,7 +484,7 @@
   .tbtn:disabled, .mtoolbar .mbtn:disabled,
   .tbtn[aria-disabled="true"], .mtoolbar .mbtn[aria-disabled="true"]{ opacity:.45; cursor:not-allowed; }
   /* Le frecce usano un glifo testuale: il fallback OpenMoji le rendeva minuscole. */
-  .tb-cronologia{ font-family:Arial,sans-serif; font-size:calc(var(--tb-fs) * 1.5); line-height:1; letter-spacing:0; }
+  .tb-cronologia{ font-family:var(--font-ui),sans-serif; font-size:calc(var(--tb-fs) * 1.5); line-height:1; letter-spacing:0; }
   /* La barretta che separa due gruppi di comandi. Una sola classe per tutte le
      barre: `.msep` resta come alias di quella della mappa, che la usava già. */
   .tbsep, .mtoolbar .msep{ width:1px; height:16px; flex:0 0 auto;
@@ -9738,7 +9738,7 @@ function stampaPrepara(opt){
   var tipo=opt.tipo || (opt.classe==='foglio-mappa' ? 'mappa' : 'testo');
   var regole=$('#stampaRegole');
   if(regole && typeof StampaFoglio!=='undefined'){
-    var font=(getComputedStyle(document.body).getPropertyValue('--font-documento'))||"'Helvetica Neue', Arial, sans-serif";
+    var font=(getComputedStyle(document.body).getPropertyValue('--font-documento'))||'"Atkinson Hyperlegible", sans-serif';
     regole.textContent=StampaFoglio.regole({
       tipo:tipo, font:font,
       /* L'appunto si riconosce dal suo nome su ogni pagina, anche quando
@@ -9828,7 +9828,7 @@ async function documentoAppuntoDocx(s){
     // Il font dell'appunto (appunti/carattere.js), non quello generale dei documenti: il contenitore
     // sta fuori dal riquadro, e senza la variabile le tabelle senza font suo prenderebbero l'altro.
     var famiglie=AppuntiCarattere.famiglie(AppuntiCarattere.id(s.cur));contenitore.style.setProperty('--font-documento',famiglie);
-    var font=famiglie.split(',')[0].replace(/["']/g,'')||'Arial';
+    var font=famiglie.split(',')[0].replace(/["']/g,'')||'Atkinson Hyperlegible';
     var dati=await AppuntiExportDOM.leggi(contenitore,{riferimento:noteExportRiferimento,vettore:function(id){const r=window.vault.disegni.leggi(s.courseId,id);if(r.error)throw Error(r.error);return r.vettore||null;}});
     return AppuntiDocumento.valida(Object.assign(dati,{titolo:f.titolo,nome:stampaNomeFile(f.titolo),font:font,interlinea:AppuntiCarattere.interlinea(s.cur)}));
   }finally{contenitore.remove();}

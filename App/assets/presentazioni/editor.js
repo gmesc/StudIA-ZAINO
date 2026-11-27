@@ -343,7 +343,7 @@
  function formatoParole(patch){if(!scrittura)return false;frame.contentWindow.postMessage({presenta:canale,tipo:'formatoTesto',sessione:scrittura.sessione,patch},'*');return true;}
  function aggiornaFormatiParole(formati){
   if(!scrittura)return;scrittura.formati=formati;for(const scope of [bubble,campi,inputAperto?.popup]){if(!scope)continue;const font=scope.querySelector('[aria-label="Carattere delle parole"],[aria-label="Carattere"]'),size=scope.querySelector('[aria-label="Dimensione delle parole"],[aria-label="Dimensione testo"]');
-   if(font){font.dataset.valore=formati.fontFamily||'';font.title=M.CARATTERI[formati.fontFamily]?.nome||'Misto';font.setAttribute('aria-description',font.title);font.querySelector('.presenta-carattere-nome').textContent=font.title;font.style.fontFamily=M.CARATTERI[formati.fontFamily]?.css||'';}
+   if(font){const id=formati.fontFamily&&M.fontVisibile(formati.fontFamily);font.dataset.valore=id||'';font.title=M.CARATTERI[id]?.nome||'Misto';font.setAttribute('aria-description',font.title);font.querySelector('.presenta-carattere-nome').textContent=font.title;font.style.fontFamily=M.CARATTERI[id]?.css||'';}
    const peso=scope.querySelector('[aria-label="Peso delle parole"],[aria-label="Peso del carattere"]');if(peso)aggiornaPesi(peso,formati.fontFamily,formati.fontWeight);
    const colore=scope.querySelector('[aria-label="Colore delle parole"],[aria-label="Nuovo colore del testo"]');
    if(colore){
@@ -372,8 +372,8 @@
  }
  function barraScrittura(){
   const bar=E('div',null,'tbar presenta-tipografia presenta-font-bubble'),block=posizione().slide.blocks.find(b=>b.id===scrittura.blockId);
-  bar.append(sceltaCarattere('Carattere delle parole',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',v=>formatoParole({fontFamily:v})),campo('Dimensione delle parole',block.style?.fontSize||(block.type==='title'?54:32),v=>formatoParole({fontSize:Number(v)}),{tipo:'number',min:12,max:160,unita:'px'}));
-  bar.insertBefore(sceltaPeso('Peso delle parole',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>formatoParole({fontWeight:v})),bar.children[1]);
+  bar.append(sceltaCarattere('Carattere delle parole',block.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,v=>formatoParole({fontFamily:v})),campo('Dimensione delle parole',block.style?.fontSize||(block.type==='title'?54:32),v=>formatoParole({fontSize:Number(v)}),{tipo:'number',min:12,max:160,unita:'px'}));
+  bar.insertBefore(sceltaPeso('Peso delle parole',block.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>formatoParole({fontWeight:v})),bar.children[1]);
   const formati=E('div',null,'tbar presenta-formati');bar.append(formati);
   for(const [k,nome,lettera]of [['bold','Grassetto sulle parole','G'],['italic','Corsivo sulle parole','C'],['underline','Sottolineato sulle parole','S']]){const bt=b(nome,null,()=>formatoParole({[k]:'toggle'}));bt.textContent=lettera;bt.dataset.formato=k;formati.append(bt);}
   bar.append(interlineaBlocco(block));
@@ -410,7 +410,7 @@
   if(blocco.type==='navbar'){if(o.rect)navbarBersaglio=o;navbarParte=o.parte||'forma';if(o.stato)statoColoriNavbar=o.stato;apriNavbarBubble();return;}
   if(['title','text','list'].includes(blocco.type)){
    const tipografia=E('div',null,'tbar presenta-tipografia presenta-font-bubble'),patch=(k,v)=>{const corrente=posizione().slide.blocks.find(b=>b.id===o.blockId);cambiaBlocco(o.blockId,{style:PresentaTesto.aggiornaStile(corrente.style,{[k]:v})});campiSlide();nascondiBubble();};
-   tipografia.append(sceltaCarattere('Carattere dell’oggetto',blocco.style?.fontFamily||D.documento.settings.fontFamily||'zaino',v=>patch('fontFamily',v)),campo('Dimensione dell’oggetto',blocco.style?.fontSize||(blocco.type==='title'?54:32),v=>patch('fontSize',Number(v)),{tipo:'number',min:12,max:160,unita:'px'}));tipografia.insertBefore(sceltaPeso('Peso dell’oggetto',blocco.style?.fontFamily||D.documento.settings.fontFamily||'zaino',PresentaTesto.peso(blocco.style,blocco.type==='title'?700:400),v=>patch('fontWeight',v)),tipografia.children[1]);tipografia.append(interlineaBlocco(blocco));bar.append(tipografia);
+   tipografia.append(sceltaCarattere('Carattere dell’oggetto',blocco.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,v=>patch('fontFamily',v)),campo('Dimensione dell’oggetto',blocco.style?.fontSize||(blocco.type==='title'?54:32),v=>patch('fontSize',Number(v)),{tipo:'number',min:12,max:160,unita:'px'}));tipografia.insertBefore(sceltaPeso('Peso dell’oggetto',blocco.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,PresentaTesto.peso(blocco.style,blocco.type==='title'?700:400),v=>patch('fontWeight',v)),tipografia.children[1]);tipografia.append(interlineaBlocco(blocco));bar.append(tipografia);
   }
   if(PresentaFonti.rimando(blocco))voce('Apri fonte','external-link',()=>apriFonte(blocco));
   if(blocco.type==='drawing')voce(blocco.drawing?.drawably?'Modifica componente Drawably':blocco.drawing?.squig?'Modifica componente Squig':'Modifica disegno','pencil',()=>disegnoVettoriale(blocco));
@@ -600,7 +600,7 @@
   if(block.type==='drawing'){box.append(comandoPosizione(block),pannelloAspetto(block),animazioniOggetto(block));destinazione.append(box);return;}
   const stile=(k,v)=>{if(scrittura&&PresentaTesto.CHIAVI.includes(k)){formatoParole({[k]:v});return;}const corrente=posizione().slide.blocks.find(b=>b.id===block.id);patch({style:PresentaTesto.aggiornaStile(corrente.style,{[k]:v})});};
   const visibili=E('div',null,'presenta-proprieta tbar-ctl presenta-tipografia');
-  visibili.append(sceltaCarattere('Carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',v=>{stile('fontFamily',v);campiSlide();}),campo('Dimensione testo',block.style?.fontSize||(block.type==='title'?54:32),v=>stile('fontSize',Number(v)),{tipo:'number',min:12,max:160,unita:'px'}),sceltaAllineamento('Allineamento del testo',block.style?.align||'left',false,v=>stile('align',v)),sceltaAllineamento('Posizione nel riquadro',block.style?.verticalAlign||'center',true,v=>stile('verticalAlign',v)));visibili.insertBefore(sceltaPeso('Peso del carattere',block.style?.fontFamily||D.documento.settings.fontFamily||'zaino',PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>{stile('fontWeight',v);if(!scrittura)campiSlide();}),visibili.children[1]);visibili.children[0].firstElementChild.textContent='Font';visibili.children[1].firstElementChild.textContent='Peso';visibili.children[2].firstElementChild.textContent='Dimensione';visibili.children[2].classList.add('presenta-dimensione');if(navbarTuning){
+  visibili.append(sceltaCarattere('Carattere',block.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,v=>{stile('fontFamily',v);campiSlide();}),campo('Dimensione testo',block.style?.fontSize||(block.type==='title'?54:32),v=>stile('fontSize',Number(v)),{tipo:'number',min:12,max:160,unita:'px'}),sceltaAllineamento('Allineamento del testo',block.style?.align||'left',false,v=>stile('align',v)),sceltaAllineamento('Posizione nel riquadro',block.style?.verticalAlign||'center',true,v=>stile('verticalAlign',v)));visibili.insertBefore(sceltaPeso('Peso del carattere',block.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,PresentaTesto.peso(block.style,block.type==='title'?700:400),v=>{stile('fontWeight',v);if(!scrittura)campiSlide();}),visibili.children[1]);visibili.children[0].firstElementChild.textContent='Font';visibili.children[1].firstElementChild.textContent='Peso';visibili.children[2].firstElementChild.textContent='Dimensione';visibili.children[2].classList.add('presenta-dimensione');if(navbarTuning){
    box.append(sezioneNavbar('Testo','testo',visibili));
   }else box.append(visibili);
   const formati=E('div',null,'tbar presenta-bar presenta-formati');formati.setAttribute('role','group');formati.setAttribute('aria-label',block.type==='image'?'Formato della didascalia':scrittura?'Formato delle parole selezionate':'Formato dell’intero oggetto');
@@ -744,12 +744,12 @@
     const nonVettoriali=scene.some(e=>!['rectangle','diamond','ellipse','arrow','line','freedraw','text'].includes(e.type)||e.link);if(nonVettoriali)throw Error('Usa forme, frecce, testo o disegno libero senza collegamenti.');
     const svg=await LimEditor.exportToSvg({elements:scene,appState:{...disegno.api.getAppState(),exportBackground:false,exportWithDarkMode:false},files:{},exportPadding:8,exportEmbedScene:false,skipInliningFonts:true});
     // ponytail: font di sistema nel disegno; i font della slide restano nei normali oggetti di testo.
-    function leggi(e){if(!M.vettori.TAG.includes(e.localName))return [];const attrs={};for(const a of e.attributes){const v=a.name==='font-family'?'Arial, Helvetica, sans-serif':a.value;if(M.vettori.attributo(a.name,v))attrs[a.name]=v;}for(const k of e.style||[]){const v=e.style.getPropertyValue(k);if(M.vettori.attributo(k,v))attrs[k]=v;}const text=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('');return [{tag:e.localName,attrs,...(text?{text}:{}),children:[...e.children].flatMap(leggi)}];}
+    function leggi(e){if(!M.vettori.TAG.includes(e.localName))return [];const attrs={};for(const a of e.attributes){const v=a.name==='font-family'?M.CARATTERI[M.FONT_PREDEFINITO].css:a.value;if(M.vettori.attributo(a.name,v))attrs[a.name]=v;}for(const k of e.style||[]){const v=e.style.getPropertyValue(k);if(M.vettori.attributo(k,v))attrs[k]=v;}const text=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('');return [{tag:e.localName,attrs,...(text?{text}:{}),children:[...e.children].flatMap(leggi)}];}
     const drawing={viewBox:svg.getAttribute('viewBox'),nodes:[...svg.children].flatMap(leggi),scene};if(!M.vettori.valida(drawing))throw Error('Il disegno supera i limiti supportati. Riduci il numero di elementi.');
     if(!dialog.open)return;if(D.documento?.id!==documento||slideId!==sid)throw Error('La presentazione è cambiata.');
     if(block)cambiaBlocco(block.id,{drawing});else{const d=op({tipo:'inserisciBlocco',block:{type:'drawing',slot:'body',drawing,style:{box:{x:15,y:25,width:70,height:60}}}},{struttura:true});scegliBlocco(M.trova(d,slideId).slide.blocks.at(-1).id);}dialog.close();campiSlide();
    }catch(e){errore.textContent=e.message;}finally{busy=false;salva.disabled=false;}
-  });salva.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:annulla,conferma:salva});dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Arial.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
+  });salva.disabled=true;ZainoFinestra.barra({dentro:bar,titolo:'Disegno',chiudi:annulla,conferma:salva});dialog.append(bar,E('p','Forme e tratti restano vettoriali. Il testo del disegno viene reso in Atkinson Hyperlegible.','presenta-aiuto-comuni'),tela,errore);document.body.append(dialog);dialog.showModal();ZainoFinestra.fuoco(dialog);
   dialog.addEventListener('close',()=>{disegno?.smonta();dialog.remove();},{once:true});
   disegno=LavagnaUI.montaEditor(tela,bar,{data:{elements:block?.drawing.scene||[],appState:{viewBackgroundColor:'#fbfbfa',currentItemFontFamily:2,exportBackground:false},scrollToContent:true},ready:()=>{salva.disabled=false;},onChange:()=>{},link:()=>{}});
  }
@@ -833,7 +833,7 @@
   if(typeof AppuntiTabelleUI==='undefined')throw Error('Le tabelle si modificano dall’editor di PRESENTA nell’app.');
   const T=AppuntiTabelle,documentoId=D.documento.id,sid=posizione().slide.id,blocco=posizione().slide.blocks.find(b=>b.id===id),fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff';
   AppuntiTabelleUI.editor({tabella:T.daBlocco(blocco,M.CARATTERI),nome:'Modifica tabella nella slide',classe:'presenta-tabella-dialog',supporta:T.SUPPORTO_PRESENTA,limiti:T.LIMITI_PRESENTA,
-   fontBase:()=>blocco.style?.fontFamily||D.documento.settings.fontFamily||'zaino',dimensione:{base:32,min:12,max:160,unita:'px'},altezza:T.MISURA_PX,fondo,colore:M.contrasto(fondo),
+   fontBase:()=>blocco.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO,dimensione:{base:32,min:12,max:160,unita:'px'},altezza:T.MISURA_PX,fondo,colore:M.contrasto(fondo),
    valido:()=>D.documento?.id===documentoId&&posizione()?.slide.id===sid,
    applica:t=>{if(D.documento?.id!==documentoId||posizione()?.slide.id!==sid||!posizione().slide.blocks.some(b=>b.id===id))throw Error('La slide è cambiata. Riapri la tabella.');op({tipo:'blocco',blockId:id,block:T.aBlocco(t,blocco,M.CARATTERI)});campiSlide();}});
  }
@@ -928,7 +928,7 @@
    appuntiOggetto=M.copiaOggetto(D.documento,posizione().slide.id,bloccoId);
    const block=posizione().slide.blocks.find(b=>b.id===bloccoId);
    if(block?.type==='table'){
-    const fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff',font=M.CARATTERI[block.style?.fontFamily||D.documento.settings.fontFamily||'zaino'].css;
+    const fondo=M.sfondoSlide(D.documento,posizione().slide).background||'#ffffff',font=M.CARATTERI[block.style?.fontFamily||D.documento.settings.fontFamily||M.FONT_PREDEFINITO].css;
     const t=AppuntiTabelle.daPresenta({...block,style:{...block.style,color:block.style?.color||M.contrasto(fondo)}},D.documento.settings,fondo,font);
     tabellaCopiata=AppuntiTabelle.scrivi(t);navigator.clipboard.writeText(tabellaCopiata).then(()=>window.toast?.('Tabella copiata: incollala anche negli APPUNTI.',true)).catch(e=>window.toast?.('Tabella non copiata negli appunti di sistema: '+e.message,false));
    }else window.toast?.('Oggetto copiato. Puoi incollarlo in un’altra slide.',true);return;

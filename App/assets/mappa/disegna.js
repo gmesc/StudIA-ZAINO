@@ -54,7 +54,7 @@
     opt = opt || {};
     scala = +scala;
     if (!isFinite(scala) || scala <= 0) scala = 1;
-    return { font: opt.font || 'Helvetica Neue, Helvetica, Arial, sans-serif',
+    return { font: opt.font || '"Atkinson Hyperlegible", sans-serif',
       fs: (+opt.fsNodo || 12) * scala,
       peso: opt.aspetto?.pesoNodo || (nodo && nodo.genere === 'radice' ? 700 : 500) };
   }

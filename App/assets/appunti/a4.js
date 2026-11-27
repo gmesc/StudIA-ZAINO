@@ -8,7 +8,7 @@
  const MM=96/25.4,W=170*MM,H=252*MM,PASSO=210*MM,stati=new WeakMap();
  const E=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e;};
  // Il font dell'appunto sta sul suo riquadro (appunti/carattere.js); il corpo della pagina ha l'altro.
- function font(s){return getComputedStyle((s&&noteHost(s))||document.body).getPropertyValue('--font-documento').trim()||'Arial, sans-serif';}
+ function font(s){return getComputedStyle((s&&noteHost(s))||document.body).getPropertyValue('--font-documento').trim()||'"Atkinson Hyperlegible", sans-serif';}
  function stile(){let el=document.getElementById('noteA4Tipografia');if(!el){el=E('style');el.id='noteA4Tipografia';document.head.append(el);}el.textContent=StampaFoglio.corpo({tipo:'testo'},'.note-a4-paper');}
  function attiva(s){return noteHost(s)?.dataset.noteVista==='a4';}
  function bottone(nome,icona,fn){const b=E('button','tbtn');b.type='button';b.title=nome;b.setAttribute('aria-label',nome);if(icona)b.innerHTML=UiIcone.svg(icona);else b.textContent=nome;b.onclick=fn;return b;}

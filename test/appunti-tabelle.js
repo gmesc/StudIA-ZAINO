@@ -2,6 +2,8 @@
 const A=require('node:assert/strict'),T=require('../App/assets/appunti/tabelle');
 const t={version:1,header:true,rows:[['Pianeta','Massa'],['**Terra**','1 | unità'],['Marte','0.1\n(seconda riga)']],style:{color:'#123456',background:'#ffffff',size:24,font:'Arial',bold:false,italic:true,underline:true,align:'center',borderColor:'#aabbcc'}};
 A.deepEqual(T.leggi(T.scrivi(t).split('\n')).tabella,t);
+A.match(T.html(t),/font-family:&quot;Atkinson Hyperlegible&quot;,sans-serif/);
+A.match(T.html(T.fontCelle(t,[[0,0]],'"Helvetica Neue",Helvetica,Arial,sans-serif')),/<th[^>]*font-family:&quot;Atkinson Hyperlegible&quot;,sans-serif/);
 A(T.html(t).includes('border-bottom:1px solid #aabbcc'));
 A(T.html({...t,rows:[['<img src=x onerror=alert(1)>']]}).includes('&lt;img'));
 A.throws(()=>T.valida({...t,style:{font:'Arial;position:fixed'}}));

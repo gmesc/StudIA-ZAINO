@@ -195,7 +195,7 @@ function estensioni(op) {
      intestazione centrata, nessun colore. */
   const vestito = (st = {}) => {
     const v = { '--t-col': st.color, '--t-bg': st.background, '--t-hbg': st.headerBackground, '--t-hcol': st.headerColor, '--t-bordo': st.borderColor,
-      '--t-spessore': st.borderWidth != null ? st.borderWidth + 'px' : null, '--t-tratto': st.borderStyle, 'font-family': st.font, 'font-size': st.size ? st.size + 'px' : null,
+      '--t-spessore': st.borderWidth != null ? st.borderWidth + 'px' : null, '--t-tratto': st.borderStyle, 'font-family': op.fontTabella ? op.fontTabella(st.font) : st.font, 'font-size': st.size ? st.size + 'px' : null,
       'font-weight': st.weight || (st.bold ? 700 : null), 'font-style': st.italic ? 'italic' : null, 'text-decoration': st.underline ? 'underline' : null, 'text-align': st.align, '--t-valign': st.verticalAlign, 'line-height': st.lineHeight };
     return { style: Object.entries(v).filter(([, x]) => x != null && x !== '').map(([k, x]) => k + ':' + x).join(';'), 'data-bordi': st.borderMode || 'rows' };
   };
