@@ -6,7 +6,7 @@
 
  // La versione minima dipende dai campi realmente salvati. Un lettore più
  // vecchio riconosce una versione futura prima di normalizzare i dati.
- const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, VERSIONE_TRANSIZIONE_STATI=8, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
+ const VERSIONE=1, VERSIONE_TABELLE=2, VERSIONE_ENFASI_E_TITOLI=3, VERSIONE_INTERLINEA=4, VERSIONE_ESTENSIONE_NAVBAR=5, VERSIONE_COLORI_NAVBAR=6, VERSIONE_CLIP_SFONDO=7, VERSIONE_TRANSIZIONE_STATI=8, VERSIONE_TIPOGRAFIA=9, STRUMENTI=Object.freeze({presenta:'PRESENTA',gobbo:'GOBBO'});
  const EFFETTI=Object.freeze(Object.fromEntries(A.catalogo.map(e=>[e.id,e.nome])));
  const LAYOUT=Object.freeze(['free','title-text','text-image','image-caption','two-columns','formula-text','media']);
  const FONT_PREDEFINITO='atkinson';
@@ -99,7 +99,7 @@
   }
  }
  function slide(id=nuovoId){return {id:id(),title:'Nuova slide',layout:'free',autoAnimate:{enabled:false,groupId:null,duration:0.6},blocks:[],animations:[],notes:{markdown:''}};}
- const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR,VERSIONE_CLIP_SFONDO,VERSIONE_TRANSIZIONE_STATI]);
+ const VERSIONI=Object.freeze([VERSIONE,VERSIONE_TABELLE,VERSIONE_ENFASI_E_TITOLI,VERSIONE_INTERLINEA,VERSIONE_ESTENSIONE_NAVBAR,VERSIONE_COLORI_NAVBAR,VERSIONE_CLIP_SFONDO,VERSIONE_TRANSIZIONE_STATI,VERSIONE_TIPOGRAFIA]);
  /* Perché una presentazione dello zaino non si apre (lib/presentazioni.js, elencoCompleto) e la riga che lo dice, la
     stessa nella barra laterale e nella tendina di PRESENTA (cancelletto del 18 novembre 2026). */
  const MOTIVI=Object.freeze({piuNuova:'creata da una ZAINO più nuova',illeggibile:'file illeggibile',nonValida:'file non valido',altroZaino:'appartiene a un altro zaino',nonPresentazione:'non è una presentazione',collegamento:'è un collegamento simbolico, che per sicurezza non si segue'});
@@ -107,15 +107,23 @@
  /* Un disegno Drawably «senza colore» (Carta o Contorno a 'none', cancelletto del 18 novembre 2026) è un valore che lo
     schema di prima non accetta: anche lui porta la 2, come le tabelle ricche e le guide. */
  const senzaColore=b=>['fondo','carta'].some(k=>b.drawing?.drawably?.proprieta?.[k]==='none');
- function versione(d){
+ const fontNuovo=font=>font==='barlow'||font==='cormorant-garamond';
+ const tipografiaNuova=stile=>fontNuovo(stile?.fontFamily)||stile?.fontWeight===100;
+ const temaConFontNuovo=tema=>fontNuovo(tema?.font)||tipografiaNuova(tema?.stileTitolo)||tipografiaNuova(tema?.stileTesto);
+ const paroleConFontNuovo=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>tipografiaNuova(n?.style));
+ function versione(d,conTipografia=true){
   let minima=d.backgroundCommon?.backgroundMedia?.clip?VERSIONE_CLIP_SFONDO:VERSIONE;
+  if(conTipografia&&tipografiaNuova(d.settings))return VERSIONE_TIPOGRAFIA;
   const metadatiNuovi=testo=>Array.isArray(testo?.richText)&&testo.richText.some(n=>n?.linkTitle!==undefined||n?.markdown!==undefined&&n.style!==undefined);
   for(const pila of d.stacks||[])for(const slide of pila.slides||[]){
-   if(slide.autoAnimate?.transition!==undefined)return VERSIONE_TRANSIZIONE_STATI;
+   if(conTipografia&&temaConFontNuovo(slide.temaTesto))return VERSIONE_TIPOGRAFIA;
+   if(slide.autoAnimate?.transition!==undefined)minima=Math.max(minima,VERSIONE_TRANSIZIONE_STATI);
    if(slide.backgroundMedia?.clip)minima=Math.max(minima,VERSIONE_CLIP_SFONDO);
    if(slide.notes?.lineHeight!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
    if(slide.temaTesto?.guide!==undefined)minima=Math.max(minima,VERSIONE_TABELLE);
    for(const blocco of slide.blocks||[]){
+    if(conTipografia&&(tipografiaNuova(blocco.style)||paroleConFontNuovo(blocco)||
+       (Array.isArray(blocco.items)&&blocco.items.some(paroleConFontNuovo))))return VERSIONE_TIPOGRAFIA;
     if(blocco.style?.navbar?.independentColors)minima=Math.max(minima,VERSIONE_COLORI_NAVBAR);
     if(blocco.style?.navbar?.stepExtra!==undefined)minima=Math.max(minima,VERSIONE_ESTENSIONE_NAVBAR);
     if(blocco.drawing?.drawably?.proprieta?.interlinea!==undefined||blocco.drawing?.squig?.proprieta?.interlinea!==undefined)minima=Math.max(minima,VERSIONE_INTERLINEA);
@@ -267,7 +275,7 @@
  function valida(d){
   const errors=[];if(!d||typeof d!=='object'||Array.isArray(d))return {ok:false,errors:['Documento non valido.']};
   if(!VERSIONI.includes(d.schemaVersion))errors.push('Versione del documento non supportata: nessuna riscrittura consentita.');
-  else if(d.schemaVersion!==versione(d))errors.push('Versione del documento incoerente: il numero non corrisponde ai campi salvati.');
+  else if(d.schemaVersion!==versione(d)&&d.schemaVersion!==versione(d,false))errors.push('Versione del documento incoerente: il numero non corrisponde ai campi salvati.');
   if(!ID.test(d.id||'')||typeof d.zainoId!=='string'||!d.zainoId||/[\\/\x00]/.test(d.zainoId))errors.push('Identità del documento non valida.');
   if(typeof d.title!=='string'||!d.title.trim()||d.title.length>140)errors.push('Titolo non valido.');
   if(!Number.isSafeInteger(d.revision)||d.revision<0)errors.push('Revisione non valida.');
@@ -551,5 +559,5 @@
    if(n.drawing)n.drawing.scene=[];if(b.items)n.items=b.items.map(i=>scegli(i,['id','markdown','richText']));if(b.style)n.style=scegli(b.style,['column','span','row','rowSpan','fontSize','color','highlight','align','scale','box','verticalAlign','fontFamily','fontWeight','bold','italic','underline','lineHeight','appearance','navbar']);return n;
   })}))}))};
  }
- return {FONT_PREDEFINITO,fontVisibile,versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,coloreSfondo,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,separaColoriNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
+ return {FONT_PREDEFINITO,fontVisibile,fontNuovo,tipografiaNuova,temaConFontNuovo,versione,VERSIONI,MOTIVI,nonSiApre,MAX_GUIDE,guide,cronologiaTasto,PASSI_FRECCE,passoFrecce,deltaFreccia,vincolaSpostamento,LIMITE_MEDIA,CARTE,sfondoSlide,coloreSfondo,sfondoCondiviso,areaUtile,limitaArea,limitaDelta,proiettaBox,GRAFICA_NAVBAR,graficaNavbar,separaColoriNavbar,graficaNavbarValida,graficaNavbarCSS,filtriConsentiti,NAVBAR,FUSIONI,FILTRI,comune,aspettoConsentito,aspettoValido,aspettoCSS,numeroPagina,passi,modelloComune,vettori:V,righelli,cellePosizione,ancoraGriglia,temaPersonale,destinazioneSlide,allinea,aggancia,STILI,sistema,trasportoSidebar,selezioneObsoleta,ritaglioValido,ritaglia,proporzioneRitaglio,CARATTERI,MODELLI,daModello,copiaOggetto,stileSlide,contrasto,riquadro,muovi,iniziale,disponi,ancora,VERSIONE,STRUMENTI,EFFETTI,LAYOUT,crea,slide,copia,posizioni,trova,bersagli,valida,esigi,applica,cronologia,indiceFragment,risorseUsate,pubblica};
 });

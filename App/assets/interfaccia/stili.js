@@ -31,9 +31,20 @@
   Object.assign(style,{fontSize:18,align:'left'},Object.fromEntries(testoNav.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])),{navbar:M.graficaNavbar(s.grafica)});
   return {...b,style,variant:s.variant||'steps',orientation:s.orientation||'horizontal',activeZoom:s.activeZoom??1};
  }
- function versione(tipo,stile){
+ function versione(tipo,stile,conTipografia=true){
+  if(conTipografia){
+   if(tipo==='mappa'&&(M.fontNuovo(stile?.font)||stile?.pesoNodo===100||stile?.pesoLink===100))return 3;
+   if(tipo==='slide'&&M.temaConFontNuovo(stile))return 2;
+   if(tipo==='navbar'&&M.tipografiaNuova(stile))return 4;
+  }
   if(tipo==='navbar'&&stile?.grafica?.independentColors)return 3;
   if(tipo==='navbar'&&stile?.grafica?.stepExtra)return 2;
   return tipo==='mappa'&&['pesoNodo','interlineaNodo','allineamentoNodo','pesoLink','spessoreLink','testoLink'].some(k=>Object.hasOwn(stile||{},k))?2:1;}
- return {versione,mappa,vista,slide,slideCompleta,navbar,bloccoNavbar};
+ // I pacchetti del ramo precedente riportavano la versione senza la tipografia.
+ function aggiornaVersione(p){
+  const corrente=versione(p.tipo,p.stile);
+  if(p.versione!==corrente&&p.versione===versione(p.tipo,p.stile,false))p.versione=corrente;
+  return p.versione===corrente;
+ }
+ return {versione,aggiornaVersione,mappa,vista,slide,slideCompleta,navbar,bloccoNavbar};
 });

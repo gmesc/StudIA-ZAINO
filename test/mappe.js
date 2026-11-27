@@ -118,7 +118,7 @@ pulisci();
   check('ed è la prima chiave: chi legge lo trova subito', 'formato', Object.keys(grezzo)[0]);
   check('riletto vale il FORMATO corrente', M.FORMATO, M.apri(VAULT, PROG, r.file).mappa.formato);
 
-  const futuro = JSON.stringify({ formato: 3, titolo: 'Futura', campoFuturo: 'intatto' });
+  const futuro = JSON.stringify({ formato: 4, titolo: 'Futura', campoFuturo: 'intatto' });
   scriviGrezzo('Futura.json', futuro);
   const f = M.apri(VAULT, PROG, 'Futura.json');
   check('il formato futuro viene dichiarato prima di normalizzare', true, !f.mappa && /formato/i.test(f.error));
@@ -128,6 +128,36 @@ pulisci();
   check('la rinomina non modifica un formato futuro', true, Boolean(M.rinomina(VAULT, PROG, 'Futura.json', 'Altro').error));
   check('un documento futuro dal renderer non viene scritto', true,
     Boolean(M.salva(VAULT, PROG, null, JSON.parse(futuro)).error));
+}
+
+sezione('Un font nuovo o il peso 100 richiedono una mappa protetta');
+for (const aspetto of [{font:'barlow'},{font:'cormorant-garamond',pesoNodo:700},{pesoNodo:100},{pesoLink:100}]) {
+  pulisci();
+  const base=M.salva(VAULT,PROG,null,mappaProva());
+  base.mappa.vista.aspetto=aspetto;
+  const r=M.salva(VAULT,PROG,base.file,base.mappa,undefined,base.impronta);
+  check('formato tipografico',3,r.mappa?.formato);
+  check('nome protetto dai lettori v1 e v2',true,r.file?.endsWith('..v3.json'));
+  const riletta=M.apri(VAULT,PROG,r.file).mappa;
+  for(const [k,v] of Object.entries(aspetto))check(k+' alla riapertura',v,riletta?.vista.aspetto[k]);
+}
+pulisci();
+{
+  const conMemoria=M.salva(VAULT,PROG,null,{titolo:'Memoria',memorie:[{vista:{aspetto:{font:'barlow'}}}]});
+  check('tipografia usata nella sola memoria',3,conMemoria.mappa?.formato);
+}
+
+pulisci();
+for(const [nome,formato] of [['Bozza.json',1],['Bozza..v2.json',2]]){
+  const storico=mappaProva();
+  storico.formato=formato;
+  storico.vista.aspetto={font:'barlow',pesoNodo:100};
+  scriviGrezzo(nome,JSON.stringify(storico));
+  const aperta=M.apri(VAULT,PROG,nome);
+  check('prima lettura protegge la tipografia del ramo precedente',true,aperta.mappa?.file.endsWith('..v3.json'));
+  const riletta=M.apri(VAULT,PROG,aperta.mappa.file);
+  check('impronta restituita per il file protetto',aperta.impronta,riletta.impronta);
+  check('font e peso storici',[3,'barlow',100],[riletta.mappa.formato,riletta.mappa.vista.aspetto.font,riletta.mappa.vista.aspetto.pesoNodo]);
 }
 
 sezione('La tipografia porta il documento al riparo dal lettore storico');

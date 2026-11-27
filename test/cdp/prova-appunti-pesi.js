@@ -89,6 +89,18 @@ async function tasto(key, code, windowsVirtualKeyCode, modifiers) {
     await tasto('Escape','Escape',27,0);
     await wait('!('+menuPeso+')');
     A.deepEqual(await c.val('window.__appuntiStampati'),[file,file]);
+    await c.clicca('#noteHost .note-vista-markdown');
+    await wait('!AppuntiVisuale.attiva(NOTES)');
+    const link='[Botanica](https://example.com)';
+    await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.setValue(${q(link)});cm.focus();
+      cm.setSelection({line:0,ch:1},{line:0,ch:${link.indexOf(':')}});})()`);
+    await scegliPeso(700,'p');
+    const atteso='[<span data-zaino-peso="700">Botanica</span>](https://example.com)';
+    await wait(`NOTES.mde.value().trimEnd()===${q(atteso)}&&!NOTES.dirty&&!NOTES.salvataggioInCorso`);
+    A.equal(L.parse(fs.readFileSync(path.join(L.dir(vault,'biologia'),file),'utf8')).body.trimEnd(),atteso);
+    A.deepEqual(await c.val(`(()=>{const t=document.createElement('template');t.innerHTML=renderNoteMd(NOTES.mde.value());
+      const a=t.content.querySelector('a');return [a?.getAttribute('href'),a?.querySelector('[data-zaino-peso]')?.textContent];})()`),
+      ['https://example.com','Botanica']);
     console.log('✓ APPUNTI: ⌘⌥P apre Peso nei due editor e nello split compatto, ⌘P stampa il documento, ⌘U e pesi si salvano e si riaprono');
   } finally {
     await c.val("if(window.__stampaAppunti){stampaAppunto=window.__stampaAppunti;delete window.__stampaAppunti;delete window.__appuntiStampati;}");

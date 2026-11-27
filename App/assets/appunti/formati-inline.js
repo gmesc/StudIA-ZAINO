@@ -45,9 +45,10 @@
 
  /* Modifica locale del sorgente. La selezione può delimitare una parte di un
     tratto: conserva il formato prima e dopo e riusa il sorgente intermedio. */
- function modifica(s,da,a,tipo,v){
+ function modifica(s,da,a,tipo,v,parti=[{da:0,a:s.length}]){
   const tratti=intervalli(s);
   if(da===a){
+   if(!parti.some(p=>p.da<=da&&da<=p.a))return null;
    const attivo=tratti.findLast(r=>r.tipo===tipo&&r.da<=da&&da<=r.a);
    if(attivo){da=attivo.da;a=attivo.a;}
    else {
@@ -55,7 +56,9 @@
     return {inizio:da,fine:a,testo:apertura+(v===null?'':chiudi(tipo)),da:da+apertura.length,a:a+apertura.length};
    }
   }
-  let inizio=da,fine=a;
+  const scelte=parti.map(p=>({da:Math.max(da,p.da),a:Math.min(a,p.a)})).filter(p=>p.da<p.a);
+  if(!scelte.length)return null;
+  let inizio=scelte[0].da,fine=scelte.at(-1).a;
   for(const r of tratti){
    if(r.inizio<fine&&inizio<r.fine){inizio=Math.min(inizio,r.inizio);fine=Math.max(fine,r.fine);}
   }
@@ -64,7 +67,7 @@
    if(r.inizio<inizio||r.fine>fine)continue;
    delimitatori.set(r.inizio,r.da);delimitatori.set(r.a,r.fine);
   }
-  const tagli=[...new Set([inizio,fine,da,a,...delimitatori.keys(),...delimitatori.values()])].sort((x,y)=>x-y);
+  const tagli=[...new Set([inizio,fine,...scelte.flatMap(p=>[p.da,p.a]),...delimitatori.keys(),...delimitatori.values()])].sort((x,y)=>x-y);
   const ordini=['underline','zainoPeso'];
   const aperti=[];
   let testo='',daNuovo,aNuovo;
@@ -74,10 +77,12 @@
    while(aperti.length>i)testo+=chiudi(aperti.pop().tipo);
    for(const r of mark.slice(i)){testo+=apri(r.tipo,r.v);aperti.push(r);}
   }
+  let scelta=0;
   for(let i=0;i<tagli.length-1;i++){
    const x=tagli[i],y=tagli[i+1];
    if([...delimitatori].some(([daTag,aTag])=>daTag<=x&&y<=aTag))continue;
-   const scelto=da<=x&&y<=a;
+   while(scelta<scelte.length&&scelte[scelta].a<=x)scelta++;
+   const scelto=scelta<scelte.length&&scelte[scelta].da<=x&&y<=scelte[scelta].a;
    const mark=ordini.map(k=>k===tipo&&scelto?(v===null?null:{tipo,v}):tratti.findLast(r=>r.tipo===k&&r.da<=x&&y<=r.a)).filter(Boolean);
    sincronizza(mark);
    if(scelto)daNuovo??=inizio+testo.length;

@@ -98,7 +98,7 @@
   if(s?.versione!==1||!Array.isArray(s.stili))throw Error('Formato della raccolta degli stili non supportato.');
   for(const r of s.stili){
    const p=r?.pacchetto;
-   if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.nascosto!=='boolean'||p?.formato!=='zaino-stile'||p.versione!==S.versione(p.tipo,p.stile)||!tipi.includes(p.tipo)||typeof p.nome!=='string'||!p.nome.trim()||p.nome.length>40||!p.stile||typeof p.stile!=='object'||Array.isArray(p.stile))throw Error('Raccolta degli stili non valida. I dati salvati sono conservati.');
+   if(typeof r?.id!=='string'||!r.id||ids.has(r.id)||typeof r.nascosto!=='boolean'||p?.formato!=='zaino-stile'||!S.aggiornaVersione(p)||!tipi.includes(p.tipo)||typeof p.nome!=='string'||!p.nome.trim()||p.nome.length>40||!p.stile||typeof p.stile!=='object'||Array.isArray(p.stile))throw Error('Raccolta degli stili non valida. I dati salvati sono conservati.');
    ids.add(r.id);
   }
   if(!s.presetProtetti){for(const p of predefiniti().filter(p=>basePreinstallati.has(p.id)))if(!ids.has(p.id))s.stili.push({...p,nascosto:true});s.presetProtetti=true;}

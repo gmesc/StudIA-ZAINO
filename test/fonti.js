@@ -201,7 +201,7 @@ sezione('Rinominare una fonte: cambia il nome, non il filo');
   fs.writeFileSync(path.join(base, F.RIMOSSI),
     JSON.stringify({ fonti: [{ nome: '0001 - dispensa.pdf', impronta: 'xyz', pagine: 1, tolto: QUANDO }] }, null, 2));
 
-  const futura = JSON.stringify({ formato: 3, campoFuturo: '0001 - dispensa.pdf' });
+  const futura = JSON.stringify({ formato: 4, campoFuturo: '0001 - dispensa.pdf' });
   fs.writeFileSync(path.join(MAP, 'Futura.json'), futura);
   const r = F.rinomina(VAULT, Z3, '0001 - dispensa.pdf', 'Diritto costituzionale');
   check('il numero resta, il nome cambia', ['0001 - Diritto costituzionale.pdf', ''], [r.nome, r.error]);

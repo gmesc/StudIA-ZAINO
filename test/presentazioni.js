@@ -21,6 +21,19 @@ const F=require('./fixtures/presentazioni');
   assert.deepEqual(copiaPrecedente.stacks,precedente.stacks,'la modifica del titolo conserva gli id dei font');
   const htmlPrecedente=C.compila(copiaPrecedente).html;
   assert.equal((htmlPrecedente.match(/font-family:&quot;Atkinson Hyperlegible&quot;,sans-serif/g)||[]).length,3);
+  const zTipografia=require('../lib/zaini').crea(v,'Tipografia').id;
+  for(const stile of [{fontFamily:'barlow'},{fontFamily:'cormorant-garamond'},{fontWeight:100}]){
+    const storica=M.copia(precedente);
+    storica.stacks[0].slides[0].blocks[0].richText[0].style=stile;
+    assert.equal(M.versione(storica),9);
+    assert(V.validatePresentazione(storica).ok,'il documento scritto prima della correzione resta leggibile');
+    const file=await P.crea(v,zTipografia,'Stile di prova');
+    Object.assign(storica,{id:file.id,zainoId:file.zainoId,revision:file.revision});
+    const salvata=await P.salva(v,zTipografia,storica,file.revision,P.impronta(file));
+    assert.equal(salvata.schemaVersion,9);
+    assert.deepEqual(P.leggi(v,zTipografia,file.id),salvata);
+    assert.equal(P.elencoCompleto(v,zTipografia).elenco.some(x=>x.id===file.id),true);
+  }
   const riga={left:0,right:380,top:0,bottom:136},metriche={fontBoundingBoxDescent:32,actualBoundingBoxAscent:74,actualBoundingBoxDescent:2};
   assert.deepEqual(T.limitiInchiostro(riga,metriche,1),{left:0,right:380,top:30,bottom:106},'la riga Atkinson non coincide con le lettere visibili');
   assert.deepEqual(T.limitiInchiostro({left:0,right:190,top:0,bottom:68},metriche,.5),{left:0,right:190,top:15,bottom:53},'misura alla scala dell’anteprima');

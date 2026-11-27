@@ -164,7 +164,7 @@
     let buf = '';
     const svuota = () => { out.push(...testo(buf, marks)); buf = ''; };
     const formati = s.includes('<') ? new Map(Formati.intervalli(s).map(r => [r.inizio, r])) : null;
-    const misura = (da, a, peso = a - da) => traccia(base + da, base + a, peso);
+    const misura = (da, a, peso = a - da, testoLibero = false) => traccia(base + da, base + a, peso, testoLibero);
     for (let i = 0; i < s.length;) {
       const c = s[i], resto = s.slice(i);
       let m;
@@ -224,11 +224,56 @@
         const k = chiusura(s, i + 1, c);
         if (k > i + 1) { svuota(); out.push(...inline(s.slice(i + 1, k), dip, [...marks, { type: 'italic' }], traccia, base + i + 1)); i = k + 1; continue; }
       }
-      if (traccia) misura(i, i + 1);
+      if (traccia) misura(i, i + 1, 1, true);
       buf += c; i++;
     }
     svuota();
     return out;
+  }
+
+  // La sorgente editabile comprende le etichette dei link. Indirizzi, codice,
+  // escape e segni di enfasi non sono testo a cui applicare un peso.
+  function modificaFormato(s, da, a, tipo, valore, dip) {
+    if (/^\s*\[[^\]]+\]:/.test(s)) return null;
+    const parti = [];
+    const protetti = [...s.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']+|!\[[^\]]*\]\([^)]*\)/gi)];
+    for (const m of s.matchAll(/\]\(/g)) {
+      let fine=m.index+2, profondita=1;
+      while (fine<s.length && profondita) {
+        const c=s[fine++];
+        if (c==='\\' && fine<s.length) fine++;
+        else if (c==='(') profondita++;
+        else if (c===')') profondita--;
+      }
+      protetti.push({index:m.index, 0:s.slice(m.index,fine)});
+    }
+    protetti.sort((p,q)=>p.index-q.index);
+    let indice = 0;
+    const prima = inline(s, dip, [], (x, y, peso, testoLibero) => {
+      if (!testoLibero) return;
+      while (indice < protetti.length && protetti[indice].index + protetti[indice][0].length <= x) indice++;
+      if (indice < protetti.length && protetti[indice].index < y) return;
+      const ultima = parti.at(-1);
+      if (ultima && ultima.a === x) ultima.a = y;
+      else parti.push({da:x, a:y});
+    });
+    if (!s.length) parti.push({da:0, a:0});
+    const d = Formati.modifica(s, da, a, tipo, valore, parti);
+    if (!d || da === a && d.da === d.a) return d;
+    // Per segni annidati o ambigui controlla la rilettura prima di sostituire
+    // il sorgente: indirizzi, contenuto e gli altri formati devono coincidere.
+    function contenuto(nodi) {
+      const out = [];
+      for (const n of nodi) {
+        const marks = (n.marks || []).filter(m => m.type !== tipo);
+        const precedente = out.at(-1);
+        if (n.type === 'text' && precedente?.type === 'text' && firma(marks) === firma(precedente.marks)) precedente.text += n.text;
+        else out.push({...n, marks});
+      }
+      return firma(out);
+    }
+    const dopo = inline(s.slice(0,d.inizio)+d.testo+s.slice(d.fine), dip);
+    return contenuto(prima) === contenuto(dopo) ? d : null;
   }
 
   const FINE_RIGA_INLINE = /( {2,}|\\)$/;
@@ -831,5 +876,5 @@
     return { ...uscita, ...verifica(doc, stato, uscita, dip, opt) };
   }
 
-  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, posizioneInline, posizioneElenco, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
+  return { leggi, scrivi, verifica, scriviVerificato, blocchi, inline, modificaFormato, posizioneInline, posizioneElenco, firma, dimensione, bloccoDiRiga, bloccoDiPosizione };
 }));

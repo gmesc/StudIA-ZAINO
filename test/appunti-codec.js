@@ -276,5 +276,25 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
     '<u>uno <span data-zaino-peso="500">due</span></u><span data-zaino-peso="500"> tre</span>');
 }
 
+{
+  function formatta(s, da, a, tipo='zainoPeso', v=700) {
+    const d = C.modificaFormato(s, da, a, tipo, v, dip);
+    return d ? s.slice(0,d.inizio)+d.testo+s.slice(d.fine) : s;
+  }
+  const link='[Botanica](https://example.com)', peso=t=>'<span data-zaino-peso="700">'+t+'</span>';
+  assert.equal(formatta(link,1,link.indexOf(':')), '['+peso('Botanica')+'](https://example.com)');
+  assert.equal(formatta(link,13,22),link);
+  assert.equal(formatta(link,13,13),link);
+  const locale='[Dispensa](pdf:03#p=2)';
+  assert.equal(formatta(locale,1,locale.length-2),'['+peso('Dispensa')+'](pdf:03#p=2)');
+  const parentesi='[Vai](esempio(a)b)';
+  assert.equal(formatta(parentesi,15,parentesi.length),parentesi);
+  assert.equal(formatta('**foglie** verdi',2,15),'**'+peso('foglie')+'**'+peso(' verd')+'i');
+  const codice='Ecco `foglie`.';
+  assert.equal(formatta(codice,6,12,'underline',true),codice);
+  const nudo='Visita https://example.com/bosco.';
+  assert.equal(formatta(nudo,10,16),nudo);
+}
+
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
 if (ko) process.exitCode = 1;

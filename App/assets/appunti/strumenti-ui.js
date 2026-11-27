@@ -173,8 +173,8 @@
     const prefisso=/^[ 	]*(?:>[ 	]*)*(?:(?:#{1,6}|[-+*]|\d+[.)])[ 	]+)?(?:\[[ xX]\][ 	]+)?/.exec(riga)[0].length;
     const x=Math.max(prefisso,line===da.line?da.ch:0),y=line===a.line?a.ch:riga.length;
     if(x>y||x===y&&cm.somethingSelected())continue;
-    const d=formati.modifica(riga,x,y,tipo,valore);
-    interventi.push({line,...d});
+    const d=ZainoMarkdownCodec.modificaFormato(riga,x,y,tipo,valore,{leggiRimando:RimandiSintassi.leggi});
+    if(d)interventi.push({line,...d});
    }
    if(!interventi.length)return;
    cm.operation(()=>{
