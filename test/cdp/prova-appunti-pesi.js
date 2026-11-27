@@ -101,6 +101,14 @@ async function tasto(key, code, windowsVirtualKeyCode, modifiers) {
     A.deepEqual(await c.val(`(()=>{const t=document.createElement('template');t.innerHTML=renderNoteMd(NOTES.mde.value());
       const a=t.content.querySelector('a');return [a?.getAttribute('href'),a?.querySelector('[data-zaino-peso]')?.textContent];})()`),
       ['https://example.com','Botanica']);
+    await c.val("NOTES.mde.codemirror.setValue('Visita https://example.com oggi')");
+    await c.clicca('#noteHost .note-viste [data-note-vista="scrittura"]');
+    await wait("AppuntiVisuale.attiva(NOTES)&&document.querySelector('#noteHost .zv-doc p')?.textContent==='Visita https://example.com oggi'");
+    await c.val("(()=>{const p=document.querySelector('#noteHost .zv-doc p');p.closest('.zv-doc').focus();const x=p.textContent.indexOf('mple');getSelection().setBaseAndExtent(p.firstChild,x,p.firstChild,x+4);})()");
+    await wait("getSelection().toString()==='mple'");
+    await scegliPeso(700,'p');
+    await wait("NOTES.mde.value().includes('](https://example.com)')&&!NOTES.dirty&&!NOTES.salvataggioInCorso");
+    A.equal(await c.val("(()=>{const t=document.createElement('template');t.innerHTML=renderNoteMd(NOTES.mde.value());return t.content.querySelector('a')?.getAttribute('href');})()"),'https://example.com');
     console.log('✓ APPUNTI: ⌘⌥P apre Peso nei due editor e nello split compatto, ⌘P stampa il documento, ⌘U e pesi si salvano e si riaprono');
   } finally {
     await c.val("if(window.__stampaAppunti){stampaAppunto=window.__stampaAppunti;delete window.__stampaAppunti;delete window.__appuntiStampati;}");

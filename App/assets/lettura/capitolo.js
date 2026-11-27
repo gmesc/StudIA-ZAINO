@@ -385,7 +385,7 @@
        formula si accenderebbero da sole. */
     s=s.replace(/==(\S[^=]*?)==/g, function(m,txt){
       return '<mark class="evid">'+txt+'</mark>'; });
-    s=s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m,txt,urlv){
+    s=Rimandi.sostituisciLink(s, function(m,txt,urlv){
       /* La grammatica la legge `rimandi/sintassi.js`: qui si decide solo che
          ANCORA disegnarci attorno. ⚠️ Il numero torna già a due cifre, che è la
          forma delle mappe NN→file — dimenticare quel `padStart` era il modo in
@@ -393,12 +393,14 @@
       var rif=Rimandi.leggi(urlv);
       if(rif && rif.tipo==='pdf-zaino') return '<a href="#" class="plink" data-citazione-zaino="'+g.esc(Rimandi.scriviPdfZaino(rif.zainoId,rif.sourceId,rif.intero?null:rif.pagina,rif.revision,rif.selezione))+'" title="Consulta la fonte nello zaino di origine">'+txt+'</a>';
       if(rif && (rif.tipo==='pdf'||rif.tipo==='video'))txt=Rimandi.etichettaFonte(txt,rif.numero,g.esc((rif.tipo==='pdf'?g.pdfNum():g.mediaNum())[rif.numero]||''));
+      // Gli attributi del lettore contengono l'etichetta visibile senza i tag degli appunti.
+      const label=txt.replace(/&lt;(?:\/?u|\/span|span data-zaino-peso=&quot;[1-9]00&quot;)&gt;/g,'');
       if(rif && rif.tipo==='video'){ var f=g.mediaNum()[rif.numero]||'';
-        return '<a href="#" class="vlink" data-file="'+g.esc(f)+'" data-t="'+rif.t+'" data-label="'+txt+'">'+txt+'</a>'; }
+        return '<a href="#" class="vlink" data-file="'+g.esc(f)+'" data-t="'+rif.t+'" data-label="'+label+'">'+txt+'</a>'; }
       if(rif && rif.tipo==='pdf'){ var pf=g.pdfNum()[rif.numero]||'';
         // La formattazione inline successiva non deve interpretare l'ancora del PDF.
         var citato=rif.selezione?g.esc(rif.selezione.testo).replace(/[\\`*\[\]]/g,function(c){return '&#'+c.charCodeAt(0)+';';}):'';
-        return '<a href="#" class="plink"'+(rif.sourceId?' data-source-id="'+rif.sourceId+'" data-source-revision="'+rif.revision+'"':'')+(rif.selezione?' data-source-testo="'+citato+'" data-source-inizio="'+rif.selezione.inizio+'"':'')+' data-file="'+g.esc(pf)+'" data-page="'+rif.pagina+'" data-label="'+txt+'">'+txt+'</a>'; }
+        return '<a href="#" class="plink"'+(rif.sourceId?' data-source-id="'+rif.sourceId+'" data-source-revision="'+rif.revision+'"':'')+(rif.selezione?' data-source-testo="'+citato+'" data-source-inizio="'+rif.selezione.inizio+'"':'')+' data-file="'+g.esc(pf)+'" data-page="'+rif.pagina+'" data-label="'+label+'">'+txt+'</a>'; }
       /* Rimando a un CAPITOLO preciso, che è cosa diversa dal wiki-link: `[[…]]`
          arriva alla lezione e `loadLesson` riparte dal primo capitolo, quindi non
          sa dire «quel punto lì». Serviva perché ogni frammento che si estrae dal
@@ -443,10 +445,9 @@
    * con un punto che appartiene alla frase, non all'indirizzo, e un link che si
    * porta via il punto porta a una pagina che non esiste.
    */
-  var _URL_NUDO=/((?:https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]])/g;
   function _autolink(html){
-    if(!/(?:https?:\/\/|www\.)/.test(html)) return html;
-    var pezzi=String(html).split(/(<[^>]+>)/), dentro=0, out='';
+    if(!/(?:https?:\/\/|www\.)/i.test(html)) return html;
+    var pezzi=String(html).split(/(<[^>]+>|&(?:lt|gt|quot|#39);)/), dentro=0, out='';
     for(var i=0;i<pezzi.length;i++){
       var pz=pezzi[i];
       if(i % 2){                                   // è un tag
@@ -454,12 +455,14 @@
         else if(/^<\/(a|code|pre)\s*>/i.test(pz)) dentro=Math.max(0, dentro-1);
         out+=pz; continue;
       }
-      out += dentro ? pz : pz.replace(_URL_NUDO, function(u){
-        /* `www.iss.it` non è un indirizzo completo: senza schema il browser lo
-           leggerebbe come un percorso relativo dentro l'app. */
-        var href=(u.indexOf('www.')===0) ? ('https://'+u) : u;
-        return '<a href="'+href+'" target="_blank" rel="noopener">'+u+'</a>';
-      });
+      if(dentro){out+=pz;continue;}
+      var inizio=0;
+      for(const m of Rimandi.urlNudi(pz)){
+        const u=m[0], href=/^www\./i.test(u)?'https://'+u:u;
+        out+=pz.slice(inizio,m.index)+'<a href="'+href+'" target="_blank" rel="noopener">'+u+'</a>';
+        inizio=m.index+u.length;
+      }
+      out+=pz.slice(inizio);
     }
     return out;
   }

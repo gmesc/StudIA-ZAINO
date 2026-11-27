@@ -294,6 +294,28 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
   assert.equal(formatta(codice,6,12,'underline',true),codice);
   const nudo='Visita https://example.com/bosco.';
   assert.equal(formatta(nudo,10,16),nudo);
+  const render=require('../App/assets/lettura/capitolo').crea().mdToHtml;
+  const resa=s=>require('../App/assets/appunti/formati-inline').resa(render(s,true));
+  for(const [tipo,v] of [['underline',true],['zainoPeso',700]]){
+    const s='Visita https://example.com oggi';
+    const html=resa(formatta(s,s.indexOf(' oggi'),s.length,tipo,v));
+    assert.match(html,/<a href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
+    assert(!html.includes('&lt;'));
+  }
+  const vicini='[uno](https://example.org)[due](https://example.com)';
+  assert.equal(formatta(vicini,27,30),vicini.replace('due',peso('due')));
+  const conParentesi='https://example.com/guida_(base)/indice';
+  assert(resa('[Guida]('+conParentesi+')').includes('href="'+conParentesi+'"'));
+  assert.equal(C.inline('[Guida]('+conParentesi+')',dip)[0].marks[0].attrs.href,conParentesi);
+  assert.match(resa('['+peso('Biologia')+'](video:01#t=5)'),/data-label="Biologia"/);
+  const st=C.leggi('Visita https://example.com oggi',dip),doc=copia(st.doc);
+  doc.content[0].content=[{type:'text',text:'Visita https://exa'},
+    {type:'text',text:'mple',marks:[{type:'zainoPeso',attrs:{peso:700}}]},
+    {type:'text',text:'.com oggi'}];
+  const scritto=C.scriviVerificato(doc,st,dip);
+  assert(scritto.ok,JSON.stringify(scritto.problemi));
+  assert(scritto.testo.includes('](https://example.com)'));
+  assert.match(resa(scritto.testo),/<a href="https:\/\/example\.com"[^>]*>https:\/\/exa<span [^>]+>mple<\/span>\.com<\/a>/);
 }
 
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');

@@ -218,8 +218,35 @@
     return null;
   }
 
+  // Restituisce la parentesi di chiusura anche per URL come /guida_(base).
+  function fineDestinazione(s, aperta) {
+    if(s[aperta]!=='(')return -1;
+    let livello=1;
+    for(let i=aperta+1;i<s.length&&s[i]!=='\n';i++){
+      if(s[i]==='\\'){i++;continue;}
+      if(s[i]==='(')livello++;
+      else if(s[i]===')'&&!--livello)return i;
+    }
+    return -1;
+  }
+  function sostituisciLink(s,render) {
+    const inizio=/\[([^\]\n]+)\]\(/g;
+    let out='',da=0,m;
+    while((m=inizio.exec(s))){
+      const fine=fineDestinazione(s,inizio.lastIndex-1);
+      if(fine<inizio.lastIndex+1)continue;
+      out+=s.slice(da,m.index)+render(s.slice(m.index,fine+1),m[1],s.slice(inizio.lastIndex,fine));
+      da=inizio.lastIndex=fine+1;
+    }
+    return out+s.slice(da);
+  }
+  // La punteggiatura finale appartiene alla frase. La stessa grammatica serve
+  // a chi rende cliccabile il testo e a chi formatta un indirizzo in APPUNTI.
+  function urlNudi(s) {
+    return s.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]]/gi);
+  }
   return {
-    RE: RE, nn: nn, numeroDi: numeroDi,
+    RE: RE, nn: nn, numeroDi: numeroDi, urlNudi, fineDestinazione, sostituisciLink,
     scriviVideo: scriviVideo, scriviPdf: scriviPdf, scriviPdfZaino:scriviPdfZaino, scriviCap: scriviCap,
     scriviEv: scriviEv, etichettaFonte:etichettaFonte, citazionePdfZaino:citazionePdfZaino, trovaSelezione:trovaSelezione, normalizzaCitazioni:normalizzaCitazioni,
     link: link, leggi: leggi

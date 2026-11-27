@@ -160,6 +160,19 @@ for(const [nome,formato] of [['Bozza.json',1],['Bozza..v2.json',2]]){
   check('font e peso storici',[3,'barlow',100],[riletta.mappa.formato,riletta.mappa.vista.aspetto.font,riletta.mappa.vista.aspetto.pesoNodo]);
 }
 
+pulisci();
+{
+  const vecchia=mappaProva();
+  vecchia.formato=2;
+  vecchia.vista.aspetto={font:'barlow',pesoNodo:100,interlineaNodo:1.5};
+  scriviGrezzo('Chiusa..v2.json',JSON.stringify(vecchia));
+  M.proteggiMappeZaino(VAULT,PROG);
+  M.proteggiMappeZaino(VAULT,PROG);
+  const el=M.elenco(VAULT,PROG);
+  check('all’avvio anche la mappa chiusa viene protetta una volta sola',['Chiusa..v3.json'],el.mappe.map(m=>m.file));
+  check('peso ancora presente',100,M.apri(VAULT,PROG,el.mappe[0].file).mappa.vista.aspetto.pesoNodo);
+}
+
 sezione('La tipografia porta il documento al riparo dal lettore storico');
 pulisci();
 {

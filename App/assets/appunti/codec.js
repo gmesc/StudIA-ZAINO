@@ -34,9 +34,9 @@
    La segmentazione e l'oracolo sono moduli fratelli, puri, e li prende da sé.
    ============================================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'), require('./formati-inline.js'));
-  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi, root.AppuntiFormatiInline);
-}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi, Formati) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'), require('./formati-inline.js'), require('../rimandi/sintassi.js'));
+  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi, root.AppuntiFormatiInline, root.RimandiSintassi);
+}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi, Formati, Rimandi) {
   'use strict';
 
   const CALLOUT = /^>\s*\[!([A-Za-zàèéìòù-]+)\]\s*(.*)$/;
@@ -196,20 +196,20 @@
         svuota(); out.push({ type: 'zainoWiki', attrs: { destinazione: m[1], etichetta: m[2] || null } }); i += m[0].length; continue;
       }
       if (c === '[') {
-        const k = parentesi(s, i), url = k > 0 ? /^\(([^)\s]+)\)/.exec(s.slice(k + 1)) : null;
-        if (url) {
-          const dentro = s.slice(i + 1, k), ref = dip.leggiRimando ? dip.leggiRimando(url[1]) : null;
+        const k = parentesi(s, i), fine = k > 0 ? Rimandi.fineDestinazione(s,k+1) : -1;
+        const url = fine > k+2 ? s.slice(k+2,fine) : '';
+        if (url && !/\s/.test(url)) {
+          const dentro = s.slice(i + 1, k), ref = dip.leggiRimando ? dip.leggiRimando(url) : null;
           svuota();
           const ev = ref && ref.tipo === 'ev' && /^==([\s\S]*)==$/.exec(dentro);
-          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url[1].slice(3) } }], traccia, base + i + 3));
-          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url[1], tipo: ref ? ref.tipo : 'altro' } }], traccia, base + i + 1));
-          i = k + 1 + url[0].length; continue;
+          if (ev) out.push(...inline(ev[1], dip, [...marks, { type: 'zainoEvidenza', attrs: { id: ref.id || url.slice(3) } }], traccia, base + i + 3));
+          else out.push(...inline(dentro, dip, [...marks, { type: 'zainoLink', attrs: { href: url, tipo: ref ? ref.tipo : /^https?:/i.test(url) ? 'esterno' : 'altro' } }], traccia, base + i + 1));
+          i = fine+1; continue;
         }
         /* Un link con un titolo o uno spazio nell'indirizzo (`[x](pdf:03 "titolo")`) la
            resa lo disegna, il codec non sa scriverlo: lo si conserva com'è, o riscritto
            diventerebbe testo con le parentesi. */
-        const altro = k > 0 ? /^\([^)\n]*\)/.exec(s.slice(k + 1)) : null;
-        if (altro) { if (traccia) misura(i, k + 1 + altro[0].length, 1); svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i, k + 1 + altro[0].length) }, ...(marks.length ? { marks } : {}) }); i = k + 1 + altro[0].length; continue; }
+        if (fine>=0) { if (traccia) misura(i, fine+1, 1); svuota(); out.push({ type: 'zainoOpacoInline', attrs: { sorgente: s.slice(i,fine+1) }, ...(marks.length ? { marks } : {}) }); i=fine+1; continue; }
       }
       if (c === '$' && s[i + 1] !== '$' && (m = /^\$([^$\n]*[^$\s\\])\$(?!\$)/.exec(resto))) {
         if (traccia) misura(i, i + m[0].length, 1);
@@ -235,28 +235,32 @@
   // escape e segni di enfasi non sono testo a cui applicare un peso.
   function modificaFormato(s, da, a, tipo, valore, dip) {
     if (/^\s*\[[^\]]+\]:/.test(s)) return null;
-    const parti = [];
-    const protetti = [...s.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']+|!\[[^\]]*\]\([^)]*\)/gi)];
+    const testoLibero = [];
+    const protetti = [...s.matchAll(/!\[[^\]]*\]\([^)]*\)/g)].map(m=>({da:m.index,a:m.index+m[0].length}));
     for (const m of s.matchAll(/\]\(/g)) {
-      let fine=m.index+2, profondita=1;
-      while (fine<s.length && profondita) {
-        const c=s[fine++];
-        if (c==='\\' && fine<s.length) fine++;
-        else if (c==='(') profondita++;
-        else if (c===')') profondita--;
-      }
-      protetti.push({index:m.index, 0:s.slice(m.index,fine)});
+      const fine=Rimandi.fineDestinazione(s,m.index+1);
+      protetti.push({da:m.index,a:fine<0?s.length:fine+1});
     }
-    protetti.sort((p,q)=>p.index-q.index);
+    protetti.sort((p,q)=>p.da-q.da);
     let indice = 0;
-    const prima = inline(s, dip, [], (x, y, peso, testoLibero) => {
-      if (!testoLibero) return;
-      while (indice < protetti.length && protetti[indice].index + protetti[indice][0].length <= x) indice++;
-      if (indice < protetti.length && protetti[indice].index < y) return;
-      const ultima = parti.at(-1);
+    const prima = inline(s, dip, [], (x, y, peso, libero) => {
+      if (!libero) return;
+      while (indice < protetti.length && protetti[indice].a <= x) indice++;
+      if (indice < protetti.length && protetti[indice].da < y) return;
+      const ultima = testoLibero.at(-1);
       if (ultima && ultima.a === x) ultima.a = y;
-      else parti.push({da:x, a:y});
+      else testoLibero.push({da:x, a:y});
     });
+    const parti=[];
+    for(const campo of testoLibero){
+      let inizio=campo.da;
+      for(const url of Rimandi.urlNudi(s.slice(campo.da,campo.a))){
+        const x=campo.da+url.index;
+        if(inizio<x)parti.push({da:inizio,a:x});
+        inizio=x+url[0].length;
+      }
+      if(inizio<campo.a)parti.push({da:inizio,a:campo.a});
+    }
     if (!s.length) parti.push({da:0, a:0});
     const d = Formati.modifica(s, da, a, tipo, valore, parti);
     if (!d || da === a && d.da === d.a) return d;
@@ -526,12 +530,53 @@
     }
   }
   const ORDINE = ['zainoLink', 'zainoEvidenza', 'bold', 'italic', 'strike', 'underline', 'zainoPeso'];
+  // Il Markdown non può contenere un delimitatore nel mezzo di un URL nudo.
+  // Se la scrittura visuale ne formatta una parte, rendi esplicita la
+  // destinazione e conserva i segni solo sull'etichetta.
+  function linkParziali(nodi) {
+    const out=[];
+    let gruppo=[];
+    function emetti(){
+      const testo=gruppo.map(n=>n.text).join('');
+      const limiti=[];
+      let pos=0;
+      for(const n of gruppo){pos+=n.text.length;limiti.push(pos);}
+      const url=[];
+      for(const m of Rimandi.urlNudi(testo)){
+        const a=m.index+m[0].length;
+        if(limiti.some(x=>m.index<x&&x<a))url.push({da:m.index,a,mark:{type:'zainoLink',attrs:{
+          href:/^www\./i.test(m[0])?'https://'+m[0]:m[0],tipo:'esterno'}}});
+      }
+      if(!url.length)out.push(...gruppo);
+      else {
+        let i=0,da=0;
+        for(const n of gruppo){
+          const fine=da+n.text.length;
+          for(let x=da;x<fine;){
+            while(i<url.length&&url[i].a<=x)i++;
+            const u=url[i], dentro=u&&x>=u.da;
+            const y=Math.min(fine,u?(dentro?u.a:u.da):fine);
+            out.push({...n,text:n.text.slice(x-da,y-da),...(dentro?{marks:[u.mark,...(n.marks||[])]}:{})});
+            x=y;
+          }
+          da=fine;
+        }
+      }
+      gruppo=[];
+    }
+    for(const n of nodi){
+      if(n.type==='text'&&!n.marks?.some(m=>['code','zainoLink','zainoEvidenza'].includes(m.type)))gruppo.push(n);
+      else {if(gruppo.length)emetti();out.push(n);}
+    }
+    if(gruppo.length)emetti();
+    return out;
+  }
   function scriviInline(content) {
     let out = '';
     const attivi = [];
     const chiave = m => m.type + JSON.stringify(m.attrs || {});
     const chiudiDa = k => { while (attivi.length > k) out += chiudi(attivi.pop()); };
-    for (const n of content || []) {
+    for (const n of linkParziali(content || [])) {
       if (n.type === 'hardBreak' && attivi.some(m => m.type === 'underline' || m.type === 'zainoPeso')) chiudiDa(0);
       const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort((a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type));
       let k = 0;
@@ -815,7 +860,7 @@
   function contenuto(n) {
     if (Array.isArray(n)) {
       const out = [];
-      for (const x of n.flatMap(paragrafiVeri).map(contenuto)) {
+      for (const x of linkParziali(n).flatMap(paragrafiVeri).map(contenuto)) {
         if (x.type === 'paragraph' && !(x.content || []).length && out.length) continue;
         const prima = out[out.length - 1];
         if (prima && prima.type === 'text' && x.type === 'text' && JSON.stringify(prima.marks || []) === JSON.stringify(x.marks || [])) prima.text += x.text;
