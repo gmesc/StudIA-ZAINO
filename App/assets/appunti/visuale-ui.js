@@ -1,8 +1,8 @@
 /* ============================================================================
    appunti/visuale-ui.js — la Scrittura visuale nei banchi di APPUNTI (Ticket 2)
    ============================================================================
-   Dietro una preferenza, spenta di serie (Impostazioni › Zaino › Appunti): con la
-   preferenza spenta l'app è quella di prima, EasyMDE compreso (piano §1.6).
+   Attiva di serie. In Impostazioni › Zaino › Appunti si può scegliere di usare
+   soltanto l’editor Markdown.
 
    Come sta in piedi, in una frase: Tiptap è la superficie su cui si scrive,
    CodeMirror resta sotto, nascosto, e tiene il testo dell'appunto. Salvataggio,
@@ -31,7 +31,11 @@
   // I bottoni di EasyMDE che il motore sa fare da sé: la classe del bottone è il nome del comando.
   const FORMATI = ['bold', 'italic', 'heading', 'quote', 'unordered-list', 'ordered-list', 'code'];
 
-  function abilitato() { try { return localStorage.getItem(CHIAVE) === '1'; } catch (e) { return false; } }
+  let preferenzaSessione = true;
+  function abilitato() {
+    try { return localStorage.getItem(CHIAVE) !== '0'; }
+    catch (e) { return preferenzaSessione; }
+  }
   function dip() {
     return { leggiRimando: RimandiSintassi.leggi, leggiFigura: AppuntiFigure.leggi, inizioFigura: AppuntiFigure.inizio, scriviFigura: AppuntiFigure.scrivi, leggiTabella: AppuntiTabelle.leggi, scriviTabella: AppuntiTabelle.scrivi };
   }
@@ -391,7 +395,8 @@
     avvisa(c); aggiornaVista(c);
   }
   function imposta(on) {
-    try { if (on) localStorage.setItem(CHIAVE, '1'); else localStorage.removeItem(CHIAVE); } catch (e) { }
+    preferenzaSessione = on;
+    try { localStorage.setItem(CHIAVE, on ? '1' : '0'); } catch (e) { }
     noteStati().forEach(s => { if (!s.mde) return; if (on) installa(s); else disinstalla(s); });
   }
   function attiva(s) { const c = stati.get(s); return !!c && mostrata(c); }

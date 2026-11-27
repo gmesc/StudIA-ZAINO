@@ -26,10 +26,18 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
   const disco = f => require('../../lib/appunti').parse(fs.readFileSync(path.join(vault, 'Zaini/biologia/APPUNTI', f), 'utf8')).body;
   // Come lo scrive lib/appunti.serialize da sempre: il bianco in fondo diventa un solo a capo.
   const salvato = t => String(t).replace(/\s+$/, '') + '\n';
+  const preferenza = 'document.getElementById("setAppuntiVisuale")';
+  async function ricaricaPreferenza() {
+    await c.invia('Page.reload');
+    await wait(`document.readyState==='complete'&&typeof AppuntiVisuale!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'&&!!${preferenza}`);
+    return c.val(`[AppuntiVisuale.abilitato(),${preferenza}.checked]`);
+  }
   let file = [];
   try {
+    await c.val("localStorage.removeItem('studia.appunti.visuale')");
+    A.deepEqual(await ricaricaPreferenza(), [true,true], 'al primo avvio Scrittura visuale è accesa anche in Impostazioni');
     file = await c.val(`(()=>{const f=[${q(CORPO)},'Il secondo appunto.\\n'].map((b,i)=>notesApi().save('biologia',null,{title:'Visuale '+(i?'due':'uno')},b).file);notesReload();
-      AppuntiVisuale.imposta(true);bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(f[0],NOTES);AppuntiA4.scegli(NOTES,'scrittura');return f;})()`);
+      bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');noteOpen(f[0],NOTES);AppuntiA4.scegli(NOTES,'scrittura');return f;})()`);
     await wait('!!NOTES.cur&&!!document.querySelector("#noteHost .zv-doc h1")'); await c.pausa(200);
 
     // 1. Si vede la superficie, non il Markdown; a zero modifiche niente da salvare né da annullare.
@@ -584,10 +592,13 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     await wait('!noteStati()[1].dirty'); A.equal(disco(file[1]), 'Il secondo appunto. Solo qui. Da non salvare.\n');
 
     // 13. Spenta la preferenza, torna CodeMirror col testo di adesso.
-    await c.val('AppuntiVisuale.imposta(false)'); await c.pausa(100);
+    await c.val(preferenza + '.click()'); await c.pausa(100);
     const spenta = await c.val(`({sup:document.querySelectorAll('.note-visuale').length,motore:noteHost(NOTES).dataset.noteMotore||'',cm:document.querySelector('#noteHost2 .CodeMirror').offsetParent!==null,md:document.querySelectorAll('.note-vista-markdown').length,h:noteStati()[1].mde.codemirror.historySize()})`);
     A.deepEqual({ sup: spenta.sup, motore: spenta.motore, cm: spenta.cm, md: spenta.md }, { sup: 0, motore: '', cm: true, md: 0 });
     fs.writeFileSync('/private/tmp/zaino-appunti-visuale.png', Buffer.from((await c.invia('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
+    A.deepEqual(await ricaricaPreferenza(), [false,false], 'la disattivazione resta dopo il riavvio della finestra');
+    await c.val(preferenza + '.click()');
+    A.deepEqual(await ricaricaPreferenza(), [true,true], 'anche la riattivazione resta dopo il riavvio');
     console.log('✓ Scrittura visuale: superficie, specchio sul disco, formati, annulla (anche in A4 e dopo un inserimento), vista Markdown, IME e incolla, due banchi, spostamento con l’annulla, cambio appunto, salvataggio rifiutato, preferenza spenta');
   } finally {
     await c.val(`document.querySelector('#uiModal[open] #umCancel')?.click()`);
