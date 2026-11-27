@@ -28,8 +28,9 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
   const salvato = t => String(t).replace(/\s+$/, '') + '\n';
   const preferenza = 'document.getElementById("setAppuntiVisuale")';
   async function ricaricaPreferenza() {
+    const avvio = await c.val('performance.timeOrigin');
     await c.invia('Page.reload');
-    await wait(`document.readyState==='complete'&&typeof AppuntiVisuale!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'&&!!${preferenza}`);
+    await wait(`performance.timeOrigin!==${avvio}&&document.readyState==='complete'&&typeof AppuntiVisuale!=='undefined'&&typeof zainoAttivo==='function'&&zainoAttivo()==='biologia'&&!!${preferenza}`);
     return c.val(`[AppuntiVisuale.abilitato(),${preferenza}.checked]`);
   }
   let file = [];
