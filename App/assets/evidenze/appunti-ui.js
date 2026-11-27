@@ -25,13 +25,13 @@
  function superficie(range){
   const el=range.startContainer?.parentElement;
   // La Scrittura visuale è testo a schermo come l'anteprima: una selezione lì si ancora allo stesso modo.
-  const radice=el?.closest('.editor-preview,.editor-preview-side,.note-a4,.note-visuale .zv-doc');
+  const radice=el?.closest('.editor-preview,.note-a4,.note-visuale .zv-doc');
   if(!radice||!radice.contains(range.endContainer))return null;
   const s=noteStati().find(s=>s.cur&&s.courseId===corsoAttivo()&&noteHost(s)?.contains(radice));
   return s?{tipo:'appunto',file:s.cur.file,stato:s,radice}:null;
  }
  function superfici(){
-  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.editor-preview-active-side,.note-a4,.note-visuale:not([hidden]) .zv-doc')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
+  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.note-a4,.note-visuale:not([hidden]) .zv-doc')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
  }
  function aggiornaVisuale(s){
   if(!s.cur||s.courseId!==corsoAttivo()||!evidenzeDi({tipo:'appunto',file:s.cur.file}).length)return;

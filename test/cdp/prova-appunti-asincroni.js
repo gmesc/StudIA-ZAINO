@@ -21,7 +21,7 @@ async function prova(){
   assert(esito?.file,'creazione dell’appunto fittizio: '+q(esito));
   creati.push(esito.file);daRimuovere.add(esito.file);
  }
- await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);AppuntiA4.scegli(NOTES,'scrittura');if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();NOTES.mde.codemirror.focus();NOTES.mde.codemirror.setCursor({line:0,ch:0});`);
+ await c.val(`notesReload();noteOpen(${q(creati[0])},NOTES);AppuntiA4.scegli(NOTES,'scrittura');NOTES.mde.codemirror.focus();NOTES.mde.codemirror.setCursor({line:0,ch:0});`);
  await aspetta('NOTES.mde.codemirror.hasFocus()');
  fs.writeFileSync(marker,'1');fs.writeFileSync(trattenuto,'1');
  const inizioRegistro=fs.existsSync(registro)?fs.statSync(registro).size:0;

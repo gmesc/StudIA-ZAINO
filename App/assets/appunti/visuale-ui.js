@@ -36,12 +36,8 @@
     return { leggiRimando: RimandiSintassi.leggi, leggiFigura: AppuntiFigure.leggi, inizioFigura: AppuntiFigure.inizio, scriviFigura: AppuntiFigure.scrivi, leggiTabella: AppuntiTabelle.leggi, scriviTabella: AppuntiTabelle.scrivi };
   }
 
-  /* La vista dell'appunto: la superficie si vede solo in Scrittura, fuori dalla vista
-     Markdown e fuori dalle anteprime di EasyMDE (F9 affiancata compresa). */
   function mostrata(c) {
-    const s = c.s;
-    // `CodeMirror-sided` arriva subito; la classe che legge isSideBySideActive() un millisecondo dopo.
-    return c.host.dataset.noteVista !== 'a4' && c.vista === 'visuale' && !s.mde.isPreviewActive() && !s.mde.isSideBySideActive() && !c.cm.getWrapperElement().classList.contains('CodeMirror-sided');
+    return c.host.dataset.noteVista !== 'a4' && c.vista === 'visuale' && !c.s.mde.isPreviewActive();
   }
   // La regola è quella dell'editor Markdown (`noteComandoDi`); qui cambia solo chi scrive.
   function comandoRapido(c) {
@@ -51,13 +47,6 @@
     c.ad.sostituisciPrima(nome.length + 1, nome === 'data' ? noteDataOdierna() : '');
     if (nome === 'memo') document.getElementById('noteMemoDialog').showModal();
     return true;
-  }
-  /* F9 (prova a mano del 18 novembre): testo e anteprima affiancati. Affiancata, a sinistra c'è il
-     Markdown, come è sempre stato; F9 di nuovo (lo prende CodeMirror) torna alla superficie. */
-  function affianca(c) {
-    c.s.mde.toggleSideBySide();
-    aggiornaVista(c);
-    if (!mostrata(c)) c.focusCm.call(c.cm);
   }
   // Chi governa l'annulla: la superficie, tranne quando si scrive nel Markdown.
   function governa(c) { return !(c.host.dataset.noteVista !== 'a4' && c.vista === 'markdown'); }
@@ -231,9 +220,6 @@
     const el = E('div', 'note-visuale'), avviso = E('div', 'note-visuale-avviso');
     el.hidden = true;
     avviso.setAttribute('role', 'status'); avviso.hidden = true;
-    /* ⚠️ PRIMA di CodeMirror, non dopo: EasyMDE cerca l'anteprima affiancata (F9) nel fratello che
-       segue CodeMirror (`nextSibling`). Con la superficie lì in mezzo, F9 scriveva l'anteprima
-       dentro l'avviso e `isSideBySideActive()` rispondeva sempre no. */
     cont.querySelector('.CodeMirror').before(avviso, el);
     const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, fragili: 0, timer: null, cursoreEsterno: true };
     c.sp = AppuntiSpecchio.crea(cm.getValue(), dip());
@@ -260,7 +246,6 @@
         'Mod-l': () => AppuntiStrumenti.elenco(s, 'ul'), 'Mod-Alt-l': () => AppuntiStrumenti.elenco(s, 'ol'),
         "Mod-'": () => c.ad.comando('quote'), 'Mod-Alt-c': () => c.ad.comando('code-block'),
         'Mod-k': () => collegamento(c),
-        F9: () => { cursoreAlTesto(c); affianca(c); },
       },
       // Come renderNoteMd: icona dello stile scelto e titolo (o il nome del tipo).
       callout: (k, titolo) => { const d = calloutDef(k); return { classe: 'uc-' + d.k, testa: calloutIcona(d) + escHtml(String(titolo || '').trim() || d.label) }; },

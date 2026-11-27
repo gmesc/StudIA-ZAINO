@@ -63,7 +63,7 @@
   s.mde.codemirror.setCursor(b.punto);var riga=s.mde.codemirror.getCursor().line+2;
   if(!noteScriviAlCursore('\n\n'+md+'\n\n',s))return false;
   noteAnteprimaRidisegna(s);
-  var pv=noteHost(s).querySelector('.editor-preview-active-side, .editor-preview-active');
+  var pv=noteHost(s).querySelector('.editor-preview-active');
   var blocco=pv&&Array.from(pv.querySelectorAll('.mdb')).find(function(el){return Number(el.dataset.da)<=riga&&Number(el.dataset.a)>=riga;});
   var visibile=blocco?.firstElementChild;
   if(visibile){visibile.tabIndex=-1;visibile.focus({preventScroll:true});visibile.scrollIntoView({block:'center',behavior:'instant'});}

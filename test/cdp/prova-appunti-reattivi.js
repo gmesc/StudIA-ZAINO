@@ -7,7 +7,7 @@ async function aspetta(expr){for(let i=0;i<100;i++){if(await c.val(expr))return;
  const vault=await c.val('window.vault.path');assert(vault.includes('studia-zaino-prova-'),'solo vault sintetico');
  const dati=path.join(path.dirname(vault),'dati'),log=path.join(dati,'scansioni.jsonl');marker=path.join(dati,'misura-scansioni');
  prima=await c.val(`(()=>{noteFlush();return {banco:JSON.parse(JSON.stringify(bancoStato())),file:NOTES.cur?.file,body:NOTES.mde?.value()||''};})()`);
- await c.val(`(()=>{bancoForma('quattro');bancoAssegna('A','fonte');bancoAssegna('C','fonte2');bancoAssegna('B','appunti');bancoAssegna('D','lim');notesReload();noteOpen(NOTES.list[0].file,NOTES);if(NOTES.mde.isPreviewActive())NOTES.mde.togglePreview();if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();window.__navPrima=zainoNavAggiorna;window.__navSalvataggi=0;zainoNavAggiorna=function(...a){__navSalvataggi++;return __navPrima(...a);};})()`);
+ await c.val(`(()=>{bancoForma('quattro');bancoAssegna('A','fonte');bancoAssegna('C','fonte2');bancoAssegna('B','appunti');bancoAssegna('D','lim');notesReload();noteOpen(NOTES.list[0].file,NOTES);if(NOTES.mde.isPreviewActive())NOTES.mde.togglePreview();window.__navPrima=zainoNavAggiorna;window.__navSalvataggi=0;zainoNavAggiorna=function(...a){__navSalvataggi++;return __navPrima(...a);};})()`);
  await c.pausa(2500);fs.writeFileSync(log,'');fs.writeFileSync(marker,'1');
  const originale=await c.val('({file:NOTES.cur.file,body:NOTES.mde.value()})');
  try{

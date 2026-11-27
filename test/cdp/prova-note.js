@@ -223,37 +223,8 @@ async function capitoloConNote() {
   ok('i riquadri hanno l\'icona della pergamena', '📜',
     (await val(`document.querySelector('#noteHost .ncb-callout').textContent`) || '').trim());
 
-  console.log('\n== ◫ affiancata: resta DENTRO il suo blocco');
-  /* ⚠️ Di fabbrica EasyMDE, premendo ◫, chiama anche `toggleFullScreen`:
-     l'editor si prendeva tutta la finestra, la sidebar spariva sotto e la
-     maniglia — che è `position:fixed` — restava inchiodata accanto a una
-     sidebar che non si vedeva più (riferito da Giacomo il 17 agosto). Qui il
-     banco è il modello: uno strumento sta nel suo blocco. */
-  const lato = `(()=>{ const h=document.getElementById('noteHost');
-    const cm=h.querySelector('.CodeMirror'), pv=h.querySelector('.editor-preview-side');
-    const sb=document.querySelector('.sidebar');
-    const r=(el)=>{ if(!el) return null; const b=el.getBoundingClientRect();
-      return { x:Math.round(b.x), w:Math.round(b.width), y:Math.round(b.y) }; };
-    return { affiancata:!!h.querySelector('.editor-preview-active-side'),
-             fullscreen:!!document.querySelector('.CodeMirror-fullscreen'),
-             sidebarVisibile: sb ? getComputedStyle(sb).display!=='none' : null,
-             testo:r(cm), anteprima:r(pv), sidebar:r(sb),
-             barra:r(h.querySelector('.editor-toolbar')) }; })()`;
-  const senza = await val(lato);
-  await val(`NOTES.mde.toggleSideBySide(), 1`); await pausa(900);
-  const con = await val(lato);
-  console.log('   ' + JSON.stringify(con));
-  ok('l\'affiancata si accende', true, con.affiancata);
-  ok('ma NON in fullscreen', false, con.fullscreen);
-  ok('la sidebar resta a schermo', true, con.sidebarVisibile);
-  ok('e non si sposta di un pixel', senza.sidebar, con.sidebar);
-  /* Le due metà stanno una accanto all'altra, e a destra del blocco — non
-     appese al bordo della finestra, che è dove le mette il CSS di fabbrica. */
-  ok('testo e anteprima sono affiancati', true, con.anteprima.x > con.testo.x + con.testo.w - 4);
-  ok('e stanno dentro il blocco, non sulla finestra', true, con.testo.x >= con.sidebar.w);
-  /* ⚠️ La barra resta in cima: col `flex-wrap` le due righe si dividevano
-     l'altezza e la barra finiva a mezz'aria, con duecento pixel di vuoto sopra. */
-  ok('la barra resta in cima, sopra le due metà', true, con.barra.y < con.testo.y);
+  // La vista usata dalla proiezione conserva la modifica a blocchi.
+  await val('noteAlternaAnteprima(NOTES), 1'); await pausa(400);
   console.log('\n== Scrivere DENTRO l\'anteprima, un blocco per volta');
   /* ⚠️ Che cosa difende. L'anteprima non traduce mai l'HTML in markdown — il
      markdown resta l'unica verità — e riscrive SOLO le righe del blocco toccato.
@@ -262,7 +233,7 @@ async function capitoloConNote() {
      dopo, non «l'anteprima è cambiata». */
   const TESTO = '# Titolo\n\nPrimo paragrafo.\n\n> [!nota]\n> Dentro un riquadro.\n\nUltimo paragrafo.\n';
   await val(`NOTES.mde.value(${JSON.stringify(TESTO)}), 1`); await pausa(500);
-  const mappa = await val(`[...document.querySelectorAll('#noteHost .editor-preview-active-side .mdb')]
+  const mappa = await val(`[...document.querySelectorAll('#noteHost .editor-preview-active .mdb')]
     .map(function(b){ return b.dataset.da+'-'+b.dataset.a; })`);
   console.log('   blocchi: ' + JSON.stringify(mappa));
   /* Quattro blocchi, e il riquadro ne occupa due di righe: è la mappa che rende
@@ -271,7 +242,7 @@ async function capitoloConNote() {
 
   /* Si clicca il TESTO, non l'involucro: `.mdb` è `display:contents` e non ha un
      riquadro proprio — esattamente come fa l'utente, che clicca il paragrafo. */
-  await clicca('#noteHost .editor-preview-active-side .mdb[data-da="2"] p');
+  await clicca('#noteHost .editor-preview-active .mdb[data-da="2"] p');
   await pausa(400);
   ok('il blocco cliccato torna a essere markdown', 'Primo paragrafo.',
     await val(`(document.querySelector('#noteHost .mdb-edit')||{}).value`));
@@ -285,12 +256,12 @@ async function capitoloConNote() {
     await val(`NOTES.mde.value()`));
   ok('il campo si chiude', false, await val(`!!document.querySelector('#noteHost .mdb-edit')`));
   ok('e il blocco si rirende', true,
-    /<strong>cambiato<\/strong>/.test(await val(`document.querySelector('#noteHost .editor-preview-active-side .mdb[data-da="2"]').innerHTML`)));
+    /<strong>cambiato<\/strong>/.test(await val(`document.querySelector('#noteHost .editor-preview-active .mdb[data-da="2"]').innerHTML`)));
 
   /* Esc ANNULLA: chi apre un blocco per guardare il markdown non deve
      ritrovarsi il testo cambiato per essere uscito. */
   const prima2 = await val(`NOTES.mde.value()`);
-  await clicca('#noteHost .editor-preview-active-side .mdb[data-da="7"] p');
+  await clicca('#noteHost .editor-preview-active .mdb[data-da="7"] p');
   await pausa(400);
   await val(`(()=>{ const t=document.querySelector('#noteHost .mdb-edit'); t.value='NON deve restare'; return 1; })()`);
   await invia('Input.dispatchKeyEvent', { type:'keyDown', key:'Escape', code:'Escape', windowsVirtualKeyCode:27 });
@@ -307,11 +278,11 @@ async function capitoloConNote() {
      ↹ tenga e passi oltre. */
   const LISTA = 'Prima riga.\n\n- uno\n- due\n- tre\n\nUltima riga.\n';
   await val(`NOTES.mde.value(${JSON.stringify(LISTA)}), 1`); await pausa(600);
-  const voci = await val(`[...document.querySelectorAll('#noteHost .editor-preview-active-side li.mdb')]
+  const voci = await val(`[...document.querySelectorAll('#noteHost .editor-preview-active li.mdb')]
     .map(function(b){ return b.dataset.da+'-'+b.dataset.a; })`);
   console.log('   voci: ' + JSON.stringify(voci));
   ok('ogni voce dell\'elenco è un blocco suo', ['2-2', '3-3', '4-4'], voci);
-  await clicca('#noteHost .editor-preview-active-side li.mdb[data-da="3"]');
+  await clicca('#noteHost .editor-preview-active li.mdb[data-da="3"]');
   await pausa(400);
   /* ⚠️ Il controllo che vale l'incremento: prima qui si apriva «- uno\n- due\n-
      tre», cioè l'elenco intero, e cambiare una parola voleva dire riscrivere
@@ -341,7 +312,7 @@ async function capitoloConNote() {
      con del grassetto, e si guarda che il cursore NON sia in fondo (com'era
      sempre) né a zero, ma dentro quella parola. */
   await val(`NOTES.mde.value('**Grassetto** e poi la parola cercata.'), 1`); await pausa(600);
-  const punto = await val(`(()=>{ const b=document.querySelector('#noteHost .editor-preview-active-side .mdb');
+  const punto = await val(`(()=>{ const b=document.querySelector('#noteHost .editor-preview-active .mdb');
     if(!b) return null;
     /* il rettangolo dell'ULTIMA parola: si prende il testo del blocco e si
        misura con un Range, che è come lo misura il browser quando ci clicchi */
@@ -367,9 +338,8 @@ async function capitoloConNote() {
   await invia('Input.dispatchKeyEvent', { type:'keyUp', key:'Escape', code:'Escape', windowsVirtualKeyCode:27 });
   await pausa(400);
 
-  await val(`NOTES.mde.toggleSideBySide(), 1`); await pausa(700);
-  ok('e togliendola si torna com\'era', [false, senza.testo.w],
-    [(await val(lato)).affiancata, (await val(lato)).testo.w]);
+  await val('noteAlternaAnteprima(NOTES), 1'); await pausa(400);
+  ok('uscendo si torna al testo', false, await val('NOTES.mde.isPreviewActive()'));
 
   /* E si richiude quello che si è aperto: l'editor lasciato a schermo con un
      appunto dentro è lo strascico che fa inciampare la prova dopo. */

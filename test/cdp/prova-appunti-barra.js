@@ -160,7 +160,7 @@ const righe = (sel) => val(`(()=>{const t=document.querySelector(${JSON.stringif
     ok('«' + kk + '» sta nella guida e nella barra', [true, true],
       [inGuida.some(t => t.indexOf(kk) >= 0), inBarra.indexOf(kk) >= 0]);
   }
-  ok('F9 è documentato come scorciatoia dell’anteprima affiancata', true, inGuida.some(t=>t.includes('F9')));
+  ok('la guida ha ritirato la scorciatoia F9', false, inGuida.some(t=>t.includes('F9')));
   /* ⌘J non lo scrive EasyMDE — l'anteprima è nostra — ed è proprio la riga che
      un elenco scritto a mano si dimentica per prima. */
   const jj = await val('tasti("⌘J")');

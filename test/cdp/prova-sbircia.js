@@ -14,7 +14,7 @@
  */
 const path = require('path');
 const S = path.join(__dirname, 'cdp.js');
-const { collega, val, invia, pausa, partiPulito, apriStrumento } = require(S);
+const { collega, val, invia, pausa, partiPulito, apriStrumento, clicca } = require(S);
 
 let ko = 0;
 function ok(n, atteso, avuto) {
@@ -63,19 +63,17 @@ async function sopra(sel) {
     notesReload(); return r.file||''; })()`);
   await val(`noteOpen(${JSON.stringify(file)}), 1`);
   await pausa(900);
-  /* L'anteprima affiancata: è lì che i rimandi diventano link su cui fermarsi. */
-  if(!await val('NOTES.mde.isSideBySideActive()'))
-    for (const type of ['keyDown','keyUp']) await invia('Input.dispatchKeyEvent', {
-      type,key:'F9',code:'F9',windowsVirtualKeyCode:120 });
+  await clicca('#noteHost .note-viste [data-note-vista="a4"]');
+  await val('AppuntiA4.pronta(NOTES).then(()=>true)');
   await pausa(700);
-  const link = await finoA(`document.querySelectorAll('#noteHost a.evlink').length`, 8000);
+  const link = await finoA(`document.querySelectorAll('#noteHost .note-a4 a.evlink').length`, 8000);
   ok('nell\'anteprima il rimando è un link', true, !!link);
 
   sezione('⚠️ Ci si ferma sopra, e dopo mezzo secondo la bolla dice che cosa c\'è');
   {
     ok('prima di fermarsi non c\'è nessuna bolla', true,
       await val(`document.getElementById('rimBolla').hidden`));
-    await sopra('#noteHost a.evlink');
+    await sopra('#noteHost .note-a4 a.evlink');
     /* ⚠️ Mezzo secondo: la bolla NON si costruisce in anticipo per tutti i
        rimandi della pagina — su un appunto lungo sarebbero cento letture per
        una pagina che magari nessuno sfiora. */
@@ -117,15 +115,15 @@ async function sopra(sel) {
   {
     /* È la metà che conta: l'anteprima si aggiunge al gesto, non lo sostituisce.
        Se sbirciare rompesse il click, il lavoro sarebbe da buttare. */
-    await sopra('#noteHost a.evlink');
+    await sopra('#noteHost .note-a4 a.evlink');
     await pausa(700);
-    const p = await val(`(()=>{ const e=document.querySelector('#noteHost a.evlink');
+    const p = await val(`(()=>{ const e=document.querySelector('#noteHost .note-a4 a.evlink');
       const r=e.getBoundingClientRect();
       return { x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2) }; })()`);
     await invia('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 });
     await invia('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
     ok('il click porta ancora all’appunto di origine', true, !!await finoA(`noteStati().some(s=>
-      s.cur?.file===${JSON.stringify(origine)}&&bancoVisibile(s.id)&&s.mde.isPreviewActive())`,5000));
+      s.cur?.file===${JSON.stringify(origine)}&&bancoVisibile(s.id)&&AppuntiA4.attiva(s))`,5000));
   }
 
   sezione('Un rimando che non sa dire niente NON apre la bolla');
@@ -146,7 +144,7 @@ async function sopra(sel) {
   await val(`(async()=>{
     const prove=${JSON.stringify([file,origine])},id=corsoAttivo();
     for(const s of noteStati().filter(s=>prove.includes(s.cur?.file))){
-      if(s.mde.isSideBySideActive())s.mde.toggleSideBySide();
+      AppuntiA4.scegli(s,'scrittura');
       if(s.mde.isPreviewActive())s.mde.togglePreview();
       closeEditor(s);
     }

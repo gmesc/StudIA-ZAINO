@@ -360,17 +360,15 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     A.equal(await c.val(`document.querySelector(${q(rimandoWeb)}) === null`), true, 'svuotare il campo rimuove il link');
     A((await c.val('NOTES.mde.value()')).includes(indirizzo), 'il testo del link rimosso resta nell’appunto');
 
-    /* 11h. Ciò che l'utente vuole tenere anche con la superficie (prova a mano del 18 novembre): F9,
-       ⌘+clic sulla fonte, /data e /memo, il menu della selezione. Erano tutte cose di CodeMirror
-       (i suoi tasti, i suoi eventi), e con la superficie in vista CodeMirror è nascosto. */
+    // Le scorciatoie lavorano anche con CodeMirror nascosto.
     const destroSu=async p=>{for(const type of ['mousePressed','mouseReleased'])await c.invia('Input.dispatchMouseEvent',{type,x:p.x,y:p.y,button:'right',clickCount:1});await c.pausa(120);};
-    // F9: testo e anteprima affiancati, e F9 di nuovo torna alla superficie.
-    await apri('Visuale F9','Primo.\n');
-    await clic(await punto('#noteHost','Primo'));await tasto('F9','F9',120);await c.pausa(200);
-    A.equal(await c.val('NOTES.mde.isSideBySideActive()'),true,'F9 dalla superficie affianca testo e anteprima');
-    await tasto('F9','F9',120);await c.pausa(200);
-    A.equal(await c.val('NOTES.mde.isSideBySideActive()'),false,'F9 di nuovo le separa');
-    A.equal(await c.val('document.querySelector("#noteHost .note-visuale").hidden'),false,'e torna la superficie');
+    await apri('Visuale anteprima','Primo.\n');
+    await clic(await punto('#noteHost','Primo'));await tasto('F9','F9',120);
+    A(await c.val("!NOTES.mde.isSideBySideActive()&&!document.querySelector('#noteHost .note-visuale').hidden"),'F9 lascia aperta la Scrittura visuale');
+    await tasto('j','KeyJ',74,4);
+    await wait("AppuntiA4.attiva(NOTES)&&!!document.querySelector('#noteHost .note-a4-paper')");
+    await tasto('j','KeyJ',74,4);
+    await wait("!AppuntiA4.attiva(NOTES)&&document.activeElement.matches('#noteHost .zv-doc')");
     // ⌘+clic su un rimando apre la fonte (lo stesso link dell'anteprima); un clic semplice mette il cursore.
     await apri('Visuale fonte','Leggi [la pagina tre](pdf:01#p=3) qui.\n');
     await c.val(`window.__link=[];document.addEventListener('click',window.__spia=e=>{const a=e.target.closest&&e.target.closest('a.plink,a.vlink,a.wlink,a.clink');if(a){window.__link.push(a.dataset.page||'');e.preventDefault();e.stopImmediatePropagation();}},true)`);

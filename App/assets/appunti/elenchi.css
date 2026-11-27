@@ -9,36 +9,36 @@
    non esistono in nessun font in modo coerente. Valgono dove si legge un appunto: anteprima, impaginazione A4, stampa.
    ⚠️ Il livello si conta sugli elenchi che CONTENGONO (ul e ol insieme): sono i rientri che l'utente vede. */
 :root{--el-segno:.42em}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol){list-style:none}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol)>li{position:relative;min-height:1lh}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol){list-style:none}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol)>li{position:relative;min-height:1lh}
 /* ⚠️ min-height: una voce VUOTA occupa comunque la sua riga. Senza testo la voce era alta zero, il segno (assoluto) non spingeva niente e la riga «saltava». */
 
 /* Un elenco dentro un altro non si stacca dalla sua voce con un margine intero. */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol){margin-block:.25em 0}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol){margin-block:.25em 0}
 
 /* Pallino: livello 1 pieno… */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.62em;box-sizing:border-box;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.62em;box-sizing:border-box;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor;border:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 /* …livello 2 vuoto a bordo spesso, livello 3 vuoto a bordo fine; poi si ricomincia (4 pieno, 5 spesso, 6 fine, oltre: fine). */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:1px solid currentColor}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:currentColor;border:0;width:.3em;height:.3em}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:1px solid currentColor}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:1px solid currentColor}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:currentColor;border:0;width:.3em;height:.3em}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:2px solid currentColor;width:var(--el-segno);height:var(--el-segno)}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) :is(ul,ol) ul:not(.el-trattino,.el-spunta,[data-type="taskList"])>li::before{background:transparent;border:1px solid currentColor}
 
- :is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ul.el-spunta>li::before{content:"";position:absolute;right:100%;margin-right:.52em;top:.37em;width:.83em;height:.83em;border:1.5px solid currentColor;border-radius:50%;box-sizing:border-box}
+ :is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ul.el-spunta>li::before{content:"";position:absolute;right:100%;margin-right:.52em;top:.37em;width:.83em;height:.83em;border:1.5px solid currentColor;border-radius:50%;box-sizing:border-box}
 
 /* Trattino: lo stesso a tutti i livelli. */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ul.el-trattino>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.86em;box-sizing:border-box;width:.55em;height:0;border-top:2px solid currentColor;background:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ul.el-trattino>li::before{content:"";position:absolute;right:100%;margin-right:.6em;top:.86em;box-sizing:border-box;width:.55em;height:0;border-top:2px solid currentColor;background:none;border-radius:0;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 
 /* Numerato: «1.» al primo livello, poi 1.1, 1.2, 2. … (dal secondo livello niente punto finale). I contatori annidati si compongono da soli; «--inizio» è il numero da cui parte l'elenco. */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ol{counter-reset:el calc(var(--inizio,1) - 1)}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ol>li{counter-increment:el}
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) ol>li::before{content:counters(el,".") ".";position:absolute;right:100%;margin-right:.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ol{counter-reset:el calc(var(--inizio,1) - 1)}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ol>li{counter-increment:el}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) ol>li::before{content:counters(el,".") ".";position:absolute;right:100%;margin-right:.6em;white-space:nowrap;font-variant-numeric:tabular-nums}
 
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ol>li::before{content:counters(el,".")}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ol>li::before{content:counters(el,".")}
 
 /* I sottolivelli ripartono da uno come nell’anteprima del Markdown. */
-:is(.editor-preview,.editor-preview-side,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ol{counter-reset:el 0}
+:is(.editor-preview,.note-a4-flow,.note-a4-print,.zv-doc) :is(ul,ol) ol{counter-reset:el 0}
 
 /* Gli stessi segni nella tendina della barra (il bottone mostra quello in uso) e nelle sue voci. */
 .note-elenco-segno{display:inline-block;flex:none;box-sizing:border-box;vertical-align:middle;width:var(--el-segno);height:var(--el-segno);border-radius:50%;background:currentColor}

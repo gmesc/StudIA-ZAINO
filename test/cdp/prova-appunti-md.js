@@ -120,18 +120,21 @@ const rendi = (md) => val(`renderNoteMd(${JSON.stringify(md)})`);
      eccettuava tutti. Un DOM di comodo non è la pagina.
      ⚠️ Per il foglio di stampa si misura invece lo STILE: vive dietro un
      `display:none`, e là ogni rettangolo è alto zero. */
-  /* L'anteprima affiancata va ACCESA e riempita: i paragrafi veri esistono solo
-     se c'è un appunto sotto e il pannello è aperto. */
   const prima = await val('NOTES.cur?.file||""');
   const file = await val(`(()=>{ const n=notesApi().save(corsoAttivo(),null,
     {title:'Spaziatura in APPUNTI'},'Primo paragrafo.\\n\\nSecondo paragrafo.');
     notesReload();noteOpen(n.file,NOTES);return n.file;})()`);
   await clicca('#noteHost .note-viste [data-note-vista="scrittura"]');
-  if(!await val('NOTES.mde.isSideBySideActive()'))
-    for(const type of ['keyDown','keyUp'])await invia('Input.dispatchKeyEvent',{type,key:'F9',code:'F9',windowsVirtualKeyCode:120});
+  await val('NOTES.mde.codemirror.focus()');
+  for(const type of ['keyDown','keyUp'])
+    await invia('Input.dispatchKeyEvent',{type,key:'F9',code:'F9',windowsVirtualKeyCode:120});
+  ok('F9 lascia la scrittura nel riquadro', false, await val("NOTES.mde.isSideBySideActive() || AppuntiA4.attiva(NOTES)"));
+  for(const type of ['keyDown','keyUp'])
+    await invia('Input.dispatchKeyEvent',{type,key:'j',code:'KeyJ',windowsVirtualKeyCode:74,modifiers:4});
+  await val('AppuntiA4.pronta(NOTES).then(()=>true)');
   await pausa(700);
   const vivo = await val(`(()=>{
-    const pv=document.querySelector('#noteHost .editor-preview-active-side');
+    const pv=document.querySelector('#noteHost .note-a4 .note-a4-flow');
     if(!pv) return null;
     const ps=[...pv.querySelectorAll('p')].filter(p=>!p.classList.contains('md-vuota'));
     if(ps.length<2) return null;
@@ -155,7 +158,7 @@ const rendi = (md) => val(`renderNoteMd(${JSON.stringify(md)})`);
     ok('lo stacco c\'è anche: ' + dove, true, stile[dove] >= 12);
   });
   await val(`(async()=>{
-    if(NOTES.mde.isSideBySideActive())NOTES.mde.toggleSideBySide();
+    AppuntiA4.scegli(NOTES,'scrittura');
     closeEditor(NOTES); await notesApi().remove(corsoAttivo(),${JSON.stringify(file)});notesReload();
     if(${JSON.stringify(prima)})noteOpen(${JSON.stringify(prima)},NOTES);
   })()`);

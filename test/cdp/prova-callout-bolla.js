@@ -67,7 +67,6 @@ async function daCapo(iniziale) {
     return { corso:corsoAttivo(), vault:window.vault.path,
       file:NOTES.cur && NOTES.cur.file, body:NOTES.mde ? NOTES.mde.value() : '',
       invito:NOTES.invito, preview:!!NOTES.mde?.isPreviewActive(),
-      affiancata:!!NOTES.mde?.isSideBySideActive(),
       cursor:cm && cm.getCursor(), scroll:cm && cm.getScrollInfo(),
       banco:JSON.parse(JSON.stringify(bancoStato())), zoom:bancoZoomLeggi(),
       attivo:BANCO.attivo, ultimo:noteStatoAttivo().id, editor:document.documentElement.dataset.editor||'',
@@ -85,7 +84,6 @@ async function daCapo(iniziale) {
     })()`);
     await val(`(()=>{
       noteSvuota(NOTES); ensureMde(NOTES);
-      if(NOTES.mde.isSideBySideActive()) NOTES.mde.toggleSideBySide();
       if(NOTES.mde.isPreviewActive()) NOTES.mde.togglePreview();
       if(!noteOpen(${JSON.stringify(principale)}, NOTES)) throw new Error('Appunto di prova non aperto');
       return 1;
@@ -303,7 +301,6 @@ async function daCapo(iniziale) {
           const pos=${JSON.stringify(originale.scroll)}; if(pos) cm.scrollTo(pos.left,pos.top);
         } finally { NOTES.caricando=false; }
         if(${originale.preview} && !NOTES.mde.isPreviewActive()) NOTES.mde.togglePreview();
-        if(${originale.affiancata} && !NOTES.mde.isSideBySideActive()) NOTES.mde.toggleSideBySide();
       }
       noteAttiva(noteStati().find(s=>s.id===${JSON.stringify(originale.ultimo)})||NOTES);
       BANCO.attivo=${JSON.stringify(originale.attivo)}; bancoSegnaAttivo();

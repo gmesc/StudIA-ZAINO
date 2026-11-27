@@ -1,5 +1,5 @@
-:is(.md-prev,.editor-preview,.editor-preview-side,.st-corpo){isolation:isolate}
-:is(.md-prev,.editor-preview,.editor-preview-side,.st-corpo) :is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,.ucallout,.note-tabella){position:relative;z-index:1}
+:is(.md-prev,.editor-preview,.st-corpo){isolation:isolate}
+:is(.md-prev,.editor-preview,.st-corpo) :is(p,ul,ol,blockquote,h1,h2,h3,h4,h5,h6,.ucallout,.note-tabella){position:relative;z-index:1}
 .note-visual{position:relative;z-index:1}
 .note-visual[data-layer=front],.note-visual[data-layer=back]{height:0;min-height:0;margin:0!important;padding:0!important;overflow:visible}
 .note-visual[data-layer=front]{z-index:3}.note-visual[data-layer=back]{z-index:0}
@@ -33,7 +33,7 @@
 .note-annota-strumenti>.tbsep{flex:none}
 .note-annota-errore{font:var(--tb-fs)/1.4 var(--font-text);color:var(--err-ink);padding:4px 8px}
 .note-annota-errore:empty{display:none}
-:is(#noteHost,.note-host).note-annota-attiva .EasyMDEContainer>:is(.CodeMirror,.editor-preview-side){display:none!important}
+:is(#noteHost,.note-host).note-annota-attiva .EasyMDEContainer>.CodeMirror{display:none!important}
 @media print{.note-annota{display:none!important}}
 
 .note-figure-menu{margin:0;inset:auto;border:1px solid var(--line);color:var(--ink);background:var(--panel);isolation:isolate}

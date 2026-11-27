@@ -126,7 +126,7 @@
  // La figura della sessione, ridisegnata: nel foglio A4, nell'anteprima o nella superficie.
  function trova(x){
   if(x.dove==='visuale')return typeof AppuntiVisuale!=='undefined'?AppuntiVisuale.figuraDiRiga(x.s,x.da):null;
-  const host=noteHost(x.s),area=x.dove==='a4'?host.querySelector('.note-a4 .note-a4-paper'):host.querySelector('.editor-preview-active,.editor-preview-active-side,.md-prev');
+  const host=noteHost(x.s),area=x.dove==='a4'?host.querySelector('.note-a4 .note-a4-paper'):host.querySelector('.editor-preview-active,.md-prev');
   return area?.querySelector('.mdb[data-da="'+x.da+'"] .note-visual img')||null;
  }
  /* Dopo una modifica il menu resta: si ritrova la figura (il foglio A4 si ridisegna più tardi), si
@@ -166,7 +166,7 @@
  function aggiornaManiglia(el,c){const r=rettangolo(el,c);Object.assign(maniglia.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});}
  function geometria(el,c){
   if(el.closest('.note-a4-paper'))return AppuntiA4.geometria(el,c,inchiostro(c));
-  const visuale=el.closest('.note-visual'),r=visuale.getBoundingClientRect(),img=el.getBoundingClientRect(),contenuto=visuale.querySelector('.note-visual-contenuto'),scala=r.width/Math.max(1,visuale.offsetWidth),em=parseFloat(getComputedStyle(visuale).fontSize)*scala,prev=visuale.closest('.editor-preview,.md-prev,.editor-preview-side,.note-visuale'),pr=prev.getBoundingClientRect();
+  const visuale=el.closest('.note-visual'),r=visuale.getBoundingClientRect(),img=el.getBoundingClientRect(),contenuto=visuale.querySelector('.note-visual-contenuto'),scala=r.width/Math.max(1,visuale.offsetWidth),em=parseFloat(getComputedStyle(visuale).fontSize)*scala,prev=visuale.closest('.editor-preview,.md-prev,.note-visuale'),pr=prev.getBoundingClientRect();
   const percento=c.v.percento||Math.max(10,Math.min(100,img.width/r.width*100)),ink=inchiostro(c);
   // I margini trasparenti della tela non devono bloccare il tratto visibile.
   return {visuale,contenuto,img,scala,larghezza:r.width,em,
@@ -225,7 +225,7 @@
   if(!conMenu)maniglia.focus();return maniglia;
  }
  document.addEventListener('pointerdown',e=>{
-  const host=e.target.closest?.('.note-host'),area=e.target.closest?.('.note-a4,.editor-preview,.editor-preview-side,.note-visuale');
+  const host=e.target.closest?.('.note-host'),area=e.target.closest?.('.note-a4,.editor-preview,.note-visuale');
   if(e.button===0&&host&&area&&(e.altKey||host.classList.contains('note-seleziona-figure'))){
    const figure=[...area.querySelectorAll('.note-visual img')].reverse().filter(i=>i.getClientRects().length&&(!visuale(i)||figuraDi(i)));
    const el=figure.find(i=>{const r=rettangolo(i);return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;});
@@ -258,7 +258,7 @@
   if(AppuntiA4.attiva(s))return AppuntiA4.annota(s,c,scena).catch(e=>toast(e.message,false));
   const cm=s.mde.codemirror,originale=cm.getValue(),versione=s.versione,file=s.cur.file,z=s.courseId,cursor=cm.getCursor('from');
   if(!s.mde.isPreviewActive())noteAlternaAnteprima(s);
-  const preview=noteHost(s).querySelector('.editor-preview-active,.editor-preview-side-active,.md-prev');
+  const preview=noteHost(s).querySelector('.editor-preview-active,.md-prev');
   const blocchi=[...(preview?.querySelectorAll('.mdb')||[])];
   let blocco=blocchi.find(b=>+b.dataset.a>=cursor.line);
   const elenco=blocco?.closest('ul,ol');if(elenco)blocco=elenco.querySelector('.mdb')||blocco;

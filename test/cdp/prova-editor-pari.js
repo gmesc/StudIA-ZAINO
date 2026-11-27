@@ -55,7 +55,6 @@ async function pulisci() {
   await c.val(`(()=>{closePops();document.querySelector('#umCancel')?.click();
     for(const s of __pariStati()){
       AppuntiA4.scegli(s,'scrittura');
-      if(s.mde?.isSideBySideActive())s.mde.toggleSideBySide();
       if(s.mde?.isPreviewActive())s.mde.togglePreview();
     }
     noteMolla();notesReload();
@@ -64,7 +63,6 @@ async function pulisci() {
       if(vecchi[i].file){if(i)appuntiParalleli.open(vecchi[i].file);else noteOpen(vecchi[i].file,s);}
       else if(s.mde){s.caricando=true;s.loading=true;s.mde.value(vecchi[i].body||'');s.caricando=false;s.loading=false;s.dirty=false;}
       if(s.mde&&vecchi[i].preview&&!s.mde.isPreviewActive())s.mde.togglePreview();
-      if(s.mde&&vecchi[i].affiancata&&!s.mde.isSideBySideActive())s.mde.toggleSideBySide();
       if(vecchi[i].a4)AppuntiA4.scegli(s,'a4');
     });
     document.documentElement.dataset.editor=${q(prima.editor||'')};
@@ -88,7 +86,7 @@ async function pulisci() {
   prima = await c.val(`(()=>{noteFlush();return {vault:window.vault.path,corso:corsoAttivo(),
     banco:JSON.parse(JSON.stringify(bancoStato())),zoom:bancoZoomLeggi(),editor:document.documentElement.dataset.editor,memoria:Object.fromEntries(Object.entries(localStorage)),
     note:__pariStati().map(s=>({file:s.cur&&s.cur.file,body:s.mde?s.mde.value():'',
-      preview:!!s.mde?.isPreviewActive(),affiancata:!!s.mde?.isSideBySideActive(),a4:AppuntiA4.attiva(s)}))};})()`);
+      preview:!!s.mde?.isPreviewActive(),a4:AppuntiA4.attiva(s)}))};})()`);
   try {
     const file = await c.val(`(()=>{const file=[0,1].map(i=>{
       const r=notesApi().save(corsoAttivo(),null,{title:${q(prefisso)}+' '+(i+1)},'Testo iniziale '+(i+1)+${q('.\n\n- '+'Una voce lunga che va a capo senza perdere il rientro. '.repeat(10)+'\n- Seconda voce.\n\n1. Primo passo.\n2. Secondo passo.')});
@@ -97,7 +95,6 @@ async function pulisci() {
       noteOpen(file[0],NOTES);appuntiParalleli.open(file[1]);
       __pariStati().forEach(s=>{
         AppuntiA4.scegli(s,'scrittura');
-        if(s.mde.isSideBySideActive())s.mde.toggleSideBySide();
         if(s.mde.isPreviewActive())s.mde.togglePreview();});return file;})()`);
     await aspetta(`__pariStati().every(s=>s.mde&&s.cur) && bancoVisibile('appunti') && bancoVisibile('appunti2')`);
     assert.equal(await c.val(`['#noteHost','#noteHost2'].every(sel=>{const h=document.querySelector(sel);return h.querySelector('.ncb-disegno [data-icona="pencil-draw"]')&&h.querySelector('[id^="noteRen"] [data-icona="pencil"]');})`),true,'Disegno e rinomina hanno simboli distinti in entrambi gli editor');
@@ -133,15 +130,15 @@ async function pulisci() {
     }
 
 
-    for(const i of [0,1])for(const mode of ['preview','side']){
-      await c.val(`__pariStati()[${i}].mde.${mode==='preview'?'togglePreview':'toggleSideBySide'}()`);
-      await aspetta(`!!document.querySelector('${i?'#noteHost2':'#noteHost'} .${mode==='preview'?'editor-preview-active':'editor-preview-active-side'} ul')`);
-      const lists=await c.val(`(()=>{const p=document.querySelector('${i?'#noteHost2':'#noteHost'} .${mode==='preview'?'editor-preview-active':'editor-preview-active-side'}');return [...p.querySelectorAll('ul,ol')].map(e=>({tag:e.tagName,padding:parseFloat(getComputedStyle(e).paddingInlineStart),font:parseFloat(getComputedStyle(e).fontSize),inset:e.firstElementChild.getBoundingClientRect().left-p.getBoundingClientRect().left,wrap:e.firstElementChild.getBoundingClientRect().height>parseFloat(getComputedStyle(e).lineHeight)*2}));})()`);
+    for(const i of [0,1]){
+      await c.val(`__pariStati()[${i}].mde.togglePreview()`);
+      await aspetta(`!!document.querySelector('${i?'#noteHost2':'#noteHost'} .editor-preview-active ul')`);
+      const lists=await c.val(`(()=>{const p=document.querySelector('${i?'#noteHost2':'#noteHost'} .editor-preview-active');return [...p.querySelectorAll('ul,ol')].map(e=>({tag:e.tagName,padding:parseFloat(getComputedStyle(e).paddingInlineStart),font:parseFloat(getComputedStyle(e).fontSize),inset:e.firstElementChild.getBoundingClientRect().left-p.getBoundingClientRect().left,wrap:e.firstElementChild.getBoundingClientRect().height>parseFloat(getComputedStyle(e).lineHeight)*2}));})()`);
       assert(lists.some(x=>x.tag==='UL'&&x.wrap),'La voce lunga va davvero a capo');assert(lists.some(x=>x.tag==='OL'));
-      for(const e of lists){assert(e.padding>=e.font*1.5,JSON.stringify({i,mode,...e}));assert(e.inset>=e.font*1.5,JSON.stringify({i,mode,...e}));}
-      await c.val(`__pariStati()[${i}].mde.${mode==='preview'?'togglePreview':'toggleSideBySide'}()`);
+      for(const e of lists){assert(e.padding>=e.font*1.5,JSON.stringify({i,...e}));assert(e.inset>=e.font*1.5,JSON.stringify({i,...e}));}
+      await c.val(`__pariStati()[${i}].mde.togglePreview()`);
     }
-    console.log('  ok  pallini, numeri e righe a capo rientrano nelle due anteprime di entrambi gli editor');
+    console.log('  ok  pallini, numeri e righe a capo rientrano nell’anteprima di entrambi gli editor');
 
     for (const i of [0,1]) {
       const altro = await corpo(1-i), testo = '\nScrittura separata ' + (i+1) + '.';
