@@ -23,9 +23,9 @@ const primo=f=>f.split(',')[0].replace(/["']/g,'').trim();
   A(await c.val(`!!document.querySelector('${b} svg[data-icona="type"]')&&document.querySelector('${b}').title.includes('Atkinson Hyperlegible')`),'il bottone nella barra, con la sua icona e il font in uso');
   // 2. Il menu: tutto il catalogo, ogni voce nel suo font, il segno sul font in uso.
   await c.clicca(b);await wait(`!!document.querySelector('.note-carattere-menu:popover-open')`);
-  const voci=await c.val(`[...document.querySelectorAll('.note-carattere-menu [role=menuitemradio]')].map(v=>v.dataset.font+'|'+v.getAttribute('aria-checked')+'|'+(getComputedStyle(v).fontFamily.replace(/,\\s*/g,',')===PresentaModello.CARATTERI[v.dataset.font].css))`);
+  const voci=await c.val(`[...document.querySelectorAll('.note-carattere-menu [role=menuitemradio]')].map(v=>v.dataset.font+'|'+v.getAttribute('aria-checked')+'|'+(getComputedStyle(v).fontFamily.replace(/["']/g,'').replace(/,\\s*/g,',')===PresentaModello.CARATTERI[v.dataset.font].css.replace(/["']/g,'')))`);
   A.deepEqual(voci.map(v=>v.split('|')[0]),await c.val('Object.keys(PresentaModello.CARATTERI)'),'lo stesso catalogo delle tabelle e di PRESENTA');
-  A.deepEqual(voci.filter(v=>v.includes('|true|')).map(v=>v.split('|')[0]),['atkinson'],'segnato il font in uso');A(voci.every(v=>v.endsWith('|true')),'ogni voce scritta nel suo font');
+  A.deepEqual(voci.filter(v=>v.includes('|true|')).map(v=>v.split('|')[0]),['atkinson'],'segnato il font in uso');A(voci.every(v=>v.endsWith('|true')),'famiglie con anteprima errata: '+voci.filter(v=>!v.endsWith('|true')).join(', '));
   A.deepEqual(await c.sceltaVisibile('.note-carattere-menu'),{chiaro:true,scuro:true},'la voce del font in uso si vede: il fondo della scelta, chiaro e scuro');
   /* ⚠️ Il menu è la lista dei font di PRESENTA e del dialogo delle tabelle (ZainoTipografia), non un
      vestito suo: le voci hanno le sue classi, e nessun foglio di stile ha regole «note-carattere». */
