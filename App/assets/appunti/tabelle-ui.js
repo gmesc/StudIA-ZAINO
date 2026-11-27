@@ -187,7 +187,7 @@
      riga, una colonna, tutta la tabella (AppuntiTabelle.fontCelle) — e così gli allineamenti; peso,
      dimensione, G/C/S, codice e interlinea restano di tutta la tabella. «Applica a» chiude la riga. */
   function testo(){const blocco=E('div',null,'note-tabella-cella-attiva'),box=E('div',null,'presenta-tipografia'),celle=SC.tutta(scelta)?null:posizioni();
-   const idDi=css=>Object.keys(M.CARATTERI).find(k=>M.CARATTERI[k].css===T.fontCss(css)||M.CARATTERI[k].nome===css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
+   const idDi=css=>T.idFont(M.CARATTERI,css),fontTabella=idDi(tab.style.font)||idNota(),fontId=celle?idDi(T.fontVisto(tab,...celle[0]).font)||fontTabella:fontTabella;
    const font=typo.sceltaCarattere('Font',fontId,id=>{if(!cambiaTabella(t=>T.fontCelle(t,celle,M.CARATTERI[id].css)))return;if(!celle)cambiaFont(id);aggiornaCelle();mostra();});
    box.append(font,typo.sceltaPeso('Peso',fontTabella,tab.style.weight||(tab.style.bold?700:400),v=>{cambia('weight',v);tab.style.bold=v>=600;mostra();}),campo('Dimensione','size',{base:o.dimensione.base,min:o.dimensione.min,max:o.dimensione.max,classe:'presenta-dimensione',unita:'px'}));
    const formati=E('div',null,'tbar presenta-bar presenta-formati');

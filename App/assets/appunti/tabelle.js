@@ -227,7 +227,7 @@
     corpo, colori del testo e dello sfondo — si scrive, perché negli appunti il foglio è un altro. */
  function daPresenta(b,settings={},sfondo='#ffffff',font=FONT_BASE){
   const s=b.style||{},scuro=/^#(?:0f|1e)/i.test(sfondo),t=delBlocco(b);
-  return valida({...t,version:2,style:{font,size:Math.min(s.fontSize||32,100),color:s.color||(scuro?'#ffffff':'#111111'),borderColor:scuro?'#ffffff':'#555555',background:sfondo,align:s.align||'left',bold:s.bold===true||s.fontWeight>=600,italic:!!s.italic,underline:!!s.underline,...t.style}});
+  return valida({...t,version:2,style:{font,size:Math.min(s.fontSize||32,100),color:s.color||(scuro?'#ffffff':'#111111'),borderColor:scuro?'#ffffff':'#555555',background:sfondo,align:s.align||'left',...(s.fontWeight!==undefined?{weight:s.fontWeight,bold:s.fontWeight>=600}:{bold:!!s.bold}),italic:!!s.italic,underline:!!s.underline,...t.style}});
  }
  /* Colore di alcune celle: `colori` = {background, color}, null per togliere. Si può chiedere
     solo il fondo o solo il testo (l'altro resta com'era) passando undefined. */
@@ -517,8 +517,9 @@
  // I file esistenti possono avere la stessa famiglia con una diversa catena di fallback.
  const famiglia=css=>css.split(',')[0].trim().replace(/^["']|["']$/g,'');
  function idFont(caratteri,css){
+  if(!css)return undefined;
   const nome=famiglia(fontCss(css)).toLowerCase();
-  return Object.keys(caratteri).find(id=>famiglia(caratteri[id].css).toLowerCase()===nome);
+  return Object.keys(caratteri).find(id=>famiglia(caratteri[id].css).toLowerCase()===nome||caratteri[id].nome===css);
  }
  const cssDi=(caratteri,id)=>{if(!Object.hasOwn(caratteri,id))throw Error('Carattere non disponibile.');return caratteri[id].css;};
  /* La tabella di un blocco SENZA le voci di testo: è ciò che la slide disegna (il testo lo veste il

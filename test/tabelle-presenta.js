@@ -230,6 +230,16 @@ const modifica=(d,cambia)=>{const b=blocco(d);let t=T.daBlocco(b,M.CARATTERI);co
   const moderna=incolla(nuova(),T.scrivi(soloCella));
   A.equal(moderna.d.schemaVersion,9);A.deepEqual(moderna.avvisi,[]);
  }
+ for(const peso of [100,300,500,600,800]){
+  const dallaSlide=T.daPresenta({...copiata.b,style:{...copiata.b.style,fontWeight:peso,bold:peso<600}}, {}, '#ffffff',M.CARATTERI['atkinson-next'].css);
+  A.equal(dallaSlide.style.weight,peso);
+  A.equal(!!dallaSlide.style.bold,peso>=600);
+  const reinserita=incolla(nuova(),T.scrivi(dallaSlide));
+  A.equal(reinserita.b.style.fontWeight,peso);
+ }
+ A.equal(T.idFont(M.CARATTERI,storica.style.font),'atkinson-next');
+ A.equal(T.idFont(M.CARATTERI,storica.cells[0][0].font),'testme');
+ A.equal(T.idFont(M.CARATTERI,undefined),undefined);
  const mono=incolla(nuova(),T.scrivi({...storica,style:{font:T.MONO}}));
  A.deepEqual(mono.avvisi,[]);A.equal(mono.b.tabella.style.code,true);
  // Una tabella ricca: il testo va nello stile del blocco, il resto nella tabella ricca, e la slide lo disegna.
