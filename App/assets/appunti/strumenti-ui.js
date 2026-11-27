@@ -134,9 +134,14 @@
   bar.querySelector('.ncb-carattere').after(boxPeso);
   function pesoNelMarkdown(){
    const da=cm.getCursor('from'),a=cm.getCursor('to');
-   if(da.line!==a.line)return 'misto';
-   const r=formati.intervalli(cm.getLine(da.line)).findLast(r=>r.tipo==='zainoPeso'&&r.da<=da.ch&&a.ch<=r.a);
-   return r?.v??null;
+   const valori=new Set();
+   for(let line=da.line;line<=a.line;line++){
+    const testo=cm.getLine(line),x=line===da.line?da.ch:0,y=line===a.line?a.ch:testo.length;
+    const tratti=formati.intervalli(testo).filter(r=>r.tipo==='zainoPeso'&&r.da<=y&&x<=r.a);
+    if(!tratti.some(r=>r.da<=x&&y<=r.a))valori.add(null);
+    for(const r of tratti)valori.add(r.v);
+   }
+   return valori.size>1?'misto':valori.values().next().value??null;
   }
   let mostrato, versionePeso;
   function aggiornaPeso(){
@@ -145,8 +150,12 @@
    const font=AppuntiCarattere.id(s.cur),chiave=font+':'+valore;
    if(chiave===mostrato)return;
    mostrato=chiave;
-   ZainoTipografia.aggiornaPesi(campoPeso,font,valore==='misto'?null:valore,valore==='misto'?'Pesi misti':'Peso');
-   campoPeso.options[0].label=valore==='misto'?'Pesi misti · ripristina':'Peso · dal testo';
+   ZainoTipografia.aggiornaPesi(campoPeso,font,valore==='misto'?null:valore,'Peso');
+   campoPeso.options[0].label='Peso · dal testo';
+   if(valore==='misto'){
+    const misto=new Option('Pesi misti','misto',false,true);misto.disabled=true;
+    campoPeso.prepend(misto);campoPeso.value='misto';ZainoTipografia.aggiornaScelta(campoPeso);
+   }
   }
   function formatoMarkdown(tipo,valore){
    if(!testoScrivibile(s)||cm.getOption('readOnly'))return;
@@ -175,9 +184,10 @@
   campoPeso.addEventListener('zaino-menu-aperto',()=>{versionePeso=s.versione;aggiornaPeso();});
   campoPeso.addEventListener('change',()=>{
    const v=formati.peso(campoPeso.value);
-   if(s.cur&&versionePeso===s.versione&&testoScrivibile(s)){
-    if(window.AppuntiVisuale?.attiva(s))AppuntiVisuale.peso(s,v);
-    else formatoMarkdown('zainoPeso',v);
+   if(s.cur&&versionePeso===s.versione){
+    if(window.AppuntiVisuale?.attiva(s)){
+     if(testoScrivibile(s))AppuntiVisuale.peso(s,v);
+    }else formatoMarkdown('zainoPeso',v);
    }
    mostrato=null;aggiornaPeso();
   });

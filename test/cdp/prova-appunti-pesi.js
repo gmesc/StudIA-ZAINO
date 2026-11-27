@@ -60,7 +60,7 @@ async function sottolinea() {
     await wait(`AppuntiVisuale.attiva(NOTES)&&document.querySelector('#noteHost .zv-doc [data-zaino-peso="500"]')?.textContent==='foglia'`);
     await wait('!NOTES.dirty&&!NOTES.salvataggioInCorso');
     const salvato = L.parse(fs.readFileSync(path.join(L.dir(vault,'biologia'),file),'utf8'));
-    A.equal(salvato.font,'cormorant-garamond');
+    A.equal(salvato.meta.font,'cormorant-garamond');
     A(salvato.body.includes('data-zaino-peso=`300`>Albero</span>'));
     A(salvato.body.includes('data-zaino-peso=`500`>foglia</span>'));
     await c.val(`noteMolla();noteOpen(${q(file)},NOTES)`);
@@ -70,6 +70,6 @@ async function sottolinea() {
   } finally {
     await c.val(`(()=>{AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);
     if(file)L.remove(vault,'biologia',file);
-    await c.chiudi();
+    c.ws()?.close();
   }
-})().catch(e=>{console.error(e);process.exitCode=1;});
+})().catch(e=>{console.error(e);c.ws()?.close();process.exitCode=1;});
