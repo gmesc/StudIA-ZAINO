@@ -83,14 +83,15 @@
  }
  /* ---- L'ORDINE DELLA BARRA (richiesta dell'utente, 17 novembre 2026, sullo screenshot numerato) ------------------------
     Dopo annulla/ripeti, quattro SEZIONI divise dalla barretta verticale, i bottoni di ognuna in ordine:
-      1. testo        Font · Stile del paragrafo · Grassetto · Corsivo · Codice
+      1. testo        Font · Peso · Stile del paragrafo · Grassetto · Corsivo · Codice
       2. struttura    Elenchi (con la tendina del segno) · Riquadro · Citazione · Tabella
       3. inserimenti  Annota · Seleziona figure · Emoji
       4. rimandi      Cita il punto · Materiali · Collegamento · Data
     poi «Come si scrive». Le barrette di EasyMDE fra annulla/ripeti e la guida si tolgono e si rifanno: sono quelle del vecchio
     raggruppamento. Un bottone che non c'è (o che arriva dopo) si salta, e quelli che questo elenco non conosce restano dov'erano. */
+ const pesoPerBanco=new WeakMap();
  const SEZIONI_BARRA=[
-  ['.ncb-carattere','.note-interlinea','.note-stile-testo','.bold','.italic','.code'],
+  ['.ncb-carattere','.note-peso','.note-interlinea','.note-stile-testo','.bold','.italic','.code'],
   ['.note-elenchi','.note-elenco-marcatore','.ncb-callout','.quote','.ncb-tabella'],
   ['.ncb-disegno','.ncb-seleziona-figure','.ncb-emoji'],
   ['.ncb-cita','.ncb-mat','.link','.ncb-data']
@@ -126,6 +127,63 @@
   interlinea.querySelector('select').addEventListener('zaino-menu-aperto',()=>{versioneMenu=s.versione;});
   interlinea.classList.add('note-interlinea');selettore.before(interlinea);
   AppuntiCarattere.applica(s,host);
+  const formati=AppuntiFormatiInline, campoPeso=document.createElement('select');
+  campoPeso.setAttribute('aria-label','Peso del testo selezionato');
+  const boxPeso=ZainoTipografia.veste(campoPeso,'peso');
+  boxPeso.classList.add('note-peso');
+  bar.querySelector('.ncb-carattere').after(boxPeso);
+  function pesoNelMarkdown(){
+   const da=cm.getCursor('from'),a=cm.getCursor('to');
+   if(da.line!==a.line)return 'misto';
+   const r=formati.intervalli(cm.getLine(da.line)).findLast(r=>r.tipo==='zainoPeso'&&r.da<=da.ch&&a.ch<=r.a);
+   return r?.v??null;
+  }
+  let mostrato, versionePeso;
+  function aggiornaPeso(){
+   campoPeso.disabled=!s.cur||cm.getOption('readOnly');
+   const valore=window.AppuntiVisuale?.attiva(s)?AppuntiVisuale.statoPeso(s):pesoNelMarkdown();
+   const font=AppuntiCarattere.id(s.cur),chiave=font+':'+valore;
+   if(chiave===mostrato)return;
+   mostrato=chiave;
+   ZainoTipografia.aggiornaPesi(campoPeso,font,valore==='misto'?null:valore,valore==='misto'?'Pesi misti':'Peso');
+   campoPeso.options[0].label=valore==='misto'?'Pesi misti · ripristina':'Peso · dal testo';
+  }
+  function formatoMarkdown(tipo,valore){
+   if(!testoScrivibile(s)||cm.getOption('readOnly'))return;
+   const da=cm.getCursor('from'),a=cm.getCursor('to'),interventi=[];
+   if(tipo==='underline'){
+    const attivo=da.line===a.line&&formati.intervalli(cm.getLine(da.line)).some(r=>r.tipo===tipo&&r.da<=da.ch&&a.ch<=r.a);
+    valore=attivo?null:true;
+   }
+   for(let line=da.line;line<=a.line;line++){
+    const riga=cm.getLine(line);
+    if(paragrafo(cm,line).codice)continue;
+    const prefisso=/^[ 	]*(?:>[ 	]*)*(?:(?:#{1,6}|[-+*]|\d+[.)])[ 	]+)?(?:\[[ xX]\][ 	]+)?/.exec(riga)[0].length;
+    const x=Math.max(prefisso,line===da.line?da.ch:0),y=line===a.line?a.ch:riga.length;
+    if(x>y||x===y&&cm.somethingSelected())continue;
+    const d=formati.modifica(riga,x,y,tipo,valore);
+    interventi.push({line,...d});
+   }
+   if(!interventi.length)return;
+   cm.operation(()=>{
+    for(const r of interventi)cm.replaceRange(r.testo,{line:r.line,ch:r.inizio},{line:r.line,ch:r.fine},'+formato');
+    const primo=interventi[0],ultimo=interventi.at(-1);
+    cm.setSelection({line:primo.line,ch:primo.da},{line:ultimo.line,ch:ultimo.a});
+   });
+   cm.focus();
+  }
+  campoPeso.addEventListener('zaino-menu-aperto',()=>{versionePeso=s.versione;aggiornaPeso();});
+  campoPeso.addEventListener('change',()=>{
+   const v=formati.peso(campoPeso.value);
+   if(s.cur&&versionePeso===s.versione&&testoScrivibile(s)){
+    if(window.AppuntiVisuale?.attiva(s))AppuntiVisuale.peso(s,v);
+    else formatoMarkdown('zainoPeso',v);
+   }
+   mostrato=null;aggiornaPeso();
+  });
+  pesoPerBanco.set(s,aggiornaPeso);
+  cm.on('cursorActivity',aggiornaPeso);cm.on('changes',aggiornaPeso);
+  aggiornaPeso();
   function livello(line){return paragrafo(cm,line).livello;}
   function intervallo(){const a=cm.getCursor('from'),b=cm.getCursor('to');return {da:a.line,a:b.line-(b.ch===0&&b.line>a.line?1:0)};}
   function stato(){selettore.disabled=!s.cur;const r=intervallo(),v=livello(r.da);let uguale=true;for(let i=r.da;i<=r.a;i++)if(livello(i)!==v)uguale=false;selettore.value=uguale?String(v):'misto';selettore.innerHTML=UiIcone.svg('pilcrow');selettore.title='Stile del paragrafo: '+(uguale?nomeStile(v):'Stili diversi');}
@@ -257,7 +315,7 @@
    statoElenchi();
   }
   elenchiPerBanco.set(s,{applica:applicaElenco,aggiorna:statoElenchi});
-  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-L']:()=>applicaElenco('ul',false),[mod+'-Alt-L']:()=>applicaElenco('ol',false),['Shift-'+mod+'-L']:()=>applicaElenco('spunta',false)}));
+  cm.setOption('extraKeys',Object.assign({},cm.getOption('extraKeys')||{},{[mod+'-U']:()=>formatoMarkdown('underline'),[mod+'-L']:()=>applicaElenco('ul',false),[mod+'-Alt-L']:()=>applicaElenco('ol',false),['Shift-'+mod+'-L']:()=>applicaElenco('spunta',false)}));
   /* Tab e Maiusc+Tab su una voce d'elenco: la voce diventa figlia della sorella sopra, rientrando fino alla colonna del
      suo testo (3 spazi sotto «1. »), o torna al livello della madre — Elenchi.rientra, la regola con cui si legge
      l'elenco, la stessa di Obsidian (cancelletto del 18 novembre 2026). ⚠️ Il Tab di EasyMDE rientrava sempre di 2 spazi,
@@ -335,6 +393,7 @@
  // ortografia e suggerimenti servono anche alla Scrittura visuale (visuale-ui.js).
  window.AppuntiStrumenti={installa,titoli,ortografia,suggerimenti,
   elenco:(s,tipo)=>elenchiPerBanco.get(s)?.applica(tipo),
+  aggiornaPeso:s=>pesoPerBanco.get(s)?.(),
   aggiornaElenchi:s=>elenchiPerBanco.get(s)?.aggiorna()};
  for(const s of noteStati())if(s.mde)installa(s);
 })();

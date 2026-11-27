@@ -37,6 +37,7 @@
       if(cl.contains('figura')){n.tag='figura';n.allineamento=el.closest('.note-visual')?.dataset.align||'center';}
       if(cl.contains('figcap')&&el.closest('.note-visual')?.dataset.layer!=='inline'&&el.closest('.note-visual'))return null;
       if(cl.contains('figcap')){n.tag='p';n.didascalia=true;}
+      if(tag==='span'&&el.hasAttribute('data-zaino-peso'))n.stile={bold:+st.fontWeight>=600};
       if(tag==='mark'){n.colore=colore(st.getPropertyValue('--ev')||'#fff09b');n.tratto=el.dataset.tratto||'overlay';n.postilla=el.dataset.postilla?el.title:'';}
       if(tag==='ol')n.inizio=+el.getAttribute('start')||1;
       if(tag==='ul'&&cl.contains('el-spunta'))n.segno='spunta';

@@ -47,7 +47,9 @@
    if(![...campo.options].some(o=>o.value===valore)){const o=new Option(valore,valore);o.disabled=true;campo.add(o);}
    campo.value=valore;campo.disabled=!s?.cur;ZainoTipografia.aggiornaScelta(campo);
   }
-  const b=host.querySelector('.editor-toolbar .ncb-carattere');if(b){const nome=M.CARATTERI[v].nome;b.title='Font dell’appunto · '+nome;b.setAttribute('aria-label','Font dell’appunto · '+nome);}}
+  const b=host.querySelector('.editor-toolbar .ncb-carattere');if(b){const nome=M.CARATTERI[v].nome;b.title='Font dell’appunto · '+nome;b.setAttribute('aria-label','Font dell’appunto · '+nome);}
+  window.AppuntiStrumenti?.aggiornaPeso(s);
+ }
  let aperto=null;
  /* Il menu: i nomi scritti ognuno nel suo font, il segno su quello in uso. ⚠️ `.popmenu` resta
     display:none senza l'attributo `open`, anche aperto come popover (lezione del menu delle figure). */

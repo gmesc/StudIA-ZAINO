@@ -250,5 +250,31 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
     C.scriviVerificato(zero.doc, senzaSegmenti(zero), dip).testo === '0. inizio\n1. seguito' && !zero.fragili.length);
 }
 
+// Pesi e sottolineato restano anche riscrivendo il paragrafo o cambiando font.
+{
+  const Formati = require('../App/assets/appunti/formati-inline.js');
+  const md = 'Prima **<u><span data-zaino-peso="300">testo</span></u>** dopo.';
+  const st = C.leggi(md, dip), doc = copia(st.doc);
+  const t = doc.content[0].content.find(n => n.text === 'testo');
+  assert.deepEqual(t.marks.map(m => m.type), ['bold', 'underline', 'zainoPeso']);
+  assert.equal(t.marks.at(-1).attrs.peso, 300);
+  doc.content[0].content[0].text = 'Nuovo ';
+  const u = C.scriviVerificato(doc, st, dip);
+  assert.equal(u.ok, true, JSON.stringify(u.problemi));
+  assert.equal(u.testo, md.replace('Prima', 'Nuovo'));
+  assert.equal(Formati.resa('<p>&lt;u&gt;&lt;span data-zaino-peso=&quot;300&quot;&gt;testo&lt;/span&gt;&lt;/u&gt;</p>'),
+    '<p><u><span data-zaino-peso="300" style="font-weight:300">testo</span></u></p>');
+  const letterale = '<code>&lt;u&gt;testo&lt;/u&gt;</code> &lt;span data-zaino-peso=&quot;300&quot; onclick=&quot;x&quot;&gt;testo&lt;/span&gt;';
+  assert.equal(Formati.resa(letterale), letterale);
+  const sorgente = '<u><span data-zaino-peso="300">uno due tre</span></u>';
+  const x = sorgente.indexOf('due'), d = Formati.modifica(sorgente, x, x + 3, 'zainoPeso', 700);
+  assert.equal(sorgente.slice(0, d.inizio) + d.testo + sorgente.slice(d.fine),
+    '<u><span data-zaino-peso="300">uno </span><span data-zaino-peso="700">due</span><span data-zaino-peso="300"> tre</span></u>');
+  const p = '<u>uno due</u> tre', a = p.indexOf('due');
+  const r = Formati.modifica(p, a, p.length, 'zainoPeso', 500);
+  assert.equal(p.slice(0, r.inizio) + r.testo + p.slice(r.fine),
+    '<u>uno <span data-zaino-peso="500">due</span></u><span data-zaino-peso="500"> tre</span>');
+}
+
 console.log((ko ? '✗' : '✓') + ' Codec ZAINO: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (identità, riscrittura, confini, mappa riga ↔ posizione, verifica del salvataggio)');
 if (ko) process.exitCode = 1;

@@ -1,13 +1,13 @@
 /* Testo sul foglio: sequenze validate, formati per intervallo e fallback Markdown senza DOM. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.PresentaTesto=factory();})(typeof window==='undefined'?this:window,function(){
  'use strict';
- const FONT=['zaino','arial','verdana','georgia','courier','atkinson','atkinson-next','testme','testme-alt','patrick-hand'];
+ const FONT=['zaino','arial','verdana','georgia','courier','atkinson','atkinson-next','cormorant-garamond','barlow','testme','testme-alt','patrick-hand'];
  const CHIAVI=['bold','italic','underline','fontFamily','fontSize','fontWeight','color'];
  /* I pesi che i DISEGNI di ogni font includono, e nient'altro: un peso che il file del font non ha il
     sistema lo «ingrossa» da sé, e offrirlo nel menu del Peso è dire una cosa non vera. Chi non è in
     elenco ha regolare e nero (i font di sistema, Atkinson, TestMe). ⚠️ Non si ricorda: test/menu-bolla.js
     confronta questo elenco coi disegni dichiarati in caratteri.css. */
- const PESI={'atkinson-next':[200,300,400,500,600,700,800],'patrick-hand':[400]};
+ const PESI={'cormorant-garamond':[300,400,500,600,700],barlow:[100,200,300,400,500,600,700,800,900],'atkinson-next':[200,300,400,500,600,700,800],'patrick-hand':[400]};
  const pesi=f=>PESI[f]||[400,700];
  const peso=(s={},base=400)=>s.fontWeight??(s.bold===undefined?base:s.bold?700:400);
  // Il rettangolo di Range include ascendenti/discendenti vuote del font, non solo i glifi.
@@ -18,7 +18,7 @@
  }
  function aggiornaStile(s={},patch={}){const v={...s,...patch};if(Object.hasOwn(patch,'bold')&&!Object.hasOwn(patch,'fontWeight'))delete v.fontWeight;if(patch.fontWeight!=null)v.bold=patch.fontWeight>=600;if(patch.fontFamily&&!pesi(patch.fontFamily).includes(v.fontWeight))delete v.fontWeight;return v;}
  const copia=x=>JSON.parse(JSON.stringify(x));
- function stileValido(s){return !!s&&typeof s==='object'&&!Array.isArray(s)&&Object.entries(s).every(([k,v])=>CHIAVI.includes(k)&&(k==='fontFamily'?FONT.includes(v):k==='fontWeight'?[200,300,400,500,600,700,800,900].includes(v):k==='fontSize'?Number.isFinite(v)&&v>=12&&v<=160:k==='color'?v===null||/^#[a-fA-F0-9]{6}$/.test(v):typeof v==='boolean'));}
+ function stileValido(s){return !!s&&typeof s==='object'&&!Array.isArray(s)&&Object.entries(s).every(([k,v])=>CHIAVI.includes(k)&&(k==='fontFamily'?FONT.includes(v):k==='fontWeight'?[100,200,300,400,500,600,700,800,900].includes(v):k==='fontSize'?Number.isFinite(v)&&v>=12&&v<=160:k==='color'?v===null||/^#[a-fA-F0-9]{6}$/.test(v):typeof v==='boolean'));}
  function linkValido(s){try{const u=new URL(s);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password&&s.length<=2000;}catch(_){return false;}}
  function valida(ns){
   if(!Array.isArray(ns)||ns.length>10000)return false;let quanti=0;

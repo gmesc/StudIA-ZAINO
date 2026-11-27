@@ -9436,7 +9436,7 @@ function renderNoteMd(md, opt){
     var conVoci = mappa ? AppuntiScrivibile.marcaVoci(html, g.righe, g.da) : html;
     out += (conVoci !== html) ? conVoci : avvolgi(html, g.da, g.a);
   });
-  return out;
+  return AppuntiFormatiInline.resa(out);
 }
 
 /* ---- Emoji OpenMoji: elenco curato con parole chiave italiane ---- */
@@ -10083,6 +10083,7 @@ var TASTI=[
     nota:'Un Invio in più di quelli che cambiano paragrafo. Quello che vedi mentre scrivi è quello che esce.' },
   { nome:'Grassetto', tasti:'⌘B' },
   { nome:'Corsivo', tasti:'⌘I' },
+  { nome:'Sottolineato', tasti:'⌘U' },
   { nome:'Titoletto più piccolo, più grande', tasti:'⌘H · ⇧⌘H' },
   { nome:'Collegamento', tasti:'⌘K' },
   { nome:'Elenco puntato, numerato', tasti:'⌘L · ⌘⌥L' },
@@ -23531,6 +23532,7 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <script src="assets/appunti/dizionari-ui.js"></script>
 <script src="assets/appunti/strumenti-ui.js"></script>
 <!-- La Scrittura visuale (Ticket 2), dietro la preferenza in Impostazioni › Zaino: il codec, lo specchio e il motore Tiptap. -->
+<script src="assets/appunti/formati-inline.js"></script>
 <script src="assets/appunti/parita.js"></script>
 <script src="assets/appunti/codec.js"></script>
 <script src="assets/appunti/specchio.js"></script>

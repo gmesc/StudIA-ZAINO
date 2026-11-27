@@ -55,7 +55,7 @@
   select.value=valore;select.onchange=()=>fn(select.value);
   const box=veste(select,'allineamento');box.classList.add('presenta-campo','presenta-allineamento');return box;
  }
- const nomiPesi={200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
+ const nomiPesi={100:'Thin',200:'ExtraLight',300:'Light',400:'Regular',500:'Medium',600:'SemiBold',700:'Bold',800:'ExtraBold',900:'Black'};
  /* I pesi sono quelli che i disegni del font includono (PresentaTesto.pesi); se quello in uso non è
     fra loro resta in elenco, spento e marcato «non disponibile» (ZainoMenu.opzioni), invece di lasciare
     il campo vuoto. Ogni voce porta il suo peso e il suo font: il menu a bolla li mostra. */

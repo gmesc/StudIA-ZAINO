@@ -230,6 +230,7 @@
         if (!c.applicando && mostrata(c)) {
           cursoreAlTesto(c);
           window.AppuntiStrumenti?.aggiornaElenchi(s);
+          window.AppuntiStrumenti?.aggiornaPeso(s);
         }
         bottoneTabella(c);
       },
@@ -566,5 +567,8 @@
     box.addEventListener('change', () => { imposta(box.checked); toast(box.checked ? 'Scrittura visuale accesa negli appunti.' : 'Scrittura visuale spenta: torna la scrittura in Markdown.', true); });
   });
 
-  window.AppuntiVisuale = { abilitato, imposta, installa, disinstalla, attiva, seleziona, markdownSelezionato, inserisci, statoElenco, elenco, segnoElenco, aggiornaEvidenze, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
+  function peso(s, valore) { return stati.get(s)?.ad.peso(valore); }
+  function statoPeso(s) { return stati.get(s)?.ad.statoPeso() ?? null; }
+
+  window.AppuntiVisuale = { peso, statoPeso, abilitato, imposta, installa, disinstalla, attiva, seleziona, markdownSelezionato, inserisci, statoElenco, elenco, segnoElenco, aggiornaEvidenze, cronologia, cronologiaStato, rifiutaSalvataggio, stato, adotta, figuraRiga, figuraDiRiga };
 })();

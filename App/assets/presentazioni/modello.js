@@ -12,6 +12,8 @@
  const FONT_PREDEFINITO='atkinson';
  const CARATTERI={
   atkinson:{nome:'Atkinson Hyperlegible',css:'"Atkinson Hyperlegible",sans-serif'},
+  'cormorant-garamond':{nome:'Cormorant Garamond',css:'"Cormorant Garamond",serif'},
+  barlow:{nome:'Barlow',css:'"Barlow",sans-serif'},
   'atkinson-next':{nome:'Atkinson Hyperlegible Next',css:'"Atkinson Hyperlegible Next",sans-serif'},
   verdana:{nome:'Verdana',css:'Verdana,Geneva,sans-serif'},
   georgia:{nome:'Georgia',css:'Georgia,"Times New Roman",serif'},
@@ -294,7 +296,7 @@
      if(b.type==='drawing'&&!V.valida(b.drawing))errors.push('Disegno vettoriale non valido.');
      if(b.style?.navbar!==undefined&&(b.type!=='navbar'||!graficaNavbarValida(b.style.navbar)))errors.push('Grafica della navbar non valida.');
      if(b.style?.appearance!==undefined&&(!aspettoConsentito(b,d.assets)||!aspettoValido(b.style.appearance)))errors.push('Aspetto non valido per questo oggetto.');
-     if(b.style?.fontWeight!==undefined&&![200,300,400,500,600,700,800,900].includes(b.style.fontWeight))errors.push('Peso del carattere non valido.');
+     if(b.style?.fontWeight!==undefined&&![100,200,300,400,500,600,700,800,900].includes(b.style.fontWeight))errors.push('Peso del carattere non valido.');
      if(b.style?.fontFamily!==undefined&&!Object.hasOwn(CARATTERI,b.style.fontFamily))errors.push('Carattere non disponibile.');
      for(const k of ['bold','italic','underline'])if(b.style?.[k]!==undefined&&typeof b.style[k]!=='boolean')errors.push('Formato del testo non valido.');
      if(b.style?.lineHeight!==undefined&&(!Number.isFinite(b.style.lineHeight)||b.style.lineHeight<1||b.style.lineHeight>2))errors.push('Interlinea non valida.');

@@ -54,7 +54,7 @@
    /* ⚠️ Fino a 160 e non 100: il corpo del testo in una slide di PRESENTA arriva lì, e l'editor comune
       (righe, colonne, unioni) passa di qui a ogni gesto. Negli appunti il campo «Dimensione» si ferma a 100. */
    else if(k==='size'&&Number.isFinite(v)&&v>=8&&v<=160)stile[k]=v;
-   else if(k==='weight'&&[200,300,400,500,600,700,800,900].includes(v))stile[k]=v;
+   else if(k==='weight'&&[100,200,300,400,500,600,700,800,900].includes(v))stile[k]=v;
    else if(k==='lineHeight'&&Number.isFinite(v)&&v>=1&&v<=2)stile[k]=v;
    else if(k==='borderWidth'&&Number.isFinite(v)&&v>=0&&v<=6)stile[k]=v;
    else if(k==='borderMode'&&['rows','grid','none'].includes(v))stile[k]=v;

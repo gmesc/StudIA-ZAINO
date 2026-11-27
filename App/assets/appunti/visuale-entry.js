@@ -21,6 +21,7 @@ import { StarterKit } from '@tiptap/starter-kit';
 import { TaskList, TaskItem } from '@tiptap/extension-list';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { Placeholder } from '@tiptap/extensions';
+import Formati from './formati-inline.js';
 import { undoDepth, redoDepth, closeHistory } from '@tiptap/pm/history';
 import { EditorState, TextSelection, NodeSelection, Selection, Plugin, PluginKey } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
@@ -130,6 +131,19 @@ function estensioni(op) {
     },
   });
   // Senza href: in Scrittura un clic mette il cursore, non apre la fonte (fase 3).
+  const Peso = Mark.create({
+    name: 'zainoPeso',
+    addAttributes() {
+      return { peso: { default: null, parseHTML: el => Formati.peso(el.dataset.zainoPeso) } };
+    },
+    parseHTML() {
+      return [{ tag: 'span[data-zaino-peso]', getAttrs: el => Formati.peso(el.dataset.zainoPeso) === null ? false : null }];
+    },
+    renderHTML({ mark }) {
+      const peso = Formati.peso(mark.attrs.peso);
+      return ['span', peso === null ? {} : { 'data-zaino-peso': peso, style: 'font-weight:'+peso }, 0];
+    },
+  });
   const Rimando = Mark.create({
     name: 'zainoLink', inclusive: false,
     addAttributes() {
@@ -369,12 +383,11 @@ function estensioni(op) {
   return [
     /* ⚠️ trailingNode spento: il paragrafo che aggiunge in coda dopo un atomo arriva con
        la prima transazione e finisce nella cronologia — il primo ⌘Z dopo l'apertura
-       annullerebbe una cosa che l'utente non ha fatto. Link e sottolineato non hanno
-       una scrittura nel dialetto ZAINO: spenti, o si perderebbero salvando. */
-    StarterKit.configure({ link: false, underline: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
+       annullerebbe una cosa che l'utente non ha fatto. I link usano Rimando. */
+    StarterKit.configure({ link: false, trailingNode: false, dropcursor: { color: 'var(--teal, #0f766e)', width: 2 } }),
     TaskList, TaskItem.configure({ nested: true }),
     TabellaZaino, TableRow, Testata, Cella, InvioInCella, Uscite, Bolla,
-    Servizio, Callout, Evidenza, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
+    Servizio, Callout, Evidenza, Peso, Rimando, Wiki, OpacoInline, FormulaInline, Figura, Opaco, FormulaBlocco,
     Placeholder.configure({ placeholder: op.segnaposto || '' }),
     Ortografia, Tasti,
   ];
@@ -390,7 +403,7 @@ function normalizza(json) { return schema().nodeFromJSON(json).toJSON(); }
    L'adattatore: ciò che un banco può chiedere al motore
    --------------------------------------------------------------------------- */
 const COMANDI = {
-  bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(), code: c => c.toggleCode(),
+  underline: c => c.toggleUnderline(), bold: c => c.toggleBold(), italic: c => c.toggleItalic(), strike: c => c.toggleStrike(), code: c => c.toggleCode(),
   quote: c => c.toggleBlockquote(), 'unordered-list': c => c.toggleBulletList(), 'ordered-list': c => c.toggleOrderedList(),
   'code-block': c => c.toggleCodeBlock(),
 };
@@ -493,6 +506,20 @@ function crea(el, op) {
       }
       v.focus();
       return true;
+    },
+    peso(valore) {
+      const c = editor.chain().focus();
+      if (editor.state.selection.empty) c.extendMarkRange('zainoPeso');
+      return (valore === null ? c.unsetMark('zainoPeso') : c.setMark('zainoPeso', { peso: valore })).run();
+    },
+    statoPeso() {
+      const { from, to, empty } = editor.state.selection;
+      if (empty) return editor.getAttributes('zainoPeso').peso ?? null;
+      const pesi = new Set(), tipo = editor.schema.marks.zainoPeso;
+      editor.state.doc.nodesBetween(from, to, n => {
+        if (n.isText) pesi.add(tipo.isInSet(n.marks)?.attrs.peso ?? null);
+      });
+      return pesi.size > 1 ? 'misto' : pesi.values().next().value ?? null;
     },
     /** I bottoni della barra di APPUNTI che il motore sa fare da sé. */
     comando(nome) {

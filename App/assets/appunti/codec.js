@@ -34,9 +34,9 @@
    La segmentazione e l'oracolo sono moduli fratelli, puri, e li prende da sé.
    ============================================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'));
-  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi);
-}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./segmenti.js'), require('./parita.js'), require('./elenchi.js'), require('./formati-inline.js'));
+  else root.ZainoMarkdownCodec = factory(root.AppuntiSegmenti, root.AppuntiParita, root.AppuntiElenchi, root.AppuntiFormatiInline);
+}(typeof self !== 'undefined' ? self : this, function (Segmenti, Parita, Elenchi, Formati) {
   'use strict';
 
   const CALLOUT = /^>\s*\[!([A-Za-zàèéìòù-]+)\]\s*(.*)$/;
@@ -163,6 +163,7 @@
     const out = [];
     let buf = '';
     const svuota = () => { out.push(...testo(buf, marks)); buf = ''; };
+    const formati = s.includes('<') ? new Map(Formati.intervalli(s).map(r => [r.inizio, r])) : null;
     const misura = (da, a, peso = a - da) => traccia(base + da, base + a, peso);
     for (let i = 0; i < s.length;) {
       const c = s[i], resto = s.slice(i);
@@ -177,6 +178,14 @@
           if (traccia) misura(da, a);
           svuota(); out.push(...testo(s.slice(da, a), [...marks, { type: 'code' }])); i = k + n; continue;
         }
+      }
+      const formato = formati?.get(i);
+      if (formato) {
+        svuota();
+        const { tipo, v, da, a, fine } = formato, mark = v === null ? { type: tipo } : { type: tipo, attrs: { peso: v } };
+        out.push(...inline(s.slice(da, a), dip, [...marks.filter(m => m.type !== tipo), mark], traccia, base + da));
+        i = fine;
+        continue;
       }
       if ((m = /^<!--[\s\S]*?-->/.exec(resto)) || (m = /^<https?:[^>\s]+>/.exec(resto)) || (m = /^\[\^[^\]\s]+\]/.exec(resto))) {
         if (traccia) misura(i, i + m[0].length, 1);
@@ -451,12 +460,14 @@
   }
   function escape(t, inizioRiga) {
     let s = String(t).replace(/[\\`*_[\]]/g, '\\$&');
+    s = s.replace(/<(?=\/?u>|\/span>|span data-zaino-peso="[1-9]00">)/g, '\\<');
     if (inizioRiga) s = s.replace(/^(#{1,6}\s|>|[-+*]\s|\d+[.)]\s)/, '\\$1');
     return s;
   }
   function apri(m) {
     switch (m.type) {
       case 'bold': return '**'; case 'italic': return '*'; case 'strike': return '~~';
+      case 'underline': case 'zainoPeso': return Formati.apri(m.type, m.attrs?.peso);
       case 'zainoLink': return '['; case 'zainoEvidenza': return '[==';
       default: return '';
     }
@@ -464,18 +475,20 @@
   function chiudi(m) {
     switch (m.type) {
       case 'bold': return '**'; case 'italic': return '*'; case 'strike': return '~~';
+      case 'underline': case 'zainoPeso': return Formati.chiudi(m.type);
       case 'zainoLink': return '](' + m.attrs.href + ')'; case 'zainoEvidenza': return '==](ev:' + m.attrs.id + ')';
       default: return '';
     }
   }
-  const ORDINE = ['zainoLink', 'zainoEvidenza', 'bold', 'italic', 'strike'];
+  const ORDINE = ['zainoLink', 'zainoEvidenza', 'bold', 'italic', 'strike', 'underline', 'zainoPeso'];
   function scriviInline(content) {
     let out = '';
     const attivi = [];
     const chiave = m => m.type + JSON.stringify(m.attrs || {});
     const chiudiDa = k => { while (attivi.length > k) out += chiudi(attivi.pop()); };
     for (const n of content || []) {
-      const marks = (n.marks || []).filter(m => m.type !== 'code').sort((a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type));
+      if (n.type === 'hardBreak' && attivi.some(m => m.type === 'underline' || m.type === 'zainoPeso')) chiudiDa(0);
+      const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort((a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type));
       let k = 0;
       while (k < attivi.length && k < marks.length && chiave(attivi[k]) === chiave(marks[k])) k++;
       chiudiDa(k);

@@ -22,3 +22,8 @@ File originali, inclusi nell’app e nell’export HTML offline: nessuna install
 - TestMe Sans Alternate: stesso commit TestMe02 indicato sopra, `TestMeAlt02-Regular.otf` e `TestMeAlt02-Bold.otf`. Stessa licenza `OFL-TestMe.txt`. Il repository originale non distribuisce Light né corsivi disegnati per TestMe; il corsivo continua a essere sintetizzato. La variante Serif è descritta dagli autori come incompleta negli accenti e non è proposta nell’editor per testi scolastici in italiano.
 
 Tutte le impronte, comprese queste varianti e le licenze, sono verificate all’apertura/esportazione tramite `manifest.json`.
+
+## Cormorant Garamond e Barlow
+
+- Cormorant Garamond, pesi variabili 300–700, con corsivi: https://github.com/google/fonts/tree/3dd78844021e948ceb633d1dcee3f7885561b5d9/ofl/cormorantgaramond. Licenza in `OFL-CormorantGaramond.txt`.
+- Barlow, nove pesi statici 100–900, con corsivi: https://github.com/google/fonts/tree/6cdf01867df0813c2390f90dff7dc66c87f14cf7/ofl/barlow. Licenza in `OFL-Barlow.txt`.

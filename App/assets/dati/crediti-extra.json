@@ -316,6 +316,26 @@
       "licenzaFile": "presenta-atkinson.txt"
     },
     {
+      "nome": "Cormorant Garamond",
+      "versione": "3dd78844021e948ceb633d1dcee3f7885561b5d9",
+      "categoria": "font",
+      "ruolo": "Carattere offline e nelle presentazioni esportate",
+      "licenza": "SIL Open Font License 1.1",
+      "copyright": "Copyright 2015 the Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)",
+      "url": "https://github.com/google/fonts/tree/3dd78844021e948ceb633d1dcee3f7885561b5d9/ofl/cormorantgaramond",
+      "licenzaFile": "../presentazioni/fonts/OFL-CormorantGaramond.txt"
+    },
+    {
+      "nome": "Barlow",
+      "versione": "6cdf01867df0813c2390f90dff7dc66c87f14cf7",
+      "categoria": "font",
+      "ruolo": "Carattere offline e nelle presentazioni esportate",
+      "licenza": "SIL Open Font License 1.1",
+      "copyright": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)",
+      "url": "https://github.com/google/fonts/tree/6cdf01867df0813c2390f90dff7dc66c87f14cf7/ofl/barlow",
+      "licenzaFile": "../presentazioni/fonts/OFL-Barlow.txt"
+    },
+    {
       "nome": "TestMe Sans",
       "versione": "4dfa8c20e7e767fb31a576c318215d906e6eaf29",
       "categoria": "font",

@@ -222,6 +222,8 @@
         "courier",
         "atkinson",
         "atkinson-next",
+        "cormorant-garamond",
+        "barlow",
         "testme",
         "testme-alt",
         "patrick-hand"
@@ -368,6 +370,7 @@
         },
         "pesoNodo": {
           "enum": [
+            100,
             200,
             300,
             400,
@@ -396,6 +399,7 @@
         },
         "pesoLink": {
           "enum": [
+            100,
             200,
             300,
             400,
@@ -507,6 +511,7 @@
         "fontWeight": {
           "type": "integer",
           "enum": [
+            100,
             200,
             300,
             400,
@@ -894,6 +899,8 @@
             "atkinson",
             "testme",
             "atkinson-next",
+            "cormorant-garamond",
+            "barlow",
             "testme-alt",
             "patrick-hand"
           ]
@@ -915,6 +922,7 @@
         "fontWeight": {
           "type": "integer",
           "enum": [
+            100,
             200,
             300,
             400,
