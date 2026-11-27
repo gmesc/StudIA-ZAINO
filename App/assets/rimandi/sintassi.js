@@ -242,8 +242,26 @@
   }
   // La punteggiatura finale appartiene alla frase. La stessa grammatica serve
   // a chi rende cliccabile il testo e a chi formatta un indirizzo in APPUNTI.
-  function urlNudi(s) {
-    return s.matchAll(/(?:https?:\/\/|www\.)[^\s<>"']*[^\s<>"'.,;:!?)\]]/gi);
+  function* urlNudi(s) {
+    for(const m of s.matchAll(/(?:https?:\/\/|www\.)[^\s<>"]+/gi)){
+      const u=m[0];
+      let parentesi=0, quadre=0, fine=u.length;
+      for(const c of u){
+        if(c==='(')parentesi++;
+        if(c===')')parentesi--;
+        if(c==='[')quadre++;
+        if(c===']')quadre--;
+      }
+      while(fine){
+        const c=u[fine-1];
+        if(c===')' && parentesi<0)parentesi++;
+        else if(c===']' && quadre<0)quadre++;
+        else if(!".,;:!?'".includes(c))break;
+        fine--;
+      }
+      m[0]=u.slice(0,fine);
+      if(m[0].length>(/^www\./i.test(u)?4:u.indexOf('//')+2))yield m;
+    }
   }
   return {
     RE: RE, nn: nn, numeroDi: numeroDi, urlNudi, fineDestinazione, sostituisciLink,

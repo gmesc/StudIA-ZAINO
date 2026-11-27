@@ -447,7 +447,7 @@
    */
   function _autolink(html){
     if(!/(?:https?:\/\/|www\.)/i.test(html)) return html;
-    var pezzi=String(html).split(/(<[^>]+>|&(?:lt|gt|quot|#39);)/), dentro=0, out='';
+    var pezzi=String(html).split(/(<[^>]+>|&(?:lt|gt|quot);)/), dentro=0, out='';
     for(var i=0;i<pezzi.length;i++){
       var pz=pezzi[i];
       if(i % 2){                                   // è un tag
@@ -456,6 +456,9 @@
         out+=pz; continue;
       }
       if(dentro){out+=pz;continue;}
+      // Nel testo HTML un apostrofo è ancora parte dell’indirizzo (L’acqua).
+      // Decodificarlo prima di distinguere gli apici finali conserva anche l’indice del match.
+      pz=pz.replace(/&#39;/g,"'");
       var inizio=0;
       for(const m of Rimandi.urlNudi(pz)){
         const u=m[0], href=/^www\./i.test(u)?'https://'+u:u;

@@ -537,6 +537,7 @@
     const out=[];
     let gruppo=[];
     function emetti(){
+      if(gruppo.length===1){out.push(gruppo[0]);gruppo=[];return;}
       const testo=gruppo.map(n=>n.text).join('');
       const limiti=[];
       let pos=0;
@@ -570,6 +571,10 @@
     }
     if(gruppo.length)emetti();
     return out;
+  }
+  function conDestinazioniEsplicite(n) {
+    if (!n.content) return n;
+    return {...n, content:linkParziali(n.content).map(conDestinazioniEsplicite)};
   }
   function scriviInline(content) {
     let out = '';
@@ -900,7 +905,7 @@
   function verifica(doc, stato, uscita, dip, opt) {
     dip = dip || {}; opt = opt || {};
     const norm = opt.normalizza || (x => x), problemi = [];
-    const scritti = blocchiPieni(figliDaScrivere(doc).map(norm));
+    const scritti = blocchiPieni(figliDaScrivere(doc).map(conDestinazioniEsplicite).map(norm));
     const riletti = blocchiPieni(leggi(uscita.testo, dip, { fragili: false }).doc.content.map(norm));
     const n = Math.max(scritti.length, riletti.length);
     for (let i = 0; i < n; i++) {

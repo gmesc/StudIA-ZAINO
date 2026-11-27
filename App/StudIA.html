@@ -20356,8 +20356,10 @@ function mappaApri(corso){
       var f=MAPPA.mia.corso===corso && MAPPA.mia.file
         ? MAPPA.mia.fileVersione || MAPPA.mia.file
         : segno.startsWith('mie:') ? segno.slice(4) : '';
-      var voluta = f && MAPPA.elenco.some(function(m){ return (m.file===f || m.fileVersione===f) && !m.errore; })
-        ? f : (MAPPA.elenco.filter(function(m){ return !m.errore; })[0]||{}).file;
+      const apribili=MAPPA.elenco.filter(m=>!m.errore);
+      const precisa=f && apribili.find(m=>m.file===f || m.fileVersione===f);
+      const migrata=f && apribili.find(m=>m.filePrecedenti?.includes(f));
+      var voluta=precisa ? f : (migrata || apribili[0])?.file;
       if(voluta) return mappaApriMia(voluta,true);
       if(!mappaDaSalvare()){
         MAPPA.mia.file=''; MAPPA.mia.fileVersione=''; MAPPA.mia.grafo=null; MAPPA.mia.doc=null;

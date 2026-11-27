@@ -302,6 +302,12 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
     assert.match(html,/<a href="https:\/\/example\.com"[^>]*>https:\/\/example\.com<\/a>/);
     assert(!html.includes('&lt;'));
   }
+  for(const url of ["https://it.wikipedia.org/wiki/L'acqua",'https://example.com/wiki/Bosco_(bioma)']){
+    const s="Visita '"+url+"' oggi";
+    const href=resa(s).match(/<a href="([^"]+)"/)[1].replace(/&#39;/g,"'");
+    assert.equal(href,url);
+    assert.equal(formatta(s,s.indexOf('https'),s.indexOf("' oggi")),s);
+  }
   const vicini='[uno](https://example.org)[due](https://example.com)';
   assert.equal(formatta(vicini,27,30),vicini.replace('due',peso('due')));
   const conParentesi='https://example.com/guida_(base)/indice';
@@ -314,6 +320,13 @@ check('dimensione: paragrafo «ab» 4, linea 1, riquadro con un paragrafo vuoto 
     {type:'text',text:'.com oggi'}];
   const scritto=C.scriviVerificato(doc,st,dip);
   assert(scritto.ok,JSON.stringify(scritto.problemi));
+  // Tiptap serializza i mark prima del testo e ordina i mark secondo il suo schema.
+  function normalizza(n) {
+    if(n.type==='text')return {type:n.type,...(n.marks?{marks:[...n.marks].sort((a,b)=>a.type.localeCompare(b.type))}:{}),text:n.text};
+    return n.content?{...n,content:n.content.map(normalizza)}:n;
+  }
+  const verificaEditor=C.scriviVerificato(doc,st,dip,{normalizza});
+  assert(verificaEditor.ok,JSON.stringify(verificaEditor.problemi));
   assert(scritto.testo.includes('](https://example.com)'));
   assert.match(resa(scritto.testo),/<a href="https:\/\/example\.com"[^>]*>https:\/\/exa<span [^>]+>mple<\/span>\.com<\/a>/);
 }

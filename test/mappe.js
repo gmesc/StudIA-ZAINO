@@ -170,6 +170,7 @@ pulisci();
   M.proteggiMappeZaino(VAULT,PROG);
   const el=M.elenco(VAULT,PROG);
   check('all’avvio anche la mappa chiusa viene protetta una volta sola',['Chiusa..v3.json'],el.mappe.map(m=>m.file));
+  check('il segnalibro segue il nome migrato',['Chiusa..v2.json'],el.mappe[0].filePrecedenti);
   check('peso ancora presente',100,M.apri(VAULT,PROG,el.mappe[0].file).mappa.vista.aspetto.pesoNodo);
 }
 
