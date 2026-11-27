@@ -61,11 +61,18 @@ async function sottolinea() {
     await wait('!NOTES.dirty&&!NOTES.salvataggioInCorso');
     const salvato = L.parse(fs.readFileSync(path.join(L.dir(vault,'biologia'),file),'utf8'));
     A.equal(salvato.meta.font,'cormorant-garamond');
-    A(salvato.body.includes('data-zaino-peso=`300`>Albero</span>'));
-    A(salvato.body.includes('data-zaino-peso=`500`>foglia</span>'));
+    A(salvato.body.includes('data-zaino-peso="300">Albero</span>'));
+    A(salvato.body.includes('data-zaino-peso="500">foglia</span>'));
     await c.val(`noteMolla();noteOpen(${q(file)},NOTES)`);
     await wait("AppuntiVisuale.attiva(NOTES)&&document.querySelectorAll('#noteHost .zv-doc u').length===2");
     A.equal(await c.val(`document.querySelector('#noteHost .zv-doc [data-zaino-peso="300"]').textContent`),'Albero');
+    A.deepEqual(await c.val(`(()=>{const t=document.createElement('template');t.innerHTML=renderNoteMd(NOTES.mde.value());
+      return [...t.content.querySelectorAll('u [data-zaino-peso]')].map(e=>[e.textContent,e.style.fontWeight]);})()`),
+      [['Albero','300'],['foglia','500']]);
+    await c.val("(()=>{const p=document.querySelector('#noteHost .zv-doc p');p.closest('.zv-doc').focus();getSelection().selectAllChildren(p);})()");
+    await wait(`document.querySelector(${q(campo)}).value==='misto'`);
+    await scegliPeso('');
+    await wait("!NOTES.mde.value().includes('data-zaino-peso=')&&document.querySelectorAll('#noteHost .zv-doc u').length===2");
     console.log('✓ APPUNTI: ⌘U e peso per parola in Scrittura visuale e Markdown, cambio di famiglia, salvataggio e riapertura');
   } finally {
     await c.val(`(()=>{AppuntiVisuale.imposta(false);noteMolla();localStorage.clear();for(const [k,v]of Object.entries(${q(prima.memoria)}))localStorage.setItem(k,v);BANCO.stato=${q(prima.banco)};bancoDisegna();})()`);

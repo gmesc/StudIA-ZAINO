@@ -5,7 +5,7 @@
  const CHIAVI=['bold','italic','underline','fontFamily','fontSize','fontWeight','color'];
  /* I pesi che i DISEGNI di ogni font includono, e nient'altro: un peso che il file del font non ha il
     sistema lo «ingrossa» da sé, e offrirlo nel menu del Peso è dire una cosa non vera. Chi non è in
-    elenco ha regolare e nero (i font di sistema, Atkinson, TestMe). ⚠️ Non si ricorda: test/menu-bolla.js
+    elenco ha Regular e Bold (i font di sistema, Atkinson, TestMe). ⚠️ Non si ricorda: test/menu-bolla.js
     confronta questo elenco coi disegni dichiarati in caratteri.css. */
  const PESI={'cormorant-garamond':[300,400,500,600,700],barlow:[100,200,300,400,500,600,700,800,900],'atkinson-next':[200,300,400,500,600,700,800],'patrick-hand':[400]};
  const pesi=f=>PESI[f]||[400,700];
