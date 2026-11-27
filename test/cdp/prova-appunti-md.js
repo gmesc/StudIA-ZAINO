@@ -139,10 +139,14 @@ const rendi = (md) => val(`renderNoteMd(${JSON.stringify(md)})`);
     const ps=[...pv.querySelectorAll('p')].filter(p=>!p.classList.contains('md-vuota'));
     if(ps.length<2) return null;
     const r=(e)=>e.getBoundingClientRect();
-    return { salto:Math.round(r(ps[1]).top - r(ps[0]).bottom),
-             riga:Math.round(r(ps[0]).height),
+    const foglio=pv.closest('.note-a4-paper'), scala=r(foglio).width/foglio.offsetWidth;
+    return { salto:(r(ps[1]).top-r(ps[0]).bottom)/scala,
+             riga:r(ps[0]).height/scala,
+             atteso:parseFloat(getComputedStyle(ps[0]).fontSize)*.6,
              sopra:Math.round(parseFloat(getComputedStyle(ps[0]).marginTop)) }; })()`);
-  ok('due paragrafi dell\'anteprima non si toccano', true, !!vivo && vivo.salto >= 12);
+  console.log('   A4 a scala 1: '+JSON.stringify(vivo));
+  ok('i paragrafi in A4 conservano lo stacco di 0,6 em previsto per la stampa', true,
+    !!vivo && Math.abs(vivo.salto-vivo.atteso)<.5);
   ok('…e lo stacco è meno di una riga intera', true, !!vivo && vivo.salto < vivo.riga);
   ok('il primo paragrafo non sporge in cima', 0, vivo && vivo.sopra);
   const stile = await val(`(()=>{
