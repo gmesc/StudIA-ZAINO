@@ -452,13 +452,14 @@
    *
    * @param {string} md   il corpo, senza frontmatter
    * @param {object} dip  vedi la testata
-   * @param {{fragili?:boolean, prefisso?:string}} [opt]  fragili:false salta il controllo
+   * @param {{fragili?:boolean, prefisso?:string, conservati?:Map<number,string>}} [opt]  fragili:false salta il controllo
    *        dei blocchi che il serializer non saprebbe riscrivere (lo usa la verifica, che
    *        rilegge); prefisso: davanti all'identità di ogni blocco. ⚠️ Chi rilegge lo
    *        stesso appunto più volte nella stessa sessione (l'editor dell'app, dopo un
    *        inserimento fatto da fuori) dà un prefisso diverso a ogni lettura: senza,
    *        due letture darebbero «s3» a due blocchi diversi, e l'annulla che riporta un
    *        blocco della lettura di prima troverebbe il sorgente sbagliato.
+   *        conservati associa le righe del nuovo testo al sorgente originale dei blocchi opachi.
    * @returns {{doc, originali:Map, coda:string, sorgente:string, mappa:Array, fragili:Array}}
    *   originali: per ogni `sid` il sorgente del blocco e la sua forma di quando è stato
    *   letto; coda: il bianco in fondo; mappa: vedi la sezione 3; fragili: i blocchi
@@ -476,7 +477,9 @@
       let fine = 0, prima = null;
       blocchi(righe, dip).forEach((b, k) => {
         const da = inizio[b.da], a = inizio[b.a] + righe[b.a].length, src = testo.slice(da, a), percorso = prefisso.concat(k);
-        let json = nodo(b, righe, dip, (t, scarto) => figliDi(t, base + b.da + scarto, percorso));
+        let json = opt.conservati?.get(base + b.da) === src
+          ? { type: 'zainoOpaco', attrs: { sorgente: src } }
+          : nodo(b, righe, dip, (t, scarto) => figliDi(t, base + b.da + scarto, percorso));
         /* ⚠️ Un blocco che il serializer, riscrivendolo, impoverirebbe, NON entra
            nell'editor come blocco modificabile: chi lo toccasse perderebbe un token
            senza saperlo. Diventa opaco (si modifica in sorgente) e lo si dice. */
@@ -908,7 +911,12 @@
     dip = dip || {}; opt = opt || {};
     const norm = opt.normalizza || (x => x), problemi = [];
     const scritti = blocchiPieni(figliDaScrivere(doc).map(conDestinazioniEsplicite).map(norm));
-    const riletti = blocchiPieni(leggi(uscita.testo, dip, { fragili: false }).doc.content.map(norm));
+    // Un blocco opaco resta tale in verifica se la sua rilettura ritrova il sorgente originale per intero.
+    const conservati = new Map();
+    for (const { tipo, sid, da } of uscita.mappa) {
+      if (tipo === 'zainoOpaco' && stato.originali.has(sid)) conservati.set(da, stato.originali.get(sid).sorgente);
+    }
+    const riletti = blocchiPieni(leggi(uscita.testo, dip, { fragili: false, conservati }).doc.content.map(norm));
     const n = Math.max(scritti.length, riletti.length);
     for (let i = 0; i < n; i++) {
       const a = scritti[i] ? JSON.stringify(scritti[i]) : '(nessun blocco)', b = riletti[i] ? JSON.stringify(riletti[i]) : '(nessun blocco)';

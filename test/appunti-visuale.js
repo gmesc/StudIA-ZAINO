@@ -137,5 +137,32 @@ for (const [f, md] of corpi) {
   check('figura eliminata: conserva entrambi i paragrafi, i corsivi, il grassetto e il link', u.ok && u.testo === `${prima}\n\n${dopo}\n`, u.ok ? u.testo : JSON.stringify(u.problemi));
 }
 
+/* La verifica deve ritrovare il sorgente di un blocco conservato anche dopo una modifica altrove. */
+{
+  const titolo = '#### Nota · «*[==Evidenza fittizia==](ev:abcdef123456)*» — [Fonte](pdf:01#p=1)';
+  const tabella = T.scrivi({ version: 2, header: true, style: {}, rows: [['A']], cells: [[{ font: 'Georgia, serif' }]] });
+  const prima = 'Riga di prova ·Testo', dopo = 'Riga di prova · Testo';
+  const opt = { normalizza: V.normalizza };
+  const casi = [
+    ['titolo con evidenza in corsivo', titolo, 'abcdef123456', 'abcdef123457'],
+    ['tabella con font di cella', tabella, 'Georgia', 'Courier'],
+  ];
+  for (const [nome, blocco, originale, alterato] of casi) {
+    const md = `${prima}\n\n${blocco}\n`;
+    const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc);
+    Sp.rifirma(s, doc);
+    check(nome + ': entra come testo conservato', doc.content[1]?.type === 'zainoOpaco');
+    const riga = doc.content[0].content[0];
+    riga.text = dopo;
+    const u = Sp.verifica(s, doc, opt);
+    check(nome + ': lo spazio si salva e il blocco resta identico', u.ok && u.testo === `${dopo}\n\n${blocco}\n`, Sp.inParole(u.problemi));
+    const danno = { ...u, testo: u.testo.replace(originale, alterato) };
+    check(nome + ': un cambiamento nel blocco durante la scrittura viene rifiutato', !C.verifica(doc, s.stato, danno, dip, opt).ok);
+    riga.text = prima;
+    const annullato = Sp.verifica(s, doc, opt);
+    check(nome + ': dopo Annulla il sorgente originale passa la verifica', annullato.ok && annullato.testo === md, Sp.inParole(annullato.problemi));
+  }
+}
+
 console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
 if (ko) process.exitCode = 1;
