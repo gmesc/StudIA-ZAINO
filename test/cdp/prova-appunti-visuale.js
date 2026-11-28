@@ -177,8 +177,43 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     /* 11c. I difetti visti dall'utente (17 novembre). Un appunto che finisce con un riquadro: con la
        tastiera se ne esce (Invio su riga vuota, freccia giù), un clic sotto scrive sotto, e un a capo
        in fondo al riquadro non rende l'appunto non salvabile. */
-    const apri=async(titolo,corpo)=>{const fx=await c.val(`(()=>{const r=notesApi().save('biologia',null,{title:${q(titolo)}},${q(corpo)});notesReload();noteOpen(r.file,NOTES);AppuntiA4.scegli(NOTES,'scrittura');return r.file;})()`);file.push(fx);await wait('!!document.querySelector("#noteHost .zv-doc")&&NOTES.cur?.file==='+q(fx));await c.pausa(150);};
+    const apri=async(titolo,corpo)=>{const fx=await c.val(`(()=>{const r=notesApi().save('biologia',null,{title:${q(titolo)}},${q(corpo)});notesReload();noteOpen(r.file,NOTES);AppuntiA4.scegli(NOTES,'scrittura');return r.file;})()`);file.push(fx);await wait('!!document.querySelector("#noteHost .zv-doc")&&NOTES.cur?.file==='+q(fx));await c.pausa(150);return fx;};
     const avviso=()=>c.val('({hidden:document.querySelector("#noteHost .note-visuale-avviso").hidden,testo:document.querySelector("#noteHost .note-visuale-avviso").textContent})');
+    const tabellaProtetta = require('../../App/assets/appunti/tabelle').scrivi({
+      version: 2, header: true, style: {}, rows: [['Cella protetta']], cells: [[{ font: 'Georgia, serif' }]],
+    });
+    const titoloRimando = '#### Titolo di prova · «*[==«Lanterna fittizia»==](ev:abcdef123456)*»';
+    const fProtetto = await apri('Visuale rimando in corsivo', titoloRimando + '\n\n' + tabellaProtetta + '\n\nUltimo paragrafo.\n');
+    const modificaMarkdown = '#noteHost .zv-zainoOpaco > .note-visuale-modifica';
+    const comandoVisibile = () => c.val(`!!document.querySelector(${q(modificaMarkdown)})?.getClientRects().length`);
+    A(await c.val('!!document.querySelector("#noteHost .zv-doc > h4 mark[data-ev=abcdef123456]")?.closest("em")'), 'il titolo è modificabile e il rimando resta evidenziato e in corsivo');
+    A.equal((await avviso()).hidden, true, 'il blocco protetto non apre un avviso generale');
+    A.equal(await comandoVisibile(), false, 'il comando è nascosto prima della selezione');
+    await clic(await punto('#noteHost', 'Titolo di prova'));
+    await c.invia('Input.insertText', { text: ' aggiornato' });
+    A.equal(await c.val('noteSave(false,NOTES)'), true, 'il titolo si salva anche accanto a un blocco protetto');
+    await wait('!NOTES.dirty');
+    const aggiornato = '#### Titolo di prova aggiornato · «[==*«Lanterna fittizia»*==](ev:abcdef123456)»\n\n' + tabellaProtetta + '\n\nUltimo paragrafo.\n';
+    A.equal(disco(fProtetto), aggiornato, 'nel file restano il rimando e il blocco protetto');
+    await clic(await punto('#noteHost', 'Cella protetta', true));
+    await wait(`!!document.querySelector(${q(modificaMarkdown)})?.getClientRects().length`);
+    A.equal(await c.val(`document.querySelector(${q(modificaMarkdown)}).textContent`), 'Modifica in Markdown');
+    const posizioneTail = await punto('#noteHost', 'Ultimo paragrafo.', true);
+    await clic(posizioneTail);
+    A.equal(await comandoVisibile(), false, 'il comando sparisce quando si sceglie un altro blocco');
+    await clic(await punto('#noteHost', 'Cella protetta', true));
+    await tasto('Tab', 'Tab', 9);
+    A(await c.val(`document.activeElement.matches(${q(modificaMarkdown)})`), 'Tab porta al comando del blocco selezionato');
+    await tasto('Enter', 'Enter', 13, 0, '\r');
+    await wait('noteHost(NOTES).dataset.noteMotore==="markdown"');
+    A.deepEqual(await c.val('(({line,ch})=>({line,ch}))(NOTES.mde.codemirror.getCursor())'), { line: 2, ch: 0 }, 'il cursore è all’inizio del blocco Markdown');
+    A(await c.val('NOTES.mde.codemirror.hasFocus()'), 'si può scrivere subito in Markdown');
+    A.equal(await c.val('NOTES.mde.value()'), aggiornato, 'aprire Markdown non modifica il testo');
+    await c.val(`(()=>{const cm=NOTES.mde.codemirror;cm.replaceRange('Paragrafo riscritto.',{line:2,ch:0},{line:${tabellaProtetta.split('\n').length + 1},ch:3});})()`);
+    await clic(await bottone('#noteHost .note-viste [data-note-vista="scrittura"]'));
+    await wait('noteHost(NOTES).dataset.noteMotore==="visuale"');
+    A(await c.val('!document.querySelector("#noteHost .zv-zainoOpaco")&&document.querySelector("#noteHost .zv-doc").textContent.includes("Paragrafo riscritto.")'), 'sostituito il blocco con Markdown supportato, si può scrivere in visuale');
+
     await apri('Visuale riquadro','Ciao.\n\n> [!nota] Nota\n> ddfdf\n');
     await clic(await punto('#noteHost','ddfdf'));await tasto('Enter','Enter',13,0,'\r');await tasto('Enter','Enter',13,0,'\r');await c.invia('Input.insertText',{text:'fuori'});await c.pausa(500);
     A.equal(await c.val('NOTES.mde.value()'),'Ciao.\n\n> [!nota] Nota\n> ddfdf\n\nfuori\n','Invio su riga vuota in fondo al riquadro esce sotto, senza lasciarla dentro');

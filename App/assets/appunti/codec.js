@@ -533,6 +533,8 @@
     }
   }
   const ORDINE = ['zainoLink', 'zainoEvidenza', 'bold', 'italic', 'strike', 'underline', 'zainoPeso'];
+  const confrontaSegni = (a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type);
+  const conSegniOrdinati = n => n.marks?.length > 1 ? { ...n, marks: [...n.marks].sort(confrontaSegni) } : { ...n };
   // Il Markdown non può contenere un delimitatore nel mezzo di un URL nudo.
   // Se la scrittura visuale ne formatta una parte, rendi esplicita la
   // destinazione e conserva i segni solo sull'etichetta.
@@ -586,7 +588,7 @@
     const chiudiDa = k => { while (attivi.length > k) out += chiudi(attivi.pop()); };
     for (const n of linkParziali(content || [])) {
       if (n.type === 'hardBreak' && attivi.some(m => m.type === 'underline' || m.type === 'zainoPeso')) chiudiDa(0);
-      const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort((a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type));
+      const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort(confrontaSegni);
       let k = 0;
       while (k < attivi.length && k < marks.length && chiave(attivi[k]) === chiave(marks[k])) k++;
       chiudiDa(k);
@@ -831,18 +833,30 @@
   /* ---------------------------------------------------------------------------
      4. LA VERIFICA PRIMA DI SALVARE (§8.6 del piano)
      --------------------------------------------------------------------------- */
+  // Controlla anche i confini dei frammenti: due rimandi adiacenti con la stessa
+  // destinazione potrebbero fondersi pur lasciando intatti testo e segni.
+  function titoloConRimandoEquivalente(prima, riletti) {
+    if (prima.type !== 'heading' || riletti.length !== 1 || riletti[0].type !== 'heading') return false;
+    const contieneCorsivo = prima.content?.some(n => n.marks?.some(m => m.type === 'italic') &&
+      n.marks.some(m => m.type === 'zainoEvidenza' || m.type === 'zainoLink'));
+    const forma = n => firma({ ...n, content: n.content?.map(conSegniOrdinati) });
+    return contieneCorsivo && forma(prima) === forma(riletti[0]);
+  }
   /** Ciò che si perderebbe riscrivendo questo blocco dal serializer, senza modifiche. */
   function perditeRiscrivendo(src, json, dip) {
     let fresco;
     try { fresco = scriviBlocco(json, { originali: new Map(), visti: new Set(), dip, intatti: 0, riscritti: 0, intattiSid: new Set(), spostati: new Set(), avvisi: [], righe: {} }); }
     catch (e) { return [{ tipo: 'errore', testo: e.message }]; }
     // Anche senza token persi: riletto, il blocco riscritto deve essere lo stesso blocco.
-    const riletto = JSON.stringify(blocchiPieni(leggi(fresco, dip, { fragili: false }).doc.content)), letto = JSON.stringify(blocchiPieni([json]));
+    const riletti = leggi(fresco, dip, { fragili: false }).doc.content;
+    const riletto = JSON.stringify(blocchiPieni(riletti)), letto = JSON.stringify(blocchiPieni([json]));
     // Un rientro superfluo in un elenco è solo forma se tutte le righe e i livelli coincidono.
     const soloRientri = /List$/.test(json.type) && riletto === letto &&
       src.replace(/^[ \t]+/gm, '') === fresco.replace(/^[ \t]+/gm, '');
+    const soloSintassiRimando = titoloConRimandoEquivalente(json, riletti);
     const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi
       .filter(t => !FORMALI.has(t.tipo) && !(soloRientri && TOKEN_ELENCO.has(t.tipo)))
+      .filter(t => !(soloSintassiRimando && (t.tipo === 'titolo' || t.tipo === 'evidenza' || t.tipo === 'link' || t.tipo.startsWith('rimando-'))))
       .map(t => t.tipo + ': ' + t.testo);
     if (riletto !== letto) persi.push('rilettura: ' + JSON.stringify(fresco).slice(0, 120));
     return persi;
@@ -878,7 +892,7 @@
       }
       return out;
     }
-    const o = { ...n };
+    const o = conSegniOrdinati(n);
     if (/^(listItem|taskItem)$/.test(o.type) && o.content && o.content[0] && o.content[0].type === 'paragraph') o.content = [{ ...o.content[0], content: unACapo(o.content[0].content) }, ...o.content.slice(1)];
     if (o.attrs) {
       const a = {};

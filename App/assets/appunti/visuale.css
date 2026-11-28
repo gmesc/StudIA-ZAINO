@@ -65,10 +65,11 @@
 .note-visuale .zv-doc .zv-rimando, .note-visuale .zv-doc .zv-wiki{ color:var(--blue-strong); text-decoration:underline;
   text-decoration-color:color-mix(in srgb, var(--blue-strong) 40%, transparent); }
 .note-visuale .zv-doc :is(.zv-opaco-in,.zv-formula){ color:var(--muted); }
-/* I blocchi conservati (figure, formule, sintassi che ZAINO non disegna): resi come
-   nell'anteprima, con un bordo tratteggiato che dice «qui non si scrive». */
-.note-visuale .zv-atomo{ margin:.5rem 0; padding:.2rem .4rem; border:1px dashed var(--line); cursor:default; }
-.note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:1px; }
+/* I blocchi conservati si vedono come nell'anteprima. Il comando compare sul blocco scelto. */
+.note-visuale .zv-atomo{ margin:.5rem 0; cursor:default; }
+.note-visuale .zv-atomo.ProseMirror-selectednode{ outline:2px solid var(--teal); outline-offset:-2px; }
+.note-visuale .note-visuale-modifica{ display:none; }
+.note-visuale .zv-doc[contenteditable="true"] .ProseMirror-selectednode > .note-visuale-modifica{ display:inline-flex; margin-block:.25rem; }
 /* La figura fra i paragrafi sta nel suo blocco, nel punto del testo dove si trova, e si prende per
    trascinarla fra i blocchi. ⚠️ Nell'anteprima una figura ha il contenuto in posizione assoluta:
    qui il blocco restava un filo vuoto e la foto copriva i blocchi seguenti. */
@@ -92,8 +93,7 @@
 .note-visuale .zv-atomo .note-visuale-resa > :last-child{ margin-bottom:0; }
 .note-visuale .zv-doc .ProseMirror-gapcursor:after{ border-top-color:var(--ink); }
 
-/* L'avviso sopra la superficie: un blocco che si modifica solo in Markdown (informa)
-   o un salvataggio rifiutato (rosso, finché non lo si rimette a posto). */
+/* L'avviso resta visibile finché la modifica che non si può salvare viene corretta. */
 .note-visuale-avviso{ padding:.35rem .7rem; font-size:12.5px; line-height:1.4; color:var(--muted);
   border-top:1px solid var(--line); background:color-mix(in srgb, var(--ink) 3%, var(--panel)); }
 .note-visuale-avviso.rifiuto{ color:var(--err-ink); background:color-mix(in srgb, var(--err) 12%, var(--panel)); }

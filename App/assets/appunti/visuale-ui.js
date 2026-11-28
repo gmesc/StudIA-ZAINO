@@ -69,6 +69,14 @@
     noteCronologiaComandi(c.s);
   }
 
+  function apriMarkdown(c, riga) {
+    if (!AppuntiA4.scegli(c.s, 'scrittura')) return;
+    c.vista = 'markdown'; aggiornaVista(c);
+    c.cm.refresh();
+    if (riga != null) c.cm.setCursor({ line: riga, ch: 0 });
+    c.cm.focus();
+  }
+
   /* ---- Dalla superficie al testo ------------------------------------------ */
   function specchia(c) {
     /* ⚠️ Qualunque testo entri mentre la bolla dei riquadri è aperta la manda via: incollare, dettare
@@ -117,10 +125,7 @@
       // A parole, per chi scrive; il dettaglio tecnico nel suggerimento, per chi lo cerca.
       a.textContent = '⚠ ' + c.rifiuto + ' Annullala con ⌘Z o correggila nella vista Markdown.';
       a.title = c.dettaglio || '';
-    } else if (c.fragili) {
-      a.className = 'note-visuale-avviso'; a.hidden = false;
-      a.textContent = c.fragili + (c.fragili === 1 ? ' blocco si modifica' : ' blocchi si modificano') + ' solo nella vista Markdown: qui si conservano così come sono.';
-    } else { a.hidden = true; a.title = ''; }
+    } else { a.hidden = true; a.textContent = ''; a.title = ''; }
   }
 
   /* ---- Dal testo alla superficie ------------------------------------------ */
@@ -128,7 +133,7 @@
     clearTimeout(c.timer); c.timer = null;
     c.sp = AppuntiSpecchio.crea(testo, dip());
     AppuntiSpecchio.rifirma(c.sp, c.ad.carica(c.sp.stato.doc));
-    c.fragili = c.sp.stato.fragili.length; c.rifiuto = null; c.stantio = false; c.cursoreEsterno = true;
+    c.rifiuto = null; c.stantio = false; c.cursoreEsterno = true;
     avvisa(c); programmaOrtografia(c);
   }
   function rileggi(c, testo) {
@@ -139,7 +144,7 @@
     c.applicando = true;
     try { AppuntiSpecchio.rifirma(c.sp, c.ad.sostituisci(l.doc, p ? p.pos : null)); }
     finally { c.applicando = applicava; }
-    c.fragili = l.fragili.length; c.stantio = false;
+    c.stantio = false;
     clearTimeout(c.timer); c.timer = setTimeout(() => verifica(c), 400);
     avvisa(c); programmaOrtografia(c);
     if (mostrata(c)) window.AppuntiStrumenti?.aggiornaElenchi(c.s);
@@ -211,7 +216,7 @@
   function resaBlocco(c, json) {
     try {
       const src = ZainoMarkdownCodec.scrivi({ type: 'doc', content: [json] }, { originali: c.sp ? c.sp.originali : new Map(), coda: '' }, dip()).testo;
-      return '<div class="note-visuale-resa" title="Si modifica nella vista Markdown">' + renderNoteMd(src) + '</div>';
+      return '<div class="note-visuale-resa">' + renderNoteMd(src) + '</div>';
     } catch (e) { return '<p role="alert">Blocco non leggibile: ' + escHtml(e.message) + '</p>'; }
   }
 
@@ -225,7 +230,7 @@
     el.hidden = true;
     avviso.setAttribute('role', 'status'); avviso.hidden = true;
     cont.querySelector('.CodeMirror').before(avviso, el);
-    const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, fragili: 0, timer: null, cursoreEsterno: true };
+    const c = { s, cm, host, el, avviso, vista: 'visuale', stantio: false, applicando: false, rifiuto: null, timer: null, cursoreEsterno: true };
     c.sp = AppuntiSpecchio.crea(cm.getValue(), dip());
     c.ad = ZainoVisuale.crea(el, {
       doc: c.sp.stato.doc, fontTabella: AppuntiTabelle.fontCss, segnaposto: 'Scrivi qui il tuo appunto…',
@@ -256,9 +261,13 @@
       callout: (k, titolo) => { const d = calloutDef(k); return { classe: 'uc-' + d.k, testa: calloutIcona(d) + escHtml(String(titolo || '').trim() || d.label) }; },
       evidenza: id => (typeof evidenzaAspetto === 'function' ? evidenzaAspetto(id) : null),
       resa: j => resaBlocco(c, j),
+      modificaInMarkdown: pos => {
+        if (!mostrata(c) || cm.getOption('readOnly')) return;
+        const blocco = ZainoMarkdownCodec.bloccoDiPosizione(c.sp.mappa, pos);
+        if (blocco) apriMarkdown(c, blocco.da);
+      },
     });
     AppuntiSpecchio.rifirma(c.sp, c.ad.json());
-    c.fragili = c.sp.stato.fragili.length;
     stati.set(s, c); aperti.add(c);
     c.alCambio = new Set(); programmaOrtografia(c);
     /* ⚠️ Sul Mac il tasto destro in un testo modificabile sceglie la parola sotto il puntatore, prima
@@ -329,7 +338,7 @@
     c.markdown = E('button', 'tbtn no-disable note-vista-markdown');
     c.markdown.type = 'button'; c.markdown.innerHTML = UiIcone.svg('code'); c.markdown.title = 'Markdown: il testo come sta nel file';
     c.markdown.setAttribute('aria-label', c.markdown.title);
-    c.markdown.onclick = () => { if (AppuntiA4.scegli(s, 'scrittura')) { c.vista = 'markdown'; aggiornaVista(c); cm.refresh(); cm.focus(); } };
+    c.markdown.onclick = () => apriMarkdown(c);
     c.scrittura = () => { c.vista = 'visuale'; };
     const barra = host.querySelector('.note-viste'), sc = barra && barra.querySelector('[data-note-vista="scrittura"]');
     if (sc) { sc.addEventListener('click', c.scrittura, true); sc.after(c.markdown); }
@@ -384,12 +393,12 @@
   /** noteTrasferisci, PRIMA di svuotare l'origine: lo stato intero della superficie. */
   function stato(s) {
     const c = stati.get(s);
-    return c ? { editor: c.ad.stato(), sp: c.sp, vista: c.vista, fragili: c.fragili, rifiuto: c.rifiuto } : null;
+    return c ? { editor: c.ad.stato(), sp: c.sp, vista: c.vista, rifiuto: c.rifiuto } : null;
   }
   /** noteTrasferisci, alla fine: la destinazione prende documento, selezione e annulla (R10). */
   function adotta(s, x) {
     const c = stati.get(s); if (!c || !x) return;
-    c.sp = x.sp; c.vista = x.vista; c.fragili = x.fragili; c.rifiuto = x.rifiuto; c.stantio = false;
+    c.sp = x.sp; c.vista = x.vista; c.rifiuto = x.rifiuto; c.stantio = false;
     c.ad.adotta(x.editor);
     c.cursoreEsterno = false;
     avvisa(c); aggiornaVista(c);

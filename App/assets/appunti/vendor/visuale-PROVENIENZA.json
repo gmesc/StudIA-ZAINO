@@ -2,7 +2,7 @@
   "motore": "Tiptap 3.32.2",
   "sorgente": "App/assets/appunti/visuale-entry.js",
   "lock": "docs/esperimenti/tiptap-appunti/package-lock.json",
-  "sha256": "2966a8e1e4df30da7cb9563b2de02eddf8b8e6af552988fcbe390ca348d5c554",
+  "sha256": "5455aec1453bf388acbc651d58248a3689fd5a5042e1743f17e562abd151b3cc",
   "pacchetti": [
     {
       "nome": "@tiptap/core",

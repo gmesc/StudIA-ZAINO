@@ -191,11 +191,20 @@ function estensioni(op) {
     parseHTML() { return [{ tag: 'div[data-' + nome + ']', getAttrs: el => JSON.parse(el.getAttribute('data-' + nome) || '{}') }]; },
     renderHTML({ node }) { const { sid, sep, ...a } = node.attrs; return ['div', { ['data-' + nome]: JSON.stringify(a) }]; },
     addNodeView() {
-      return ({ node }) => {
+      return ({ node, getPos }) => {
         const dom = E('div', 'zv-atomo zv-' + nome); dom.contentEditable = 'false';
-        const disegna = n => { dom.innerHTML = resa(n.toJSON()); };
+        const modifica = !trascinabile && op.modificaInMarkdown ? E('button', 'tbtn note-visuale-modifica') : null;
+        if (modifica) {
+          modifica.type = 'button';
+          modifica.textContent = 'Modifica in Markdown';
+          modifica.onclick = () => op.modificaInMarkdown(getPos());
+        }
+        function disegna(n) {
+          dom.innerHTML = resa(n.toJSON());
+          if (modifica) dom.append(modifica);
+        }
         disegna(node);
-        return { dom, update(n) { if (n.type.name !== nome) return false; disegna(n); return true; }, ignoreMutation: () => true, stopEvent: () => false };
+        return { dom, update(n) { if (n.type.name !== nome) return false; disegna(n); return true; }, ignoreMutation: () => true, stopEvent: e => !!modifica?.contains(e.target) };
       };
     },
   });
@@ -410,7 +419,7 @@ const COMANDI = {
 
 /**
  * @param {HTMLElement} el  dove montare la superficie
- * @param {object} op  { doc, alCambio(transazione), alSelezione(), alFuoco(), tasti, callout, evidenza, resa, segnaposto }
+ * @param {object} op  { doc, alCambio(transazione), alSelezione(), alFuoco(), tasti, callout, evidenza, resa, modificaInMarkdown(pos), segnaposto }
  */
 function crea(el, op) {
   op = op || {};
