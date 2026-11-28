@@ -731,6 +731,8 @@
       let sep = sid && !doppione && n.attrs.sep != null ? n.attrs.sep : (i ? '\n\n' : '');
       if (i && !sep.includes('\n')) sep = '\n\n';
       const precedente = figli[i - 1];
+      // Una figura può lasciare un solo a capo: fra due paragrafi serve una riga vuota.
+      if (precedente?.type === 'paragraph' && n.type === 'paragraph' && aCapo(sep) < 2) sep = '\n\n';
       if (/List$/.test(n.type) && precedente?.type === n.type &&
           (precedente.attrs?.segno === '+') === (n.attrs?.segno === '+') && aCapo(sep) < 2) sep = '\n\n';
       if (!i && orig && !orig.primo) sep = '';

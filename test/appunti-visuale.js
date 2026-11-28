@@ -124,5 +124,18 @@ for (const [f, md] of corpi) {
   }
 }
 
+/* Eliminare una figura prima di un paragrafo non deve unire i due paragrafi al salvataggio. */
+{
+  const prima = 'Prima *in corsivo*.';
+  const dopo = '**Dopo** [Fonte](https://example.org/figura).';
+  const md = `${prima}\n![Figura di prova](album:abcdef123456)\n${dopo}\n`;
+  const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc);
+  Sp.rifirma(s, doc);
+  check('figura fra due paragrafi: riconosciuta dalla Scrittura visuale', doc.content[1]?.type === 'zainoFigura');
+  doc.content.splice(1, 1);
+  const u = Sp.verifica(s, V.normalizza(doc), { normalizza: V.normalizza });
+  check('figura eliminata: conserva entrambi i paragrafi, i corsivi, il grassetto e il link', u.ok && u.testo === `${prima}\n\n${dopo}\n`, u.ok ? u.testo : JSON.stringify(u.problemi));
+}
+
 console.log((ko ? '✗' : '✓') + ' Motore della Scrittura visuale: ' + ok + ' controlli verdi, ' + ko + ' rossi su ' + corpi.length + ' campioni (pacchetto, schema, zero modifiche, giro intero)' + avviso);
 if (ko) process.exitCode = 1;
