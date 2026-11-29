@@ -414,7 +414,10 @@
   function segnoElenco(s, segno) { return attiva(s) && stati.get(s).ad.segnoElenco(segno); }
   function seleziona(s, range) {
     const c = stati.get(s);
-    return !!c && mostrata(c) && !!range && c.ad.seleziona(range);
+    if (!c || !mostrata(c) || !range) return false;
+    // Lo scorrimento del motore funziona quando la selezione appartiene già a questo editor.
+    c.ad.focus();
+    return c.ad.seleziona(range);
   }
   function markdownSelezionato(s) {
     const c = stati.get(s), doc = attiva(s) && c.ad.documentoSelezionato();

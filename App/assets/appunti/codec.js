@@ -632,14 +632,15 @@
   }
   const corsivoNeiRimandi = nodi => nodi.some(n => haCorsivo(n) && n.marks.some(eRimando));
   const testaTitolo = n => '#'.repeat(n.attrs.level) + ' ';
-  function scriviTitolo(n, dip) {
+  function scriviTesto(n, dip) {
     const nodi = senzaACapiAiBordi(n.content);
+    const testa = n.type === 'heading' ? testaTitolo(n) : '';
     if (corsivoNeiRimandi(nodi)) {
       const esterno = scriviInline(nodi, true);
       const forma = xs => firma(contenuto(xs).map(({ type, text, attrs, marks }) => [type, text, attrs, marks]));
-      if (forma(inline(esterno, dip)) === forma(nodi)) return testaTitolo(n) + esterno;
+      if (forma(inline(esterno, dip)) === forma(nodi)) return testa + esterno;
     }
-    return testaTitolo(n) + scriviInline(nodi);
+    return testa + scriviInline(nodi);
   }
   /* ⚠️ Gli a capo in testa e in fondo a un paragrafo (Invio con le maiuscole, o un Invio per
      uscire da un riquadro) il Markdown non li sa scrivere: rileggendo spariscono. Sono bianco, non
@@ -729,8 +730,8 @@
   /* `percorso` e `riga` servono alla mappa: dove finisce il blocco nel testo scritto. */
   function scriviBlocco(n, ctx, percorso, riga) {
     switch (n.type) {
-      case 'paragraph': return scriviInline(senzaACapiAiBordi(n.content));
-      case 'heading': return scriviTitolo(n, ctx.dip);
+      case 'paragraph':
+      case 'heading': return scriviTesto(n, ctx.dip);
       case 'zainoCallout': {
         const testa = '> [!' + n.attrs.tipo + ']' + (n.attrs.titolo ? ' ' + n.attrs.titolo : '');
         const corpo = scriviFigli(n.content, ctx, percorso, (riga || 0) + 1);
@@ -866,13 +867,15 @@
   /* ---------------------------------------------------------------------------
      4. LA VERIFICA PRIMA DI SALVARE (§8.6 del piano)
      --------------------------------------------------------------------------- */
-  // Il titolo originale deve coincidere per intero con una delle grafie note.
+  // Il blocco originale deve coincidere per intero con una delle grafie note.
   // La sola rilettura dei nodi non controlla, per esempio, i confini di due rimandi uguali.
-  function grafiaTitoloEquivalente(src, n) {
-    if (n.type !== 'heading') return false;
+  function grafiaRimandiEquivalente(src, n) {
+    if (n.type !== 'heading' && n.type !== 'paragraph') return false;
     const nodi = senzaACapiAiBordi(n.content);
+    const testa = n.type === 'heading' ? testaTitolo(n) : '';
+    const grafia = testa ? src.replace(/^(#{1,6})[ \t]+/, '$1 ') : src;
     return corsivoNeiRimandi(nodi) && [false, true].some(esterno =>
-      ['*', '_'].some(segno => src === testaTitolo(n) + scriviInline(nodi, esterno, segno)));
+      ['*', '_'].some(segno => grafia === testa + scriviInline(nodi, esterno, segno)));
   }
   /** Ciò che si perderebbe riscrivendo questo blocco dal serializer, senza modifiche. */
   function perditeRiscrivendo(src, json, dip) {
@@ -885,7 +888,7 @@
     // Un rientro superfluo in un elenco è solo forma se tutte le righe e i livelli coincidono.
     const soloRientri = /List$/.test(json.type) && riletto === letto &&
       src.replace(/^[ \t]+/gm, '') === fresco.replace(/^[ \t]+/gm, '');
-    if (riletto === letto && (src === fresco || grafiaTitoloEquivalente(src, json))) return [];
+    if (riletto === letto && (src === fresco || grafiaRimandiEquivalente(src, json))) return [];
     const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi
       .filter(t => !FORMALI.has(t.tipo) && !(soloRientri && TOKEN_ELENCO.has(t.tipo)))
       .map(t => t.tipo + ': ' + t.testo);

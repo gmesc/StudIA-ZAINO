@@ -253,22 +253,83 @@ async function aspetta(expr) {
 
     // Il gesto su una keyword in un titolo editabile segue un riferimento realmente registrato.
     const s2 = 'noteStati()[1]';
-    const titoloCitato = '#### Titolo · *[==importante==](ev:' + ev.id + ')*\n';
+    const rimando = '[==importante==](ev:' + ev.id + ')';
+    const contesto = Array.from({length:32}, (_, i) => 'Paragrafo fittizio ' + (i + 1) + '.').join('\n\n');
+    const corpoOrigine = 'Altrove si legge importante.\n\n' + contesto +
+      '\n\nUna parola **importante** qui.\n\nSecondo paragrafo.\n\nTerzo paragrafo.\n\n_Ultimo blocco intatto_.\n';
+    const centro = 'Prima  dopo.\n';
+    const titoloCitato = centro + '\n#### Titolo · *' + rimando + '*\n\n«*' + rimando + '*»\n';
+    const doc2 = '#noteHost2 .zv-doc';
     citazione = await c.val(`(() => {
-      NOTES.mde.value('Una parola **importante** qui.\\n');
+      NOTES.mde.value(${q(corpoOrigine)});
+      if(!closeEditor(NOTES))throw Error('Impossibile conservare l’appunto di origine');
       const r = notesApi().save('biologia',null,{title:'Titolo con keyword'},${q(titoloCitato)});
       if(r.error)throw Error(r.error);
       bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');
       notesReload();noteOpen(r.file,${s2});AppuntiA4.scegli(${s2},'scrittura');return r.file;
     })()`);
-    const segnoCitato = `#noteHost2 .zv-doc > h4 mark.evid[data-ev="${ev.id}"]`;
+    const segnoCitato = `${doc2} > h4 mark.evid[data-ev="${ev.id}"]`;
     await aspetta(`!!document.querySelector(${q(segnoCitato)})`);
+    if (!await c.val(`!!document.querySelector(${q(doc2 + ' > p:last-child em mark.evid')})`))
+      problemi.push('Il rimando in corsivo in fondo all’appunto è protetto');
     const pos = await c.clicca(segnoCitato);
-    A.equal(await c.val('NOTES.mde.isPreviewActive()'), false, 'un clic semplice resta in scrittura');
+    A.equal(await c.val('NOTES.cur'), null, 'un clic semplice resta nell’appunto di partenza');
     for (const type of ['mousePressed', 'mouseReleased']) await c.invia('Input.dispatchMouseEvent', {
       ...pos, type, button:'left', buttons:type==='mousePressed'?1:0, clickCount:1, modifiers,
     });
-    await aspetta(`NOTES.cur?.file===${q(file)} && NOTES.mde.isPreviewActive()`);
+    await c.pausa(180);
+    const origine = await c.val(`(() => {
+      const sel=getSelection();
+      const box=document.querySelector('#noteHost .note-visuale').getBoundingClientRect();
+      const r=sel.rangeCount&&sel.getRangeAt(0).getBoundingClientRect();
+      return {file:NOTES.cur?.file,visuale:AppuntiVisuale.attiva(NOTES),termine:sel.toString(),
+        paragrafo:sel.anchorNode?.parentElement?.closest('p')?.textContent,
+        visibile:!!r&&r.top>=box.top&&r.bottom<=box.bottom};
+    })()`);
+    if (origine.file !== file || !origine.visuale || origine.termine !== 'importante' ||
+        origine.paragrafo !== 'Una parola importante qui.' || !origine.visibile)
+      problemi.push('⌘+clic non seleziona la seconda occorrenza in Scrittura visuale: ' + q(origine));
+
+    await c.val(`bancoForma('tre-sx');bancoAssegna('B','keyword');keywordDisegna();AppuntiA4.scegli(${s2},'scrittura')`);
+    const puntoCursore = await c.val(`(() => {
+      const t=document.querySelector(${q(doc2 + ' > p')}).firstChild,r=document.createRange();
+      r.setStart(t,6);r.setEnd(t,7);AppuntiVisuale.seleziona(${s2},r);
+      getSelection().collapseToStart();
+      return getSelection().anchorOffset;
+    })()`);
+    A.equal(puntoCursore,6);
+    await aspetta(`AppuntiVisuale.markdownSelezionato(${s2})==='' && noteStatoAttivo()===${s2}`);
+    await c.val(`(() => {
+      const chip=document.querySelector(${q('[data-kw="' + ev.id + '"]')});
+      const b=chip.getBoundingClientRect();
+      chip.dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:b.left,clientY:b.top}));
+    })()`);
+    await c.clicca('#kwMenu [data-kwaz="appunti"]');
+    const conLink = centro.replace('  ', ' ' + rimando + ' ');
+    const corpoInserito = await c.val(`${s2}.mde.value()`);
+    if (corpoInserito !== titoloCitato.replace(centro, conLink))
+      problemi.push('«Negli appunti» non inserisce il solo rimando al cursore: ' + q(corpoInserito));
+    if (!await c.val(`noteFlushStato(${s2})`)) problemi.push('Il rimando inserito non si salva');
+
+    await c.clicca('#noteHost2 .note-vista-markdown');
+    await c.val(`${s2}.mde.value(${q(centro)});${s2}.mde.codemirror.setCursor({line:0,ch:6})`);
+    const appuntato = await c.val(`noteAppend('importante',null,'',${q(ev.id)})`);
+    if (!appuntato || await c.val(`${s2}.mde.value()`) !== conLink)
+      problemi.push('«Appunta» non inserisce le sole parole evidenziate al cursore Markdown: ' + q(await c.val(`${s2}.mde.value()`)));
+
+    // I rimandi adiacenti restano protetti quando fonderli cambierebbe il sorgente.
+    const protetto = '#### *' + rimando + rimando + '*\n';
+    await c.val(`if(!closeEditor(NOTES))throw Error('Impossibile chiudere l’origine');${s2}.mde.value(${q(protetto)})`);
+    await c.clicca('#noteHost2 .note-viste [data-note-vista="scrittura"]');
+    const linkProtetto = doc2 + ' .zv-zainoOpaco a.evlink:first-of-type';
+    await aspetta(`!!document.querySelector(${q(linkProtetto)})`);
+    const pProtetto = await c.clicca(linkProtetto);
+    A.equal(await c.val('NOTES.cur'), null, 'anche il rimando protetto richiede ⌘+clic');
+    for (const type of ['mousePressed', 'mouseReleased']) await c.invia('Input.dispatchMouseEvent', {
+      ...pProtetto, type, button:'left', buttons:type==='mousePressed'?1:0, clickCount:1, modifiers,
+    });
+    await aspetta(`NOTES.cur?.file===${q(file)} && AppuntiVisuale.attiva(NOTES) && getSelection().toString()==='importante'`);
+    A.deepEqual(problemi, []);
     console.log('✓ Scrittura visuale: keyword, codice, trascinamento, annullamento, elenchi, barra, cursore e fonti');
   } finally {
     await c.val(`(() => {

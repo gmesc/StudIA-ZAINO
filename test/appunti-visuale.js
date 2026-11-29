@@ -169,6 +169,20 @@ for (const [f, md] of corpi) {
   }
   const dueRimandi = '#### *[==A==](ev:abcdef123456)[==B==](ev:abcdef123456)*';
   check('due rimandi adiacenti: il blocco resta protetto se riscrivendolo si fondono', C.leggi(dueRimandi, dip).doc.content[0].type === 'zainoOpaco');
+
+  const citazione = '«*[==Passaggio di prova==](ev:abcdef123456)*»';
+  for (const [prefisso, tipo] of [['', 'paragraph'], ['####  ', 'heading']]) {
+    const md = 'Riga iniziale.\n\n' + prefisso + citazione + '\n';
+    const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc), blocco = doc.content[1];
+    Sp.rifirma(s, doc);
+    check(tipo + ': la keyword in corsivo in fondo resta modificabile', blocco.type === tipo);
+    if (blocco.type !== tipo) continue;
+    check(tipo + ': aprire conserva anche gli spazi e le virgolette già presenti', Sp.verifica(s, doc, opt).testo === md);
+    blocco.content[0].text = 'Inizio «';
+    const u = Sp.verifica(s, doc, opt);
+    check(tipo + ': modificare vicino alla keyword conserva corsivo e rimando',
+      u.ok && u.testo.endsWith('Inizio ' + citazione + '\n'), Sp.inParole(u.problemi));
+  }
 }
 
 /* La verifica deve ritrovare il sorgente di un blocco conservato anche dopo una modifica altrove. */

@@ -13309,6 +13309,10 @@ async function noteNew(anchor, origine, stile, evId, destinazione){
   if(anchor) body+=(body ? '\n\n' : '')+frammentoAppuntato(anchor,ctx,origine,stile,evId);
   return noteNasce(esito, body, anchor, destinazione, ctx);
 }
+function rimandoEvidenza(testo, id){
+  var rimando=id && RimandiSintassi.scriviEv(id);
+  return rimando ? RimandiSintassi.link('=='+AppuntiCitazione.letterale(testo)+'==', rimando) : '';
+}
 /**
  * Come si presenta, dentro un appunto, un frammento estratto dal capitolo.
  *
@@ -13330,15 +13334,11 @@ async function noteNew(anchor, origine, stile, evId, destinazione){
 function frammentoAppuntato(testo, ctx, origine, stile, evId){
   var t=String(testo==null?'':testo).replace(/\s+/g,' ').trim();
   if(!t) return '';
-  var intero=AppuntiCitazione.blocco(t,origine && origine.paragrafoIntero);
-  t=AppuntiCitazione.letterale(t);
-  /* ⚠️ Il segno avvolge il testo e non tocca il rimando: `[==frase==](ev:…)` e
-     `— [p. 7](pdf:03#p=7)` restano due cose distinte. Il primo dice COM'È
-     segnato, il secondo DA DOVE viene, e fonderli darebbe un solo link che
-     mente su una delle due. */
-  var rimEv=evId ? RimandiSintassi.scriviEv(evId) : '';
-  if(rimEv) t=RimandiSintassi.link('=='+t+'==', rimEv);
   var st=(stile===undefined || stile===null) ? appuntaStileAttivo(origine) : String(stile);
+  var evidenza=rimandoEvidenza(t,evId);
+  if(evidenza && !st) return evidenza;
+  var intero=AppuntiCitazione.blocco(t,origine && origine.paragrafoIntero);
+  t=evidenza || AppuntiCitazione.letterale(t);
   /* Il rimando è lo stesso nelle due forme: cambia la cornice, non l'indirizzo.
      Calcolarlo una volta sola è ciò che impedisce che il riquadro e il testo
      nudo puntino un giorno a due posti diversi. */
@@ -13518,9 +13518,8 @@ function origineDaRange(range){
   return p && normalizza(range.toString())===normalizza(p.textContent) ? {paragrafoIntero:true} : null;
 }
 /**
- * Accoda un frammento all'appunto APERTO, che è il gesto che mancava: finora
- * «Appunta» sapeva soltanto creare un documento nuovo, e prendere tre appunti
- * di fila da un capitolo voleva dire tre file e tre titoli da inventare.
+ * «Appunta» porta il rimando a una parola chiave al cursore.
+ * Le citazioni a blocco si possono accodare nello stesso appunto.
  *
  * Se un appunto aperto non c'è, si ricade su `noteNew`, che il titolo lo chiede:
  * è l'unico momento in cui la domanda ha senso.
@@ -13532,7 +13531,9 @@ async function noteAppend(testo, origine, stile, evId){
   if(!notesApi()){ toast('Appunti disponibili solo nell’app',false); return false; }
   var destinazione=noteStatoAttivo();
   if(!destinazione.cur || !destinazione.mde){ return noteNew(t, origine, stile, evId, destinazione); }
-  if(!noteInserisci(frammentoAppuntato(t, ctx, origine, stile, evId), destinazione)) return false;
+  var st=(stile===undefined || stile===null) ? appuntaStileAttivo(origine) : String(stile);
+  var rimando=!st && rimandoEvidenza(t,evId);
+  if(!noteInserisci(rimando || frammentoAppuntato(t, ctx, origine, st, evId), destinazione, !!rimando)) return false;
   toast('Appuntato in «'+((destinazione.cur&&destinazione.cur.title)||'appunto')+'»', true);
   return true;
 }
@@ -13680,7 +13681,8 @@ function noteSalvaRispostaAI(zaino, sessionId, messageId, nuovo){
   }
   return r;
 }
-function noteInserisci(md, destinazione){
+// Una keyword usa la selezione dell'editor. I frammenti a blocco si accodano.
+function noteInserisci(md, destinazione, inLinea){
   destinazione=destinazione||noteStatoAttivo();
   if(!md || destinazione.eliminando || !destinazione.cur || !destinazione.mde) return false;
   // readOnly ferma la tastiera, ma non le citazioni inserite da altri banchi.
@@ -13690,13 +13692,26 @@ function noteInserisci(md, destinazione){
   mdbChiudi(true,destinazione);
   openEditor(destinazione);
   var cm=destinazione.mde.codemirror;
-  var ultima=cm.lastLine(), coda=cm.getLine(ultima);
-  cm.replaceRange((coda.trim()? '\n\n':'') + md, { line:ultima, ch:coda.length });
-  cm.setCursor(cm.lastLine(), 0); cm.scrollIntoView(null);
+  if(inLinea){
+    if((destinazione.mde.isPreviewActive() || window.AppuntiA4?.attiva(destinazione)) &&
+        !AppuntiA4.scegli(destinazione,'scrittura')) return false;
+    if(cm.getOption('readOnly')) return false;
+    if(window.AppuntiVisuale?.attiva(destinazione)){
+      if(!AppuntiVisuale.inserisci(destinazione,md,null,true)){
+        toast('Parola chiave non inserita in questo punto dell’appunto.',false); return false;
+      }
+    }else{
+      cm.replaceSelection(md,'end','+input');
+      cm.scrollIntoView(null); cm.focus();
+    }
+  }else{
+    var ultima=cm.lastLine(), coda=cm.getLine(ultima);
+    cm.replaceRange((coda.trim()? '\n\n':'') + md, { line:ultima, ch:coda.length });
+    cm.setCursor(cm.lastLine(), 0); cm.scrollIntoView(null);
+  }
   noteAnteprimaRidisegna(destinazione);
   // il gesto è esplicito, quindi si scrive subito invece di aspettare il debounce
-  noteSave(true,destinazione);
-  return true;
+  return noteSave(true,destinazione)!==false;
 }
 /**
  * Il frontmatter di un appunto, ricostruito da quello che il renderer ha in mano.
@@ -15187,8 +15202,8 @@ function kwMarkdown(e){
      stessa parola sarebbero due promesse per un gesto solo. Il prezzo, detto:
      togliendo la parola chiave dall'elenco l'appunto conserva il testo e perde
      la pagina — chi la toglie sta dicendo che quel segno non gli serve più. */
-  var rimEv=RimandiSintassi.scriviEv(e.id);
-  if(rimEv) return RimandiSintassi.link('=='+e.exact+'==', rimEv);
+  var rimEv=rimandoEvidenza(e.exact,e.id);
+  if(rimEv) return rimEv;
   /* Senza un id — una voce arrivata da chissà dove — si ripiega sulla
      grammatica di sempre: meglio un rimando alla pagina che niente. */
   if(e.materiale){
@@ -15524,10 +15539,10 @@ function kwNegliAppunti(ev){
     /* Nessun appunto aperto: se ne crea uno, e il titolo lo chiede — è l'unico
        momento in cui la domanda ha senso. */
     noteNew(ev.exact, ev.materiale ? { tipo:'pdf', file:ev.materiale, pagina:ev.pagina } : null,
-            undefined, ev.id, destinazione);
+            '', ev.id, destinazione);
     return;
   }
-  if(noteInserisci(md)) toast('«'+ev.exact+'» negli appunti', true);
+  if(noteInserisci(md,destinazione,true)) toast('«'+ev.exact+'» negli appunti', true);
 }
 /**
  * Dove è stata segnata quest'evidenza: il documento alla sua pagina, o il
@@ -15721,6 +15736,7 @@ function apriRimandoEvidenza(id, da){
 document.addEventListener('click', function(e){
   var a=e.target?.closest?.('a.evlink'); if(!a) return;
   e.preventDefault();
+  if(a.closest('.note-visuale') && !e.metaKey && !e.ctrlKey) return;
   apriRimandoEvidenza(a.dataset.ev,noteStatoDaNodo(a));
 });
 function kwRicolora(id, colore){

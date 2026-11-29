@@ -66,6 +66,7 @@
   disegnaStato(s);
  }
  function vai(ev,opt={}){
+  const daVisuale=opt.anteprima && window.AppuntiVisuale?.attiva(opt.da);
   let s=noteStati().find(s=>s.cur?.file===ev.appunto&&s.courseId===corsoAttivo())||null;
   if(opt.anteprima){
    s=s||noteStati().find(n=>n!==opt.da&&!n.cur&&(!n.mde||!n.mde.value().trim()));
@@ -73,7 +74,7 @@
   }
   s=s||noteStatoAttivo();
   if(!noteOpen(ev.appunto,s))return;
-  if(opt.anteprima){
+  if(opt.anteprima && !daVisuale){
    if(AppuntiA4.attiva(opt.da)){AppuntiA4.scegli(s,'a4');}
    else{if(!AppuntiA4.scegli(s,'scrittura'))return;if(!s.mde.isPreviewActive())s.mde.togglePreview();}
    return;
