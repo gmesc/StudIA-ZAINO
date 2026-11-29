@@ -140,12 +140,19 @@ for (const [f, md] of corpi) {
 /* I marcatori del corsivo possono stare fuori o dentro l'etichetta del rimando. */
 {
   const opt = { normalizza: V.normalizza };
+  const ev = '[==«Lanterna di prova»==](ev:abcdef123456)';
   const casi = [
-    ['evidenza', '*[==«Lanterna di prova»==](ev:abcdef123456)*', '[==*«Lanterna di prova»*==](ev:abcdef123456)'],
-    ['PDF', '_[Fonte di prova](pdf:01#p=2)_', '[*Fonte di prova*](pdf:01#p=2)'],
-    ['web', '*[Sito di prova](https://example.test/)*', '[*Sito di prova*](https://example.test/)'],
+    ['evidenza', `*${ev}*`],
+    ['evidenza con corsivo interno', '[==*«Lanterna di prova»*==](ev:abcdef123456)', `*${ev}*`],
+    ['PDF', '_[Fonte di prova](pdf:01#p=2)_', '*[Fonte di prova](pdf:01#p=2)*'],
+    ['web', '*[Sito di prova](https://example.test/)*'],
+    ['video', '*[Esperimento](video:01#t=12)*'],
+    ['frase in corsivo', `*Cerca ${ev} qui*`],
+    ['wiki e formula accanto alla keyword', `*${ev}* e *[[01-scheda|Rimando interno]]* e *$x$*`],
+    ['corsivo parziale nel rimando', '[Fonte *di prova* lunga](pdf:01#p=2)'],
+    ['corsivo intero e parziale in due rimandi', `*${ev}* e [Fonte *di prova* lunga](pdf:01#p=2)`],
   ];
-  for (const [nome, originale, riscritto] of casi) {
+  for (const [nome, originale, riscritto = originale] of casi) {
     const md = 'Prima.\n\n#### Titolo · ' + originale + '\n';
     const s = Sp.crea(md, dip), doc = V.normalizza(s.stato.doc), titolo = doc.content[1];
     Sp.rifirma(s, doc);

@@ -14848,7 +14848,8 @@ function evSupDaRange(range){
 /** La mappa testo↔nodi di una superficie, dalla cache o costruita adesso. */
 function evMappaDi(sup){
   if(!sup) return { testo:'', origine:[] };
-  if(sup.tipo==='appunto') return sup.radice ? testoDaRadice(sup.radice,'') : {testo:sup.stato.mde.value(),origine:[]};
+  // Il comando sui blocchi protetti vive nel DOM del blocco. Escludilo anche quando è in vista.
+  if(sup.tipo==='appunto') return sup.radice ? testoDaRadice(sup.radice,'.note-visuale-modifica') : {testo:sup.stato.mde.value(),origine:[]};
   if(sup.tipo==='capitolo') return evMappa();
   var k=(sup.vista||'pdf')+':'+evPdfChiave(sup.file, sup.pagina);
   if(!EVPDF.mappe[k]||EVPDF.mappe[k].radice!==sup.radice){
@@ -15708,20 +15709,19 @@ window.addEventListener('keydown', function(e){
   sbirciaChiudi();
 }, true);
 
-/* Il testo evidenziato dentro un appunto riporta dov'era. ⚠️ Il click sul
-   segno NON apre il campo di scrittura del blocco: quel gestore lascia passare
-   i link e le immagini per questa ragione esatta — sono i gesti per cui
-   l'anteprima esiste. */
-document.addEventListener('click', function(e){
-  if(!e.target || !e.target.closest) return;
-  var a=e.target.closest('a.evlink'); if(!a) return;
-  e.preventDefault();
-  var ev=kwDaId(a.getAttribute('data-ev'));
+/* La keyword citata riporta alla fonte dall'anteprima e dalla Scrittura visuale. */
+function apriRimandoEvidenza(id, da){
+  var ev=kwDaId(id);
   /* Se non c'è più, si dice — invece di non fare niente, che chi preme
      interpreta come «l'app è rotta». La resa l'aveva già scolorita. */
   if(!ev){ toast('Questa parola chiave non è più nell’elenco', false); return; }
-  if(ev.appunto){EvidenzeAppunti.vai(ev,{da:noteStatoDaNodo(a),anteprima:true});return;}
+  if(ev.appunto){EvidenzeAppunti.vai(ev,{da:da,anteprima:true});return;}
   evidenzaVai(ev);
+}
+document.addEventListener('click', function(e){
+  var a=e.target?.closest?.('a.evlink'); if(!a) return;
+  e.preventDefault();
+  apriRimandoEvidenza(a.dataset.ev,noteStatoDaNodo(a));
 });
 function kwRicolora(id, colore){
   var api=evidenzeApi(); if(!api) return;

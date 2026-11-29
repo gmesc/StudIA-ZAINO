@@ -193,7 +193,7 @@
       }
       if ((m = /^\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/.exec(resto))) {
         if (traccia) misura(i, i + m[0].length, 1);
-        svuota(); out.push({ type: 'zainoWiki', attrs: { destinazione: m[1], etichetta: m[2] || null } }); i += m[0].length; continue;
+        svuota(); out.push({ type: 'zainoWiki', attrs: { destinazione: m[1], etichetta: m[2] || null }, ...(marks.length ? { marks } : {}) }); i += m[0].length; continue;
       }
       if (c === '[') {
         const k = parentesi(s, i), fine = k > 0 ? Rimandi.fineDestinazione(s,k+1) : -1;
@@ -213,7 +213,7 @@
       }
       if (c === '$' && s[i + 1] !== '$' && (m = /^\$([^$\n]*[^$\s\\])\$(?!\$)/.exec(resto))) {
         if (traccia) misura(i, i + m[0].length, 1);
-        svuota(); out.push({ type: 'inlineMath', attrs: { latex: m[1] } }); i += m[0].length; continue;
+        svuota(); out.push({ type: 'inlineMath', attrs: { latex: m[1] }, ...(marks.length ? { marks } : {}) }); i += m[0].length; continue;
       }
       const doppio = resto.startsWith('**') ? '**' : resto.startsWith('~~') ? '~~' : resto.startsWith('__') ? '__' : null;
       if (doppio) {
@@ -516,17 +516,17 @@
     if (inizioRiga) s = s.replace(/^(#{1,6}\s|>|[-+*]\s|\d+[.)]\s)/, '\\$1');
     return s;
   }
-  function apri(m) {
+  function apri(m, corsivo) {
     switch (m.type) {
-      case 'bold': return '**'; case 'italic': return '*'; case 'strike': return '~~';
+      case 'bold': return '**'; case 'italic': return corsivo; case 'strike': return '~~';
       case 'underline': case 'zainoPeso': return Formati.apri(m.type, m.attrs?.peso);
       case 'zainoLink': return '['; case 'zainoEvidenza': return '[==';
       default: return '';
     }
   }
-  function chiudi(m) {
+  function chiudi(m, corsivo) {
     switch (m.type) {
-      case 'bold': return '**'; case 'italic': return '*'; case 'strike': return '~~';
+      case 'bold': return '**'; case 'italic': return corsivo; case 'strike': return '~~';
       case 'underline': case 'zainoPeso': return Formati.chiudi(m.type);
       case 'zainoLink': return '](' + m.attrs.href + ')'; case 'zainoEvidenza': return '==](ev:' + m.attrs.id + ')';
       default: return '';
@@ -535,6 +535,10 @@
   const ORDINE = ['zainoLink', 'zainoEvidenza', 'bold', 'italic', 'strike', 'underline', 'zainoPeso'];
   const confrontaSegni = (a, b) => ORDINE.indexOf(a.type) - ORDINE.indexOf(b.type);
   const conSegniOrdinati = n => n.marks?.length > 1 ? { ...n, marks: [...n.marks].sort(confrontaSegni) } : { ...n };
+  const chiaveSegno = m => m.type + JSON.stringify(m.attrs || {});
+  const eRimando = m => m.type === 'zainoLink' || m.type === 'zainoEvidenza';
+  const eCorsivo = m => m.type === 'italic';
+  const haCorsivo = n => n.marks?.some(eCorsivo);
   // Il Markdown non può contenere un delimitatore nel mezzo di un URL nudo.
   // Se la scrittura visuale ne formatta una parte, rendi esplicita la
   // destinazione e conserva i segni solo sull'etichetta.
@@ -581,18 +585,19 @@
     if (!n.content) return n;
     return {...n, content:linkParziali(n.content).map(conDestinazioniEsplicite)};
   }
-  function scriviInline(content) {
+  function scriviInline(content, corsivoEsterno = false, corsivo = '*') {
     let out = '';
     const attivi = [];
-    const chiave = m => m.type + JSON.stringify(m.attrs || {});
-    const chiudiDa = k => { while (attivi.length > k) out += chiudi(attivi.pop()); };
-    for (const n of linkParziali(content || [])) {
+    const chiudiDa = k => { while (attivi.length > k) out += chiudi(attivi.pop(), corsivo); };
+    const nodi = linkParziali(content || []);
+    const esterni = corsivoEsterno ? corsiviEsterni(nodi) : null;
+    for (const [i, n] of nodi.entries()) {
       if (n.type === 'hardBreak' && attivi.some(m => m.type === 'underline' || m.type === 'zainoPeso')) chiudiDa(0);
-      const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort(confrontaSegni);
+      const marks = (n.type === 'hardBreak' ? [] : n.marks || []).filter(m => m.type !== 'code').sort(esterni?.[i] ? corsivoPrima : confrontaSegni);
       let k = 0;
-      while (k < attivi.length && k < marks.length && chiave(attivi[k]) === chiave(marks[k])) k++;
+      while (k < attivi.length && k < marks.length && chiaveSegno(attivi[k]) === chiaveSegno(marks[k])) k++;
       chiudiDa(k);
-      for (const m of marks.slice(k)) { out += apri(m); attivi.push(m); }
+      for (const m of marks.slice(k)) { out += apri(m, corsivo); attivi.push(m); }
       if (n.type === 'text') {
         const codice = (n.marks || []).some(m => m.type === 'code');
         if (codice) {
@@ -607,6 +612,34 @@
     }
     chiudiDa(0);
     return out;
+  }
+
+  // Metti il corsivo attorno al rimando intero, così una frase può continuare
+  // senza aprire un corsivo davanti a uno spazio. Un corsivo parziale resta nell'etichetta.
+  const corsivoPrima = (a, b) => Number(eCorsivo(b)) - Number(eCorsivo(a)) || confrontaSegni(a, b);
+  function corsiviEsterni(nodi) {
+    const esterni = Array(nodi.length).fill(false);
+    function chiaveRimando(n) {
+      const rimando = n.marks?.find(eRimando);
+      return rimando ? chiaveSegno(rimando) : null;
+    }
+    for (let i = 0; i < nodi.length;) {
+      const da = i++, rimando = chiaveRimando(nodi[da]);
+      while (rimando && i < nodi.length && chiaveRimando(nodi[i]) === rimando) i++;
+      if (!rimando || nodi.slice(da, i).every(haCorsivo)) esterni.fill(true, da, i);
+    }
+    return esterni;
+  }
+  const corsivoNeiRimandi = nodi => nodi.some(n => haCorsivo(n) && n.marks.some(eRimando));
+  const testaTitolo = n => '#'.repeat(n.attrs.level) + ' ';
+  function scriviTitolo(n, dip) {
+    const nodi = senzaACapiAiBordi(n.content);
+    if (corsivoNeiRimandi(nodi)) {
+      const esterno = scriviInline(nodi, true);
+      const forma = xs => firma(contenuto(xs).map(({ type, text, attrs, marks }) => [type, text, attrs, marks]));
+      if (forma(inline(esterno, dip)) === forma(nodi)) return testaTitolo(n) + esterno;
+    }
+    return testaTitolo(n) + scriviInline(nodi);
   }
   /* ⚠️ Gli a capo in testa e in fondo a un paragrafo (Invio con le maiuscole, o un Invio per
      uscire da un riquadro) il Markdown non li sa scrivere: rileggendo spariscono. Sono bianco, non
@@ -697,7 +730,7 @@
   function scriviBlocco(n, ctx, percorso, riga) {
     switch (n.type) {
       case 'paragraph': return scriviInline(senzaACapiAiBordi(n.content));
-      case 'heading': return '#'.repeat(n.attrs.level) + ' ' + scriviInline(senzaACapiAiBordi(n.content));
+      case 'heading': return scriviTitolo(n, ctx.dip);
       case 'zainoCallout': {
         const testa = '> [!' + n.attrs.tipo + ']' + (n.attrs.titolo ? ' ' + n.attrs.titolo : '');
         const corpo = scriviFigli(n.content, ctx, percorso, (riga || 0) + 1);
@@ -833,14 +866,13 @@
   /* ---------------------------------------------------------------------------
      4. LA VERIFICA PRIMA DI SALVARE (§8.6 del piano)
      --------------------------------------------------------------------------- */
-  // Controlla anche i confini dei frammenti: due rimandi adiacenti con la stessa
-  // destinazione potrebbero fondersi pur lasciando intatti testo e segni.
-  function titoloConRimandoEquivalente(prima, riletti) {
-    if (prima.type !== 'heading' || riletti.length !== 1 || riletti[0].type !== 'heading') return false;
-    const contieneCorsivo = prima.content?.some(n => n.marks?.some(m => m.type === 'italic') &&
-      n.marks.some(m => m.type === 'zainoEvidenza' || m.type === 'zainoLink'));
-    const forma = n => firma({ ...n, content: n.content?.map(conSegniOrdinati) });
-    return contieneCorsivo && forma(prima) === forma(riletti[0]);
+  // Il titolo originale deve coincidere per intero con una delle grafie note.
+  // La sola rilettura dei nodi non controlla, per esempio, i confini di due rimandi uguali.
+  function grafiaTitoloEquivalente(src, n) {
+    if (n.type !== 'heading') return false;
+    const nodi = senzaACapiAiBordi(n.content);
+    return corsivoNeiRimandi(nodi) && [false, true].some(esterno =>
+      ['*', '_'].some(segno => src === testaTitolo(n) + scriviInline(nodi, esterno, segno)));
   }
   /** Ciò che si perderebbe riscrivendo questo blocco dal serializer, senza modifiche. */
   function perditeRiscrivendo(src, json, dip) {
@@ -853,10 +885,9 @@
     // Un rientro superfluo in un elenco è solo forma se tutte le righe e i livelli coincidono.
     const soloRientri = /List$/.test(json.type) && riletto === letto &&
       src.replace(/^[ \t]+/gm, '') === fresco.replace(/^[ \t]+/gm, '');
-    const soloSintassiRimando = titoloConRimandoEquivalente(json, riletti);
+    if (riletto === letto && (src === fresco || grafiaTitoloEquivalente(src, json))) return [];
     const persi = Parita.confronta(src, fresco, { leggiRimando: dip.leggiRimando }).persi
       .filter(t => !FORMALI.has(t.tipo) && !(soloRientri && TOKEN_ELENCO.has(t.tipo)))
-      .filter(t => !(soloSintassiRimando && (t.tipo === 'titolo' || t.tipo === 'evidenza' || t.tipo === 'link' || t.tipo.startsWith('rimando-'))))
       .map(t => t.tipo + ': ' + t.testo);
     if (riletto !== letto) persi.push('rilettura: ' + JSON.stringify(fresco).slice(0, 120));
     return persi;

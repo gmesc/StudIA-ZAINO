@@ -21,9 +21,11 @@ async function aspetta(expr) {
   const vault = await c.val('vault.path');
   A.match(vault, /studia-zaino-prova-/);
   await c.partiPulito();
-  const prima = await c.val(`({banco:bancoStato(), preferenza:AppuntiVisuale.abilitato(), file:NOTES.cur?.file,
+  const prima = await c.val(`({banco:bancoStato(), preferenza:AppuntiVisuale.abilitato(),
+    appunti:noteStati().map(s=>({file:s.cur?.file,vista:noteHost(s)?.dataset.noteVista,
+      motore:noteHost(s)?.dataset.noteMotore,anteprima:s.mde?.isPreviewActive()})),
     pdf:ANTEPRIMA.tipo==='pdf'?{file:ANTEPRIMA.file,page:ANTEPRIMA.page}:null})`);
-  let file, ev, ritaglio, foto, pdfProvato = false;
+  let file, citazione, ev, ritaglio, foto, pdfProvato = false;
   const problemi = [];
   try {
     file = await c.val(`(() => {
@@ -248,6 +250,25 @@ async function aspetta(expr) {
     const emojiNellaVoce = await c.val('NOTES.mde.value()');
     if (emojiNellaVoce !== '1. '+emoji+'\n2. Seconda voce.\n') problemi.push('Emoji non usa la selezione nella prima voce: '+q(emojiNellaVoce));
     A.deepEqual(problemi, []);
+
+    // Il gesto su una keyword in un titolo editabile segue un riferimento realmente registrato.
+    const s2 = 'noteStati()[1]';
+    const titoloCitato = '#### Titolo · *[==importante==](ev:' + ev.id + ')*\n';
+    citazione = await c.val(`(() => {
+      NOTES.mde.value('Una parola **importante** qui.\\n');
+      const r = notesApi().save('biologia',null,{title:'Titolo con keyword'},${q(titoloCitato)});
+      if(r.error)throw Error(r.error);
+      bancoForma('due-col');bancoAssegna('A','appunti');bancoAssegna('C','appunti2');
+      notesReload();noteOpen(r.file,${s2});AppuntiA4.scegli(${s2},'scrittura');return r.file;
+    })()`);
+    const segnoCitato = `#noteHost2 .zv-doc > h4 mark.evid[data-ev="${ev.id}"]`;
+    await aspetta(`!!document.querySelector(${q(segnoCitato)})`);
+    const pos = await c.clicca(segnoCitato);
+    A.equal(await c.val('NOTES.mde.isPreviewActive()'), false, 'un clic semplice resta in scrittura');
+    for (const type of ['mousePressed', 'mouseReleased']) await c.invia('Input.dispatchMouseEvent', {
+      ...pos, type, button:'left', buttons:type==='mousePressed'?1:0, clickCount:1, modifiers,
+    });
+    await aspetta(`NOTES.cur?.file===${q(file)} && NOTES.mde.isPreviewActive()`);
     console.log('✓ Scrittura visuale: keyword, codice, trascinamento, annullamento, elenchi, barra, cursore e fonti');
   } finally {
     await c.val(`(() => {
@@ -256,12 +277,20 @@ async function aspetta(expr) {
       if (${pdfProvato}) closePdf();
       AppuntiVisuale.imposta(${q(prima.preferenza)});
       BANCO.stato = ${q(prima.banco)}; bancoDisegna();
-      if (${q(prima.file || '')}) noteOpen(${q(prima.file || '')}, NOTES);
+      ${q(prima.appunti)}.forEach((v,i)=>{
+        const s=noteStati()[i];
+        if(!v.file||!noteOpen(v.file,s))return;
+        AppuntiA4.scegli(s,v.vista||'scrittura');
+        if(v.vista==='a4')return;
+        if(v.anteprima&&!s.mde.isPreviewActive())s.mde.togglePreview();
+        else if(v.motore==='markdown')noteHost(s)?.querySelector('.note-vista-markdown')?.click();
+        else if(v.motore==='visuale')noteHost(s)?.querySelector('.note-viste [data-note-vista="scrittura"]')?.click();
+      });
       if (${pdfProvato && !!prima.pdf}) openPdf(${q(prima.pdf?.file || '')}, ${q(prima.pdf?.page || 1)}, null, true);
       evidenzeCarica(); evidenzeDisegna();
     })()`);
-    if (file) {
-      require('../../lib/appunti').remove(vault, 'biologia', file);
+    if (file || citazione) {
+      for (const f of [file, citazione].filter(Boolean)) require('../../lib/appunti').remove(vault, 'biologia', f);
       await c.val('notesReload()');
     }
     if (ritaglio) require('../../lib/album').rimuovi(vault, 'biologia', ritaglio);

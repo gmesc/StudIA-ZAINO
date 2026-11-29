@@ -182,22 +182,28 @@ const CORPO = ['# Fotosintesi', '', 'La _fotosintesi_ converte la **luce solare*
     const tabellaProtetta = require('../../App/assets/appunti/tabelle').scrivi({
       version: 2, header: true, style: {}, rows: [['Cella protetta']], cells: [[{ font: 'Georgia, serif' }]],
     });
-    const titoloRimando = '#### Titolo di prova · «*[==«Lanterna fittizia»==](ev:abcdef123456)*»';
+    const titoloRimando = '#### Titolo di prova · «*[==«Lanterna fittizia»==](ev:abcdef123456)*» e *[[01-scheda|Rimando interno]]* e *$x$*';
     const fProtetto = await apri('Visuale rimando in corsivo', titoloRimando + '\n\n' + tabellaProtetta + '\n\nUltimo paragrafo.\n');
     const modificaMarkdown = '#noteHost .zv-zainoOpaco > .note-visuale-modifica';
     const comandoVisibile = () => c.val(`!!document.querySelector(${q(modificaMarkdown)})?.getClientRects().length`);
+    const testoEvidenze = () => c.val('evMappaDi({tipo:"appunto",radice:document.querySelector("#noteHost .zv-doc")}).testo');
+    const primaEvidenze = await testoEvidenze();
+    A(!primaEvidenze.includes('Modifica in Markdown'), 'il comando nascosto è fuori dal testo delle evidenze');
     A(await c.val('!!document.querySelector("#noteHost .zv-doc > h4 mark[data-ev=abcdef123456]")?.closest("em")'), 'il titolo è modificabile e il rimando resta evidenziato e in corsivo');
+    A(await c.val('!!document.querySelector("#noteHost .zv-doc > h4 em .zv-wiki") && !!document.querySelector("#noteHost .zv-doc > h4 em .zv-formula")'), 'rimando interno e formula sono in corsivo');
     A.equal((await avviso()).hidden, true, 'il blocco protetto non apre un avviso generale');
     A.equal(await comandoVisibile(), false, 'il comando è nascosto prima della selezione');
     await clic(await punto('#noteHost', 'Titolo di prova'));
     await c.invia('Input.insertText', { text: ' aggiornato' });
     A.equal(await c.val('noteSave(false,NOTES)'), true, 'il titolo si salva anche accanto a un blocco protetto');
     await wait('!NOTES.dirty');
-    const aggiornato = '#### Titolo di prova aggiornato · «[==*«Lanterna fittizia»*==](ev:abcdef123456)»\n\n' + tabellaProtetta + '\n\nUltimo paragrafo.\n';
+    const aggiornato = titoloRimando.replace('di prova ·', 'di prova aggiornato ·') + '\n\n' + tabellaProtetta + '\n\nUltimo paragrafo.\n';
     A.equal(disco(fProtetto), aggiornato, 'nel file restano il rimando e il blocco protetto');
+    const aggiornatoEvidenze = await testoEvidenze();
     await clic(await punto('#noteHost', 'Cella protetta', true));
     await wait(`!!document.querySelector(${q(modificaMarkdown)})?.getClientRects().length`);
     A.equal(await c.val(`document.querySelector(${q(modificaMarkdown)}).textContent`), 'Modifica in Markdown');
+    A.equal(await testoEvidenze(), aggiornatoEvidenze, 'anche il comando visibile resta fuori dal testo delle evidenze');
     const posizioneTail = await punto('#noteHost', 'Ultimo paragrafo.', true);
     await clic(posizioneTail);
     A.equal(await comandoVisibile(), false, 'il comando sparisce quando si sceglie un altro blocco');

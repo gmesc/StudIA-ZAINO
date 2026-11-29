@@ -529,10 +529,11 @@
   }
   document.addEventListener('click', e => {
     if (!(e.metaKey || e.ctrlKey) || !e.target.closest) return;
-    const r = e.target.closest('.note-visuale .zv-rimando, .note-visuale .zv-wiki'); if (!r) return;
+    const r = e.target.closest('.note-visuale :is(.zv-rimando, .zv-wiki, mark.evid[data-ev])'); if (!r) return;
     const c = [...aperti].find(x => x.el.contains(r) && mostrata(x)); if (!c) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    apriRimando(c, r);
+    if (r.matches('mark[data-ev]')) apriRimandoEvidenza(r.dataset.ev, c.s);
+    else apriRimando(c, r);
   }, true);
 
   // Il tasto destro su una parola sottolineata: i suggerimenti. Dentro una selezione di prima vince il suo menu, come in Markdown.
