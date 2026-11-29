@@ -293,12 +293,12 @@
     /* ⚠️ Il fuoco: i cento punti dell'app che dicono «torna a scrivere» chiamano
        `cm.focus()`. Con CodeMirror nascosto quel fuoco non arriverebbe da nessuna
        parte (un elemento invisibile non lo riceve, e non lo dice): si gira alla
-       superficie, portandoci il punto che il chiamante ha scelto. */
+       superficie. Il motore deve avere il fuoco prima di scorrere al punto scelto. */
     c.focusCm = cm.focus;
     cm.focus = function () {
       if (!stati.has(s) || !mostrata(c)) return c.focusCm.apply(cm, arguments);
-      if (c.cursoreEsterno) cursoreDalTesto(c);
       c.ad.focus();
+      if (c.cursoreEsterno) cursoreDalTesto(c);
     };
     // I formati e il collegamento web lavorano sulla selezione della superficie.
     c.clic = e => {
