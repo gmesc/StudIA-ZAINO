@@ -105,6 +105,8 @@ function harness(){
   ctx.window=ctx;vm.createContext(ctx);
   const a=html.indexOf('function noteCreaStato('),b=html.indexOf('/**',a);
   vm.runInContext(html.slice(a,b),ctx);
+  const selezione=html.indexOf('function noteSostituisciSelezione(');
+  vm.runInContext(html.slice(selezione,html.indexOf('/**',selezione)),ctx);
   vm.runInContext(html.slice(html.indexOf('function notesReload('),html.indexOf("document.addEventListener('input',function(e){ if(e.target && e.target.id==='emojiSearch')")),ctx);
   // Il dialogo e il frammento hanno prove proprie: qui controlliamo l'identità che li attraversa.
   ctx.noteChiediNomeEOrigine=()=>titolo();ctx.frammentoAppuntato=t=>'Citazione: '+t;
@@ -132,8 +134,14 @@ async function editor(){
   assert.deepEqual(s1.mde.opt.toolbar.map(x=>typeof x==='string'?x:x.name),s2.mde.opt.toolbar.map(x=>typeof x==='string'?x:x.name),'una toolbar identica per entrambe le istanze');
   assert.equal(s2.mde.opt.previewRender('Corpo'),'Corpo');
   h.tocca('notePane2');assert.equal(h.ctx.noteStatoAttivo(),s2);
-  h.ctx.noteInserisci('Citazione al secondo');
-  assert.match(s2.mde.value(),/Citazione al secondo/);assert.equal(h.files.uno[0].body,'Appunto A');
+  s2.mde.codemirror.setCursor({line:0,ch:8});
+  h.ctx.noteInserisci('Citazione al secondo ');
+  assert.equal(s2.mde.value(),'Appunto Citazione al secondo B');
+  assert.equal(h.files.uno[0].body,'Appunto A');
+  s2.mde.value('Prima dopo.\n\nCoda.');
+  s2.mde.codemirror.setCursor({line:0,ch:6});
+  assert.equal(h.ctx.noteInserisci('> Citazione a blocco\n',s2,false),true);
+  assert.equal(s2.mde.value(),'Prima \n\n> Citazione a blocco\n\ndopo.\n\nCoda.');
   const primaAnnota=s2.mde.value(),salvatiPrima=h.salvati.length;
   h.ctx.AppuntiAnnotaUI={aperta:s=>s===s2};
   assert.equal(h.ctx.noteInserisci('Non entra durante Annota',s2),false);

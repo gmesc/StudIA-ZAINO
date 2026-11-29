@@ -13336,7 +13336,6 @@ function frammentoAppuntato(testo, ctx, origine, stile, evId){
   if(!t) return '';
   var st=(stile===undefined || stile===null) ? appuntaStileAttivo(origine) : String(stile);
   var evidenza=rimandoEvidenza(t,evId);
-  if(evidenza && !st) return evidenza;
   var intero=AppuntiCitazione.blocco(t,origine && origine.paragrafoIntero);
   t=evidenza || AppuntiCitazione.letterale(t);
   /* Il rimando è lo stesso nelle due forme: cambia la cornice, non l'indirizzo.
@@ -13368,6 +13367,7 @@ function frammentoAppuntato(testo, ctx, origine, stile, evId){
     var testa=daPdf ? 'Dal documento' : 'Dal capitolo';
     return '> [!'+def.k+'] '+testa+'\n> '+t+(rimando ? ('\n> — '+rimando) : '')+'\n\n';
   }
+  if(evidenza) return evidenza+(rimando ? ' — '+rimando : '');
   return AppuntiCitazione.componi(t,rimando,intero);
 }
 /* ===== CON CHE COSA SI APPUNTA ============================================
@@ -13518,8 +13518,7 @@ function origineDaRange(range){
   return p && normalizza(range.toString())===normalizza(p.textContent) ? {paragrafoIntero:true} : null;
 }
 /**
- * «Appunta» porta il rimando a una parola chiave al cursore.
- * Le citazioni a blocco si possono accodare nello stesso appunto.
+ * «Appunta» inserisce la citazione al cursore dell'appunto aperto.
  *
  * Se un appunto aperto non c'è, si ricade su `noteNew`, che il titolo lo chiede:
  * è l'unico momento in cui la domanda ha senso.
@@ -13531,9 +13530,8 @@ async function noteAppend(testo, origine, stile, evId){
   if(!notesApi()){ toast('Appunti disponibili solo nell’app',false); return false; }
   var destinazione=noteStatoAttivo();
   if(!destinazione.cur || !destinazione.mde){ return noteNew(t, origine, stile, evId, destinazione); }
-  var st=(stile===undefined || stile===null) ? appuntaStileAttivo(origine) : String(stile);
-  var rimando=!st && rimandoEvidenza(t,evId);
-  if(!noteInserisci(rimando || frammentoAppuntato(t, ctx, origine, st, evId), destinazione, !!rimando)) return false;
+  var md=frammentoAppuntato(t,ctx,origine,stile,evId);
+  if(!noteInserisci(md,destinazione,!md.startsWith('> '))) return false;
   toast('Appuntato in «'+((destinazione.cur&&destinazione.cur.title)||'appunto')+'»', true);
   return true;
 }
@@ -13681,8 +13679,8 @@ function noteSalvaRispostaAI(zaino, sessionId, messageId, nuovo){
   }
   return r;
 }
-// Una keyword usa la selezione dell'editor. I frammenti a blocco si accodano.
-function noteInserisci(md, destinazione, inLinea){
+// I rimandi e i blocchi entrano nella selezione corrente dell'appunto.
+function noteInserisci(md, destinazione, inLinea=true){
   destinazione=destinazione||noteStatoAttivo();
   if(!md || destinazione.eliminando || !destinazione.cur || !destinazione.mde) return false;
   // readOnly ferma la tastiera, ma non le citazioni inserite da altri banchi.
@@ -13692,23 +13690,21 @@ function noteInserisci(md, destinazione, inLinea){
   mdbChiudi(true,destinazione);
   openEditor(destinazione);
   var cm=destinazione.mde.codemirror;
-  if(inLinea){
-    if((destinazione.mde.isPreviewActive() || window.AppuntiA4?.attiva(destinazione)) &&
-        !AppuntiA4.scegli(destinazione,'scrittura')) return false;
-    if(cm.getOption('readOnly')) return false;
-    if(window.AppuntiVisuale?.attiva(destinazione)){
-      if(!AppuntiVisuale.inserisci(destinazione,md,null,true)){
-        toast('Parola chiave non inserita in questo punto dell’appunto.',false); return false;
-      }
-    }else{
-      cm.replaceSelection(md,'end','+input');
-      cm.scrollIntoView(null); cm.focus();
-    }
-  }else{
-    var ultima=cm.lastLine(), coda=cm.getLine(ultima);
-    cm.replaceRange((coda.trim()? '\n\n':'') + md, { line:ultima, ch:coda.length });
-    cm.setCursor(cm.lastLine(), 0); cm.scrollIntoView(null);
+  if((destinazione.mde.isPreviewActive() || window.AppuntiA4?.attiva(destinazione)) &&
+      !AppuntiA4.scegli(destinazione,'scrittura')) return false;
+  if(cm.getOption('readOnly')) return false;
+  var visuale=window.AppuntiVisuale?.attiva(destinazione);
+  md=md.replace(/\n+$/,'');
+  if(!inLinea && !visuale){
+    var da=cm.getCursor('from'), a=cm.getCursor('to');
+    // Se il cursore è in una riga di testo, apri un paragrafo su entrambi i lati del blocco.
+    var prima=da.ch ? '\n\n' : (da.line>0 && cm.getLine(da.line-1).trim() ? '\n' : '');
+    var dopo=a.ch<cm.getLine(a.line).length ? '\n\n' :
+      (a.line<cm.lastLine() && cm.getLine(a.line+1).trim() ? '\n' : '');
+    md=prima+md+dopo;
   }
+  if(!noteSostituisciSelezione(md,destinazione,{inLinea:inLinea})) return false;
+  if(!visuale) cm.scrollIntoView(null);
   noteAnteprimaRidisegna(destinazione);
   // il gesto è esplicito, quindi si scrive subito invece di aspettare il debounce
   return noteSave(true,destinazione)!==false;
