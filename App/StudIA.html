@@ -13576,7 +13576,7 @@ function evidenzaIdFuturo(prep){
   return (r && r.id) || '';
 }
 
-async function appuntaSelezione(testo, range, stile){
+async function appuntaSelezione(testo, range, stile, tratto){
   if(range?.appunto && !EvidenzeAppunti.valida(range))return;
   var piene=(typeof EvidenzeAncoraggio!=='undefined')
     ? EvidenzeAncoraggio.parolePiene(testo) : [];
@@ -13586,7 +13586,7 @@ async function appuntaSelezione(testo, range, stile){
      parola chiave; non dice niente su un'evidenza che c'è già — e chi ha
      evidenziato mezza pagina col pennarello e poi la appunta vuole ritrovarla
      col suo colore, non scolorita perché è lunga. */
-  var gia=(typeof evidenzaSotto==='function') ? evidenzaSotto(range) : null;
+  var gia=tratto ? null : evidenzaSotto(range);
   /* ⚠️ L'ancoraggio si prepara ADESSO, col `Range` ancora vivo e prima di
      qualunque attesa: vedi `evidenzaPrepara`. Il colore è quello corrente, lo
      stesso della voce «Keyword» e della riga dei colori — la parola nata così
@@ -13596,17 +13596,18 @@ async function appuntaSelezione(testo, range, stile){
      lo stesso — è il gesto che l'utente ha chiesto — e il motivo lo dice il
      toast finale, dopo, invece di anticipare un errore sulle evidenze a chi ha
      premuto «Appunta». */
-  var prep=breve ? evidenzaPrepara(range, null, { silenzioso:true }) : null;
-
-  /* L'id da citare nell'appunto: quello dell'evidenza che c'è già, o quello che
-     l'evidenza avrà fra tre righe. Senza né l'una né l'altra il frammento entra
-     nudo, come ha sempre fatto: un colore lì prometterebbe un legame che non
-     esiste, e premendolo non si andrebbe da nessuna parte. */
+  var prep=(breve || tratto) ? evidenzaPrepara(range, tratto ? evidenzeColore() : null,
+    {tratto:tratto, silenzioso:!tratto}) : null;
+  if(tratto && !prep) return;
+  // Per un segno esplicito l'id identifica esattamente la selezione, anche se
+  // si sovrappone a un segno precedente di lunghezza diversa.
   var evId=(gia && gia.id) || evidenzaIdFuturo(prep);
-
   var esito=await noteAppend(testo, origineDaRange(range), stile, evId);
-  if(esito===false) return;                       // l'appunto non c'è: niente da segnare
-
+  if(esito===false) return;
+  if(tratto){
+    evidenzaScrivi(prep,{silenzioso:true});
+    return;
+  }
   if(!piene.length) return;                       // solo punteggiatura: non è una parola chiave
   if(!breve){
     toastSpegnibile('Appuntato. Troppo lungo per una parola chiave: '+piene.length+
@@ -14506,6 +14507,38 @@ document.addEventListener('click', function(e){
   selMenuChiudi(); selBarraChiudi();
   selAzione(az, testo, range);
 });
+function selMenuFonteAttivo(evento){
+  var menu=selMenuAperto() ? $('#selMenu') : selBarraAperta() ? $('#selBarra') : null;
+  if(!menu || evento.target.closest?.('input,textarea,[contenteditable="true"],[role="textbox"]')) return null;
+  var range=SELMENU.range;
+  return range?.startContainer?.isConnected && evSupDaRange(range)?.tipo==='pdf' ? menu : null;
+}
+// Su macOS il comando Copia del menu Modifica può arrivare direttamente come
+// evento copy. Anche lì si usa il testo del PDF con le interruzioni di riga.
+document.addEventListener('copy',function(e){
+  if(e.defaultPrevented || !e.clipboardData || !selMenuFonteAttivo(e)) return;
+  e.clipboardData.setData('text/plain',SELMENU.testo);
+  e.preventDefault();
+  selMenuChiudi(); selBarraChiudi();
+});
+window.addEventListener('keydown', function(e){
+  if(e.altKey || e.isComposing || e.defaultPrevented) return;
+  if(TASTI_MAC ? !e.metaKey || e.ctrlKey : !e.ctrlKey || e.metaKey) return;
+  var tasto=e.key.toLowerCase();
+  if(tasto!=='c' && tasto!=='e') return;
+  var menu=selMenuFonteAttivo(e);
+  if(!menu) return;
+  var range=SELMENU.range;
+  var az=tasto==='c' && !e.shiftKey ? 'copia' : 'appunta';
+  if(!menu.querySelector('[data-az="'+az+'"]:enabled')) return;
+  if(tasto==='e' && !menu.querySelector('[data-az="keyword"]:enabled')) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if(e.repeat) return;
+  var testo=SELMENU.testo;
+  selMenuChiudi(); selBarraChiudi();
+  if(tasto==='e') appuntaSelezione(testo, range, undefined, e.shiftKey?'sotto':'overlay');
+  else selAzione(az, testo, range);
+}, true);
 /* La riga dei riquadri: sceglierne uno appunta CON quello e lo rende il modo di
    appuntare. Stesso patto della riga dei colori, qui sotto. */
 document.addEventListener('click', function(e){
