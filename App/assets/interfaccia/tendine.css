@@ -29,7 +29,7 @@
  .presenta-azione,.presenta-immagine-campi,.presenta-tema-campi,.presenta-sfondo-comandi,
  .tuning-sfondo-campi,.squig-riga,.squig-filtri,.squig-campi,.pdf-segni-campi,
  .laser-campi,.laser-tempo,.riq-campi,.riq-famiglia,.lim-bar,.zstudy-editbar,.presenta-separatore-campi,
- .note-tabella-applica-bottoni,.menu-bolla-bordi,.ctx-colori,.ctx-tratti,.mriga,.zp-riga,
+ .note-tabella-applica-bottoni,.menu-bolla-bordi,.ctx-colori:not(.ctx-evidenziatore),.ctx-tratti,.mriga,.zp-riga,
  .setrow,.chipset,.wz-chips,
  :is(dialog,.popmenu,[popover],.set-pane,.presenta-proprieta-foglio) :is(.tbar,.presenta-bar):has(> :is(.presenta-campo,.tipo-scelta,select,label))){
  > :is(label,input,select,button,.tendina,.tipo-scelta,.campo-pixel,.presenta-campo,.presenta-navbar-colore):not([hidden]):has(+ :is(label,input,select,button,.tendina,.tipo-scelta,.campo-pixel,.presenta-campo,.presenta-navbar-opacita,.presenta-aspetto-campi):not([hidden])){

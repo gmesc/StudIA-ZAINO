@@ -113,7 +113,7 @@
  function menuNelDialogo(aperto){
   // Un dialogo modale sta nel top layer: nessuno z-index del body può superarlo.
   var dialog=document.getElementById('citazioneDialog');
-  ['selAncora','selBarra','selMenu'].forEach(function(id){
+  ['selBarra','selMenu'].forEach(function(id){
    var el=document.getElementById(id);if(aperto)dialog.append(el);
    else if(el.parentElement===dialog)document.body.append(el);
   });

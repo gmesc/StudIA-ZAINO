@@ -2117,6 +2117,7 @@
      una tavolozza sola, scritta una volta. Restare sotto `.mapmenu` avrebbe
      voluto dire copiarla, e due righe di colori divergono al primo ritocco. */
   .ctxmenu .ctx-colori{ display:flex; align-items:center; gap:var(--spazio-campi); padding:.35rem .6rem .1rem; }
+  .ctxmenu .ctx-evidenziatore{ gap:.35rem; }
   .ctxmenu .ctx-col{ width:18px; height:18px; border:1px solid var(--line); cursor:pointer; padding:0; }
   .ctxmenu .ctx-col:hover{ box-shadow:var(--sh-3d); }
   .ctxmenu .ctx-col.nessuno{ background:var(--panel); position:relative; }
@@ -2230,34 +2231,16 @@
   #emojiGrid button:hover{ background:var(--hover); }
   #emojiPop .ep-cat{ grid-column:1/-1; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--muted); padding:.35rem .1rem .1rem; }
   #emojiPop .ep-empty{ color:var(--muted); font-size:12px; padding:.5rem .2rem; }
-  /* ===== La barra contestuale sulla selezione ================================
-     Non è un menu contestuale: quello lo chiedi col tasto destro, questa si
-     offre da sé appena selezioni. In inglese la chiamano selection toolbar, o
-     bubble menu nel mondo degli editor; Word la chiama Mini Toolbar. Qui porta
-     tutto — la tavolozza e le quattro azioni — perché il gesto sia uno solo.
-
-     ⚠️ La posizione la calcola il BROWSER, non una funzione scritta a mano.
-     `#selAncora` è un rettangolo invisibile che si appoggia sulla selezione e
-     si dichiara ancora; la barra ci si aggancia e, se sopra non ci sta, il
-     motore la ribalta sotto e poi la sposta di lato. Misurato in questa build
-     (Chromium 142): `anchor-name`, `position-anchor`, `position-try-fallbacks`
-     e `position-area` ci sono tutti. Resta un ripiego in JS per il giorno che
-     si giri su qualcosa di più vecchio — vedi `selBarraPosiziona`. */
-  #selAncora{ position:fixed; anchor-name:--selezione; pointer-events:none;
-    width:0; height:0; z-index:-1; }
-  /* ⚠️ È lo STESSO menu del tasto destro, non una barra a parte. Prima era una
-     fila di icone (`✎ ◯ ⌫`) e il tasto destro apriva un elenco di voci a
-     parole: due disegni per le stesse cinque azioni, e chi imparava l'uno non
-     riconosceva l'altro. Qui restano solo le due cose che davvero la
-     distinguono — DOVE si posa (ancorata alla selezione, non al puntatore) e
-     che arriva da sé. Il resto — fondo, cornice, ombra, voci, righe di colore e
-     di riquadro — lo eredita da `.ctxmenu`, che è la classe che porta.
-     `z-index` più alto del menu: se sono aperti entrambi per un istante, quello
-     chiesto col tasto destro vince (vedi `selMenuApri`, che la spegne). */
-  #selBarra{ position:fixed; z-index:210; display:none;
-    position-anchor:--selezione; position-area:block-start;
-    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
-    margin-block:6px; }
+  /* I due menu si misurano a larghezza naturale, indipendentemente dal punto
+     in cui sono comparsi la volta precedente. Nelle finestre basse scorrono. */
+  :is(#selBarra,#selMenu){
+    --margine-menu:8px;
+    box-sizing:border-box; width:max-content;
+    min-width:min(212px, calc(100% - 2 * var(--margine-menu)));
+    max-width:min(340px, 92vw, calc(100% - 2 * var(--margine-menu)));
+    max-height:calc(100dvh - 2 * var(--margine-menu)); overflow:auto; overscroll-behavior:contain;
+  }
+  #selBarra{ z-index:210; }
   #selBarra.aperta{ display:block; }
   /* ---- il player: un riquadro del banco, come le fonti ---- */
   #playerPane{ display:none; flex-direction:column; min-height:0; height:100%; }
@@ -14145,25 +14128,22 @@ document.addEventListener('keydown',function(e){
    e questa è la condizione perché le due strade non divergano. */
 function selBarraAperta(){ var b=$('#selBarra'); return !!b && b.classList.contains('aperta'); }
 function selBarraChiudi(){ var b=$('#selBarra'); if(b) b.classList.remove('aperta'); }
-/**
- * Posa l'ancora invisibile sul rettangolo della selezione. Da lì in poi è il
- * browser a decidere: sopra se ci sta, sotto se non ci sta, spostata di lato se
- * sborda — `position-try-fallbacks` nel CSS.
- *
- * Il ripiego serve solo dove il posizionamento ancorato non c'è. In questa
- * build c'è (misurato), ma una funzione che si appoggia in silenzio a una
- * capacità del motore è una funzione che un giorno smette di funzionare senza
- * dire perché.
- */
-function selBarraPosiziona(range){
-  var barra=$('#selBarra'), anc=$('#selAncora'); if(!barra||!anc) return;
-  var q=range.getClientRects(), r=(q && q.length ? q[0] : range.getBoundingClientRect());
-  anc.style.left=r.left+'px'; anc.style.top=r.top+'px';
-  anc.style.width=Math.max(1,r.width)+'px'; anc.style.height=Math.max(1,r.height)+'px';
-  if(CSS.supports && CSS.supports('position-try-fallbacks: flip-block')) return;
-  var b=barra.getBoundingClientRect();
-  barra.style.left=Math.max(8, Math.min(r.left, window.innerWidth-b.width-8))+'px';
-  barra.style.top =Math.max(8, r.top-b.height-6)+'px';
+/* Con una selezione si preferisce lo spazio sopra o sotto la riga.
+   Il clic destro parte dal puntatore. Entrambe le aperture tengono la bolla
+   entro gli stessi quattro margini, anche se nessun lato può contenerla. */
+function selMenuPosiziona(menu, x, y, riga){
+  var b=menu.getBoundingClientRect();
+  var margine=parseFloat(getComputedStyle(menu).getPropertyValue('--margine-menu'));
+  var destra=document.documentElement.clientWidth-margine;
+  var fondo=document.documentElement.clientHeight-margine;
+  if(riga){
+    x=riga.left+(riga.width-b.width)/2;
+    var sopra=riga.top-6-margine, sotto=fondo-riga.bottom-6;
+    y=(sopra>=b.height || sopra>=sotto) ? riga.top-6-b.height : riga.bottom+6;
+  }
+  menu.style.left=Math.max(margine,Math.min(x,destra-b.width))+'px';
+  menu.style.top=Math.max(margine,Math.min(y,fondo-b.height))+'px';
+  menu.scrollTop=0;
 }
 /**
  * La barra che compare da sé sulla selezione mostra **lo stesso menu** del tasto
@@ -14181,7 +14161,8 @@ function selBarraApri(sel){
   SELMENU.testo=sel.testo; SELMENU.range=sel.range;
   barra.innerHTML=selMenuHTML(sel);
   barra.classList.add('aperta');
-  selBarraPosiziona(sel.range);
+  var riga=sel.range.getClientRects()[0] || sel.range.getBoundingClientRect();
+  selMenuPosiziona(barra, riga.left, riga.top, riga);
 }
 /* La barra e il menu condividono il dispatcher: `data-az` è lo stesso
    vocabolario, e le voci di uno sono le azioni dell'altra. */
@@ -14210,7 +14191,9 @@ document.addEventListener('mouseup',function(e){
     selBarraApri(sel);
   },0);
 });
-document.addEventListener('scroll', function(){ if(selBarraAperta()) selBarraChiudi(); }, true);
+document.addEventListener('scroll', function(e){
+  if(selBarraAperta() && !$('#selBarra').contains(e.target)) selBarraChiudi();
+}, true);
 
 /* ===== Il menu contestuale sulla selezione del capitolo (lotto 4) ===========
    Una superficie sola per due gesti: il tasto destro dentro la selezione e il
@@ -14356,7 +14339,7 @@ function selMenuHTML(sel){
      prima sarebbe un bottone che non aggiunge niente. */
   var righeColore='';
   if(conEvidenze){
-    righeColore='<div class="ctx-colori" role="group" aria-label="Colore della parola chiave">';
+    righeColore='<div class="ctx-colori ctx-evidenziatore" role="group" aria-label="Colore della parola chiave">';
     (evidenzeColori()||[]).forEach(function(c){
       righeColore+='<button class="ctx-col" data-evcol="'+escHtml(c)+'" style="background:'+escHtml(c)+
         '" title="Evidenzia con questo colore" aria-label="Evidenzia con questo colore"></button>';
@@ -14409,10 +14392,7 @@ function selMenuApri(x, y, sel){
      che ha appena aperto. Si spegne. */
   selBarraChiudi();
   m.classList.add('open');
-  // si misura dopo l'apertura: da chiuso è `display:none` e misura zero
-  var r=m.getBoundingClientRect();
-  m.style.left=Math.max(8, Math.min(x, window.innerWidth-r.width-8))+'px';
-  m.style.top =Math.max(8, Math.min(y, window.innerHeight-r.height-8))+'px';
+  selMenuPosiziona(m, x, y);
 }
 /* Il tasto destro apre il menu solo DENTRO la selezione e dentro il capitolo.
    Fuori non si fa niente e non si chiama `preventDefault`: altrove nell'app il
@@ -15491,7 +15471,7 @@ document.addEventListener('contextmenu', function(e){
   var ev=kwDaId(c.getAttribute('data-kw')); if(!ev) return;
   var m=document.getElementById('kwMenu'); if(!m) return;
   var h='<div class="ctx-head">'+escHtml(ev.exact)+'</div>';
-  h+='<div class="ctx-colori" role="group" aria-label="Colore della parola chiave">';
+  h+='<div class="ctx-colori ctx-evidenziatore" role="group" aria-label="Colore della parola chiave">';
   (evidenzeColori()||[]).forEach(function(col){
     h+='<button class="ctx-col" data-kwcol="'+escHtml(col)+'" style="background:'+escHtml(col)+'" aria-label="Questo colore"></button>';
   });
@@ -22715,10 +22695,6 @@ window.addEventListener('keydown', function(e){
     <div class="mmodo" id="mModo" hidden></div>
   </div>
 </section>
-<!-- L'ancora della barra: un rettangolo invisibile che si posa sulla selezione.
-     Serve perché il posizionamento ancorato del CSS lega un elemento a un ALTRO
-     elemento, e una selezione non è un elemento. -->
-<div id="selAncora" aria-hidden="true"></div>
 <!-- ⚠️ `ctxmenu selmenu`: la barra sulla selezione È il menu del tasto destro,
      mostrato da sé e ancorato alla selezione invece che al puntatore. Le classi
      sono quelle, così il vestito non può divergere; `#selBarra` aggiunge solo il
