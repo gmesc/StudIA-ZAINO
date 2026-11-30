@@ -113,7 +113,7 @@
  function menuNelDialogo(aperto){
   // Un dialogo modale sta nel top layer: nessuno z-index del body può superarlo.
   var dialog=document.getElementById('citazioneDialog');
-  ['selAncora','selBarra','selMenu'].forEach(function(id){
+  ['selBarra','selMenu'].forEach(function(id){
    var el=document.getElementById(id);if(aperto)dialog.append(el);
    else if(el.parentElement===dialog)document.body.append(el);
   });
@@ -143,6 +143,22 @@
    await navigator.clipboard.writeText(r.markdown);toast('Citazione copiata: incollala in un appunto di qualsiasi zaino',true);return r;
   }catch(e){toast(e.message,false);return null;}
  };
+ // Il formato testo della clipboard resta Markdown per gli altri editor. In
+ // Scrittura visuale solo una citazione PDF di ZAINO entra tramite il codec.
+ document.addEventListener('paste',function(e){
+  var doc=e.target.closest?.('.note-visuale .zv-doc[contenteditable="true"]');
+  if(!doc || e.defaultPrevented)return;
+  var cursore=getSelection()?.anchorNode;
+  if(cursore?.parentElement?.closest('pre,code'))return;
+  var md=e.clipboardData?.getData('text/plain')?.replace(/\r\n/g,'\n').trimEnd();
+  if(!md?.startsWith('> ') || !md.includes('](zaino-pdf:'))return;
+  var righe=md.split('\n'),link=/^> \[.+\]\((zaino-pdf:[^)]+)\)$/.exec(righe.at(-1));
+  if(!link || !righe.every(r=>r.startsWith('> ')) || RimandiSintassi.leggi(link[1])?.tipo!=='pdf-zaino')return;
+  var s=noteStatoDaNodo(doc);
+  if(!s || !AppuntiVisuale.attiva(s))return;
+  e.preventDefault();e.stopPropagation();
+  noteSostituisciSelezione(md,s);
+ },true);
  window.citazioneOriginePdf=function(range){
   if(!range)return null;
   function pagina(n){return (n.nodeType===1?n:n.parentElement)?.closest('#pdfPane .page,#pdfPane2 .page');}
