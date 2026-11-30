@@ -92,7 +92,10 @@
 .stratoriga.spenta .stratonome { text-decoration:none; }
 /* Nei gruppi di comandi il separatore coincide con il bordo del pulsante.
  * Vale sia per le barrette esplicite sia per quelle disegnate sul pulsante successivo. */
-:root :has(> :is(.tbsep,.msep,.ctx-cals__sep,i.separator)),
+/* Cercare i separatori solo nelle barre evita di invalidare gli antenati del
+ * testo e tutto il banco affiancato a ogni modifica dell'editor. */
+:root :where(.tbar,.editor-toolbar,.controls,.media-foot,.wz-foot,.ctx-cals,
+ .note-a4-nav,.zstudy-filters,#zragToolbar,.presenta-menu):has(> :is(.tbsep,.msep,.ctx-cals__sep,i.separator)),
 :root :is(.zstudio-actions,.setrow,.um-row,.zchat-actions,#zschedeResult,#zstudyQuestion,#zragToolbar,#zstudyToolbar):has(> .tbtn + .tbtn){column-gap:0}
 :root :is(.tbsep,.msep,.ctx-cals__sep,i.separator) + :is(button,select,label,.tendina){margin-inline-start:0}
 :root :is(button,select,label,.tendina):has(+ :is(.tbsep,.msep,.ctx-cals__sep,i.separator)){margin-inline-end:0}
