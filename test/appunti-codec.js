@@ -141,6 +141,17 @@ for (const [f, md] of corpi) {
   check('recinto con riga vuota: un blocco solo; «> [!nota2]» citazione chiusa dal riquadro vero', JSON.stringify(tipi) === JSON.stringify(['paragraph:0-0', 'codeBlock:2-6', 'blockquote:8-9', 'zainoCallout:10-11']), JSON.stringify(tipi));
   check('recinto con riga vuota: identico, anche riscritto da capo', C.scrivi(st.doc, st, dip).testo === md && st.doc.content[1].content[0].text === 'const a = 1;\n\nconst b = 2;');
 }
+// Il bottone Codice crea un blocco senza recinto esplicito. Salva e riapri
+// anche quando nel testo compare una riga che potrebbe chiudere il recinto.
+for (const testo of ['', 'codice semplice', 'prima\n```\ndopo']) {
+  const st = C.leggi('Prima', dip);
+  const blocco = { type: 'codeBlock', attrs: { language: 'js', recinto: null } };
+  if (testo) blocco.content = [{ type: 'text', text: testo }];
+  const esito = C.scriviVerificato({ type: 'doc', content: [blocco] }, st, dip);
+  const riaperto = C.leggi(esito.testo, dip).doc.content[0];
+  check('blocco Codice nuovo: si salva e si riapre (' + JSON.stringify(testo) + ')',
+    esito.ok && riaperto.attrs.language === 'js' && (riaperto.content?.[0].text || '') === testo);
+}
 // Il codice in linea con un apice dentro, e un link con titolo: riscritti non si rompono.
 {
   const md = 'Codice ``a`b`` e [x](pdf:03#p=7 "titolo") qui.';

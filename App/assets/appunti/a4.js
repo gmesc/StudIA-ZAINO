@@ -92,6 +92,7 @@
   const interlinea=AppuntiCarattere.interlinea(s.cur);if(interlinea)flow.style.lineHeight=String(interlinea);
   paper.style.setProperty('--a4-font',famiglia);paper.style.setProperty('--font-documento',famiglia);flow.innerHTML=renderNoteMd(md,{mappa:true});content.append(flow);paper.append(content);document.body.append(paper);
   try{
+   EvidenzeAppunti.coloraFoglio(s,flow);
    // Nessun handler di preview deve riscrivere il contenuto durante la misura.
    flow.querySelectorAll('[onerror]').forEach(e=>e.removeAttribute('onerror'));
    await risorse(paper);

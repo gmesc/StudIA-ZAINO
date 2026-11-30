@@ -25,13 +25,58 @@
  function superficie(range){
   const el=range.startContainer?.parentElement;
   // La Scrittura visuale è testo a schermo come l'anteprima: una selezione lì si ancora allo stesso modo.
-  const radice=el?.closest('.editor-preview,.note-a4,.note-visuale .zv-doc');
+  const radice=el?.closest('.editor-preview,.note-a4-flow,.note-visuale .zv-doc');
   if(!radice||!radice.contains(range.endContainer))return null;
   const s=noteStati().find(s=>s.cur&&s.courseId===corsoAttivo()&&noteHost(s)?.contains(radice));
   return s?{tipo:'appunto',file:s.cur.file,stato:s,radice}:null;
  }
  function superfici(){
-  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.note-a4,.note-visuale:not([hidden]) .zv-doc')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
+  return noteStati().flatMap(s=>!s.cur||s.courseId!==corsoAttivo()?[]:[...noteHost(s).querySelectorAll('.editor-preview-active,.note-visuale:not([hidden]) .zv-doc')].filter(r=>r.getClientRects().length&&!r.hidden).map(radice=>({tipo:'appunto',file:s.cur.file,stato:s,radice})));
+ }
+ // I Range della finestra non viaggiano nel PDF. Applica i segni alla copia
+ // impaginata, prima di misurarla e di clonarla sulle pagine.
+ function coloraFoglio(s,radice){
+  if(!s.cur||s.courseId!==corsoAttivo())return;
+  if(EVIDENZE.corso!==s.courseId)evidenzeCarica();
+  const voci=EvidenzeStrati.visibili(evidenzeDi({tipo:'appunto',file:s.cur.file}),evViste());
+  if(!voci.length)return;
+  const m=evMappaDi({tipo:'appunto',radice});
+  const r=EvidenzeAncoraggio.risolvi(m.testo,voci);
+  const segni=r.trovate.concat(r.sovrapposte).map(t=>({
+   id:t.voce.id,tratto:evTrattoDi(t.voce),colore:t.voce.colore||'currentColor',inizio:t.inizio,fine:t.fine
+  }));
+  const {per}=EvidenzeStrati.livelli(segni), perNodo=new Map();
+  for(const segno of segni){
+   let i=segno.inizio;
+   while(i<segno.fine){
+    const {nodo,off:da}=m.origine[i++];
+    while(i<segno.fine && m.origine[i].nodo===nodo)i++;
+    if(nodo.nodeType!==Node.TEXT_NODE)continue;
+    if(!perNodo.has(nodo))perNodo.set(nodo,[]);
+    perNodo.get(nodo).push({da,a:m.origine[i-1].off+1,segno});
+   }
+  }
+  for(const [nodo,tratti] of perNodo){
+   const testo=nodo.data, frammento=document.createDocumentFragment();
+   const limiti=[...new Set([0,testo.length,...tratti.flatMap(t=>[t.da,t.a])])].sort((a,b)=>a-b);
+   for(let i=1;i<limiti.length;i++){
+    const da=limiti[i-1],a=limiti[i];
+    let parte=document.createTextNode(testo.slice(da,a));
+    for(const t of tratti){
+     if(da<t.da||a>t.a)continue;
+     const segno=t.segno, {livello,pila}=per[segno.id];
+     const marca=document.createElement('mark');marca.className='evid';marca.dataset.tratto=segno.tratto;
+     marca.style.setProperty('--ev',segno.tratto==='overlay'?evidenzeFondo(segno.colore,pila):segno.colore);
+     if(segno.tratto!=='overlay' && livello){
+      marca.style.textDecorationStyle=['solid','dashed','dotted','solid'][livello];
+      if(livello===3)marca.style.textUnderlineOffset='calc(var(--ev-stacco) + 0.26em)';
+     }
+     marca.append(parte);parte=marca;
+    }
+    frammento.append(parte);
+   }
+   nodo.replaceWith(frammento);
+  }
  }
  function aggiornaVisuale(s){
   if(!s.cur||s.courseId!==corsoAttivo()||!evidenzeDi({tipo:'appunto',file:s.cur.file}).length)return;
@@ -93,5 +138,5 @@
   if(t){cm.setSelection(cm.posFromIndex(t.inizio),cm.posFromIndex(t.fine));cm.scrollIntoView({from:cm.posFromIndex(t.inizio),to:cm.posFromIndex(t.fine)},80);cm.focus();}
   else toast('Appunto aperto: il testo della parola chiave è stato modificato.',false);
  }
- window.EvidenzeAppunti={valida,menu,superficie,superfici,disegna,aggiornaVisuale,installa,vai};
+ window.EvidenzeAppunti={valida,menu,superficie,superfici,coloraFoglio,disegna,aggiornaVisuale,installa,vai};
 })();

@@ -739,8 +739,13 @@
       }
       case 'blockquote': return scriviFigli(n.content, ctx, percorso, riga || 0).split('\n').map(r => r ? '> ' + r : '>').join('\n');
       case 'codeBlock': {
-        const f = (n.attrs && n.attrs.recinto) || '```';
-        return f + (n.attrs && n.attrs.language || '') + '\n' + (n.content || []).map(t => t.text).join('') + '\n' + f;
+        const corpo = (n.content || []).map(t => t.text).join('');
+        let f = n.attrs?.recinto || '```';
+        for (const riga of corpo.split('\n')) {
+          const segni = riga.trim();
+          if (segni.length >= f.length && segni === f[0].repeat(segni.length)) f = f[0].repeat(segni.length + 1);
+        }
+        return f + (n.attrs?.language || '') + '\n' + corpo + '\n' + f;
       }
       case 'blockMath': return '$$\n' + n.attrs.latex + '\n$$';
       case 'table': return scriviTabella(n, ctx);
@@ -930,7 +935,11 @@
     if (/^(listItem|taskItem)$/.test(o.type) && o.content && o.content[0] && o.content[0].type === 'paragraph') o.content = [{ ...o.content[0], content: unACapo(o.content[0].content) }, ...o.content.slice(1)];
     if (o.attrs) {
       const a = {};
-      for (const [k, v] of Object.entries(o.attrs)) if (!['sid', 'sep', 'forma', 'allineamenti', 'formato'].includes(k) && v != null) a[k] = v;
+      // Il recinto è notazione Markdown: Tiptap lo lascia vuoto creando il blocco.
+      for (const [k, v] of Object.entries(o.attrs)) {
+        if (o.type === 'codeBlock' && k === 'recinto') continue;
+        if (!['sid', 'sep', 'forma', 'allineamenti', 'formato'].includes(k) && v != null) a[k] = v;
+      }
       if (Object.keys(a).length) o.attrs = a; else delete o.attrs;
     }
     if (o.content) { o.content = contenuto(o.content); if (!o.content.length) delete o.content; }
