@@ -152,6 +152,27 @@ for (const testo of ['', 'codice semplice', 'prima\n```\ndopo']) {
   check('blocco Codice nuovo: si salva e si riapre (' + JSON.stringify(testo) + ')',
     esito.ok && riaperto.attrs.language === 'js' && (riaperto.content?.[0].text || '') === testo);
 }
+// I comandi dell'editor possono lasciare il marcatore implicito, anche solo
+// al livello creato con Tab. La verifica riguarda l'intero appunto.
+for (const tipo of ['bulletList','orderedList']) {
+  const voce = testo => ({type:'listItem',content:[{type:'paragraph',content:[{type:'text',text:testo}]}]});
+  const lista = (...content) => ({type:tipo,attrs:tipo==='orderedList'?{start:1,segno:null}:{segno:null},content});
+  const genitore=voce('elenchi');
+  genitore.content.push(lista(voce('puntati'),voce('numerati')));
+  const st=C.leggi('',dip);
+  const doc={type:'doc',content:[lista(genitore),{type:'codeBlock',attrs:{recinto:null},content:[{type:'text',text:'uno\ndue'}]}]};
+  const esito=C.scriviVerificato(doc,st,dip);
+  const atteso=tipo==='orderedList'?'1. elenchi\n   1. puntati\n   2. numerati':'- elenchi\n  - puntati\n  - numerati';
+  check('elenco visuale annidato e blocco Codice salvabili: '+tipo,esito.ok && esito.testo===atteso+'\n\n```\nuno\ndue\n```',JSON.stringify(esito.problemi));
+}
+// Disattivare <> conserva il testo letterale, anche quando somiglia a Markdown.
+for (const testo of ['1. prova','  12) esempio','  - numerati','+ voce','   +','-']) {
+  const st=C.leggi('```\n'+testo+'\n```',dip);
+  const doc={type:'doc',content:[{type:'paragraph',content:[{type:'text',text:testo}]}]};
+  const esito=C.scriviVerificato(doc,st,dip), nodo=C.leggi(esito.testo,dip).doc.content[0];
+  check('da Codice a paragrafo letterale: '+JSON.stringify(testo),
+    esito.ok && nodo.type==='paragraph' && nodo.content?.[0].text===testo);
+}
 // Il codice in linea con un apice dentro, e un link con titolo: riscritti non si rompono.
 {
   const md = 'Codice ``a`b`` e [x](pdf:03#p=7 "titolo") qui.';

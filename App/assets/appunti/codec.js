@@ -168,7 +168,7 @@
     for (let i = 0; i < s.length;) {
       const c = s[i], resto = s.slice(i);
       let m;
-      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<-]/.test(s[i + 1])) { if (traccia) misura(i + 1, i + 2); buf += s[i + 1]; i += 2; continue; }
+      if (c === '\\' && i + 1 < s.length && /[\\`*_[\]#!|>~$<+.)-]/.test(s[i + 1])) { if (traccia) misura(i + 1, i + 2); buf += s[i + 1]; i += 2; continue; }
       if (c === '`') {
         const n = /^`+/.exec(resto)[0].length, k = s.indexOf('`'.repeat(n), i + n);
         // Come in CommonMark: uno spazio per lato si toglie, se ci sono tutti e due (serve a scrivere `` `a` ``).
@@ -513,7 +513,12 @@
   function escape(t, inizioRiga) {
     let s = String(t).replace(/[\\`*_[\]]/g, '\\$&');
     s = s.replace(/<(?=\/?u>|\/span>|span data-zaino-peso="[1-9]00">)/g, '\\<');
-    if (inizioRiga) s = s.replace(/^(#{1,6}\s|>|[-+*]\s|\d+[.)]\s)/, '\\$1');
+    if (inizioRiga) {
+      s = s.replace(/^(#{1,6}\s|>)/, '\\$1');
+      // In «1. » il carattere Markdown da proteggere è il punto, non la cifra.
+      s = s.replace(/^([ \t]*)([-+]|\d+[.)])(?=[ \t]|$)/, (_, rientro, segno) =>
+        rientro + segno.slice(0,-1) + '\\' + segno.slice(-1));
+    }
     return s;
   }
   function apri(m, corsivo) {
@@ -938,6 +943,10 @@
       // Il recinto è notazione Markdown: Tiptap lo lascia vuoto creando il blocco.
       for (const [k, v] of Object.entries(o.attrs)) {
         if (o.type === 'codeBlock' && k === 'recinto') continue;
+        // Il motore lascia il segno predefinito implicito nelle liste nuove,
+        // mentre il lettore trova nel file il segno scritto da scriviElenco.
+        if (k === 'segno' && ((o.type === 'orderedList' && v === '.') ||
+            ((o.type === 'bulletList' || o.type === 'taskList') && v === '-'))) continue;
         if (!['sid', 'sep', 'forma', 'allineamenti', 'formato'].includes(k) && v != null) a[k] = v;
       }
       if (Object.keys(a).length) o.attrs = a; else delete o.attrs;
