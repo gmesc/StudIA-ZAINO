@@ -18372,6 +18372,7 @@ function bancoStrumenti(){
     appunti:   { nome:'Appunti',         famiglia:'quaderno', sel:'#notePane' },
     ...Object.fromEntries(noteStati().slice(1).map(function(s){return [s.id,{nome:'Appunti',famiglia:'quaderno',sel:'#notePane'+s.suffisso}];})),
     mappa:     { nome:'Mappa',           famiglia:'quaderno', sel:'#mappaView' },
+    dizionario: { nome:'Dizionario', famiglia:'quaderno', sel:'#dizionarioPane' },
     keyword:   { nome:'Parole chiave',   famiglia:'quaderno', sel:'#keywordPane' },
     album:     { nome:'Album',           famiglia:'quaderno', sel:'#albumSpazio' },
     /* «Ripasso» e non «Flashcard»: la chiave resta `flashcard` perché è quella
@@ -18704,6 +18705,11 @@ function bancoAggiornaDocumenti(){
   });
   znavIndicatori();
 }
+function bancoEtichettaTipo(id,nome){
+  if(id==='presenta')return 'PRESENTAZIONE';
+  if(['appunti','fonte','mappa'].includes(BancoMateriali.tipo(id)))return nome.toUpperCase();
+  return nome.charAt(0).toUpperCase()+nome.slice(1).toLowerCase();
+}
 function bancoAggiornaTestate(){
   document.querySelectorAll('.bhead').forEach(function(h){h.title=(bancoZoomLeggi()?'Torna alla vista a banchi':'Espandi a tutto banco')+' · '+(TastiNomi.suMac(navigator)?'⌥Invio':'Alt+Invio')+' · doppio clic';h.setAttribute('aria-keyshortcuts','Alt+Enter');});
   var reg=bancoStrumentiOfferti();
@@ -18714,7 +18720,7 @@ function bancoAggiornaTestate(){
     Object.keys(reg).forEach(function(id){
       var o=document.createElement('option');
       o.value=id;
-      o.textContent=reg[id].nome + (bancoDisponibile(id) ? '' : ' — '+reg[id].arriva);
+      o.textContent=bancoEtichettaTipo(id,reg[id].nome) + (bancoDisponibile(id) ? '' : ' — '+reg[id].arriva);
       var libera=BancoMateriali.scegli(bancoStato().blocchi,bancoBlocchiVisibili(),b,id);
       o.disabled=(!bancoDisponibile(id) || !libera) && id!==attuale;
       if(!libera) o.textContent+=' — due riquadri già aperti';
@@ -18730,7 +18736,7 @@ function bancoAggiornaTestate(){
     if(attuale && !reg[attuale]){
       var st=bancoStrumento(attuale);
       var fuori=document.createElement('option');
-      fuori.value=attuale; fuori.textContent=(st&&st.nome)||attuale; fuori.disabled=true;
+      fuori.value=attuale; fuori.textContent=bancoEtichettaTipo(attuale,st?.nome||attuale); fuori.disabled=true;
       sel.appendChild(fuori);
     }
     sel.value=attuale;
@@ -22604,6 +22610,15 @@ window.addEventListener('keydown', function(e){
     <div id="fotoHost" tabindex="0" aria-label="Immagine"><img id="fotoImg" alt=""></div>
   </div>
 </section>
+<section id="dizionarioPane" aria-label="Dizionario">
+  <div class="tbar" role="group" aria-label="Strumenti del dizionario">
+    <select id="dizionarioFiltro" aria-label="Filtra per lingua"><option value="*">Tutte le lingue</option></select>
+    <i class="tbsep" aria-hidden="true"></i>
+    <button type="button" class="tbtn" id="dizionarioNuovo">Aggiungi termine</button>
+  </div>
+  <div class="polista" id="dizionarioLista" role="list" aria-label="Termini personali"></div>
+  <p class="povuoto" id="dizionarioVuoto" role="status"></p>
+</section>
 <section id="keywordPane" aria-label="Parole chiave">
   <div class="tbar origineTabs" role="group" aria-label="Origine delle parole chiave">
     <button type="button" class="tbtn" data-kw-origine="tutte" aria-pressed="true">TUTTE</button><span class="tbsep" aria-hidden="true"></span>
@@ -23553,7 +23568,10 @@ document.getElementById('noteExportMenu').addEventListener('keydown',function(e)
 <link rel="stylesheet" href="assets/appunti/strumenti.css">
 <script src="assets/appunti/vendor/strumenti.js"></script>
 <script src="assets/evidenze/appunti-ui.js"></script>
+<script src="assets/appunti/lessico-personale.js"></script>
 <script src="assets/appunti/dizionari-ui.js"></script>
+<link rel="stylesheet" href="assets/banco/dizionario.css">
+<script src="assets/banco/dizionario.js"></script>
 <script src="assets/appunti/formati-inline.js"></script>
 <script src="assets/appunti/strumenti-ui.js"></script>
 <!-- La Scrittura visuale (Ticket 2), dietro la preferenza in Impostazioni › Zaino: il codec, lo specchio e il motore Tiptap. -->

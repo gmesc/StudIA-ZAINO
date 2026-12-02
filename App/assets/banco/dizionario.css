@@ -1,0 +1,10 @@
+#dizionarioPane{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--panel);color:var(--ink)}
+#dizionarioPane>.tbar{flex:none;flex-wrap:wrap}
+#dizionarioPane .polista:empty{display:none}
+#dizionarioPane .povuoto{margin:0}
+.dizionario-riga{display:flex;align-items:center;gap:var(--spazio-tra-gruppi);padding:.35rem .8rem;border-bottom:1px solid var(--line)}
+.dizionario-riga>div{display:grid;flex:1;min-width:0;overflow-wrap:anywhere}
+.dizionario-riga strong{font:600 var(--menu-field-fs)/1.4 var(--font-text),sans-serif}
+.dizionario-campi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:12px}
+.dizionario-campi label{display:grid;align-content:start;gap:4px;min-width:0}
+.dizionario-campi input{box-sizing:border-box;width:100%;min-width:0;height:var(--tb-h);padding:0 var(--menu-pad-x);font:400 var(--menu-field-fs)/1 var(--font-text),sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line)}
