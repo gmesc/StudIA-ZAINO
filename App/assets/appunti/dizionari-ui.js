@@ -4,6 +4,25 @@
  const chiave='zaino.appunti.ortografia',secondaChiave='zaino.appunti.secondaLingua';
  let lingue=[{id:'it',nome:'Italiano',sigla:'ITA',installato:true,incluso:true},{id:'en',nome:'English (US)',sigla:'ENG',installato:true,incluso:true}],caricamento;
  const risorse=new Map();
+ // Una chiave per termine: due finestre possono aggiungere parole diverse senza sovrascriversi.
+ const prefissoPersonale='zaino.appunti.dizionario-personale.';
+ const normalizza=parola=>parola.normalize('NFC').toLowerCase().replaceAll('’',"'");
+ let personali;
+ function parolaPersonale(parola){
+  if(!personali)personali=new Set(Object.keys(localStorage).filter(k=>k.startsWith(prefissoPersonale)).map(k=>k.slice(prefissoPersonale.length)));
+  return personali.size>0 && personali.has(normalizza(parola));
+ }
+ function aggiungiParola(parola){
+  const termine=normalizza(parola);
+  localStorage.setItem(prefissoPersonale+termine,'1');
+  personali?.add(termine);
+  window.dispatchEvent(new Event('zaino:ortografia'));
+ }
+ window.addEventListener('storage',e=>{
+  if(e.storageArea!==localStorage || (e.key!==null && !e.key.startsWith(prefissoPersonale)))return;
+  personali=null;
+  window.dispatchEvent(new Event('zaino:ortografia'));
+ });
  function seconda(){const id=localStorage.getItem(secondaChiave)||'en';return lingue.some(d=>d.id===id&&d.installato&&id!=='it')?id:'en';}
  function valore(){const v=localStorage.getItem(chiave)||'';if(!v)return '';if(v.startsWith('it-'))return 'it-'+seconda();return lingue.some(d=>d.id===v&&d.installato)?v:'it';}
  function sigla(id){return lingue.find(d=>d.id===id)?.sigla||id.toUpperCase();}
@@ -73,5 +92,5 @@
   }return extra;
  }
  // La lingua scelta è una per tutta l'app: la legge anche il menu dei suggerimenti (strumenti-ui.js).
- window.AppuntiDizionari={installa,carica,lingua:valore};
+ window.AppuntiDizionari={installa,carica,lingua:valore,parolaPersonale,aggiungiParola};
 })();

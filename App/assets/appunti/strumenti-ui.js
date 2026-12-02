@@ -9,6 +9,11 @@
   attese.clear();
  }
  async function ortografia(dati){
+  if(dati.parole){
+   const parole=dati.parole.filter(p=>!AppuntiDizionari.parolaPersonale(p));
+   if(!parole.length)return [];
+   dati={...dati,parole};
+  }else if(dati.parola && AppuntiDizionari.parolaPersonale(dati.parola))return [];
   const dizionari=await AppuntiDizionari.carica(dati.lingua,inviati);
   if(!worker){
    worker=new Worker('assets/appunti/vendor/ortografia-worker.js');
@@ -41,23 +46,34 @@
     `attuale()` dice se il testo è ancora quello del clic; `segui(chiudi,invalidato)` aggancia chi
     chiude il menu (scorrere, modificare) e rende chi lo sgancia; `applica(t)` scrive la parola. */
  async function suggerimenti(r,parola,{attuale,segui,applica}){
-  const linguaScelta=AppuntiDizionari.lingua(),valido=()=>attuale()&&AppuntiDizionari.lingua()===linguaScelta;
-  const p=popup(r,'Suggerimenti ortografici',true);p.tabIndex=-1;p.textContent='Suggerimenti…';p.setAttribute('aria-busy','true');p.focus({preventScroll:true});
+  const linguaScelta=AppuntiDizionari.lingua(),valido=()=>attuale()&&AppuntiDizionari.lingua()===linguaScelta&&!AppuntiDizionari.parolaPersonale(parola);
+  const fuoco=document.activeElement,p=popup(r,'Suggerimenti ortografici',true);
+  const proposte=document.createElement('div'),aggiungi=document.createElement('button');
+  proposte.textContent='Suggerimenti…';proposte.setAttribute('aria-busy','true');
+  aggiungi.type='button';aggiungi.textContent='Aggiungi «'+parola+'» al dizionario personale';
+  p.append(proposte,document.createElement('hr'),aggiungi);
+  p.tabIndex=-1;p.focus({preventScroll:true});
   const chiudi=()=>{if(p.matches(':popover-open'))p.hidePopover();};
   const invalidato=()=>{if(!valido())chiudi();};
+  aggiungi.onclick=()=>{
+   if(!valido()){chiudi();return;}
+   try{AppuntiDizionari.aggiungiParola(parola);}
+   catch(e){toast('Impossibile salvare il termine nel dizionario personale.',false);return;}
+   chiudi();if(fuoco?.isConnected)fuoco.focus({preventScroll:true});
+  };
   const sgancia=segui(chiudi,invalidato);window.addEventListener('zaino:ortografia',invalidato);
   p.addEventListener('toggle',()=>{if(!p.matches(':popover-open')){sgancia();window.removeEventListener('zaino:ortografia',invalidato);}});
   try{
    const elenco=await ortografia({lingua:linguaScelta,parola});
    if(!p.matches(':popover-open')||!valido()){chiudi();return;}
-   p.replaceChildren();p.removeAttribute('aria-busy');
-   if(!elenco.length)p.textContent='Nessun suggerimento per «'+parola+'»';
+   proposte.replaceChildren();proposte.removeAttribute('aria-busy');
+   if(!elenco.length)proposte.textContent='Nessun suggerimento per «'+parola+'»';
    for(const t of elenco){
     const b=document.createElement('button');b.type='button';b.textContent=t;
-    b.onclick=()=>{chiudi();if(valido())applica(t);};p.append(b);
+    b.onclick=()=>{chiudi();if(valido())applica(t);};proposte.append(b);
    }
-   p.querySelector('button')?.focus({preventScroll:true});
-  }catch(err){if(p.matches(':popover-open')){p.removeAttribute('aria-busy');p.textContent=err.message;}}
+   if(document.activeElement===p)p.querySelector('button')?.focus({preventScroll:true});
+  }catch(err){if(p.matches(':popover-open')){proposte.removeAttribute('aria-busy');proposte.textContent=err.message;}}
  }
  function testoScrivibile(s){
   if(!s.cur||AppuntiAnnotaUI.aperta(s))return false;
